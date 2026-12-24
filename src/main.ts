@@ -1,3 +1,4 @@
+import './core/net';
 import * as THREE from 'three';
 import { Pipeline, defaultGrade } from './core/pipeline';
 import { Input, settings, saveSettings } from './core/input';

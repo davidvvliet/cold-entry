@@ -1,8 +1,8 @@
 #!/bin/sh
 # Publishes a snapshot: source to main, the built game to gh-pages. The working history stays local.
 # sh tools/publish.sh "message"      add --dry to stop before pushing
-# HD=1 sh tools/publish.sh ...       also the realistic mode's files of the released missions (large: every version stays in the history, so only when they are final)
-set -e
+# The realistic files of the released missions go with it; HD=0 leaves them out, and then H does nothing on the live page.
+set -e; HD="${HD:-1}"
 cd "$(dirname "$0")/.."; msg="${1:-Update}"; [ "$2" = "--dry" ] && DRY=1 || DRY=0; out="$(mktemp -d)"; tree="$(mktemp -d)"
 trap 'git worktree remove --force "$tree" 2>/dev/null || true; rm -rf "$out" "$tree"' EXIT
 # publish exactly the commit the robot has won (tools/test-site.sh): others commit here all the time
@@ -11,7 +11,9 @@ git merge-base --is-ancestor "$rev" main || { echo "The tested commit $rev is no
 echo "publishing $(git log -1 --format='%h %s' "$rev")"; git worktree add --detach --force "$tree" "$rev" >/dev/null 2>&1; ln -s "$PWD/node_modules" "$tree/node_modules"
 # the snapshot of the source, without the realistic files unless asked for
 sidx="$(mktemp -u)"; GIT_INDEX_FILE="$sidx" git read-tree "$rev"; GIT_INDEX_FILE="$sidx" git rm -q --cached --ignore-unmatch docs/HD-RESEARCH.md >/dev/null
-[ "$HD" = 1 ] || { GIT_INDEX_FILE="$sidx" git rm -r -q --cached --ignore-unmatch public/hd tools/hd-props tools/hd-people tools/hd-weapon tools/hd-textures >/dev/null; rm -rf "${tree:?}/public/hd"; }
+# the scripts that build the realistic files need tools and scans on the machine that made them: they stay local
+GIT_INDEX_FILE="$sidx" git rm -r -q --cached --ignore-unmatch tools/hd-props tools/hd-people tools/hd-weapon tools/hd-textures >/dev/null
+[ "$HD" = 1 ] || { GIT_INDEX_FILE="$sidx" git rm -r -q --cached --ignore-unmatch public/hd >/dev/null; rm -rf "${tree:?}/public/hd"; }
 # with them, only what the released missions need (src/core/released.ts, tools/hd-released.json)
 [ "$HD" != 1 ] || { node "$tree/tools/hd-files.mjs" --prune "$tree/public"; GIT_INDEX_FILE="$sidx" git ls-files public/hd | while IFS= read -r f; do [ -e "$tree/$f" ] || echo "$f"; done | GIT_INDEX_FILE="$sidx" git update-index --force-remove --stdin; }
 src="$(GIT_INDEX_FILE="$sidx" git write-tree)"; rm -f "$sidx"

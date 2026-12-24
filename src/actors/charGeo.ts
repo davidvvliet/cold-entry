@@ -1,4 +1,5 @@
 /** Body geometry. Real meshes come from public/models/people.bin (built by char-build/); simple limbs stand in until it has loaded. */
+import { loadImage } from '../core/net';
 import * as THREE from 'three';
 import { MeshBuilder } from '../core/mesh';
 import { partGeometry } from '../core/toMesh';
@@ -47,7 +48,7 @@ export async function charactersReady() { await load(); await Promise.resolve();
 function skin(name: string): THREE.Texture {
   let t = textures.get(name); if (t) return t;
   const n = (t = new THREE.Texture()); n.name = name; n.magFilter = THREE.NearestFilter; n.minFilter = THREE.LinearMipmapLinearFilter; n.anisotropy = 2; n.colorSpace = THREE.NoColorSpace; n.generateMipmaps = true;
-  images.push(new Promise<void>((res) => { const i = new Image(); i.onload = () => { n.image = i; n.needsUpdate = true; res(); }; i.onerror = () => { console.warn('missing', name); res(); }; i.src = url(`models/${name}.png`); }));
+  images.push(loadImage(url(`models/${name}.png`)).then((i) => { if (i) { n.image = i; n.needsUpdate = true; } else console.warn('missing', name); }));
   textures.set(name, n); return n;
 }
 /** `at`: the rig this part is worn on. Heads are moved to sit on its neck. */
