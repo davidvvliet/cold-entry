@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Game } from '../../game';
 import { Siege, TIMER } from './siege';
 import { F, B } from './house';
+import { BEDS } from './prep';
 
 export function people(g: Game): Siege {
   let s: Siege | null = null; const x = g.skill.expert;
@@ -19,17 +20,19 @@ export function people(g: Game): Siege {
   // the three who walk and answer the calls
   man('dace', 'Dace', 0, 3, 'akms', [{ p: 'dace1', wait: 6, pose: 'smoke' }, { p: 'dace2', wait: 4 }, { p: 'dace5', wait: 5 }, { p: 'dace4', wait: 6, pose: 'drink' }, { p: 'dace3', wait: 5 }], { start: x ? (g.vars.d0 ??= (Math.random() * 5) | 0) as number : 0 });
   man('kell', 'Kell', 4, 1, 'skorpion', [{ p: 'kell1', wait: 4 }, { p: 'kell2', wait: 6 }, { p: 'kell3', wait: 3 }, { p: 'kell4', wait: 5 }, { p: 'kell3', wait: 1 }, { p: 'kell5', wait: 6 }], { torch: true, start: x ? (g.vars.k0 ??= (Math.random() * 6) | 0) as number : 1 });
-  const asleep = () => !!s && !s.varneyUp; const v = man('varney', 'Varney', 3, 2, 'uzi', [{ p: 'varney1', pose: 'sleep_chair', wait: 9999, until: () => !asleep() && !!s }, { p: x ? 'varney4' : 'varney2', wait: 9999, until: asleep }, ...(x ? [] : [{ p: 'varney3', wait: 11, pose: 'drink' as const }])], { hearing: 1 });
+  const asleep = () => !!s && !s.varneyUp; const bed = () => BEDS[s?.s.prep.bed ?? 'boiler'], route = [{ p: 'varney1', pose: 'sleep_chair' as const, wait: 9999, until: () => !asleep() && !!s }, { p: x ? 'varney4' : 'varney2', wait: 9999, until: asleep }, ...(x ? [] : [{ p: 'varney3', wait: 11, pose: 'drink' as const }])] as Parameters<Game['npc']>[0]['route'];
+  const v = man('varney', 'Varney', 3, 2, 'uzi', route, { hearing: 1 });
   const e = v as unknown as { sight(): number; lookAround(): void }, see = e.sight.bind(v), look = e.lookAround.bind(v), shut = () => v.state.pose === 'sleep_chair' && v.mode === 'routine'; e.sight = () => (shut() ? 0 : see()); e.lookAround = () => { if (!shut()) look(); }; // asleep: no eyes
   // the eleven
   const h = (id: string, name: string, outfit: 'hostage_m' | 'hostage_f' | 'suit' | 'suit_grey' | 'waiter', face: number, hair: number, pose: 'kneel' | 'cuffed' | 'cower' | 'sit' | 'sit_desk' | 'pray') => { const f = outfit === 'hostage_f'; g.npc({ id, name, look: { outfit, face, hair, weapon: 'none', seed: id.charCodeAt(2) + face * 3 }, route: [{ p: id, wait: 9999, pose }], armed: false, passive: true, hp: 1, tag: 'ignore' }); void f; };
   h('ht1', 'Anna Reiss, the telex operator', 'hostage_f', 0, 1, 'cuffed'); h('ht2', 'Mr Doyle, the clerk', 'hostage_m', 2, 0, 'cuffed'); h('ht3', 'Mr Farrow, the porter', 'hostage_m', 4, 2, 'cuffed');
   h('hb1', 'Mrs Lindqvist, a visitor', 'hostage_f', 1, 0, 'cower'); h('hb2', 'Mr Osei, a visitor', 'hostage_m', 3, 1, 'cower'); h('hb3', 'Constable Webb', 'hostage_m', 0, 2, 'cuffed'); h('hb4', 'Tomas, the cook', 'waiter', 1, 1, 'cower'); h('hb5', 'Miss Adair, a visitor', 'hostage_f', 2, 2, 'cower'); h('hb6', 'Mr Quill, the attache', 'suit_grey', 4, 0, 'cower');
   h('hs1', 'Ilse Marr, the secretary', 'hostage_f', 2, 1, 'kneel'); h('hs2', 'Ambassador Hollin', 'suit', 3, 2, 'cuffed');
-  s = new Siege(g); g.masking = s.mask; const q = s; g.on('shot', (e) => q.shot((e as { pos: THREE.Vector3 }).pos)); g.on('shot', () => g.after(0.09, () => { if (g.pistol.locked) { g.sound('gun_slide_lock', undefined, 1); g.sound('gun_slide_back', undefined, 0.8); } })); // no counter on the screen: the last round must be heard, above all in the dark
+  s = new Siege(g); { const q = bed(); if (s.s.prep.bed !== 'boiler') { v.d.route = [{ ...route[0], p: q.at, yaw: q.yaw }, { ...route[1], p: q.up, yaw: q.upYaw }]; const at = g.where(q.at); v.pos.copy(at); v.prev.copy(at); v.yaw = v.prevYaw = q.yaw * Math.PI / 180; } } g.masking = s.mask; const q = s; g.on('shot', (e) => q.shot((e as { pos: THREE.Vector3 }).pos)); g.on('shot', () => g.after(0.09, () => { if (g.pistol.locked) { g.sound('gun_slide_lock', undefined, 1); g.sound('gun_slide_back', undefined, 0.8); } })); // no counter on the screen: the last round must be heard, above all in the dark
   things(g, q); return q;
 }
 function things(g: Game, s: Siege) {
+  s.prep.things();
   // the clockwork: 30, 60, 90; it runs three seconds after your last touch
   const show = () => { g.level.removeDyn('timer'); g.level.addDyn('timer', 'm3_timer', TIMER, 0, { set: s.s.set }, false); }; if (s.s.set) show();
   g.interact({ id: 'timer', pos: [TIMER[0], TIMER[1] + 0.1, TIMER[2] + 0.06], r: 0.4, once: false, sound: 'timer_wind', noise: 1.2, when: () => s.s.timer <= 0 && !s.s.red && s.s.dark <= 0, use: () => { s.s.set = (s.s.set % 3) + 1; s.s.wind = 3; show(); g.complete('timer'); } });

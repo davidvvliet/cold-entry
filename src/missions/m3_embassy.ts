@@ -25,7 +25,11 @@
  * GUARDS. Telex: Pike and Stroud sit face to face; every 46 s the telex chatters and Pike reads it, back turned, 8 s.
  *         Ballroom: Crewe walks the gallery (40 s, behind the north column 7 s); Tull the floor (32 s, under the chandelier 10 s).
  *         Study: Mercer sits, back to the mirror, Ilse Marr in front of him; Lomax window / facing him / washroom 6 s, out of sight.
- *         Dace: ground loop. Kell: first-floor loop with torch. Varney: asleep by the mains board, wakes for each call.
+ *         Dace: ground loop. Kell: first-floor loop with torch. Varney: asleep by the mains board, in the kitchen or the dining room, wakes for each call.
+ *
+ * BEFORE THE FIRST SHOT (prep.ts, drawn once per attempt). House telephone: ring a man away from the table, the desk or his round.
+ *         Supper tray: one of a pair comes to the pantry. Supper list and number card tell which, who and where.
+ *
  *         Every 90 s (70) Mercer calls the three up the stairwell. No answer: Lomax goes to look. Two missing: the order.
  *
  * LIGHT. `mains`: warm sconces, cold tubes, the chandelier; `police`: two floods through the windows, always on;
@@ -44,9 +48,10 @@ import type { Siege } from './m3/siege';
 export const info: MissionInfo = {
   id: 'm3_embassy', order: 3, title: 'TWO SECONDS', place: 'Moravan Embassy, London', date: 'May 1982, day six, 03:00', line: 'Nine gunmen, eleven hostages. They watch each other.', brief: [
     'Six days ago nine men took the Moravan embassy. They are hired men. Their employer is a mining financier called Ormond, who wants a signature on a concession and has stopped answering his telephone. At 02:40 their leader, Mercer, said he would shoot the first hostage at dawn.',
-    'Eleven hostages in three rooms: telex room, ballroom, study. Two gunmen in each. Three more walk the house.',
+    'Eleven hostages in three rooms: telex room, ballroom, study. Two gunmen in each. Three more walk the house. Nobody knows you are here: there is time to look round the service rooms first.',
     'The two in a room watch each other. If one goes down, the other shouts, raises his weapon and fires on the hostages. From the drop to the first shot is two seconds. Take both men inside that time, or make sure the second does not see and does not hear.',
     'If anyone raises the alarm, every room begins. One dead hostage is a tragedy. Two and we have failed.',
+    'Before the first shot the house can work for you. The house telephones in the kitchen, the pantry and the listening closet ring any room: tap the number and wait, and whoever answers turns his back. A supper tray sent up in the dumb waiter brings one man to the pantry, alone. None of it is needed. All of it helps.',
     'You have a clockwork timer. Clip it to the mains board in the basement and wind it: 30, 60 or 90 seconds. The house goes dark for 25 seconds, then red battery lamps come on. There is one timer and there are three rooms.',
     'When the lamps go, their eyes are still full of light. Until the red comes on, a man without a torch will not see you beyond two metres unless you stand in light. It is long enough for two rooms if you have chosen your place.',
     'Everyone in there has his face covered. In the dark, go by posture: gunmen stand or carry, hostages sit with their heads down.',
@@ -56,9 +61,12 @@ export const info: MissionInfo = {
     'Two seconds from the drop to the first shot. Two heads, one breath.',
     'Every 90 seconds Mercer calls three names up the stairwell: Dace, Kell, Varney. One silence and he sends Lomax. Two and it is over.',
     'Mercer: long coat, pistol, never leaves the chair by the fire. He has the secretary in front of him.',
-    'When the telex prints, one of the two gets up to read it.',
+    'Telephones: kitchen, pantry, closet. Tap the number, wait. Numbers on a card in the service rooms.',
+    'Supper list by the kitchen hatch. Tray, dumb waiter, bell: one man comes.',
+    'Varney: listen for his breathing.',
     'Embassy plans, 1911: listening closet behind the study mirror. Chandelier winch in the loft. Flue runs roof to boiler room.',
     'Dumb waiter: look up and pull the rope to go up, look down to go down.',
+    'When the telex prints, one of the two gets up to read it.',
     'Police helicopter every minute and a half. Nobody hears much while it is over the roof: that is the time to break glass. Its lamp lights you too.',
   ],
   fog: { color: '#12131a', near: 10, far: 190, max: 0.82 }, sky: { top: '#0a0d18', horizon: '#3a2f28', stars: 0.25, clouds: 0.8, glow: '#2a2018', glowDir: [0, 0.1, 1] },

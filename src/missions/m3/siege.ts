@@ -9,6 +9,7 @@ import { G } from '../../core/psmaterial';
 import type { Npc, Stop } from '../../actors/npc';
 import type { V3 } from '../../core/mesh';
 import { F, B, ROOF } from './house';
+import { Prep, draw, type PrepState } from './prep';
 
 export interface Pair { id: string; room: string; men: [string, string]; hostages: string[] }
 export const PAIRS: Pair[] = [
@@ -18,24 +19,24 @@ export const PAIRS: Pair[] = [
 ];
 export const ROAMERS = ['dace', 'kell', 'varney'], GUNMEN = [...PAIRS.flatMap((p) => p.men), ...ROAMERS], HOSTAGES = PAIRS.flatMap((p) => p.hostages);
 /** Seconds after a man starts to understand. */
-export const PACE = { hard: { know: 0.5, raise: 1.35, fire: 2.0, next: 1.5, puzzle: 1.6, blind: 2.2, missing: 12, order: 3, seen: 1.9, roll: 90, dark: 25 }, expert: { know: 0.35, raise: 1.0, fire: 1.5, next: 1.2, puzzle: 1.2, blind: 1.8, missing: 8, order: 2, seen: 1.35, roll: 70, dark: 20 } };
+export const PACE = { hard: { know: 0.5, raise: 1.35, fire: 2.0, next: 1.5, puzzle: 1.6, blind: 2.2, missing: 12, order: 3, seen: 1.9, roll: 90, dark: 25, tray: 45 }, expert: { know: 0.35, raise: 1.0, fire: 1.5, next: 1.2, puzzle: 1.2, blind: 1.8, missing: 8, order: 2, seen: 1.35, roll: 70, dark: 20, tray: 34 } };
 const VOICE: Record<string, number> = { mercer: 0.9, lomax: 1.05, pike: 1.0, stroud: 0.94, crewe: 1.08, tull: 0.88, dace: 1.03, kell: 1.12, varney: 0.84 };
 type Why = 'saw' | 'body' | 'silence' | 'hurt' | 'order' | 'fight';
 interface Count { t: number; why: Why; shots: number; target: string | null; next: number; said: boolean; burst: number }
 interface State {
-  lost: number; lostNames: string[]; order: boolean; orderBy: string; dark: number; red: boolean; timer: number; set: number; wind: number; heli: number; roll: number; missing: string[]; search: { who: string; t: number; for: string } | null; cleared: string[]; saved: boolean; chandelier: boolean; mirror: boolean; free: boolean; out: number; lift: number; edge: boolean; /** seconds until Mercer misses Lomax */ late: number; /** who was sent up to the silent study */ up: string[]; /** men standing still in the blackout, and where in their rounds they were */ halt: Record<string, { stop: number; pos: V3; yaw: number }>;
+  lost: number; lostNames: string[]; order: boolean; orderBy: string; dark: number; red: boolean; timer: number; set: number; wind: number; heli: number; roll: number; missing: string[]; search: { who: string; t: number; for: string } | null; cleared: string[]; saved: boolean; chandelier: boolean; mirror: boolean; free: boolean; out: number; lift: number; edge: boolean; /** seconds until Mercer misses Lomax */ late: number; /** who was sent up to the silent study */ up: string[]; /** men standing still in the blackout, and where in their rounds they were */ halt: Record<string, { stop: number; pos: V3; yaw: number }>; prep: PrepState;
 }
 /** One turn of a beacon. */ const g0 = (x: number) => Math.max(0, Math.sin(x)) ** 6;
 const v = new THREE.Vector3(), w = new THREE.Vector3(), eye = new THREE.Vector3(), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 interface Inner { turnLook(p: THREE.Vector3): void; calmPose: boolean; wait: number; path: unknown[] }
 
 export class Siege {
-  s: State; k: typeof PACE.hard; counts = new Map<string, Count>(); private puzzled = new Map<string, number>(); private heard = new Map<string, number[]>(); private gone = new Map<string, number>(); private alarmT = new Map<string, number>(); private routes = new Map<string, { r: Stop[]; stop: number }>();
+  s: State; prep: Prep; k: typeof PACE.hard; counts = new Map<string, Count>(); private puzzled = new Map<string, number>(); private heard = new Map<string, number[]>(); private gone = new Map<string, number>(); private alarmT = new Map<string, number>(); private routes = new Map<string, { r: Stop[]; stop: number }>();
   private rollStep: { i: number; t: number; asked: number } | null = null; varneyUp = false; telexCall = false; private telexT = 20; private tickSnd: { stop: () => void; gain: (g: number, t?: number) => void } | null = null; private heliSnd: ReturnType<Game['loop']> | null = null; private fall: { t: number; o: THREE.Object3D; y: number } | null = null; private n = 0; private killer: string | null = null; ride: { to: number } | null = null; log: (s: string) => void = () => {};
 
   constructor(public g: Game) {
     this.k = g.skill.expert ? PACE.expert : PACE.hard;
-    this.s = (g.vars.m3 ??= { lost: 0, lostNames: [], order: false, orderBy: '', dark: 0, red: false, timer: 0, set: 0, wind: 0, heli: 38, roll: this.k.roll * 0.75, missing: [], search: null, cleared: [], saved: false, chandelier: false, mirror: false, free: false, out: 0, lift: 2, edge: false, late: 0, up: [], halt: {} } satisfies State) as State;
+    this.s = (g.vars.m3 ??= { lost: 0, lostNames: [], order: false, orderBy: '', dark: 0, red: false, timer: 0, set: 0, wind: 0, heli: 38, roll: this.k.roll * 0.75, missing: [], search: null, cleared: [], saved: false, chandelier: false, mirror: false, free: false, out: 0, lift: 2, edge: false, late: 0, up: [], halt: {}, prep: draw(g.skill.expert) } satisfies State) as State; this.prep = new Prep(g, this);
     for (const id of GUNMEN) { this.wire(g.get(id)!); this.trace(g.get(id)!); }
     g.on('kill', (x) => this.onKill(x as Npc)); g.on('spotted', (x) => { const n = x as Npc; if (!this.alarmT.has(n.id)) this.alarmT.set(n.id, 0); });
     g.on('body', (x) => { const n = (x as { by: Npc }).by; this.found.set(n.id, { o: (x as { body: Npc }).body, t: g.time }); if (ROAMERS.includes(n.id) || n.id === this.s.search?.who) this.alarmT.set(n.id, -this.k.seen * 0.5); });
@@ -45,7 +46,7 @@ export class Siege {
   }
   /** From a save: what the engine's snapshot does not know. Runs before the men are put back at their stops. */
   private resume() {
-    const g = this.g, s = this.s; for (const id of s.up) this.sendUp(g.get(id)!); if (s.timer > 0) this.tick(s.timer <= 3 ? 1.6 : s.timer <= 10 ? 0.8 : 0.35);
+    const g = this.g, s = this.s; for (const id of s.up) this.sendUp(g.get(id)!); this.prep.resume(); if (s.timer > 0) this.tick(s.timer <= 3 ? 1.6 : s.timer <= 10 ? 0.8 : 0.35);
     for (const p of PAIRS) if (s.cleared.includes(p.id)) for (const h of p.hostages) { const o = g.get(h)!; o.d.route = [{ ...o.d.route[0], pose: p.id === 'ball' ? 'sit' : 'kneel' }]; }
     g.after(0, () => { if (s.dark > 0 || s.red) this.hum?.gain(0, 0.1); if (s.dark <= 0) return; for (const [id, q] of Object.entries(s.halt)) { const n = g.get(id)!; if (n.dead) continue; n.pos.set(...q.pos); n.prev.copy(n.pos); n.yaw = n.prevYaw = q.yaw; n.wary = 1; this.hold(n, q.stop); } for (const h of HOSTAGES) { const o = g.get(h)!; if (o.alive) o.state.pose = 'cower'; } });
   }
@@ -53,6 +54,7 @@ export class Siege {
   /** The lamps are gone: he stands where he is until he sees again. */
   private hold(n: Npc, stop: number) { this.routes.set(n.id, { r: n.d.route, stop }); this.s.halt[n.id] = { stop, pos: n.pos.toArray() as V3, yaw: n.yaw }; n.d.route = [{ p: n.pos.toArray() as V3, wait: 999, yaw: n.yaw * 57.3 }]; n.stop = 0; n.state.pose = 'stand'; (n as unknown as Inner).calmPose = false; }
   private sendUp(n: Npc) { if ((n.d.route[0] as { p: unknown }).p !== 'lomax2') n.d.route = [{ p: 'lomax2', wait: 4 }, ...n.d.route]; }
+  get calling() { return !!this.rollStep; } at(floor: number) { return Math.abs(this.carY - Siege.stops[floor]) < 0.01; }
   name(id: string) { return this.g.get(id)?.d.name ?? id; }
   pairOf(id: string) { return PAIRS.find((p) => p.men.includes(id)); }
   mate(id: string) { const p = this.pairOf(id); return p ? this.g.get(p.men[0] === id ? p.men[1] : p.men[0])! : null; }
@@ -67,7 +69,7 @@ export class Siege {
     const e = n as unknown as { sight(): number }, sight = e.sight.bind(n); e.sight = () => (this.g.player.pos.y > ROOF - 0.4 && n.pos.y < ROOF - 1 && this.s.dark <= 0 && !this.s.red ? ((n.seesPlayer = false), 0) : this.blind(n) ? ((n.seesPlayer = false), 0) : sight());
     n.hear = (at, d, r, kind) => {
       if (n.dead || this.counts.has(n.id)) return; if (!p) { if (n.id === 'varney' && !this.varneyUp && kind !== 'shout' && kind !== 'break' && d > 1.5) return; /* asleep, beside a boiler */ hear(at, d, r, kind); return; }
-      if (n.id === 'lomax' && this.s.search) { hear(at, d, r, kind); return; }
+      if ((n.id === 'lomax' && this.s.search) || this.s.prep.fetch?.who === n.id) { hear(at, d, r, kind); return; }
       if (kind === 'shout') { this.s.edge = true; n.wary = 1; i.turnLook(at); return; } // shooting somewhere else: they stay with their hostages
       if (kind === 'shot') { const k = 1 - d / r; if (k <= 0) return; if (k < 0.4 || at.y < n.pos.y - 0.2) { n.wary = 1; i.turnLook(at); return; } // a dull knock through a floor is not a shot yet
         const l = this.heard.get(n.id) ?? []; l.push(this.g.time); this.heard.set(n.id, l); n.wary = 1; i.turnLook(at); this.g.after(0.3, () => this.missed(n, at)); return; }
@@ -75,6 +77,7 @@ export class Siege {
       hear(at, d, r, kind);
     };
     n.goAlert = (saw) => {
+      if (this.s.prep.fetch?.who === n.id && !n.dead) { n.frozen = false; this.log(`${n.id} alert on his way for the tray`); this.prep.drop(n.id); alert(saw); return; } // alone in the hall he is one more roamer: he shouts, and that takes time
       // a body somewhere outside his room: he calls it and goes to look while the other stays. Only beside it does he raise the house
       if (p && !saw && n.id !== 'mercer' && !this.s.order && !this.counts.has(n.id) && this.mate(n.id)!.alive && n.hp >= 3) { const o = this.outside(n); if (o) { this.looks.set(n.id, o); this.call(n, 'guard_notice', 1.6); this.g.noise(n.pos, 8, 'odd', n); this.g.after(0.9, () => { if (n.alive && !this.counts.has(n.id) && n.mode !== 'alert') n.investigate(o.pos.clone(), 'odd', true); }); return; } }
       if (n.dead || n.mode === 'held') return; this.log(`${n.id} alert, saw ${saw}, at ${n.pos.toArray().map((q) => q.toFixed(1))}`);
@@ -135,18 +138,18 @@ export class Siege {
     for (const p of PAIRS) {
       const [a, b] = p.men.map((q) => g.get(q)!); if (a.dead && b.dead) { if (!this.s.cleared.includes(p.id)) this.cleared(p); continue; }
       for (const [n, o] of [[a, b], [b, a]] as const) {
-        if (n.dead || this.counts.has(n.id)) continue; const away = this.s.search?.who === n.id || this.s.search?.who === o.id;
+        if (n.dead || this.counts.has(n.id)) continue; const away = this.s.search?.who === n.id || this.s.search?.who === o.id || this.s.prep.fetch?.who === n.id;
         if (o.mode === 'held' && !n.dead && n.mode !== 'held' && this.sees(n, o)) { this.begin(n, 'saw'); continue; }
         if (!o.dead || n.mode === 'held') continue; if (n.mode === 'alert') { if (!n.seesPlayer && g.time - n.lastSeenT > 1.6) { n.mode = 'routine'; this.begin(n, 'body'); } continue; }
         if (!away && this.sees(n, o)) { this.begin(n, 'body'); continue; }
         const z = this.puzzled.get(n.id); if (z !== undefined) { n.frozen = true; n.state.speed = 0; if (n.id !== 'mercer') n.state.pose = 'stand'; this.turn(n, o.pos, 3.4); n.state.alert += (0.3 - n.state.alert) * DT * 3; const t = z - DT; if (z > this.k.puzzle * 0.7 && t <= this.k.puzzle * 0.7) this.call(n, 'guard_notice', 1.2); if (t <= 0) this.begin(n, 'silence'); else this.puzzled.set(n.id, t); continue; }
-        if (away) continue; const u = this.gone.get(n.id) ?? 0, lim = this.k.missing * (p.id === 'study' ? 0.55 : 1); this.gone.set(n.id, u + DT); if (u < lim * 0.6 && u + DT >= lim * 0.6) this.call(n, 'guard_notice', 1.3); if (u + DT > lim) this.begin(n, 'silence');
+        if (away) continue; const u = this.gone.get(n.id) ?? 0, lim = this.s.prep.late === o.id ? this.k.tray : this.k.missing * (p.id === 'study' ? 0.55 : 1); this.gone.set(n.id, u + DT); if (u < lim * 0.6 && u + DT >= lim * 0.6) this.call(n, 'guard_notice', 1.3); if (u + DT > lim) this.begin(n, 'silence');
       }
     }
   }
   private cleared(p: Pair) {
-    const g = this.g, s = this.s; s.cleared.push(p.id); this.log('cleared ' + p.id); g.after(1.2, () => { g.complete(p.id); for (const h of p.hostages) { const o = g.get(h)!; if (!o.alive) continue; o.d.route = [{ p: o.pos.toArray() as V3, wait: 999, pose: p.id === 'ball' ? 'sit' : 'kneel', yaw: o.yaw * 57.3 }]; o.stop = 0; o.state.pose = p.id === 'ball' ? 'sit' : 'kneel'; } });
-    if (s.saved || g.skill.expert || s.cleared.length === 3) return; const t = g.every(0.5, () => { if (s.saved || g.over || s.order) { t.dead = true; return; } const calm = !this.counts.size && !this.puzzled.size && !this.rollStep && s.roll > 22 && !s.search && s.dark <= 0 && s.timer <= 0 && !this.fall && !this.ride && !g.drag && GUNMEN.every((q) => { const n = g.get(q)!; return n.dead || n.mode === 'routine'; }) && PAIRS.every((q) => { const d = q.men.filter((x) => g.get(x)!.dead).length; return d !== 1; }); if (calm) { t.dead = true; s.saved = true; g.saveCheckpoint(); } }, 2);
+    const g = this.g, s = this.s; s.cleared.push(p.id); if (p.men.includes(s.prep.late)) s.prep.late = ''; this.log('cleared ' + p.id); g.after(1.2, () => { g.complete(p.id); for (const h of p.hostages) { const o = g.get(h)!; if (!o.alive) continue; o.d.route = [{ p: o.pos.toArray() as V3, wait: 999, pose: p.id === 'ball' ? 'sit' : 'kneel', yaw: o.yaw * 57.3 }]; o.stop = 0; o.state.pose = p.id === 'ball' ? 'sit' : 'kneel'; } });
+    if (s.saved || g.skill.expert || s.cleared.length === 3) return; const t = g.every(0.5, () => { if (s.saved || g.over || s.order) { t.dead = true; return; } const calm = !this.counts.size && !this.puzzled.size && !this.rollStep && s.roll > 22 && !s.search && s.dark <= 0 && s.timer <= 0 && !this.fall && !this.ride && this.prep.idle && !g.drag && GUNMEN.every((q) => { const n = g.get(q)!; return n.dead || n.mode === 'routine'; }) && PAIRS.every((q) => { const d = q.men.filter((x) => g.get(x)!.dead).length; return d !== 1; }); if (calm) { t.dead = true; s.saved = true; g.saveCheckpoint(); } }, 2);
   }
   order(by: string) {
     const s = this.s, g = this.g; if (s.order || g.over) return; const left = PAIRS.some((p) => p.men.some((m) => g.get(m)!.alive)); if (!left) return; s.order = true; s.orderBy = by; this.log('ORDER ' + by); g.alarm(by); for (const p of PAIRS) for (const m of p.men) { const n = g.get(m)!; if (n.alive && n.mode !== 'alert') this.begin(n, 'order', this.k.order); }
@@ -167,10 +170,10 @@ export class Siege {
   /** Somebody did not answer. */
   private absent(id: string) {
     const g = this.g, s = this.s; s.missing.push(id); this.log('missing ' + id); if (s.missing.length >= 2) { this.order(`${this.name(s.missing[0])} and ${this.name(id)} did not answer. Mercer gave the order.`); return; }
-    const l = g.get('lomax')!; if (l.dead || s.cleared.includes('study')) { s.edge = true; return; }
+    const l = g.get('lomax')!; this.prep.drop('lomax'); if (l.dead || s.cleared.includes('study')) { s.edge = true; return; }
     const beat = id === 'dace' ? ['nav_top', 'dace1', 'dace5', 'dace3', 'dace2'] : id === 'kell' ? ['kell1', 'kell5', 'kell4', 'kell3'] : ['nav_top', 'varney2', 'varney3', 'varney1']; s.search = { who: 'lomax', t: 0, for: id }; this.routes.set('lomax', { r: l.d.route, stop: 0 }); l.d.route = [...beat.map((p) => ({ p, wait: 2.6 }) as Stop), { p: 'lomax1', wait: 1, on: () => { this.log('lomax back'); s.search = null; const q = this.routes.get('lomax')!; l.d.route = q.r; l.stop = 0; } }]; l.stop = 0; const i = l as unknown as Inner; i.calmPose = false; l.state.pose = 'stand'; this.call(l, 'guard_investigate', 1.6); l.wary = 1;
   }
-  private silence() { const g = this.g, d = [g.get('dace')!, g.get('kell')!].find((n) => n.alive); if (!d || PAIRS.every((p) => p.men.every((m) => g.get(m)!.dead))) return; this.call(d, 'guard_notice', 2); this.log(d.id + ' goes up to the study'); this.sendUp(d); if (!this.s.up.includes(d.id)) this.s.up.push(d.id); d.stop = 0; (d as unknown as Inner).calmPose = false; }
+  private silence() { const g = this.g, d = [g.get('dace')!, g.get('kell')!].find((n) => n.alive); if (!d || this.prep.busy(d.id) || PAIRS.every((p) => p.men.every((m) => g.get(m)!.dead))) return; this.call(d, 'guard_notice', 2); this.log(d.id + ' goes up to the study'); this.sendUp(d); if (!this.s.up.includes(d.id)) this.s.up.push(d.id); d.stop = 0; (d as unknown as Inner).calmPose = false; }
 
   // ---- light
   lights() {
@@ -194,7 +197,7 @@ export class Siege {
     const s = this.s; s.heli -= DT; if (s.heli < -28) s.heli = 68 + (this.n % 17); const t = -s.heli, e = t <= 0 ? 0 : t < 8 ? t / 8 : t < 20 ? 1 : Math.max(0, 1 - (t - 20) / 8); this.heliNear = e; if ((this.n & 15) === 0) this.heliSnd?.gain(0.0001 + e * e * 1.1, 0.15);
     const x = (t - 14) / 4.2, f = t > 5 && t < 23 ? Math.exp(-x * x) * (0.75 + 0.25 * Math.sin(t * 31)) : 0; const q = g0(this.g.time * 7.1) * 0.05 + g0(this.g.time * 6.3 + 1.4) * 0.05; G.uFlash.value.setRGB(f * 0.9 + q * 0.15, f * 0.95 + q * 0.4, f + q * 1.6);
   }
-  mask = () => { const e = this.heliNear; return e > 0.85 ? 0.85 : e * 0.6; };
+  mask = (p: THREE.Vector3) => { const e = this.heliNear; return Math.max(e > 0.85 ? 0.85 : e * 0.6, this.prep.mask(p)); };
 
   // ---- the chandelier
   dropChandelier() {
@@ -224,12 +227,12 @@ export class Siege {
   }
 
   private step() {
-    const g = this.g, s = this.s; this.n++; if (g.over && !g.over.won) { G.uFlash.value.setRGB(0, 0, 0); return; } this.lights(); this.heli(); this.falling(); this.lifts(); if (g.over) return;
+    const g = this.g, s = this.s; this.n++; if (g.over && !g.over.won) { G.uFlash.value.setRGB(0, 0, 0); return; } this.lights(); this.prep.step(); this.heli(); this.falling(); this.lifts(); if (g.over) return;
     for (const [id, c] of [...this.counts]) this.count(g.get(id)!, c); this.pairs(); if (!s.free) this.rolls(); if (s.search && g.get(s.search.who)!.alive) { s.search.t += DT; }
     if (s.search && (g.get(s.search.who)!.dead || s.search.t > 75)) { const q = s.search; s.search = null; if (g.get(q.who)!.alive) { const n = g.get(q.who)!; const r = this.routes.get('lomax'); if (r) { n.d.route = r.r; n.stop = 0; } } else s.late = 60 - Math.min(40, q.t); }
     if (s.late > 0 && (s.late -= DT) <= 0 && g.get('mercer')!.alive) this.order('Lomax went to look and did not come back. Mercer gave the order.');
     for (const [id, t] of this.alarmT) { const n = g.get(id)!; if (n.dead) { this.alarmT.delete(id); continue; } if (n.mode !== 'alert') { continue; } this.alarmT.set(id, t + DT); if (t + DT > this.k.seen) this.order(n.bodyReason ?? `${n.d.name} saw you and shouted up the stairs.`); }
-    this.telexT -= DT; if (this.telexT <= 0) { this.telexT = 46; if (g.get('pike')!.alive && s.dark <= 0 && !s.red) { g.sound('telex', [24, 0.9, 20.9], 1.2); g.after(6, () => g.sound('telex', [24, 0.9, 20.9], 1)); g.after(2.2, () => (this.telexCall = true)); g.after(4, () => (this.telexCall = false)); } }
+    if (!this.prep.line) this.telexT -= DT; if (this.telexT <= 0) { this.telexT = 46; if (g.get('pike')!.alive && s.dark <= 0 && !s.red) { g.sound('telex', [24, 0.9, 20.9], 1.2); g.after(6, () => g.sound('telex', [24, 0.9, 20.9], 1)); g.after(2.2, () => (this.telexCall = true)); g.after(4, () => (this.telexCall = false)); } }
   }
 
   // ---- dumb waiter
