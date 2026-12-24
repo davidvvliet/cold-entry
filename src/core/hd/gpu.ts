@@ -16,6 +16,29 @@ export function depthTarget(w: number, h: number, layers = 1) {
   const rt = new THREE.RenderTarget(w, h, { count: 0, depthBuffer: true, stencilBuffer: false, depth: layers }); rt.depthTexture = d; return rt;
 }
 
+/**
+ * Several passes in one command encoder. three makes one per pass, and the browser lets go of them only at its next big collection: tens of thousands at once, for which the graphics process then stalls for up to a second.
+ * Only for full-screen passes: what the page writes into a buffer meanwhile counts for the whole group, so no two passes of a group may share a uniform that changes between them.
+ */
+export class Group {
+  private open = false; private enc: GPUCommandEncoder | null = null; private make: GPUDevice['createCommandEncoder']; private send: GPUQueue['submit']; private none = {} as GPUCommandBuffer; private list: GPUCommandBuffer[] = [];
+  constructor(d: GPUDevice) {
+    const q = d.queue; this.make = d.createCommandEncoder.bind(d); this.send = q.submit.bind(q);
+    d.createCommandEncoder = (o) => { if (!this.open) return this.make(o); if (!this.enc) { this.enc = this.make({ label: 'group' }); this.enc.finish = () => this.none; } return this.enc; };
+    q.submit = (l) => { let own = false; for (const b of l) if (b === this.none) own = true; if (!own) this.send(l); };
+  }
+  begin() { this.end(); this.open = true; }
+  end() { this.open = false; const e = this.enc; if (!e) return; this.enc = null; this.list[0] = GPUCommandEncoder.prototype.finish.call(e); this.send(this.list); this.list.length = 0; }
+}
+
+/** Spares three two things it works out anew for every draw: a key for its own lamps, of which there are none here, and the colour formats of the target as text. */
+export function thrifty(r: THREE.WebGPURenderer) {
+  (r as unknown as { lighting: { enabled: boolean } }).lighting.enabled = false;
+  const t = (r as unknown as { _textures: { get(q: THREE.Texture): { initialized?: boolean; version?: number; generation: number }; updateTexture(q: THREE.Texture, o?: object): number } })._textures, up = t.updateTexture; t.updateTexture = function (q, o) { const d = this.get(q); return d.initialized === true && d.version === q.version ? d.generation : up.call(this, q, o); };
+  const u = (r.backend as unknown as { utils: { getCurrentColorFormats(c: object): string[] } }).utils, old = u.getCurrentColorFormats, kept = new WeakMap<object, string[]>();
+  u.getCurrentColorFormats = function (c) { let l = kept.get(c); if (!l) { l = old.call(this, c); const text = l.join(); l.join = () => text; kept.set(c, l); } return l; };
+}
+
 type Arg = N | THREE.Texture | { smp: THREE.Texture | N };
 /** Turns a texture into a node once, so that `value` can be repointed between frames. */
 export const tex = (t: THREE.Texture): N => T.texture(t);

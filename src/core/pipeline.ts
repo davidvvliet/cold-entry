@@ -91,7 +91,7 @@ export class Pipeline {
   setMode(m: PictureMode) { if (m === 'real' && !this.real) return; this.mode = m; if (m === 'classic') this.show('classic'); }
   /** What is really on screen: in realistic mode, scenes without a realistic version (menu, a mission still loading or not baked) are still drawn the classic way. */
   drawn: PictureMode = 'classic';
-  private show(m: PictureMode) { this.drawn = m; if (this.real) { const d = m === 'real' ? 'block' : 'none', s = this.real.canvas.style; if (s.display !== d) s.display = d; } }
+  private show(m: PictureMode) { if (m === 'classic' && this.drawn === 'real') this.real?.hidden(); this.drawn = m; if (this.real) { const d = m === 'real' ? 'block' : 'none', s = this.real.canvas.style; if (s.display !== d) s.display = d; } }
 
   /** Aim shadowed torch `i`. Pass null to switch it off. */
   setSpot(i: number, s: { pos: THREE.Vector3; dir: THREE.Vector3; color: THREE.Color; angle: number; range: number } | null, scene?: THREE.Scene) {

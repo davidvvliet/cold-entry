@@ -123,10 +123,11 @@ export const lastPlace = (): N => T.uniform(new THREE.Matrix4()).onObjectUpdate(
 const psOf = (o: THREE.Object3D) => (o as { userData: { hdPs?: PsMaterial } }).userData.hdPs;
 
 /** One shader per distinct surface; colour, glow, opacity and the like are read from the object being drawn, so spawning a new one costs nothing. */
+const THIN = 0.3;
 export class Twins {
   private all = new Map<string, Twin>(); private samplers: N;
   constructor(private lib: TextureLibrary, private sh: Shared) { this.samplers = null; void this.samplers; }
-  wayOf(p: PsInfo, polyOffset: boolean): Way { if (p.add) return 'air'; if (!p.blend) return 'solid'; const n = typeof p.tex === 'string' ? p.tex : ''; if (AIR.test(n) && !/burn|soot/.test(n)) return 'air'; return !polyOffset && (GLASS.test(n) || VEIL.test(n)) ? 'glass' : 'decal'; }
+  wayOf(p: PsInfo, polyOffset: boolean): Way { if (p.add) return 'air'; if (!p.blend) return 'solid'; const n = typeof p.tex === 'string' ? p.tex : p.tex.name; if (AIR.test(n) && !/burn|soot/.test(n)) return 'air'; return !polyOffset && (GLASS.test(n) || VEIL.test(n)) ? 'glass' : 'decal'; }
   /** `lit` = baked level geometry with its own `lit` attribute; otherwise a movable thing read from the light grid. */
   get(p: PsInfo, lit: boolean, polyOffset = false, skinned = false): Twin {
     const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), tone = own ? undefined : reflectOf(this.lib.table, name, this.lib.mission), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : '', own || this.lib.real(name) === name ? '' : this.lib.real(name), tone ?? ''].join('|');
@@ -136,8 +137,9 @@ export class Twins {
     const A = u([shine, look.metal, (e?.coat as number) ?? look.coat, (e?.sheen as number) ?? look.sheen]), B = u([0, 1, 0, 0]), C = u([name.startsWith('snow') ? KIND.snow : look.kind, e?.stochastic ? 1 : 0, 0, set?.hd ? bumpOf(set) : look.bump]);
     const mean = (means as Record<string, number[]>)[name], want = T.uniform(0); // overall tone: what such a surface really throws back (reflect.ts), otherwise that of the classic picture
     let fine: Promise<void> | undefined; const sets = set ? [set] : []; if (set) { const put = () => { mA.value = set.map; want.value = !set.hd || p.cut ? 0 : tone ?? (mean ? mean[0] * 0.2126 + mean[1] * 0.7152 + mean[2] * 0.0722 : 0); if (set.normal) { mN.value = set.normal; B.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; B.value.w = 1; } }; put(); void set.ready.then(put); if (e?.detail) { fine = this.lib.detail(e.detail as string).then((d) => { if (d) { mD.value = d; C.value.z = set.size / ((e.detailSize as number) ?? 0.1); } }); } }
+    const thin = own && (p.tex as THREE.Texture).name === 'smoke_dot' ? THIN : 1; // gun smoke is laid over the picture in linear light here, where the same share of white hides far more than in the classic picture
     // per object: colour with opacity (negative = cut out), glow and its strength, scrolling, last frame's place
-    const colr = T.uniform(new THREE.Vector4(1, 1, 1, 1)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); if (q) { const c = q.uniforms.uColor.value as THREE.Color; self.value.set(c.r, c.g, c.b, way === 'solid' ? (p.cut ? -1 : 1) : q.uniforms.uOpacity.value); } else self.value.set(1, 1, 1, way === 'solid' ? (p.cut ? -1 : 1) : p.opacity ?? 1); });
+    const colr = T.uniform(new THREE.Vector4(1, 1, 1, 1)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); if (q) { const c = q.uniforms.uColor.value as THREE.Color; self.value.set(c.r, c.g, c.b, way === 'solid' ? (p.cut ? -1 : 1) : q.uniforms.uOpacity.value * thin); } else self.value.set(1, 1, 1, way === 'solid' ? (p.cut ? -1 : 1) : p.opacity ?? 1); });
     const gl = T.uniform(new THREE.Vector4(p.glow ?? 0, 1, 0, 0)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); self.value.x = q ? q.uniforms.uGlow.value : p.glow ?? 0; self.value.y = (object.userData.hdGlow as number) ?? (glow ? 1.6 : 1); });
     const old = lastPlace();
     const gun = T.uniform(0).onObjectUpdate((_: unknown, self: N) => { self.value = pass.gun; }), scroll = G.uTime, sc = p.scroll ?? [0, 0]; const time = T.uniform(0).onObjectUpdate((_: unknown, self: N) => { self.value = scroll.value; });
@@ -158,7 +160,7 @@ export class Twins {
     }
     t = { mat: m, way, name, sets, fine }; this.all.set(id, t); return t;
   }
-  private fix(t: THREE.Texture) { const c = t as THREE.CanvasTexture; const q = new THREE.CanvasTexture(c.image as HTMLCanvasElement); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; q.wrapS = t.wrapS; q.wrapT = t.wrapT; q.repeat.copy(t.repeat); q.flipY = t.flipY; q.generateMipmaps = true; q.minFilter = THREE.LinearMipmapLinearFilter; q.needsUpdate = true; this.copies.push({ from: c, to: q, v: c.version }); return q; }
+  private fix(t: THREE.Texture) { const c = t as THREE.CanvasTexture; const raw = (t as THREE.DataTexture).isDataTexture, q: THREE.Texture = raw ? new THREE.DataTexture((t as THREE.DataTexture).image.data, (t as THREE.DataTexture).image.width, (t as THREE.DataTexture).image.height) : new THREE.CanvasTexture(c.image as HTMLCanvasElement); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; q.wrapS = t.wrapS; q.wrapT = t.wrapT; q.repeat.copy(t.repeat); q.flipY = t.flipY; q.generateMipmaps = true; q.minFilter = THREE.LinearMipmapLinearFilter; q.needsUpdate = true; this.copies.push({ from: c, to: q, v: c.version }); return q; }
   private copies: { from: THREE.Texture; to: THREE.Texture; v: number }[] = [];
   /** Drawn pictures (notebook, screens) that changed since last frame. */
   sync() { for (const c of this.copies) if (c.v !== c.from.version) { c.v = c.from.version; c.to.needsUpdate = true; } }

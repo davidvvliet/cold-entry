@@ -14,6 +14,8 @@ export interface RealView {
   render(world: THREE.Scene, cam: THREE.Camera, view?: THREE.Scene, viewCam?: THREE.Camera): void;
   resize(w: number, h: number, dpr: number): void;
   setQuality(q: Quality): void;
+  /** The classic picture is drawn from here on. */
+  hidden(): void;
   /** A jump in time or place: forget earlier frames. */
   cut(): void;
 }

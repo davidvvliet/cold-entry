@@ -36,7 +36,7 @@ export class Physics {
   /** True when nothing blocks the line. */
   clear(kind: Kind, a: Vector3, b: Vector3, ignore?: unknown): boolean {
     const d = tmp2.subVectors(b, a), L = d.length(); if (L < 1e-4) return true; d.divideScalar(L);
-    if (this.soups[kind].first(a, d, L - 0.01)) return false;
+    if (this.soups[kind].blocked(a, d, L - 0.01)) return false;
     for (const q of this.boxes) {
       if (!q.on || !q[kind] || (ignore !== undefined && q.tag === ignore)) continue;
       lo.copy(a).applyMatrix4(q.inv); ld.copy(d).transformDirection(q.inv); let t0 = 0, t1 = L, ok = true;

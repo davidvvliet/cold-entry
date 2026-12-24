@@ -1,6 +1,7 @@
 /** The pistol, gloves and sleeves in the player's hands: fine meshes that follow the classic ones (src/weapon/hdWeapon.ts), written into the same G-buffer as everything else. */
 import * as THREE from 'three/webgpu';
 import { HdWeapon, type HdMaps, type SheetName } from '../../weapon/hdWeapon';
+import { HandMesh } from '../../weapon/hands';
 import type { ViewModel } from '../../weapon/viewmodel';
 import { url } from '../assets';
 import { common } from './wgsl';
@@ -32,5 +33,5 @@ export class HdGun {
     if (this.w) return; try { this.w = await HdWeapon.load(this.lib.ktx, url('hd/weapon/'), (sheet, maps, skinned) => { for (const t of [maps.map, maps.normal, maps.orm]) this.lib.weigh(t); return material(this.sh, sheet, maps, skinned) as never; }); } catch (e) { console.warn('realistic pistol missing, using the classic one', e); }
   }
   /** Follow the classic gun and hands; returns what to draw. The classic scene itself is not changed, apart from marks that only this picture reads. */
-  follow(view: THREE.Scene): THREE.Object3D[] { const vm = view.userData.vm as ViewModel | undefined; if (!this.w || !vm) return []; this.w.sync(view as never, vm.right, vm.left); return this.w.group.children.filter((o) => o.visible) as unknown as THREE.Object3D[]; }
+  follow(view: THREE.Scene): THREE.Object3D[] { const vm = view.userData.vm as ViewModel | undefined; if (!this.w || !vm) return []; this.w.sync(view as never, vm.right, vm.left); HandMesh.asleep = true; return this.w.group.children.filter((o) => o.visible) as unknown as THREE.Object3D[]; }
 }

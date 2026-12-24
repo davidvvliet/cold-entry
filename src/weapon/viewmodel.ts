@@ -113,7 +113,7 @@ export class ViewModel {
   private gunB = new Blend(17); private leftB = new FrameBlend(15); private poseB = new Blend(17); private magB = new FrameBlend(24);
   private mode = ''; private shots = 0; private ejects = 0; private drops = 0; private wasAir = 0; private lastPos = new V(); private vel = new V(); private hasPos = false;
   private cases: Case[] = []; private freeCases: THREE.Group[] = []; private freeLive: THREE.Group[] = []; private fallMag = partMesh('mag'); private fall: { p: Fr; v: THREE.Vector3; t: number } | null = null;
-  private puffs: Puff[] = []; private smokeMat: PsMaterial; private smokeT = 0; private breathT = 0; private flashMat: PsMaterial; private flashMesh: THREE.Mesh; private flashT = 9; private flashPow = 0;
+  private puffs: Puff[] = []; readonly smokeMat: PsMaterial; private smokeT = 0; private breathT = 0; private flashMat: PsMaterial; private flashMesh: THREE.Mesh; private flashT = 9; private flashPow = 0;
   private book = new THREE.Group(); private page: PsMaterial; private bookOn = false; private bookMats: PsMaterial[] = [];
   private aoL: Float32Array[] = []; private near = -1; private mats: PsMaterial[];
 
@@ -382,7 +382,7 @@ const ACT = {
 function quad() { const g = new THREE.PlaneGeometry(1, 1); g.setAttribute('tint', new THREE.Float32BufferAttribute([1, 1, 1, 1], 1)); return g; }
 function data(n: number, fn: (x: number, y: number) => [number, number, number, number]) { const d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) fn((x + 0.5) / n * 2 - 1, (y + 0.5) / n * 2 - 1).forEach((v, k) => (d[(y * n + x) * 4 + k] = Math.round(c01(v) * 255))); const t = new THREE.DataTexture(d, n, n); t.needsUpdate = true; return t; }
 const hsh = (x: number, y: number) => { const s = Math.sin(x * 12.99 + y * 78.23) * 43758.5; return s - Math.floor(s); };
-const softDot = () => data(16, (x, y) => { const r = Math.hypot(x, y); return [0.8, 0.8, 0.82, c01(1 - r) ** 1.5 * (0.7 + 0.3 * hsh(x, y))]; });
+const softDot = () => { const t = data(16, (x, y) => { const r = Math.hypot(x, y); return [0.8, 0.8, 0.82, c01(1 - r) ** 1.5 * (0.7 + 0.3 * hsh(x, y))]; }); t.name = 'smoke_dot'; /* the realistic picture draws it as smoke by its name */ return t; };
 const star = () => data(32, (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x), s = 0.45 + 0.35 * Math.abs(Math.cos(a * 2.5)) + 0.2 * hsh(Math.round(a * 3), 1), k = c01(1 - r / s); return [1, 0.55 + 0.45 * k, 0.2 + 0.7 * k * k, k ** 0.8]; });
 const blank = () => data(4, () => [0.86, 0.83, 0.74, 1]);
 

@@ -61,7 +61,7 @@ export class Game {
   private navSeeds() { const s: THREE.Vector3[] = this.npcs.map((n) => n.pos.clone()); for (const n of this.npcs) for (const r of n.d.route) s.push(this.where(r.p)); for (const [k, m] of Object.entries(this.level.b.marks)) if (k.startsWith('flee') || k.startsWith('spawn') || k.startsWith('nav')) s.push(new THREE.Vector3(...m.pos)); return s; }
 
   // ---- for missions ---------------------------------------------------------------------------
-  where(p: string | V3): THREE.Vector3 { if (typeof p !== 'string') return new THREE.Vector3(...p); const m = this.level.b.marks[p]; if (!m) { console.warn('no marker', p); return new THREE.Vector3(); } return new THREE.Vector3(...m.pos); }
+  where(p: string | V3, out = new THREE.Vector3()): THREE.Vector3 { const q = typeof p === 'string' ? this.level.b.marks[p]?.pos : p; if (!q) { console.warn('no marker', p); return out.set(0, 0, 0); } return out.set(q[0], q[1], q[2]); }
   npc(d: NpcDef) { const n = new Npc(this, d); this.npcs.push(n); if (this.level.nav.x.length === 0) { /* nav is built after start() */ } return n; }
   get(id: string) { return this.npcs.find((n) => n.id === id); }
   door(id: string) { return this.level.doors.find((d) => d.d.id === id)!; }

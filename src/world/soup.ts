@@ -1,7 +1,25 @@
-import { BufferGeometry, BufferAttribute, Matrix4, Vector3, DoubleSide, FrontSide, Ray } from 'three';
+import { BufferGeometry, BufferAttribute, Matrix4, Vector3, DoubleSide, FrontSide, Ray, type Box3 } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import type { LevelBuilder, DoorDef } from './builder';
 import { matInfo, type Surface, type V3 } from '../core/mesh';
+
+const ro = new Vector3(), rd = new Vector3(); let ix = 0, iy = 0, iz = 0, far = 0;
+/** Ray and box, a millimetre generous. */
+const inBox = (b: Box3): boolean => {
+  const e = 1e-3; let t0 = 0, t1 = far + e;
+  if (rd.x !== 0) { const a = (b.min.x - e - ro.x) * ix, c = (b.max.x + e - ro.x) * ix; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); } else if (ro.x < b.min.x - e || ro.x > b.max.x + e) return false;
+  if (rd.y !== 0) { const a = (b.min.y - e - ro.y) * iy, c = (b.max.y + e - ro.y) * iy; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); } else if (ro.y < b.min.y - e || ro.y > b.max.y + e) return false;
+  if (rd.z !== 0) { const a = (b.min.z - e - ro.z) * iz, c = (b.max.z + e - ro.z) * iz; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); } else if (ro.z < b.min.z - e || ro.z > b.max.z + e) return false;
+  return t0 <= t1;
+};
+/** Ray.intersectTriangle of three.js for both sides, on plain numbers. */
+const hits = (P: Float32Array, k: number): boolean => {
+  const ax = P[k], ay = P[k + 1], az = P[k + 2], ex = P[k + 3] - ax, ey = P[k + 4] - ay, ez = P[k + 5] - az, fx = P[k + 6] - ax, fy = P[k + 7] - ay, fz = P[k + 8] - az, nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx;
+  let dn = rd.x * nx + rd.y * ny + rd.z * nz, s = 1; if (dn < 0) { s = -1; dn = -dn; } else if (!(dn > 0)) return false;
+  const qx = ro.x - ax, qy = ro.y - ay, qz = ro.z - az, u = s * (rd.x * (qy * fz - qz * fy) + rd.y * (qz * fx - qx * fz) + rd.z * (qx * fy - qy * fx)); if (u < 0) return false;
+  const w = s * (rd.x * (ey * qz - ez * qy) + rd.y * (ez * qx - ex * qz) + rd.z * (ex * qy - ey * qx)); if (w < 0 || u + w > dn) return false;
+  const q = -s * (qx * nx + qy * ny + qz * nz); return q >= 0 && q <= far * dn;
+};
 
 /** Bounding volume tree over triangles, with a per-triangle tag. */
 export class Soup {
@@ -22,6 +40,9 @@ export class Soup {
     return this;
   }
   private ray = new Ray();
+  /** Is anything in the way? The same answer as `first(...) !== null`, seen from both sides, but it stops at the first hit and leaves no garbage: this is asked hundreds of times a frame. */
+  blocked(o: Vector3, d: Vector3, max: number): boolean { ro.copy(o); rd.copy(d); ix = 1 / d.x; iy = 1 / d.y; iz = 1 / d.z; far = max; if (!this.ask) { const P = this.geo.attributes.position.array as Float32Array, B = this.bvh as unknown as { resolvePrimitiveIndex(i: number): number }; this.ask = { intersectsBounds: inBox, intersectsRange: (at: number, n: number) => { for (let i = at; i < at + n; i++) if (hits(P, B.resolvePrimitiveIndex(i) * 9)) return true; return false; } }; } return this.bvh.shapecast(this.ask as never); }
+  private ask: object | null = null;
   first(o: Vector3, d: Vector3, max: number, both = true) { this.ray.origin.copy(o); this.ray.direction.copy(d); return this.bvh.raycastFirst(this.ray, both ? DoubleSide : FrontSide, 0, max); }
 }
 

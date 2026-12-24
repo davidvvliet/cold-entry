@@ -13,7 +13,7 @@ export interface NpcDef {
 }
 export type Mode = 'routine' | 'notice' | 'investigate' | 'alert' | 'search' | 'flee' | 'dead' | 'held';
 const D = Math.PI / 180, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), eye = new THREE.Vector3(), fwd = new THREE.Vector3();
+const spot = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), eye = new THREE.Vector3(), fwd = new THREE.Vector3();
 
 /** How the real weapons are used: cyclic rate, rounds in a burst, pause between bursts. The P1 is semi-automatic. */
 const FIRE: Record<string, { rpm: number; burst: [number, number]; pause: [number, number] }> = {
@@ -144,9 +144,9 @@ export class Npc {
     for (const q of g.odd) { if (q.seen.has(this.id) || q.pos.distanceTo(this.pos) > q.r) continue; v2.subVectors(q.pos, eye).setY(0).normalize(); if (fwd.dot(v2) < 0.3 || !g.level.physics.clear('sight', eye, q.pos, q.ignore)) continue; q.seen.add(this.id); this.wary = Math.max(this.wary, 0.6); if (this.mode === 'routine') this.investigate(q.pos.clone(), 'odd'); }
   }
   private routine(dt: number) {
-    const r = this.d.route, s = r[this.stop % r.length], at = this.g.where(s.p), d = Math.hypot(at.x - this.pos.x, at.z - this.pos.z);
-    if (d > 0.4 || Math.abs(at.y - this.pos.y) > 1) { if (!this.path.length || this.pi >= this.path.length) { if ((this.repath -= dt) > 0) return; if (!this.goTo(at)) { this.repath = 1; return; } } this.stand(); this.follow(dt, (this.d.speed ?? 1.25) * (s.run ? 2 : 1) * (this.wary > 0.5 ? 1.12 : 1)); this.calmPose = false; return; }
-    this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8);
+    const r = this.d.route, s = r[this.stop % r.length], at = this.g.where(s.p, spot), d = Math.hypot(at.x - this.pos.x, at.z - this.pos.z);
+    if (d > 0.4 || Math.abs(at.y - this.pos.y) > 1) { if (!this.path.length || this.pi >= this.path.length) { if ((this.repath -= dt) > 0) return; if (!this.goTo(at.clone())) { this.repath = 1; return; } } this.stand(); this.follow(dt, (this.d.speed ?? 1.25) * (s.run ? 2 : 1) * (this.wary > 0.5 ? 1.12 : 1)); this.calmPose = false; return; }
+    if (this.path.length) this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8);
     const yaw = s.yaw !== undefined ? s.yaw * D : typeof s.p === 'string' && (s.wait ?? 0) > 0 ? this.g.level.b.marks[s.p]?.yaw : undefined; const facing = yaw === undefined ? 0 : this.turnTo(yaw, dt, 3.2);
     if (!this.calmPose && facing < 0.2) { this.calmPose = true; this.state.pose = this.overridePose ?? s.pose ?? 'stand'; this.wait = (s.wait ?? 0) * (0.9 + rng.next() * 0.2); s.on?.(); if (d > 0.02 && s.pose && s.pose !== 'stand') { this.pos.x = at.x; this.pos.z = at.z; } }
     if (this.calmPose) { this.wait -= dt; if ((s.pose ?? 'stand') === 'stand' && this.lookT <= -1.5 && rng.chance(dt * 0.35)) { this.lookGoal = rng.range(-0.9, 0.9); this.lookT = rng.range(1, 2.4); } this.lookT = Math.max(this.lookT, -5) - (this.lookT <= 0 ? dt : 0);

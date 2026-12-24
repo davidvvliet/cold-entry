@@ -77,7 +77,10 @@ export class HandMesh {
   shade(fn: (p: THREE.Vector3, n: THREE.Vector3) => number) {
     for (const m of [this.mesh, this.sleeve]) { const g = m.geometry, p = g.getAttribute('position'), n = g.getAttribute('normal'), t = g.getAttribute('tint') as THREE.BufferAttribute, a = new THREE.Vector3(), b = new THREE.Vector3(); for (let i = 0; i < p.count; i++) t.setX(i, Math.max(0.02, fn(a.fromBufferAttribute(p, i), b.fromBufferAttribute(n, i)))); t.needsUpdate = true; }
   }
+  /** While the realistic hands are drawn nobody sees these; only their pose is read. `wake` shapes them again. */ static asleep = false; private static missed = new Set<HandMesh>();
+  static wake() { if (!HandMesh.asleep) return; HandMesh.asleep = false; for (const h of HandMesh.missed) h.update(true); HandMesh.missed.clear(); }
   update(force = false) {
+    if (HandMesh.asleep && !force) { HandMesh.missed.add(this); return; }
     const k = this.pose.map((x) => Math.round(x * 500)).join() + Math.round(this.fore.x * 200) + ',' + Math.round(this.fore.y * 200) + ',' + Math.round(this.fore.z * 200);
     if (!force && k === this.last) return; this.last = k; this.build();
     for (const [m, s] of [[this.mesh, this.sk], [this.sleeve, this.slk]] as const) { const p = m.geometry.getAttribute('position') as THREE.BufferAttribute; (p.array as Float32Array).set(s.pos); p.needsUpdate = true; m.geometry.getAttribute('normal').needsUpdate = true; }

@@ -199,7 +199,8 @@ export function psMaterial(o: PsOpts): PsMaterial {
     transparent: !!(o.blend || o.add), blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending,
     depthWrite: o.depthWrite ?? !(o.blend || o.add),
   });
-  m.userData.ps = { ...o, cut } satisfies PsInfo;
+  // three copies userData through JSON, which would turn a drawn picture in here into a dead object: so it is hidden from that and handed to copies as it is
+  const ps = { ...o, cut } satisfies PsInfo, keep = (q: THREE.ShaderMaterial) => { Object.defineProperty(q.userData, 'ps', { value: ps, writable: true, configurable: true }); q.clone = () => keep(THREE.ShaderMaterial.prototype.clone.call(q) as THREE.ShaderMaterial); return q; }; keep(m);
   // ShaderMaterial clones nothing here, so shared uniforms stay shared
   return m;
 }

@@ -54,9 +54,12 @@ class HdHand {
     }
     this.from.forEach((f, k) => { const t = src[k].geometry.getAttribute('tint') as THREE.BufferAttribute; if (t.version === f.seen) return; f.seen = t.version; const c = this.meshes[k].geometry.getAttribute('contact') as THREE.BufferAttribute, C = c.array as Float32Array, T = t.array; for (let i = 0; i < C.length; i++) C[i] = Math.min(1, f.w[i * 3] * T[f.ix[i * 3]] + f.w[i * 3 + 1] * T[f.ix[i * 3 + 1]] + f.w[i * 3 + 2] * T[f.ix[i * 3 + 2]]); c.needsUpdate = true; });
   }
+  private was: number[] = []; private wasFore = new THREE.Vector3(); private rels: THREE.Matrix4[] = [];
   sync(h: HandMesh) {
     const on = shown(h.group); for (const m of this.meshes) m.visible = on; if (!on) return; this.contact(h); const W = this.world.copy(h.group.matrixWorld); if (this.left) W.multiply(MIRROR);
-    const put = (i: number, at: THREE.Vector3, from: THREE.Vector3, q: THREE.Quaternion) => { this.rel.compose(at, q, ONE).multiply(basis.makeTranslation(-from.x, -from.y, -from.z)); const b = this.bones[i].matrixWorld.multiplyMatrices(W, this.rel); if (this.left) b.multiply(MIRROR); };
+    const put = (i: number, at: THREE.Vector3, from: THREE.Vector3, q: THREE.Quaternion) => { this.rel.compose(at, q, ONE).multiply(basis.makeTranslation(-from.x, -from.y, -from.z)); (this.rels[i] ??= new THREE.Matrix4()).copy(this.rel); const b = this.bones[i].matrixWorld.multiplyMatrices(W, this.rel); if (this.left) b.multiply(MIRROR); };
+    let same = this.was.length > 0; for (let i = 0; i < h.pose.length; i++) if (!(Math.abs(this.was[i] - h.pose[i]) < 0.001)) same = false; /* a tenth of a millimetre at the fingertip */ if (this.wasFore.distanceToSquared(h.fore) > 1e-6) same = false; if (!same) { for (let i = 0; i < h.pose.length; i++) this.was[i] = h.pose[i]; this.wasFore.copy(h.fore); }
+    if (same) { for (let i = 0; i < this.rels.length; i++) { const b = this.bones[i].matrixWorld.multiplyMatrices(W, this.rels[i]); if (this.left) b.multiply(MIRROR); } return; } // the fingers rest most of the time
     const o = vc.set(0, 0, 0), id = new THREE.Quaternion(), F = new THREE.Vector3(this.left ? -h.fore.x : h.fore.x, h.fore.y, Math.max(0.25, h.fore.z)).normalize(), fq = new THREE.Quaternion().setFromUnitVectors(Z, F);
     put(0, o, o, id); put(1, o, o, id.clone().slerp(fq, 0.5)); put(2, o, o, fq); const now = joints(h.pose); vc.set(0, 0, 0);
     for (let f = 0; f < 5; f++) { let up = id; for (let k = 0; k < 3; k++) { const i = f * 3 + k, a = now[i], r = this.rest[i], q = a.q.clone().multiply(this.inv[i]); put(3 + i * 2, a.p, r.p, up.clone().slerp(q, 0.5)); put(4 + i * 2, a.p, r.p, q); up = q; } }
