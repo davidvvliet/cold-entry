@@ -4,8 +4,8 @@ import { B } from './charRig';
 import { GUN, type GunName } from '../weapon/guns';
 import type { CharacterModel } from './characterModel';
 
-export interface SlingData { /** first bone, how many hang in front of the body, lie on it, and hang behind */ first: number; n: [number, number, number]; length: number; /** points and outward normals on the clothes at rest: gun in front, gun on the back */ worn: [number[], number[]][]; }
-const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), d = V(), n0 = V(), t = V(), X = V(), Z = V(), m = new THREE.Matrix4();
+export interface SlingData { /** first bone, how many hang in front of the body, lie on it, and hang behind */ first: number; n: [number, number, number]; length: number; /** points and outward normals on the clothes at rest: gun in front, gun on the back */ worn: [number[], number[]][]; /** pouches on the chest the hanging strap must pass in front of: bottom, top, half width, how far forward, at rest */ keep?: number[]; }
+const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), d = V(), n0 = V(), t = V(), X = V(), Z = V(), m = new THREE.Matrix4(), b4 = new THREE.Quaternion();
 const G = 9.8, /** how far in front of the left hand's place the front hook sits */ HOOK: Record<string, number> = { mp5: 0.078, akms: 0.068, aks74u: 0.076, uzi: 0.057 };
 export class Sling {
   private p: THREE.Vector3[]; private n: THREE.Vector3[]; private sag = [V(), V()]; private vel = [V(), V()]; private from = [V(), V()]; private fresh = true;
@@ -32,6 +32,9 @@ export class Sling {
     // a strap under a hand that holds the fore-end passes below the knuckles and the wrist, not through them
     const hold = j.dropped || j.gun === 'skorpion' ? 0 : THREE.MathUtils.smoothstep(j.grip[0], 0.3, 0.9) * (1 - back); if (hold > 0) for (const [i, u, v, h, w] of [[1, B.handL, B.fingL, 0.8, 0.084], [2, B.handL, B.farmL, 0.42, 0.078]] as const) {
       a.copy(P[u]).lerp(P[v], h).addScaledVector(side0, 0.030); a.y -= w; p[i].lerp(a, hold); b.set(0, -1, 0).addScaledVector(side0, 0.35).normalize(); n[i].lerp(b, hold * 0.8).normalize(); }
+    if (s.keep && !j.dropped && back < 0.5) for (let i = 0; i < nf; i++) { // over the pouches on his chest, not through them
+      const [y0, y1, w, z] = s.keep; a.copy(p[i]).sub(C).applyQuaternion(b4.copy(Q).invert()).add(rest).divide(j.scale); const in_ = THREE.MathUtils.smoothstep(a.y, y0 - 0.06, y0) * (1 - THREE.MathUtils.smoothstep(a.y, y1 + 0.03, y1 + 0.13)) * (1 - THREE.MathUtils.smoothstep(Math.abs(a.x), w, w + 0.06)); if (in_ <= 0 || a.z < z) continue;
+      a.z += (z - a.z) * in_; p[i].copy(a.multiply(j.scale).sub(rest).applyQuaternion(Q).add(C)); b.set(0, 0, -1).applyQuaternion(Q); n[i].lerp(b, in_).normalize(); }
     this.fresh = false;
     for (let i = 0; i < p.length; i++) { t.copy(p[Math.min(p.length - 1, i + 1)]).sub(p[Math.max(0, i - 1)]).normalize(); Z.copy(n[i]).negate(); Z.addScaledVector(t, -Z.dot(t)); if (Z.lengthSq() < 1e-6) Z.set(t.z, 0, -t.x); Z.normalize(); X.crossVectors(t, Z); m.makeBasis(X, t, Z); O[s.first + i].setFromRotationMatrix(m); P[s.first + i].copy(p[i]); }
   }

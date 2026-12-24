@@ -56,7 +56,7 @@ export class Ragdoll {
     if (this.collide) for (let i = 0; i < RN; i++) { this.get(i, this.v); this.collide(this.v, RAD[i] * 0.8); p[i * 3] = this.v.x; p[i * 3 + 1] = Math.max(this.v.y, this.floor + RAD[i]); p[i * 3 + 2] = this.v.z; }
     // floor friction, and no bounce
     for (let i = 0; i < RN; i++) { const j = i * 3; if (p[j + 1] < this.floor + RAD[i] + 0.004) { const heel = i >= R.anL && !this.pin ? 0.75 : 1, f = this.pin ? 0.12 : (0.24 + late * 0.35) * heel; q[j] += (p[j] - q[j]) * f; q[j + 2] += (p[j + 2] - q[j + 2]) * f; if (q[j + 1] > p[j + 1]) q[j + 1] = p[j + 1] + (q[j + 1] - p[j + 1]) * 0; } }
-    if (!this.pin) { this.still = e < 0.05 * STEP * 1.6 ? this.still + STEP : 0; const down = Math.max(sh, (p[R.hipL * 3 + 1] + p[R.hipR * 3 + 1]) / 2 - this.floor) < 0.34; if ((this.t > 0.6 && this.still > 0.12 && down) || (this.t > 1.55 && down) || this.t > 3) { this.asleep = true; this.q.set(this.p); } }
+    if (!this.pin) { this.still = e < 0.05 * STEP * 1.6 ? this.still + STEP : 0; const down = Math.max(sh, (p[R.hipL * 3 + 1] + p[R.hipR * 3 + 1]) / 2 - this.floor) < 0.34, foot = Math.max(p[R.anL * 3 + 1], p[R.anR * 3 + 1]) - this.floor; /* a foot still in the air has not finished falling */ if ((this.t > 0.6 && this.still > 0.12 && down) || (this.t > 1.55 && down && foot < 0.16) || this.t > 3) { this.asleep = true; this.q.set(this.p); } }
   }
   /** Knees fold back, elbows fold forward. */
   private hinges() {
