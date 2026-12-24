@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>COLD ENTRY: sound test</title>
+<style>
+  body{margin:0;background:#14150f;color:#c9c6b4;font:13px/1.45 ui-monospace,Menlo,monospace}
+  header{position:sticky;top:0;background:#1c1d15;border-bottom:1px solid #3b3c2c;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;z-index:2}
+  label{display:flex;gap:6px;align-items:center} input[type=range]{width:110px;accent-color:#b9a45a}
+  button,select{background:#2a2b1f;color:#e0dcc6;border:1px solid #4a4b38;padding:4px 8px;font:inherit;cursor:pointer;border-radius:2px}
+  button:hover{background:#3a3b2b} button:focus-visible,select:focus-visible{outline:2px solid #b9a45a} button.on{background:#6d5a22;border-color:#b9a45a}
+  main{padding:10px 14px 60px} h2{font-size:12px;font-weight:400;letter-spacing:.12em;color:#8f8b75;margin:18px 0 6px;text-transform:uppercase}
+  .g{display:flex;flex-wrap:wrap;gap:5px} small{color:#8a866f} canvas{background:#0d0e0a;border:1px solid #3b3c2c}
+</style>
+</head>
+<body>
+<header>
+  <button id="init">Start audio</button>
+  <label>Space <select id="space"></select></label>
+  <label>Occlusion <input id="occ" type="range" min="0" max="1" step="0.01" value="0"></label>
+  <label>Distance <input id="dist" type="range" min="0" max="60" step="0.5" value="0"> <span id="distv">in hand</span></label>
+  <label>Angle <input id="ang" type="range" min="-180" max="180" step="1" value="40"></label>
+  <label>Muffle <input id="muf" type="range" min="0" max="1" step="0.01" value="0"></label>
+  <label>Tension <input id="ten" type="range" min="0" max="1" step="0.01" value="0"></label>
+  <button id="orbit">Orbit</button><button id="stop">Stop all</button>
+  <canvas id="scope" width="220" height="44"></canvas><small id="stat"></small>
+</header>
+<main id="list"></main>
+<script type="module" src="/src/audio/testpage.ts"></script>
+</body>
+</html>

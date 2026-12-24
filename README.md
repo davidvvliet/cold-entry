@@ -1,0 +1,38 @@
+# COLD ENTRY
+
+A first-person stealth game for the browser. The 1980s, a silenced pistol, five ways in. Don't let them see you.
+
+**Play: https://davidvvliet.github.io/cold-entry/** (desktop browser, mouse and keyboard or gamepad, headphones)
+
+There is no HUD. Darkness hides you, light gives you away, and so does your shadow. Shoot lamps out, cut the power, use the ducts, listen.
+The pistol is a machine: it jams, it runs dry without telling you, it gets hot, and the suppressor's first shot is the loudest.
+
+| Key | |
+|---|---|
+| W A S D | move |
+| Shift | slow, silent walk |
+| C / Ctrl | crouch |
+| Space | jump, climb |
+| Q E | lean |
+| Mouse | look, fire, sights |
+| R | reload (hold: check the magazine) |
+| X | rack the slide, clears a jam |
+| B | lock the slide shut: quieter, one shot, then rack |
+| T | press check |
+| F | use, open, drag a body |
+| V | silent takedown from behind |
+| G | throw a coin |
+| Tab | notebook (hold) |
+
+## Running it
+
+    npm install
+    npm run dev        # http://localhost:5199/cold-entry/
+    npm run build
+
+`docs/DESIGN.md` explains how it works and `docs/LEVELS.md` how to build a mission. Lighting is baked offline with `npx tsx tools/bake.ts <mission>`.
+
+## Sources
+
+Every photo texture and recording is CC0. The full lists with authors and links are in `docs/TEXTURES.md` and `docs/SOUNDS.md`.
+Built with [three.js](https://threejs.org) and [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) (both MIT). All people, places and countries are invented.

@@ -1,0 +1,18 @@
+import * as THREE from 'three';
+import type { Game } from '../game';
+
+/** The only "interface" in the game: a pocket notebook held in the left hand. */
+export class Notebook {
+  canvas = document.createElement('canvas'); texture: THREE.CanvasTexture; notes: string[] = []; dirty = true;
+  constructor(private g: Game) { this.canvas.width = 384; this.canvas.height = 512; this.texture = new THREE.CanvasTexture(this.canvas); this.texture.magFilter = THREE.LinearFilter; this.texture.colorSpace = THREE.NoColorSpace; }
+  addNote(t: string) { if (!this.notes.includes(t)) this.notes.push(t); this.dirty = true; }
+  draw() {
+    this.dirty = false; const c = this.canvas.getContext('2d')!, W = 384, H = 512, g = this.g; c.fillStyle = '#c9c0a2'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${70 + Math.random() * 60 | 0},${60 + Math.random() * 50 | 0},40,${Math.random() * 0.07})`; c.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 5, 1 + Math.random() * 2); }
+    c.strokeStyle = 'rgba(70,90,130,.28)'; c.lineWidth = 1; for (let y = 74; y < H; y += 27) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.strokeStyle = 'rgba(160,60,50,.35)'; c.beginPath(); c.moveTo(34, 0); c.lineTo(34, H); c.stroke();
+    const f = (px: number, b = false) => { c.font = `${b ? 'bold ' : ''}${px}px "Bradley Hand","Segoe Print","Comic Neue",cursive`; }; c.fillStyle = '#1d2130'; f(27, true); c.fillText(g.mission.info.title, 44, 46);
+    let y = 98; const wrap = (t: string, x: number, max: number, lh: number) => { let l = ''; const ls: string[] = []; for (const w of t.split(' ')) { if (c.measureText(l + w).width > max) { ls.push(l); l = ''; } l += w + ' '; } ls.push(l); for (const q of ls) { c.fillText(q.trim(), x, y); y += lh; } return ls.length; };
+    f(22); for (const o of g.objectives) { if (o.hidden) continue; const y0 = y; c.fillStyle = o.done ? 'rgba(40,44,60,.5)' : '#1d2130'; c.fillText(o.done ? '✓' : '–', 14, y); const n = wrap(o.text, 42, W - 60, 27); if (o.done) { c.strokeStyle = 'rgba(40,44,60,.6)'; c.lineWidth = 2; for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(42, y0 - 7 + i * 27); c.lineTo(W - 40, y0 - 9 + i * 27); c.stroke(); } } y += 5; }
+    y += 14; f(19); c.fillStyle = '#7a2c22'; for (const n of [...(g.mission.info.notes ?? []), ...this.notes].slice(-7)) { if (y > H - 16) break; wrap(n, 42, W - 56, 23); y += 6; } this.texture.needsUpdate = true;
+  }
+}

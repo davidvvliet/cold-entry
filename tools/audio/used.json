@@ -1,0 +1,138 @@
+{
+"gun_supp": [
+"ff/X_39P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_GUNS__GUNSupr_Pistol_shots_with_silencer_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"gun_supp_pop": [
+"ff/X_39P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_GUNS__GUNSupr_Pistol_shots_with_silencer_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"gun_supp_locked": [
+"ff/X_39P.wav"
+],
+"gun_supp_worn": [
+"ff/X_39P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_GUNS__GUNSupr_Pistol_shots_with_silencer_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"gun_loud": [
+"ff/F_47P.wav",
+"ff/X_39P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"gun_tail_in": [
+"ff/X_31P.wav"
+],
+"gun_tail_out": [
+"ff/G_20P.wav",
+"ff/X_31P.wav",
+"ff/X_39P.wav"
+],
+"enemy_gun": [
+"ff/G_31P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"enemy_gun_far": [
+"ff/G_20P.wav"
+],
+"gun_dry": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"gun_slide_back": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_GUNS__GUNMech_Cock_and_fire_empty_rifle_many_takes_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"gun_slide_fwd": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"gun_slide_lock": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"gun_mag_out": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_GUNS__GUNMech_Loading_a_clip_into_a_rifle_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"gun_mag_in": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_GUNS__GUNMech_Loading_a_clip_into_a_rifle_CS_USC.wav"
+],
+"gun_mag_drop": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"gun_presscheck": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"gun_jam": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"gun_raise": [
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"gun_lower": [
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"casing_concrete": [
+"fsd/337233.wav",
+"fsd/337235.wav"
+],
+"casing_tile": [
+"fsd/337233.wav"
+],
+"casing_wood": [
+"fsd/337233.wav"
+],
+"casing_metal": [
+"fsd/337233.wav",
+"fsd/337235.wav"
+],
+"casing_stone": [
+"fsd/337233.wav",
+"fsd/337235.wav"
+],
+"casing_carpet": [],
+"casing_snow": [],
+"bullet_concrete": [
+"fsd/381155.wav",
+"ia/SSE_Library_BULLETS__BLLTRico_Rifle_ricochets_CS_USC.wav"
+],
+"bullet_wood": [
+"fsd/386223.wav"
+],
+"bullet_metal": [
+"ia/SSE_Library_BULLETS__BLLTImpt_Shooting_gallery_hitting_metal_targets_CS_USC.wav",
+"ia/SSE_Library_BULLETS__BLLTRico_Rifle_ricochets_CS_USC.wav"
+],
+"bullet_glass": [
+"fsd/203372.wav",
+"fsd/203373.wav",
+"fsd/203374.wav",
+"fsd/203377.wav",
+"ia/SSE_Library_GLASS__GLASBrk_Small_medium_glass_breaking_many_takes_CS_USC.wav"
+],
+"bullet_snow": [
+"ia/SSE_Library_SNOW__SNOWImpt_Body_falls_in_hard_snow_CS_USC.wav"
+],
+"bullet_fabric": [
+"ia/Red_Library_Fights__R15-20-Padded_Hits.wav"
+],
+"bullet_flesh": [
+"ia/Red_Library_Fights__R15-14-Soft_Punches.wav",
+"ia/SSE_Library_FIGHT__FGHTImpt_Fist_crack_face_punch_CS_USC.wav"
+],
+"bullet_whizz": []
+}

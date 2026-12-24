@@ -1,0 +1,65 @@
+# The five missions
+
+Maps are small and dense (roughly 35 x 45 m, two or three storeys), 8-15 minutes for someone who knows them, much longer the first time.
+
+## 1. THE CHECK-IN  `m1_checkin`
+Frankfurt, November 1984, 02:10, rain. The 14th floor of Halberg Treuhand, a private bank that launders for a weapons broker. Copy the client ledger; nobody may know until morning.
+
+**The idea: the radio round.** Every 80 s the controller, Brandt, calls each guard. 1980s German sets use five-tone selective calling, so each man has his own little tune
+(`selcall_1`..`selcall_5`). The called man's shoulder set plays his tune, he answers with a click (`radio_squelch`) and a mumble (`radio_chatter`). The player hears it if near him, or through any desk set (place three around the floor, plus the player's own once he has taken one).
+A dead man does not answer. Brandt repeats the call after 5 s; 9 s after that, the alarm: "Control got no answer from Weiss."
+- Take the radio off a body (F on the body once; dragging is the second F) and you can answer for him: press F with the notebook down within 4 s of *his* tune. You carry one radio at a time, tuned to that man. Answer the wrong tune and Brandt gets suspicious (second mistake: alarm).
+- Or do all your killing inside one round's gap. Or silence Brandt first: then no calls come, and after one missed round the guards become wary and one walks to the control room to look. That is both a risk and a gift.
+- The order of the round is fixed (Weiss, Kessler, Dorn, Ruhl, Adler) and pencilled on a duty sheet in the staff room (a `g.note` when read, with which tune belongs to whom written as rising/falling marks).
+**Places:** start on the roof plant deck in the rain beside the air handling unit (watch the skyline: `window_city_night`); drop into the ducts. Open-plan typing pool with rows of desks and dead terminals; glass-walled meeting room; director's suite (wood panel, exec carpet, bar, painting, floor safe); archive with rolling shelves; staff kitchen; toilets; server/tape room (loud: masks footsteps and shots, cold blue light); control room (monitor wall, glass front, two men: Brandt and Hoff, who fetches coffee every other round); lift lobby in marble; goods lift down to the garage for the exit with two men and parked cars.
+**Beats:** learn the tunes from the duct over the staff room -> ledger safe (hold 7 s, dial clicks audible 4 m; the combination is on the back of the director's desk photo, otherwise 25 s) -> photograph three pages (camera shutter) -> checkpoint -> the goods lift needs the key from Adler's belt or the hook in the control room -> garage: the exit barrier guard sits in a lit booth; a car arrives with its headlights on (moving light) while you are down there.
+**Expert:** the calling order and the tunes are reshuffled each time; the round is 60 s.
+
+## 2. THUNDER  `m2_thunder`
+A mountain radar station above the tree line, October 1983, night, storm. Three days ago it found one of ours. Take it off the air before 04:00.
+
+**The idea: your suppressor flooded in the river crossing and is ruined. Every shot is loud enough for the whole mountain.** But there is a storm.
+Lightning turns night to day for half a second: outdoors every guard can see you (light layer via `flash:true` sun and `G.uFlash`, `g.playerLight` follows by itself). Then comes the thunder, and for about 3 s nobody hears anything (`g.masking`).
+The delay between flash and thunder is the distance: 5 s at first, down to 1.5 s as the storm arrives overhead, then growing again. Count, then fire on the roll. Early or late and the whole post is awake.
+- Inside the generator hall the diesels cover shots too, until you cut the power and take that cover away.
+- Strikes come every 14-24 s, irregular but never without the flash first. `thunder_far` / `thunder_near`, with the sky lit to match.
+**Goal:** wreck three cabinets, one in each building (radar hut under the turning dish; radio house with the barracks; generator hall), in any order, and kill Major Orlov, the signals officer, who sends a situation report every 4 minutes from the radio house (if a cabinet is down when he tries to send, he sends a runner to that building).
+**Places:** goat path and wire (crawl a drainage culvert), motor pool with truck and jeep, sandbagged gate, dish on its concrete drum with a maintenance ladder and gantry, barracks with sleeping men in bunks (noise wakes them), canteen, cable trench linking buildings under steel grating (guards' boots overhead, rain falling through), watchtower with a sweeping searchlight, cliff edge with the rope home.
+**Exit:** rope at the cliff; once the third cabinet dies the post goes dark and every torch comes out: cross 60 m in the storm.
+**Expert:** strikes are rarer (20-34 s) and the runner always goes.
+
+## 3. TWO SECONDS  `m3_embassy`
+The Moravan embassy, London, May 1980s, day six of a siege, 03:00. Nine gunmen, eleven hostages in three rooms. The talking has failed.
+
+**The idea: gunmen work in pairs and watch each other.** When one drops, his partner has the time it takes to understand (about 1.4 s Hard, 1.0 s Expert) before he turns his gun on the hostages. Two heads, one breath. Any alarm anywhere and every room begins.
+- One hostage dead is a tragedy; two is a failed mission (Expert: one).
+- **Clockwork:** the mains board is in the basement. You do not cut it; you clip a clockwork timer to it and choose 30, 60 or 90 s (each press adds 30). Then you must be in position when the house goes black. Darkness lasts 25 s before the emergency battery lamps come up red. In the dark the gunmen freeze, shout, and see nothing beyond 3 m, except two who have torches. You have one timer. Choose the room to spend it on.
+- Each room is a different puzzle: (a) the telex room: two men face each other across a table; (b) the ballroom: a chandelier, a man on the balcony and one on the floor, hostages under the grand piano; dropping the chandelier takes one and blinds the other; (c) the ambassador's study: Karim, the leader, sits holding a hostage in front of him, back to a mirror; his partner paces past the window, in and out of his sight for 5 s at a time.
+- Between the rooms: three roaming men who report to Karim by calling up the stairwell; a missing voice brings a search in 60 s.
+**Places:** start on the roof beside the skylight, then dumb waiter, chimney flue and service ducts; servants' stair; basement kitchens with the mains board and a gunman asleep in a chair; grand marble staircase with barricades of furniture; cracked plaster, burned carpet, six days of plates and candles; police floodlights throwing window shapes across dark rooms from outside, a police helicopter now and then (masks sound).
+**Exit:** when the last gunman is down, lead them out: walk to the front door and open it. White light.
+
+## 4. ONE ROUND  `m4_pen`
+Submarine pen Kovsk-9, January 1986. Commodore Varga boards at the end of the watch with the launch codes. You came in through the outfall and the sea took your magazines. **You have one cartridge, in the chamber.**
+
+**The idea: a stealth level played with a gun you must not use.** Everything until the shot is ducts, darkness, hands, distraction and machinery.
+- `pistol: { mags: [], chambered: true, suppressor: 'good', jams: 0 }`: the one round never fails. Everything about the kill does.
+- Varga walks a long circuit: control cabin window (glass deflects: the pane must be broken or open first), gantry, crew mess, chapel corner with the ship's icon, the brow, then he boards and the boat casts off at 12:00 minutes. The bell gives the watches (`bell_church` at 4, 8 and 11 min) so the player can tell time.
+- The boat's horn test masks a shot for 4 s; it always comes after the red lamp on the crane turns.
+- Machines are weapons: a chain hoist holding a torpedo (hand release or shoot the shackle, but that costs your round), a steam valve that blinds the catwalk, the gantry crane's travelling load (step under it, or put someone under it), a flooded inspection pit that hides bodies, a grinder whose noise covers a takedown.
+- Miss, or spend the round elsewhere, and it is not over: the torpedo hoist above the brow can still do it, once, if you get back up there before he boards.
+**Places:** outfall tunnel (wet, black, one lamp), pump room, dry dock floor under the boat's hull, workshop with grinders and welders' flashes, two levels of catwalk grating (you see boots above and are seen from below), control cabin on stilts, the black submarine down the middle lit by sodium lamps, enormous dripping concrete vault.
+**Exit:** back into the water at the outfall, or through the escape trunk of the boat itself for the bold.
+**Expert:** his circuit order is shuffled and the horn sounds only twice.
+
+## 5. THE WINTER KING  `m5_castle`
+Schloss Eisenruh, December 1986, heavy snow. King Aurel, eleven years in exile, hosts the men who will pay for his return. By spring there will be a war. The Regiment was never here.
+
+**The idea: there are two kings.** Aurel dines with a double. They dress alike and trade places. Work out which man is real, from habits, before you act.
+- The tells (consistent, discoverable by watching or from the valet's diary): the real Aurel is left-handed (glass and pen), never lets anyone walk behind him, winds a pocket watch when alone, prays in the chapel on the half hour, and the wolfhound follows him, not the double. The double coughs, and drinks.
+- Kill the double and the real king goes to ground in the crypt behind an iron door with four guards, and the house wakes: still winnable, much harder.
+- Ways to do it, each needing preparation: the iron **chandelier** over the banquet table (weaken the winch in the gallery, then shoot the chain when the right man is seated); the **wine** (he alone drinks the '61: find it in the cellar, dose it, and see it carried up); the **balcony** where he smokes (loosen the balustrade, then make a noise behind him); the **chapel** confessional; or the plain pistol, and the noise and the body that go with it. It is a party: 'an accident' leaves the house calm, a shot body does not.
+**Places:** start at the frozen lake below the walls in falling snow: footprints stay, and guards follow them (stay on the swept path, ice or rock, or walk back in your own track); boathouse and postern; kitchens (fires, copper pans, staff who will scream); wine cellar; great hall with vault, banquet for ten and an enormous fireplace throwing moving light (`flash:true` firelight); minstrels' gallery above it; library with a passage behind the shelves; chapel with stained glass and moonlight; royal bedchamber with four-poster and balcony; armoury; servants' crawlways and chimney flues as the 'vents' of a castle; battlements in the wind with two frozen sentries who warm their hands at a brazier.
+**Period:** 1980s inside a medieval shell: electric torches on the walls, telephone wires stapled to stone, a satellite dish on the tower, snowmobiles and a black saloon in the court, guards in loden with submachine guns, a gramophone playing.
+**Exit:** the cable car down the mountain, or the snowmobile, or back across the lake with whatever tracks you made.
+**Expert:** which man wears the darker sash, who has which routine and where the diary is are shuffled; both men have learned each other's manners except two tells.

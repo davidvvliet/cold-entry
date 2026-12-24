@@ -1,0 +1,84 @@
+import * as THREE from 'three';
+import { Pipeline, defaultGrade } from './core/pipeline';
+import { Input, settings, saveSettings } from './core/input';
+import { Game, HARD, EXPERT, DT, type Mission, type Snapshot } from './game';
+import { Ui } from './ui/ui';
+import { missions } from './missions/index';
+import { audio } from './audio/audio';
+import { music } from './audio/music';
+import { texturesReady } from './core/assets';
+import { Backdrop } from './ui/backdrop';
+import { debrief } from './ui/debrief';
+import { G } from './core/psmaterial';
+
+const canvas = document.getElementById('game') as HTMLCanvasElement, q = new URLSearchParams(location.search);
+const pipe = new Pipeline(canvas), ui = new Ui(document.getElementById('ui') as HTMLCanvasElement), input = new Input(canvas);
+type Screen = 'title' | 'menu' | 'brief' | 'load' | 'play' | 'ready' | 'pause' | 'over' | 'settings' | 'controls' | 'credits' | 'error';
+let screen: Screen = 'title', back: Screen = 'menu', game: Game | null = null, mods: Mission[] = [], pick = 0, expert = false, t0 = 0, loadF = 0, loadW = '', err = '', cp: Snapshot | null = null, backdrop: Backdrop | null = null, audioOn = false, gen = 0;
+const prog: Record<string, { hard?: string; expert?: string; time?: number }> = (() => { try { return JSON.parse(localStorage.getItem('ce.progress') ?? '{}'); } catch { return {}; } })();
+const apply = () => { pipe.look = settings.look; pipe.brightness = settings.brightness; pipe.resize(); audio.setVolume(settings.volume); saveSettings(); };
+addEventListener('resize', () => { pipe.resize(); ui.resize(); }); addEventListener('beforeunload', (e) => { if (screen === 'play') e.preventDefault(); });
+ui.onHover = () => audioOn && audio.play('casing_concrete', { gain: 0.05, bus: 'ui' }); ui.onClick = () => audioOn && audio.play('gun_dry', { gain: 0.35, bus: 'ui' });
+const go = (s: Screen) => { screen = s; t0 = performance.now(); ui.show(s !== 'play'); ui.sel = -1; ui.click = ui.down = false; ui.el.style.pointerEvents = s === 'play' ? 'none' : 'auto'; };
+
+async function startAudio() { if (audioOn) return; try { await audio.init(); audioOn = true; audio.setVolume(settings.volume); void audio.load(); music.menu(true); } catch (e) { console.warn('audio', e); } }
+async function launch(m: Mission, snap: Snapshot | null) {
+  const my = ++gen; go('load'); loadF = 0; loadW = ''; game?.dispose(); game = null; backdrop?.stop(); music.menu(false);
+  try {
+    const g = new Game(pipe, input, m, expert ? EXPERT : HARD); await g.load((f, w) => { loadF = f; loadW = w; }); if (my !== gen) return; await Promise.all([texturesReady(), audioOn ? audio.load() : null]); g.begin(snap); g.checkpoint = snap; input.clear(); if (!snap) input.crouchOn = false; g.onOver = () => finish(g); game = g; pipe.fade = 0; void enter();
+  } catch (e) { console.error(e); err = String((e as Error)?.stack ?? e); go('error'); }
+}
+function finish(g: Game) { cp = g.checkpoint; if (g.over?.won) { const d = debrief(g), k = g.mission.info.id, p = (prog[k] ??= {}); p[expert ? 'expert' : 'hard'] = d.title; p.time = Math.min(p.time ?? 1e9, g.stats.time); try { localStorage.setItem('ce.progress', JSON.stringify(prog)); } catch { /* private */ } music.complete(); } else music.failed(); if (document.pointerLockElement) document.exitPointerLock(); go('over'); }
+input.onUnlock = () => { if (screen === 'play' && game && !game.over) { game.paused = true; go('pause'); } }; input.onPause = () => { if (screen === 'play' && game && !game.over) { game.paused = true; go('pause'); document.exitPointerLock(); } };
+/** Play only runs while the mouse is captured. Browsers refuse the capture long after a click or just after Escape: then wait for another click. */
+async function enter() { const g = game; if (!g) return; if (q.has('auto')) { g.paused = false; go('play'); return; } g.paused = true; await input.lock(); await new Promise((r) => setTimeout(r, 60)); if (game !== g || g.over) return; if (input.locked) { g.paused = false; go('play'); } else go('ready'); }
+const resume = () => void enter();
+
+
+function draw(now: number) {
+  const W = ui.w, H = ui.h, t = (now - t0) / 1000, L = 44;
+  if (screen === 'title') { ui.begin(0.25); ui.text('COLD ENTRY', W / 2, H * 0.45, 46, '#d8d2be', { b: true, a: 'center', sp: 6 }); ui.text('1983 - 1987', W / 2, H * 0.45 + 22, 12, '#8a8574', { a: 'center', sp: 4 }); if (t % 1.4 < 1) ui.text('CLICK TO BEGIN', W / 2, H * 0.8, 12, '#b9b4a4', { a: 'center', sp: 2 }); ui.text('Best with headphones.', W / 2, H - 18, 10, '#6e6a5f', { a: 'center' }); if (ui.click) { void startAudio(); go('menu'); } }
+  else if (screen === 'menu') {
+    ui.begin(0.35); ui.text('COLD ENTRY', L, 48, 26, '#d8d2be', { b: true, sp: 3 }); ui.line(L, 60, 330);
+    mods.forEach((m, i) => { const y = 92 + i * 30, p = prog[m.info.id]; if (ui.btn('m' + i, `${i + 1}  ${m.info.title}`, L, y, 15)) { pick = i; go('brief'); } ui.text(m.info.line, L + 28, y + 12, 9, '#7d796c'); const s = expert ? p?.expert : p?.hard; if (s) ui.text(s, L + 330, y, 10, '#9a5a4e', { a: 'right' }); });
+    const y = H - 76; if (ui.btn('hard', 'HARD', L, y, 13, { dim: expert })) expert = false; if (ui.btn('exp', 'EXPERT', L + 64, y, 13, { dim: !expert })) expert = true; ui.text(expert ? 'One hit kills. No checkpoint, no dot. Sharper guards, shuffled routines.' : 'Two hits kill. One checkpoint a mission.', L, y + 15, 9, '#7d796c');
+    if (ui.btn('set', 'SETTINGS', L, H - 32, 11)) { back = 'menu'; go('settings'); } if (ui.btn('ctl', 'CONTROLS', L + 90, H - 32, 11)) { back = 'menu'; go('controls'); } if (ui.btn('cr', 'CREDITS', L + 180, H - 32, 11)) { back = 'menu'; go('credits'); }
+  } else if (screen === 'brief') {
+    const m = mods[pick].info; ui.begin(0.62); ui.text(m.title, L, 48, 22, '#d8d2be', { b: true, sp: 2 }); ui.text(`${m.place}   ${m.date}`, L, 64, 10, '#8a8574'); ui.line(L, 73, W - L * 2); let y = 94, left = Math.floor(t * 130); for (const p of m.brief) { y = ui.para(p, L, y, Math.min(W - L * 2, 520), 11, '#b4af9d', 15, left) + 7; left -= p.length; if (left <= 0) break; } if (ui.click && !ui.hot && left < 0) t0 = -1e6;
+    if (expert && m.expertNote) ui.para('EXPERT: ' + m.expertNote, L, H - 66, Math.min(W - L * 2, 520), 10, '#a5574a', 13); if (ui.btn('go', 'BEGIN', L, H - 28, 16)) { void startAudio(); cp = null; void launch(mods[pick], null); } if (ui.btn('bk', 'BACK', L + 100, H - 28, 12)) go('menu');
+  } else if (screen === 'load') { ui.begin(1); ui.text(mods[pick]?.info.title ?? '', L, H - 52, 16, '#8a8574', { b: true }); ui.text('Loading ' + loadW, L, H - 34, 10, '#5d5a50'); ui.line(L, H - 26, 220, '#24231f'); ui.line(L, H - 26, 220 * loadF, '#b3261e'); }
+  else if (screen === 'ready') { ui.begin(0.55); if (t % 1.4 < 1) ui.text('CLICK TO GO IN', W / 2, H * 0.5, 14, '#d8d2be', { a: 'center', sp: 2 }); if (ui.click) resume(); }
+  else if (screen === 'pause') { ui.begin(0.72); ui.text('PAUSED', L, 60, 22, '#d8d2be', { b: true }); if (ui.btn('r', 'RESUME', L, 110, 15)) resume(); if (cp ?? game?.checkpoint) { if (ui.btn('c', 'LAST CHECKPOINT', L, 138, 15)) { cp = game?.checkpoint ?? cp; void launch(mods[pick], cp); } } if (ui.btn('rs', 'RESTART MISSION', L, 166, 15)) { cp = null; void launch(mods[pick], null); } if (ui.btn('s', 'SETTINGS', L, 194, 15)) { back = 'pause'; go('settings'); } if (ui.btn('k', 'CONTROLS', L, 222, 15)) { back = 'pause'; go('controls'); } if (ui.btn('q', 'ABANDON MISSION', L, 250, 15)) leave(); }
+  else if (screen === 'over' && game) {
+    ui.begin(1); if (game.over!.won) { const d = debrief(game); ui.text(d.title, L, 56, 24, '#d8d2be', { b: true, sp: 2 }); ui.text(mods[pick].info.title + (expert ? '  EXPERT' : ''), L, 74, 11, '#8a8574'); ui.line(L, 84, 330); d.rows.forEach(([a, b], i) => { if (t < 0.25 * i) return; ui.text(a, L, 108 + i * 17, 12, '#8f8a79'); ui.text(b, L + 330, 108 + i * 17, 12, '#c9c3b0', { a: 'right' }); }); if (game.over!.reason) ui.para(game.over!.reason, L, 118 + d.rows.length * 17, 420, 11, '#a8a392'); if (pick + 1 < mods.length && ui.btn('n', 'NEXT MISSION', L, H - 58, 15)) { pick++; go('brief'); } if (ui.btn('a', 'AGAIN', L, H - 32, 13)) { cp = null; void launch(mods[pick], null); } if (ui.btn('mm', 'MENU', L + 90, H - 32, 13)) leave(); }
+    else { ui.text('MISSION FAILED', L, H * 0.4, 22, '#b3261e', { b: true, sp: 2 }); ui.para(game.over!.reason, L, H * 0.4 + 24, 440, 12, '#b4af9d', 16); if (cp) { if (ui.btn('c', 'CONTINUE FROM CHECKPOINT', L, H - 92, 15)) void launch(mods[pick], cp); } if (ui.btn('a', 'RESTART MISSION', L, H - 64, 15)) { cp = null; void launch(mods[pick], null); } if (ui.btn('mm', 'MENU', L, H - 36, 12)) leave(); }
+  } else if (screen === 'settings') {
+    ui.begin(0.78); ui.text('SETTINGS', L, 48, 20, '#d8d2be', { b: true }); const w = 420; let y = 84; const sl = (id: string, l: string, v: number, a: number, b: number, f: (v: number) => string) => { const n = ui.slider(id, l, v, a, b, L, y, w, f); y += 21; return n; };
+    const old = JSON.stringify(settings); settings.sens = sl('se', 'Mouse sensitivity', settings.sens, 0.1, 4, (v) => v.toFixed(2)); settings.volume = sl('vo', 'Volume', settings.volume, 0, 1, (v) => Math.round(v * 100) + '%'); settings.fov = sl('fo', 'Field of view', settings.fov, 55, 95, (v) => v.toFixed(0)); settings.brightness = sl('br', 'Brightness', settings.brightness, 0.7, 1.6, (v) => v.toFixed(2));
+    const tg = (id: string, l: string, v: string) => { ui.text(l, L, y, 11, '#a8a392'); const r = ui.btn(id, v, L + 150, y, 11); y += 21; return r; }; if (tg('lk', 'Picture', { ps1: 'COARSE (1998)', ps2: 'STANDARD (2002)', crisp: 'CLEAN (2006)' }[settings.look])) settings.look = ({ ps1: 'ps2', ps2: 'crisp', crisp: 'ps1' } as const)[settings.look]; if (tg('dt', 'Aiming dot', settings.dot ? 'ON (HARD ONLY)' : 'OFF')) settings.dot = !settings.dot; if (tg('iv', 'Invert vertical look', settings.invert ? 'ON' : 'OFF')) settings.invert = !settings.invert; if (tg('ta', 'Aim with right button', settings.toggleAds ? 'TOGGLE' : 'HOLD')) settings.toggleAds = !settings.toggleAds; if (JSON.stringify(settings) !== old) apply(); if (ui.btn('b', 'BACK', L, H - 28, 14)) go(back);
+  } else if (screen === 'controls') {
+    ui.begin(0.82); ui.text('CONTROLS', L, 42, 20, '#d8d2be', { b: true }); const k: [string, string][] = [['W A S D', 'move'], ['SHIFT', 'slow, silent walk'], ['C or CTRL', 'crouch'], ['SPACE', 'jump, climb'], ['Q  E', 'lean'], ['LEFT / RIGHT MOUSE', 'fire / sights'], ['R', 'reload (hold: check magazine)'], ['X', 'rack the slide (clears a jam)'], ['B', 'lock the slide: quieter, one shot, then rack'], ['T', 'press check: is one chambered?'], ['F', 'use, open, drag a body (crouch: quietly)'], ['V', 'silent takedown from behind'], ['G', 'throw a coin'], ['TAB', 'notebook (hold)'], ['ESC', 'pause']]; k.forEach(([a, b], i) => { ui.text(a, L, 68 + i * 16, 11, '#d0cab7', { b: true }); ui.text(b, L + 150, 68 + i * 16, 11, '#a09b8a'); }); if (ui.btn('b', 'BACK', L, H - 22, 14)) go(back);
+  } else if (screen === 'credits') { ui.begin(0.82); ui.text('CREDITS', L, 48, 20, '#d8d2be', { b: true }); let y = 80; for (const p of ['Photo textures: ambientCG and Poly Haven. Paintings and rugs: Cleveland Museum of Art open access. All CC0.', 'Recorded sound: CC0 recordings. Every source and author is listed in the project page.', 'Built with three.js and three-mesh-bvh.', 'All people, places and countries are invented.']) y = ui.para(p, L, y, 460, 12) + 6; if (ui.btn('b', 'BACK', L, H - 28, 14)) go(back); }
+  else if (screen === 'error') { ui.begin(1); ui.text('Could not load the mission', L, 60, 16, '#b3261e', { b: true }); ui.para(err, L, 84, W - L * 2, 10); if (ui.btn('b', 'MENU', L, H - 28, 14)) leave(); }
+  ui.end();
+}
+function leave() { gen++; game?.dispose(); game = null; pipe.fade = 1; pipe.hurt = pipe.dim = 0; pipe.grade = defaultGrade(); backdrop?.start(); if (audioOn) music.menu(true); go('menu'); }
+
+let last = performance.now();
+function loop(now: number) {
+  requestAnimationFrame(loop); if (manual) return; const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (game && (screen === 'play' || screen === 'ready' || screen === 'pause' || (screen === 'over' && !game.over?.won))) { if (screen === 'play') pipe.fade = game.over ? pipe.fade : Math.min(1, pipe.fade + dt * 1.2); game.frame(dt); dot(); } else if (backdrop && screen !== 'load' && screen !== 'over') { backdrop.draw(dt); if (audioOn) audio.update(dt); }
+  if (screen !== 'play') draw(now);
+}
+/** The one mark allowed on screen: a single dim pixel-dot, Hard only. */
+function dot() { const c = ui.c; if (screen !== 'play') return; const want = settings.dot && !expert && game && !game.over && game.pistol.ads < 0.3 && !game.noGun; ui.show(!!want); if (!want) return; c.clearRect(0, 0, ui.w, ui.h); c.fillStyle = `rgba(230,228,215,${game!.canReach ? 0.75 : 0.32})`; c.fillRect(Math.floor(ui.w / 2), Math.floor(ui.h / 2), 1, 1); }
+let manual = false;
+(async () => {
+  apply(); mods = (await Promise.all(missions.map((m) => m.load()))).sort((a, b) => a.info.order - b.info.order); const auto = q.get('auto');
+  if (auto) { const m = mods.find((x) => x.info.id === auto) ?? mods[+auto - 1]; expert = q.has('expert'); pick = mods.indexOf(m); await launch(m, null); if (q.has('manual')) { manual = true; pipe.fade = 1; ui.show(false); } }
+  else { backdrop = new Backdrop(pipe); backdrop.start(); go('title'); }
+  // hooks for automated playtests
+  Object.assign(window, { ce: { get game() { return game; }, pipe, input, settings, THREE, DT, G, render: (a = 1) => { game!.draw(1 / 60, a); }, advance: (sec: number) => { for (let i = 0; i < sec / DT; i++) game!.step(DT); } }, ready: true });
+})().catch((e) => { console.error(e); err = String(e); go('error'); Object.assign(window, { ready: true, error: String(e) }); });
+requestAnimationFrame(loop);
+document.addEventListener('visibilitychange', () => { if (document.hidden) input.onPause(); });

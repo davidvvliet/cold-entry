@@ -1,0 +1,55 @@
+# Building a mission
+
+Read `src/world/builder.ts` (geometry), `src/game.ts` (the API missions script against), `src/actors/npc.ts` (people), `src/bot.ts` (playtest robot), `src/props/CATALOG.md` (props), `src/core/materials.json` (surfaces), and `src/missions/t0_test.ts` (smallest example).
+
+A mission is one file `src/missions/mN_name.ts` exporting `info`, `build(b)`, `start(g)` and `bot(g, b)`.
+- `build` is pure and deterministic: no DOM, no `Math.random`, no Date. The offline baker runs the same code.
+- `start` spawns people and wires rules. It also runs when resuming from the checkpoint, before saved state is applied,
+  so register everything unconditionally and keep mission state in `g.vars` (plain JSON). Check `g.vars` inside callbacks.
+- Same input must give the same result: use `g.after/every`, `g.time`, and `rng`; never `setTimeout`.
+
+## Geometry
+The world is solid; `b.air(x0,y0,z0, x1,y1,z1, mats, opts)` carves rooms. Later calls win. Rooms separated by a 0.2 m gap have a wall
+between them; `b.door(...)` or `b.opening(...)` cuts through it. +X east, +Z south, -Z north. Ceilings 2.6-3.0 m in offices, storeys 3.4+ m apart.
+Give every volume a `space` (drives reverb). Outdoors is one tall volume with `{wall:'sky', ceil:'sky', ...}, {sky:true, density:2}` and buildings are `b.solid(...)`
+with rooms carved inside. Curves, vaults, slopes: `b.shape`, `b.face`, `b.stairs`. Doors are 0.95 x 2.1, corridors 1.8-2.4 m wide.
+Ducts: `b.duct([...])` 1 x 1 m, joined to rooms where they touch; put a `b.grate` at each mouth. Mouths sit 0-1.9 m above the floor (the player climbs with Space);
+a duct opening in a ceiling is a drop. Ducts must be worth it: grilles overlooking rooms, junction choices, a creaky section, light spilling up through floor grilles.
+
+## Light is gameplay
+Dark is safe, light is danger, and the screen shows exactly what guards judge. Compose every room with pools of light and real darkness between them,
+with a reason for every lamp. Most lamps are breakable (guards notice a lamp go out). Use warm against cold. Bake with
+`npx tsx tools/bake.ts mN_name --rays 32` while iterating, 96 for the final. Never leave a room evenly lit unless being exposed there is the point.
+`b.ambient` tiny ([0.003,0.004,0.006]); outdoors use `b.sky` and a `sun` light as the moon (power 0.05-0.15). Raise lamp power rather than ambient if the player cannot read the space.
+A black screen is not atmosphere: the player must always be able to read exits, silhouettes and floor edges.
+
+## Set design (the bar: amazing scene design, high realism)
+- Every room has a use, evidence of people (half-eaten food, a jacket on a chair, a card game, a drawer left open) and one memorable thing.
+- Break up big flat walls: skirting, pipes, conduits, trunking, columns, beams, notice boards, stains, doors with signs. Vary ceiling heights.
+- Frame views: from each entrance the eye should land on something. Landmark every area so nobody gets lost without a map.
+- Cover must be furniture that belongs there. No arenas of crates.
+- Density: 25-60 props per room cluster. Place by hand with small rotations; nothing perfectly aligned unless it would be.
+
+## Guards
+Every guard has a name, a job, and a loop of 35-90 s with pauses that make sense (radiator, window, coffee, a cigarette). Loops interlock: there is always a gap, never a free walk.
+Mix: patrols, a stationary man who looks away at intervals, a pair talking, one with a torch in the dark area. `yaw` on stops says where he faces; that is the player's window.
+From the start position and from each duct the player can watch at least one full loop in safety before committing.
+Three or more ways through every section: e.g. duct (slow, safe, limited view), floor (fast, needs timing), outside or above (needs a skill). Never a mandatory kill unless it is the objective.
+Suppressed shots carry about 9 m, running 9 m, crouched steps 2.4 m, slow walk 1.3 m, a coin 9.5 m. Vents muffle: a grille adds 1.5 m, a wooden door 7 m, a steel door 11 m.
+
+## Fairness
+Failure must always be something the player could have seen or heard. `g.fail(reason)` text says exactly what went wrong, in one plain sentence.
+No guard spawns in view. No instant-fail tripwires. One checkpoint (`g.saveCheckpoint()`) at the halfway beat, in a safe place.
+Tell the player what matters through `info.brief`, `info.notes`, `g.objective`, `g.note` (the paper notebook) and sound; there are no on-screen prompts.
+Writing: plain, specific, dry. Short sentences. Invented names, companies and countries only; no real organisations beyond "the Regiment".
+
+## Difficulty
+HARD should beat a good player several times before it yields. EXPERT (`g.skill.expert`) additionally shuffles who/where with `rng`, and removes slack. A clean, unseen run must be possible in both.
+
+## Checking your work
+- `node tools/shot.mjs "lv.html?m=mN_name&cam=x,y,z,yaw,pitch" out.png` eye-level view. `&plan=2.4&span=60&c=20,10&marks=1&nav=1` cutaway plan with markers and walkable cells.
+- Look at every room from at least two eye-level positions, and from inside every duct grille, with baked light.
+- `node tools/play.mjs mN_name --every 6` runs your `bot` with real physics, AI and gun, prints a log and makes a film strip. The bot must WIN without cheating, on Hard and with `--expert`.
+  The bot proves the mission can be finished; also use it to try the lazy plan (run in and shoot) and make sure that fails.
+- One headless browser at a time on this machine, one bake at a time (`--workers 2`). Close everything you start. The dev server on 5199 is shared: do not start or stop it.
+- Budget: under ~250k triangles in the level, under 1.6 MB for the bake file, nav build under 1 s, 8-15 people.

@@ -1,0 +1,81 @@
+/**
+ * Pistol range for development: gun-test.html
+ *   mouse look (click to capture), WASD, shift slow, C crouch, space, LMB, RMB, R / hold R, X, T, B slide lock, V takedown, G throw, F interact, Tab book
+ *   ?bare hides the buttons, ?light=0.4 dims, ?look=ps1|ps2|crisp, ?supp=good|worn|ruined|none, ?cold=1
+ *   window.pose({ do: 'reload', t: 0.6, ads: true, ... }) runs the gun to an exact moment and freezes there.
+ */
+import * as THREE from 'three';
+import { Pipeline, type Look } from '../core/pipeline';
+import { MeshBuilder } from '../core/mesh';
+import { toDynamic } from '../core/toMesh';
+import { G, setProbe, type Probe, type PsMaterial } from '../core/psmaterial';
+import { texturesReady } from '../core/assets';
+import { Rng } from '../core/rng';
+import { Pistol, type Jam, type PistolInput, type PistolOptions } from './pistol';
+import { ViewModel, type ViewContext } from './viewmodel';
+
+const q = new URLSearchParams(location.search), num = (k: string, d: number) => parseFloat(q.get(k) ?? String(d));
+const pipe = new Pipeline(document.getElementById('c') as HTMLCanvasElement); pipe.look = (q.get('look') ?? 'ps2') as Look; pipe.resize();
+const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 120), scene = new THREE.Scene();
+G.uFog.value.set(12, 60, 1); G.uFogColor.value.setRGB(0.1, 0.11, 0.13);
+
+const b = new MeshBuilder(), tex = { floor: 'concrete_floor', wall: 'concrete_wall', wood: 'desk_wood' }; b.tess = 4;
+b.box(tex.floor, [8, 0.2, 34], [0, -0.1, -13]); b.box(tex.wall, [0.3, 3.4, 34], [-4, 1.7, -13]); b.box(tex.wall, [0.3, 3.4, 34], [4, 1.7, -13]); b.box(tex.wall, [8, 3.4, 0.3], [0, 1.7, -30]); b.box(tex.wall, [8, 3.4, 0.3], [0, 1.7, 4]); b.box(tex.floor, [8, 0.2, 34], [0, 3.5, -13]);
+b.box(tex.wood, [2.6, 0.06, 0.6], [-2.4, 0.95, -1.6]);
+for (const [x, z] of [[-1.4, -7], [0, -10], [1.6, -15], [-0.6, -22]]) { b.box(tex.wood, [0.5, 1.2, 0.05], [x, 1.2, z]); b.box('paper', [0.32, 0.32, 0.01], [x, 1.45, z + 0.03]); b.cyl('rust_metal', 0.03, 0.03, 0.9, [x, 0.3, z]); }
+const room = toDynamic(b); scene.add(room);
+const light = num('light', 1), probe: Probe = { amb: new THREE.Color(0.42, 0.45, 0.52).multiplyScalar(light), key: new THREE.Color(1.0, 0.9, 0.72).multiplyScalar(light), dir: new THREE.Vector3(...((q.get('dir') ?? '0.45,0.8,0.35').split(',').map(Number) as [number, number, number])).normalize(), flash: 0 };
+setProbe(room.userData.mats as PsMaterial[], { ...probe, dir: new THREE.Vector3(0.2, 0.9, 0.3).normalize() });
+const holeGeo = new THREE.CircleGeometry(0.02, 6), holeMat = new THREE.MeshBasicMaterial({ color: 0x080808 }), ray = new THREE.Raycaster();
+
+const opts = (): PistolOptions => ({ mags: (q.get('mags') ?? '13,13,13').split(',').map(Number), chambered: q.get('chamber') !== '0', suppressor: (q.get('supp') ?? 'good') as 'good', jams: num('jams', 1) });
+let gun = new Pistol(opts(), new Rng(num('seed', 7))), vm = new ViewModel(); vm.camera.aspect = cam.aspect;
+const inp: PistolInput = { firePressed: false, fireHeld: false, ads: false, reloadPressed: false, reloadHeld: false, rackPressed: false, checkPressed: false, lockPressed: false };
+const ctx: ViewContext = { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, cold: num('cold', 0), dirt: 0, expert: false, wall: 0 };
+const key = new Set<string>(); let yaw = 0, pitch = 0, slow = 1, frozen = false, px = 0, pz = 1.5, eye = 1.65, vy = 0, h = 0, log = '';
+const cases: { m: THREE.Object3D; v: THREE.Vector3 }[] = [];
+vm.onCase = (p, v) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.019, 6), new THREE.MeshBasicMaterial({ color: 0x8a6a30 })); m.position.copy(p).applyMatrix4(cam.matrixWorld); scene.add(m); cases.push({ m, v: v.clone().applyQuaternion(cam.quaternion) }); };
+const book = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 360; const g = c.getContext('2d')!; g.fillStyle = '#d8cfb4'; g.fillRect(0, 0, 256, 360); g.strokeStyle = '#a9b4b8'; for (let y = 48; y < 350; y += 22) { g.beginPath(); g.moveTo(8, y); g.lineTo(248, y); g.stroke(); } g.fillStyle = '#26304a'; g.font = 'bold 20px Georgia'; ['CHECK-IN 22:40', 'Weiss   Mohr   Adler', 'Safe: 4 1 9', 'Garage, level B2', 'Do not be seen.'].forEach((s, i) => g.fillText(s, 12, 42 + i * 44)); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; return t; };
+let tex0: THREE.Texture | null = null;
+
+function shoot() { const { origin, dir } = vm.boreWorld(cam); ray.set(origin, dir); const hit = ray.intersectObject(room, true)[0]; if (hit) { const m = new THREE.Mesh(holeGeo, holeMat); m.position.copy(hit.point).addScaledVector(hit.face!.normal, 0.004); m.lookAt(hit.point.clone().add(hit.face!.normal)); scene.add(m); } }
+function sim(dt: number) {
+  const f = (+key.has('KeyW') - +key.has('KeyS')), s = (+key.has('KeyD') - +key.has('KeyA')), sp = (f || s ? 1 : 0) * (key.has('ShiftLeft') ? 1.7 : ctx.crouched ? 1.9 : 4.4);
+  if (!frozen) { ctx.speed += (sp - ctx.speed) * (1 - Math.exp(-dt * 12)); ctx.strafe = s * ctx.speed; if (sp) { const l = Math.hypot(f, s); px += (-Math.sin(yaw) * f + Math.cos(yaw) * s) / l * sp * dt; pz += (-Math.cos(yaw) * f - Math.sin(yaw) * s) / l * sp * dt; px = Math.max(-3.6, Math.min(3.6, px)); pz = Math.max(-28, Math.min(3.6, pz)); } if (h > 0 || vy > 0) { vy -= 15 * dt; h = Math.max(0, h + vy * dt); if (h === 0) vy = 0; } ctx.grounded = h === 0; ctx.wall = c01((0.9 - (Math.cos(yaw) > 0 ? 0 : 0) - Math.min(pz + 29.85, 4 - Math.abs(px) * 1)) * 2) * 0; }
+  gun.step(dt, inp, ctx); inp.firePressed = inp.reloadPressed = inp.rackPressed = inp.checkPressed = inp.lockPressed = false; ctx.lookDX = ctx.lookDY = 0;
+  for (const e of gun.events.splice(0)) { if (e.type === 'fire') { place(); shoot(); } log = (JSON.stringify(e).slice(1, -1) + '\n' + log).split('\n').slice(0, 7).join('\n'); }
+}
+const c01 = (x: number) => Math.max(0, Math.min(1, x));
+function place() { eye += ((ctx.crouched ? 0.95 : 1.65) - eye) * 0.2; const v = gun.viewPunch; cam.position.set(px, eye + h, pz); cam.rotation.set(pitch + v.pitch, yaw + v.yaw, v.roll, 'YXZ'); cam.fov = 72 * (1 - 0.2 * gun.ads); cam.aspect = pipe.width / pipe.height; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+function view(dt: number) { place(); vm.camera.aspect = cam.aspect; vm.sync(cam); vm.update(dt, gun, ctx, probe); G.uPointPos.value.copy(vm.muzzle).applyMatrix4(cam.matrixWorld); G.uPointCol.value.setRGB(3 * vm.flash, 2.1 * vm.flash, 1.1 * vm.flash); }
+const draw = () => pipe.render(scene, cam, vm.scene, vm.camera);
+
+const DO: Record<string, () => void> = {
+  fire: () => { inp.firePressed = true; }, reload: () => { inp.reloadPressed = true; }, magcheck: () => { inp.reloadPressed = inp.reloadHeld = true; }, rack: () => { inp.rackPressed = true; }, presscheck: () => { inp.checkPressed = true; }, lock: () => { inp.lockPressed = true; },
+  stovepipe: () => gun.force('stovepipe' as Jam), dud: () => gun.force('dud'), ftf: () => gun.force('ftf'), takedown: () => vm.action('takedown'), throw: () => vm.action('throw'), interact: () => vm.action('interact'), drag: () => vm.action('drag'), dragEnd: () => vm.action('dragEnd'), holster: () => vm.action('holster'), draw: () => vm.action('draw'),
+  book: () => vm.setNotebook((tex0 ??= book())), bookoff: () => vm.setNotebook(null), reach: () => { vm.reach = !vm.reach; }, none: () => {},
+};
+/** Reset, optionally do some things first, then run to `t` seconds after the last one and stop. */
+function setPose(o: { do?: string; first?: string[]; gap?: number; t?: number; ads?: boolean; mags?: number[]; chamber?: boolean; supp?: PistolOptions['suppressor']; ctx?: Partial<ViewContext>; reach?: boolean; pitch?: number; yaw?: number; hold?: boolean; lockOn?: boolean } = {}) {
+  frozen = true; gun = new Pistol({ ...opts(), jams: 0, ...(o.mags ? { mags: o.mags } : {}), ...(o.chamber !== undefined ? { chambered: o.chamber } : {}), ...(o.supp ? { suppressor: o.supp } : {}) }, new Rng(3)); vm = new ViewModel(); vm.camera.aspect = cam.aspect; gun.lockOn = !!o.lockOn;
+  Object.assign(inp, { firePressed: false, fireHeld: false, ads: !!o.ads, reloadHeld: false }); Object.assign(ctx, { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, strafe: 0, wall: 0, cold: num('cold', 0) }, o.ctx ?? {}); yaw = o.yaw ?? 0; pitch = o.pitch ?? 0; px = 0; pz = 1.5;
+  vm.reach = !!o.reach; const run = (s: number) => { for (let i = 0; i < Math.round(s * 120); i++) { sim(1 / 120); view(1 / 120); } };
+  run(0.8); for (const d of o.first ?? []) { DO[d](); run(o.gap ?? 0.35); inp.reloadHeld = false; } DO[o.do ?? 'none'](); run(o.t ?? 0); view(0); draw(); return gun.state;
+}
+const w = window as unknown as Record<string, unknown>; Object.assign(w, { pose: setPose, pipe, vmRef: () => vm, gunRef: () => gun, THREE, cam, redraw: () => { view(0); draw(); } });
+
+const ui = document.getElementById('ui')!, status = document.createElement('div'); status.id = 's';
+if (q.has('bare')) ui.remove(); else { for (const k of ['stovepipe', 'dud', 'ftf', 'lock', 'takedown', 'throw', 'interact', 'reach', 'holster', 'draw', 'drag', 'dragEnd']) { const e = document.createElement('button'); e.textContent = k; e.onclick = DO[k]; ui.append(e); } const s = document.createElement('button'); s.textContent = 'slow motion'; s.onclick = () => { slow = slow === 1 ? 0.15 : 1; }; const r = document.createElement('button'); r.textContent = 'reset'; r.onclick = () => gun.reset(opts()); ui.append(s, r, status); }
+const canvas = pipe.renderer.domElement; canvas.onclick = () => { void canvas.requestPointerLock(); }; addEventListener('resize', () => pipe.resize()); addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('mousemove', (e) => { if (document.pointerLockElement !== canvas) return; const k = 0.0012 * (1 - gun.ads * 0.35), dx = -e.movementX * k, dy = -e.movementY * k; yaw += dx; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy)); ctx.lookDX += dx; ctx.lookDY += dy; });
+addEventListener('mousedown', (e) => { if (document.pointerLockElement !== canvas) return; if (e.button === 0) inp.firePressed = inp.fireHeld = true; if (e.button === 2) inp.ads = true; }); addEventListener('mouseup', (e) => { if (e.button === 0) inp.fireHeld = false; if (e.button === 2) inp.ads = false; });
+const bind: Record<string, string> = { KeyX: 'rack', KeyT: 'presscheck', KeyB: 'lock', KeyV: 'takedown', KeyG: 'throw', KeyF: 'interact' };
+addEventListener('keydown', (e) => { if (e.repeat) return; key.add(e.code); if (e.code === 'Tab') { e.preventDefault(); DO.book(); } if (e.code === 'KeyR') inp.reloadPressed = inp.reloadHeld = true; else if (bind[e.code]) DO[bind[e.code]](); if (e.code === 'KeyC') ctx.crouched = !ctx.crouched; if (e.code === 'Space' && h === 0) vy = 4.6; }); addEventListener('keyup', (e) => { key.delete(e.code); if (e.code === 'KeyR') inp.reloadHeld = false; if (e.code === 'Tab') DO.bookoff(); });
+
+let last = performance.now(), acc = 0;
+function loop(now: number) {
+  requestAnimationFrame(loop); if (frozen) return; const dt = Math.min(0.05, (now - last) / 1000) * slow; last = now; acc += dt; while (acc >= 1 / 120) { sim(1 / 120); acc -= 1 / 120; }
+  view(dt); for (const c of cases) if (c.m.position.y > 0.01) { c.v.y -= 9.81 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 20; if (c.m.position.y < 0.01 && Math.abs(c.v.y) > 0.6) { c.m.position.y = 0.011; c.v.multiplyScalar(0.4); c.v.y = Math.abs(c.v.y); } }
+  draw(); status.textContent = `${gun.state}  chamber ${gun.chamber}  mag ${gun.magIn}  hand ${gun.hand}  pouch ${gun.pouch}  wear ${gun.wear.toFixed(2)}  lock ${gun.lockOn}\n${log}`;
+}
+void texturesReady().then(() => { view(0); draw(); requestAnimationFrame(loop); w.ready = true; });

@@ -1,0 +1,85 @@
+import * as THREE from 'three';
+import type { Level } from '../world/level';
+import type { Surface } from '../core/mesh';
+
+export const R = 0.28, STAND = 1.78, CROUCH = 0.92;
+const NOISE: Partial<Record<Surface, number>> = { carpet: 0.5, fabric: 0.5, metal: 1.5, snow: 0.75, gravel: 1.35, tile: 1.1, wood: 1.05, grass: 0.6, dirt: 0.65, water: 1.4, ice: 0.9 };
+export interface MoveCmd { f: number; s: number; walk: boolean; crouch: boolean; jump: boolean; lean: number; ads: boolean; slow: number }
+export type PlayerEvent = { type: 'step'; surface: Surface; soft: boolean; vent: boolean; loud: number } | { type: 'land'; speed: number; surface: Surface } | { type: 'jump' } | { type: 'mantle' };
+
+export class Player {
+  pos = new THREE.Vector3(); prev = new THREE.Vector3(); vel = new THREE.Vector3(); yaw = 0; pitch = 0;
+  crouchT = 0; prevCrouch = 0; lean = 0; prevLean = 0; grounded = true; surface: Surface = 'concrete'; inVent = false; speed = 0; eyeLag = 0; prevEyeLag = 0;
+  dist = 0; foot = 0; events: PlayerEvent[] = []; hp = 1; hurtT = 0; dead = false; still = 0;
+  mantle: { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number } | null = null; mustCrouch = false;
+  private air = 0;
+  constructor(private level: Level) {}
+  place(p: { x: number; y: number; z: number }, yaw: number) { this.pos.set(p.x, p.y + 0.02, p.z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.eyeLag = this.prevEyeLag = 0; this.mantle = null; }
+  get height() { return STAND + (CROUCH - STAND) * this.crouchT; }
+  eyeHeight(c = this.crouchT) { return 1.65 + (0.78 - 1.65) * (c * c * (3 - 2 * c)); }
+  /** Interpolated eye. */
+  eye(a: number, out: THREE.Vector3) {
+    out.lerpVectors(this.prev, this.pos, a); const c = this.prevCrouch + (this.crouchT - this.prevCrouch) * a, l = this.prevLean + (this.lean - this.prevLean) * a;
+    out.y += this.eyeHeight(c) + this.prevEyeLag + (this.eyeLag - this.prevEyeLag) * a - Math.abs(l) * 0.07; out.x += Math.cos(this.yaw) * l * 0.42; out.z += -Math.sin(this.yaw) * l * 0.42; return out;
+  }
+  head(out = new THREE.Vector3()) { return this.eye(1, out); }
+  chest(out = new THREE.Vector3()) { return out.copy(this.pos).setY(this.pos.y + this.height * 0.62); }
+
+  step(dt: number, m: MoveCmd) {
+    const ph = this.level.physics; this.prev.copy(this.pos); this.prevCrouch = this.crouchT; this.prevLean = this.lean; this.prevEyeLag = this.eyeLag;
+    if (this.dead) return this.deadStep(dt);
+    if (this.mantle) { const q = this.mantle; q.t += dt / q.dur; const t = Math.min(1, q.t), up = Math.min(1, t * 1.7), fw = Math.max(0, (t - 0.38) / 0.62); this.crouchT = Math.min(1, this.crouchT + dt * 5); this.pos.set(q.from.x + (q.to.x - q.from.x) * sm(fw), q.from.y + (q.to.y - q.from.y) * sm(up), q.from.z + (q.to.z - q.from.z) * sm(fw)); this.vel.set(0, 0, 0); if (t >= 1) { this.mantle = null; this.grounded = true; } return; }
+    // stance
+    const want = m.crouch || this.mustCrouch; let c = this.crouchT + (want ? 1 : -1) * dt * (want ? 6.5 : 5); c = Math.max(0, Math.min(1, c));
+    if (c < this.crouchT && ph.overlaps(this.pos, R - 0.02, STAND + (CROUCH - STAND) * c, 0.2)) c = this.crouchT; this.crouchT = c;
+    const v = this.level.volAt(tmp.set(this.pos.x, this.pos.y + 0.4, this.pos.z)); this.inVent = v?.o.space === 'vent';
+    // lean, limited by walls
+    let L = m.lean * (1 - this.crouchT * 0.25); if (this.inVent) L = 0;
+    if (L) { tmp.copy(this.pos).setY(this.pos.y + this.eyeHeight()); dir.set(Math.cos(this.yaw) * Math.sign(L), 0, -Math.sin(this.yaw) * Math.sign(L)); const h = ph.ray('move', tmp, dir, 0.42 + 0.22); if (h) L = Math.sign(L) * Math.max(0, Math.min(Math.abs(L), (h.t - 0.22) / 0.42)); }
+    this.lean += (L - this.lean) * Math.min(1, dt * 11);
+    // wish velocity
+    const max = (this.inVent ? 1.35 : this.crouchT > 0.5 ? (m.walk ? 1.0 : 1.75) : m.walk ? 1.75 : 4.3) * (m.ads ? 0.62 : 1) * (Math.abs(this.lean) > 0.2 ? 0.6 : 1) * m.slow * (m.f < -0.1 ? 0.82 : 1);
+    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), wx = (-sy * m.f + cy * m.s) * max, wz = (-cy * m.f - sy * m.s) * max;
+    if (this.grounded) {
+      const sp = Math.hypot(this.vel.x, this.vel.z), drop = Math.max(sp, 1.2) * 9.5 * dt, k = sp > 1e-4 ? Math.max(0, sp - drop) / sp : 0; this.vel.x *= k; this.vel.z *= k;
+      accel(this.vel, wx, wz, 13.5 * dt); if (m.jump && !this.tryMantle(m) && this.crouchT < 0.5) { this.vel.y = 3.9; this.grounded = false; this.events.push({ type: 'jump' }); }
+    } else { accelAir(this.vel, wx, wz, dt); if (m.jump && this.air > 0.08) this.tryMantle(m); }
+    this.vel.y -= 12.8 * dt;
+    const oy = this.pos.y, vy = this.vel.y, was = this.grounded, bx = this.pos.x, bz = this.pos.z;
+    this.pos.addScaledVector(this.vel, dt); const h = this.height; let r = ph.resolve(this.pos, R, h, this.vel);
+    // step up small ledges
+    const wanted = Math.hypot(wx, wz) * dt, got = Math.hypot(this.pos.x - bx, this.pos.z - bz);
+    if (was && wanted > 1e-4 && got < wanted * 0.55) {
+      up.set(bx, oy + 0.36, bz); const dx = wx / (max || 1), dz = wz / (max || 1); up.x += dx * Math.max(wanted, 0.03); up.z += dz * Math.max(wanted, 0.03);
+      if (!ph.overlaps(up, R - 0.01, h, 0) && this.level.b.isAir([up.x, up.y + 0.4, up.z])) { const f = ph.floor(tmp.set(up.x + dx * R * 0.8, up.y, up.z + dz * R * 0.8), 0.02, 0.5); if (f && f.y > oy + 0.03 && f.ny > 0.7) { this.pos.set(up.x, Math.max(f.y, oy), up.z); this.vel.y = 0; r = ph.resolve(this.pos, R, h, this.vel); r.ground = 1; } }
+    }
+    let g = r.ground > 0.6;
+    if (!g && was && vy <= 0) { const f = ph.floor(this.pos, 0.2, 0.32); if (f && f.ny > 0.7) { this.pos.y = f.y; this.vel.y = 0; g = true; } }
+    if (g) { const f = ph.floor(this.pos, 0.35, 0.4); if (f) this.surface = f.surface; }
+    if (!was && g && this.air > 0.1) { this.events.push({ type: 'land', speed: -vy, surface: this.surface }); this.eyeLag -= Math.min(0.2, -vy * 0.028); }
+    this.air = g ? 0 : this.air + dt; this.grounded = g;
+    // camera glides over steps
+    const jumpY = this.pos.y - oy; if (was && g && Math.abs(jumpY) > 0.012 && Math.abs(jumpY) < 0.45) this.eyeLag -= jumpY; this.eyeLag *= Math.exp(-dt * 13); if (Math.abs(this.eyeLag) < 1e-4) this.eyeLag = 0;
+    // feet
+    const d = Math.hypot(this.pos.x - bx, this.pos.z - bz); this.speed += (d / dt - this.speed) * Math.min(1, dt * 14); this.still = this.speed < 0.15 ? this.still + dt : 0;
+    if (g) { this.dist += d; const stride = this.inVent ? 0.62 : this.crouchT > 0.5 ? 0.68 : m.walk ? 0.78 : 1.28 + this.speed * 0.06; if (this.dist > stride) { this.dist = 0; this.foot ^= 1; const soft = m.walk || this.crouchT > 0.5; this.events.push({ type: 'step', surface: this.surface, soft, vent: this.inVent, loud: (this.inVent ? (m.walk ? 1.2 : 3.6) : m.walk ? (this.crouchT > 0.5 ? 0.6 : 1.3) : this.crouchT > 0.5 ? 2.4 : 9) * (this.inVent ? 1 : NOISE[this.surface] ?? 1) }); } }
+    if (this.hurtT > 0) { this.hurtT -= dt; if (this.hurtT <= 0) this.hp = 1; }
+  }
+  private tryMantle(m: MoveCmd): boolean {
+    if (m.f <= 0.1) return false; const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), ph = this.level.physics; const maxUp = this.crouchT > 0.5 ? 1.35 : 2.25;
+    for (let y = 0.4; y <= maxUp; y += 0.08) for (const f of [0.62, 0.78]) {
+      up.set(this.pos.x + fx * f, this.pos.y + y, this.pos.z + fz * f);
+      if (!this.level.b.isAir([up.x, up.y + 0.3, up.z]) || !this.level.b.isAir([up.x, up.y + 0.85, up.z])) continue;
+      const fl = ph.floor(up, 0.05, 0.16); if (!fl || fl.ny < 0.7) continue; up.y = fl.y + 0.01; if (up.y - this.pos.y < 0.38) continue;
+      if (ph.overlaps(up, R - 0.03, CROUCH, 0.06)) continue;
+      tmp.set(this.pos.x, up.y + 0.45, this.pos.z); tmp2.copy(up).setY(up.y + 0.45); if (!ph.clear('move', tmp, tmp2)) continue;
+      this.mantle = { from: this.pos.clone(), to: up.clone(), t: 0, dur: 0.42 + (up.y - this.pos.y) * 0.2 }; this.events.push({ type: 'mantle' }); this.grounded = true; return true;
+    }
+    return false;
+  }
+  private deadStep(dt: number) { this.crouchT = Math.min(1.35, this.crouchT + dt * 2.6); this.lean += (0.9 - this.lean) * dt * 3; }
+}
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3();
+const sm = (t: number) => t * t * (3 - 2 * t);
+function accel(v: THREE.Vector3, wx: number, wz: number, k: number) { const w = Math.hypot(wx, wz); if (w < 1e-5) return; const nx = wx / w, nz = wz / w, add = w - (v.x * nx + v.z * nz); if (add <= 0) return; const a = Math.min(add, Math.max(w, 1.6) * k); v.x += nx * a; v.z += nz * a; }
+function accelAir(v: THREE.Vector3, wx: number, wz: number, dt: number) { v.x += (wx - v.x) * dt * 1.4; v.z += (wz - v.z) * dt * 1.4; }
