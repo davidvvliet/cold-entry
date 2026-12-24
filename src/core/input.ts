@@ -1,7 +1,7 @@
 /** Keyboard, mouse and gamepad. Look deltas are consumed per rendered frame; presses are latched until the simulation reads them. */
 import { actionOf, loadKeys, ownKeys, type Action } from './keys';
 export type { Action };
-export const settings = { sens: 1, invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, fov: 72, brightness: 1, picture: 'classic' as 'classic' | 'real', quality: 'high' as 'high' | 'medium' | 'low', dot: true, toggleAds: false, toggleCrouch: true, bob: 1 };
+export const settings = { sens: 1, invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, fov: 72, brightness: 1, picture: 'classic' as 'classic' | 'real', quality: 'high' as 'high' | 'medium' | 'low', dot: true, toggleAds: false, toggleCrouch: true, bob: 1, level: 'hard' as 'normal' | 'hard' | 'expert' };
 try { const o = JSON.parse(localStorage.getItem('ce.settings') ?? '{}'); loadKeys(o.keys); delete o.keys; Object.assign(settings, o); } catch { /* fresh */ }
 export const saveSettings = () => { try { localStorage.setItem('ce.settings', JSON.stringify({ ...settings, keys: ownKeys() })); } catch { /* private mode */ } };
 

@@ -76,7 +76,7 @@ export class Npc {
     if (this.dead || this.mode === 'alert' || this.d.passive || this.mode === 'held') return; if (this.d.civilian) return this.panic(this.g.player.pos);
     this.mode = 'alert'; this.modeT = 0; this.sus = 1; this.wary = 1; this.path = []; this.react = (saw ? 0.62 : 0.85) * this.g.skill.trigger; this.shotT = this.react; this.burst = 0; this.stand();
     if (saw) { this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.g.spotted(this); }
-    this.radioT = this.d.radio === false ? -1 : saw || !this.g.alarmed ? this.g.skill.radio + rng.next() * 0.35 : -1; if (this.g.alarmed) this.radioT = -1;
+    this.radioT = this.d.radio === false ? -1 : saw || (!this.g.alarmed && !this.g.skill.easy) ? this.g.skill.radio + rng.next() * 0.35 : -1; if (this.g.alarmed) this.radioT = -1;
   }
   panic(p: THREE.Vector3) { if (this.dead || this.mode === 'flee' || this.d.passive) return; this.mode = 'flee'; this.modeT = 0; this.stand(); this.poi.copy(p); this.path = []; this.g.emit('panic', this); this.g.say(this, 'guard_alert', 0.6); }
   private stand() { this.state.pose = 'stand'; }
@@ -202,8 +202,8 @@ export class Npc {
   }
 
   // ---- harm ----------------------------------------------------------------------------------
-  hit(part: 'head' | 'torso' | 'limb', dir: THREE.Vector3): boolean {
-    if (this.dead) return false; const a = wrap(Math.atan2(-dir.x, -dir.z) - this.yaw); this.hp -= part === 'head' ? 9 : part === 'torso' ? (this.mode === 'routine' || this.mode === 'notice' ? 1.6 : 1.1) : 0.6;
+  hit(part: 'head' | 'torso' | 'limb', dir: THREE.Vector3, harm?: number): boolean {
+    if (this.dead) return false; const a = wrap(Math.atan2(-dir.x, -dir.z) - this.yaw); this.hp -= harm !== undefined ? harm : part === 'head' ? 9 : part === 'torso' ? (this.mode === 'routine' || this.mode === 'notice' ? 1.6 : 1.1) : 0.6;
     if (this.hp <= 0) { this.die(part === 'head' ? 'head' : 'chest', a); return true; }
     this.model.flinch(a); this.state.hurt = 1; this.g.say(this, 'guard_pain', 1); this.shotT = Math.max(this.shotT, 0.7); this.g.noise(this.pos, 8, 'shout', this); if (this.d.civilian) this.panic(this.g.player.pos); else { this.goAlert(false); this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.radioT = Math.max(this.radioT, this.g.skill.radio * 1.25); } return false;
   }

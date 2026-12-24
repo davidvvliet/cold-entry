@@ -71,6 +71,7 @@ export const info: MissionInfo = {
   ],
   fog: { color: '#12131a', near: 10, far: 190, max: 0.82 }, sky: { top: '#0a0d18', horizon: '#3a2f28', stars: 0.25, clouds: 0.8, glow: '#2a2018', glowDir: [0, 0.1, 1] },
   pistol: { mags: [13, 13, 13], chambered: true, suppressor: 'good', jams: 0.35 }, start: 'start', par: 720,
+  tip: 'Look round the service rooms first and use a telephone: whoever answers turns his back on the room. Clip the timer to the mains board in the basement, wind it to 60 and be in place at one of the three rooms when the lamps go out. Then aim for heads only, the man who faces you first. Between two rooms, wait until Mercer has had his answers.',
   expertNote: 'A second and a half. One dead hostage ends it. They call every 70 seconds, and one gunman sits among the hostages.',
 };
 export function build(b: LevelBuilder) { house(b); dress(b); lamps(b); marks(b); }

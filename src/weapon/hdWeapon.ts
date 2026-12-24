@@ -12,11 +12,11 @@ import { digit, type HandMesh, type HandPose } from './hands';
  *   each frame, after ViewModel.update:  w.sync(vm.scene, vm.right, vm.left);  and draw everything except what carries userData.classicOnly.
  * Hands carry a vertex attribute `contact`, 0..1: how much light still reaches the glove where it touches the gun. Multiply it into the occlusion, and by half into direct light.
  */
-export type SheetName = 'a' | 'b' | 'g' | 's';
+export type SheetName = 'a' | 'b' | 'g' | 's' | 'k';
 /** map: sRGB colour. normal: tangent space, +Y up; with normalXY X is in red and Y in ALPHA, z = sqrt(1 - x*x - y*y), as in public/hd/materials.json. orm: R occlusion, G roughness, B metalness. */
 export interface HdMaps { map: THREE.Texture; normal: THREE.Texture; normalXY: boolean; orm: THREE.Texture }
 export type MakeMaterial = (sheet: SheetName, maps: HdMaps, skinned: boolean) => THREE.Material;
-interface Info { sheets: Record<SheetName, { map: string; normal: string; normalXY?: boolean; orm: string; px?: number }>; hands: { bind?: number[]; bones?: string[] } }
+interface Info { sheets: Record<Exclude<SheetName, 'k'>, { map: string; normal: string; normalXY?: boolean; orm: string; px?: number }>; hands: { bind?: number[]; bones?: string[] } }
 
 const SEAT = DIM.magTop, Z = new THREE.Vector3(0, 0, 1), ONE = new THREE.Vector3(1, 1, 1), MIRROR = new THREE.Matrix4().makeScale(-1, 1, 1);
 interface Joint { p: THREE.Vector3; q: THREE.Quaternion }
@@ -70,6 +70,11 @@ function headOf(k: { geo: THREE.BufferGeometry; own: THREE.Matrix4 }): THREE.Buf
   const g = k.geo.clone(), p = g.getAttribute('position'), ix = g.index!, out: number[] = [], ok = (i: number) => va.fromBufferAttribute(p, i).applyMatrix4(k.own).z > -0.0026;
   for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if (ok(a) && ok(b) && ok(c)) out.push(a, b, c); } g.setIndex(out); return g;
 }
+/** knife.bin as written by bakeKnifeHd.ts */
+function knifeShape(raw: ArrayBuffer) {
+  const [nv, ni] = new Uint32Array(raw, 0, 2), g = new THREE.BufferGeometry(), q = new Int16Array(raw, 8 + nv * 8, nv * 3), p = new Float32Array(nv * 3); for (let i = 0; i < p.length; i++) p[i] = q[i] / 18e4;
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(raw, 8 + nv * 4, nv * 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(raw, 8, nv * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw, 8 + nv * 14, ni), 1)); return g;
+}
 /** The left hand is the right one in a mirror: a real mirrored mesh, so that culling and the normal map stay right. */
 function mirrored(g: THREE.BufferGeometry) {
   const q = g.clone(); for (const n of ['position', 'normal', 'tangent']) { const a = q.getAttribute(n); for (let i = 0; i < a.count; i++) { a.setX(i, -a.getX(i)); if (n === 'tangent') a.setW(i, -a.getW(i)); } }
@@ -82,16 +87,18 @@ export class HdWeapon {
   right?: HdHand; left?: HdHand; private kinds = new Map<string, { geo: THREE.BufferGeometry; mat: THREE.Material; own: THREE.Matrix4 }>(); private pool = new Map<string, THREE.Mesh[]>(); private used = new Map<string, number>();
   constructor(meshes: Map<string, THREE.Mesh>, info: Info, mats: Record<string, THREE.Material>) {
     for (const [n, m] of meshes) if (n !== 'glove' && n !== 'sleeve') { m.updateMatrix(); this.kinds.set(n, { geo: m.geometry, mat: mats[(m.material as THREE.Material).name], own: m.matrix.clone() }); } this.kinds.set('nextRound', this.kinds.get('round')!); this.kinds.set('head', { ...this.kinds.get('round')!, geo: headOf(this.kinds.get('round')!) }); this.take('head').visible = false;
-    for (const n of PART_NAMES) { if (!this.kinds.has(n)) throw new Error('hd weapon: no part ' + n); this.take(n).visible = false; }                  // one of each from the start, so shaders can be warmed
+    for (const n of [...PART_NAMES, 'knife']) { if (!this.kinds.has(n)) throw new Error('hd weapon: no part ' + n); this.take(n).visible = false; }                  // one of each from the start, so shaders can be warmed
     this.group.name = 'hd_weapon'; const g = meshes.get('glove'), s = meshes.get('sleeve'), { bind, bones } = info.hands; if (!g || !s || !bind || !bones) return; const src: [THREE.BufferGeometry, THREE.Material][] = [[g.geometry, mats.hd_skin_g], [s.geometry, mats.hd_skin_s]];
     this.right = new HdHand(src, bind, bones, false); this.left = new HdHand(src, bind, bones, true); this.group.add(...this.right.meshes, ...this.left.meshes);
   }
   static async load(ktx2: KTX2Loader, base: string, make: MakeMaterial, progress: (f: number) => void = () => {}): Promise<HdWeapon> {
-    const info = await (await fetch(base + 'weapon.json')).json() as Info; let done = 0; const step = <T>(p: Promise<T>) => p.then((v) => { progress(++done / 13); return v; });
+    const info = await (await fetch(base + 'weapon.json')).json() as Info; let done = 0; const step = <T>(p: Promise<T>) => p.then((v) => { progress(++done / 17); return v; });
     const tex = async (f: string, srgb: boolean) => { const t = await step(ktx2.loadAsync(base + f)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
-    const names = (Object.keys(info.sheets) as SheetName[]).filter((k) => info.sheets[k].px), [gltf, ...sheets] = await Promise.all([step(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + 'weapon.glb')), ...names.map(async (k) => { const s = info.sheets[k], [map, normal, orm] = await Promise.all([tex(s.map, true), tex(s.normal, false), tex(s.orm, false)]); return { map, normal, normalXY: !!s.normalXY, orm }; })]);
+    const knifeMaps = Promise.all([tex('knife_map.ktx2', true), tex('knife_normal.ktx2', false), tex('knife_orm.ktx2', false)]), knifeRaw = step(fetch(base + 'knife.bin').then((r) => { if (!r.ok) throw new Error('knife.bin ' + r.status); return r.arrayBuffer(); })); knifeMaps.catch(() => {}); knifeRaw.catch(() => {}); // reported when they are waited for
+    const names = (Object.keys(info.sheets) as (keyof Info['sheets'])[]).filter((k) => info.sheets[k].px), [gltf, ...sheets] = await Promise.all([step(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + 'weapon.glb')), ...names.map(async (k) => { const s = info.sheets[k], [map, normal, orm] = await Promise.all([tex(s.map, true), tex(s.normal, false), tex(s.orm, false)]); return { map, normal, normalXY: !!s.normalXY, orm }; })]);
     const mats: Record<string, THREE.Material> = {}; names.forEach((k, i) => { const skin = k === 'g' || k === 's'; const m = make(k, sheets[i], skin); if (k === 's') m.side = THREE.DoubleSide; mats[(skin ? 'hd_skin_' : 'hd_weapon_') + k] = m; });
-    const meshes = new Map<string, THREE.Mesh>(); gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.set(o.name, o as THREE.Mesh); }); return new HdWeapon(meshes, info, mats);
+    const meshes = new Map<string, THREE.Mesh>(); gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.set(o.name, o as THREE.Mesh); });
+    const [map, normal, orm] = await knifeMaps, raw = await knifeRaw, km = make('k', { map, normal, normalXY: true, orm }, false); km.name = 'hd_weapon_k'; mats.hd_weapon_k = km; const knife = new THREE.Mesh(knifeShape(raw), km); knife.name = 'knife'; meshes.set('knife', knife); return new HdWeapon(meshes, info, mats);
   }
   private take(n: string): THREE.Mesh {
     const i = this.used.get(n) ?? 0, l = this.pool.get(n) ?? []; this.pool.set(n, l); this.used.set(n, i + 1); if (l[i]) return l[i];

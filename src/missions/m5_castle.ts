@@ -56,6 +56,7 @@ export const info: MissionInfo = {
     'You start on the ice. Fresh snow holds a track and the guard on the shore can read one. Swept stone, ice and rock do not. We were never here.',
   ],
   notes: ['Masked banquet. The king and his double wear the same mask, sash and coat. Watch what they do, not what they wear.', 'Valet: Tobias, east tower, second floor. Keeps a diary.', 'Bell: four strokes on the hour, one on the half.'],
+  tip: 'Keep to swept stone, ice and rock. The rocks below the balcony lead to a drain, and the drain into the cellar. When the chapel bell strikes ONCE, the half hour, the real king kneels in the chapel, and the double never does. Hide there before the stroke and take him from behind while he kneels. The dog also goes only with the real one.',
   expertNote: 'the double has learned every habit of the king but two. The routines, the wine and the diary have all been moved.', par: 720,
   fog: { color: '#10151f', near: 26, far: 135, max: 0.92 }, sky: { top: '#0a1120', horizon: '#1b2434', stars: 0.5, moon: [-0.62, 0.62, 0.5], clouds: 0.85 }, weather: 'snow', weatherAmount: 1,
   pistol: { mags: [13, 13], chambered: true, suppressor: 'good', jams: 1 }, cold: 1, start: 'start',

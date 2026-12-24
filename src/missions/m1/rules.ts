@@ -14,7 +14,7 @@ export const NAME: Record<string, string> = { weiss: 'Weiss', kessler: 'Kessler'
 const SHAPE = ['', '/ / / /  climbs', '\\ \\ \\ \\  falls', '/ \\ / \\  see-saw', '– \\ – \\  steps down', '– – / /  knocks, then up'];
 
 export interface Vars {
-  order: Man[]; tune: Record<Man, number>; /** whose radio the player carries */ radio: Man | null; mistakes: number; sheet: boolean; combo: boolean; dials: number;
+  order: Man[]; /** Normal: men control has stopped calling, after a search for them */ given?: Man[]; tune: Record<Man, number>; /** whose radio the player carries */ radio: Man | null; mistakes: number; sheet: boolean; combo: boolean; dials: number;
   ledger: 'safe' | 'hand' | 'desk' | 'done' | 'back'; pages: number; key: boolean; round: number; missed: number; sent: string | null; down: boolean; saved: boolean; blind: boolean;
 }
 export interface Radio { /** time the current round began */ t0: number; next: number; i: number; phase: 'quiet' | 'call' | 'wait' | 'repeat'; man: Man | null; at: number; /** the player may answer until */ open: number; answered: boolean; period: number; coffee: boolean }
@@ -99,12 +99,12 @@ export function rules(g: Game) {
     }
     if (r.phase === 'call') {
       if (g.time < r.at + 7) return; const c = controller(); if (!c && !g.npcs.some((n) => (n.id === 'brandt' || n.id === 'hoff') && n.alive && n.pos.z > 22 && n.pos.x > 24)) { r.phase = 'quiet'; return; }
-      while (r.i < 5 && v.order[r.i] === v.sent) r.i++; if (r.i >= 5) { r.phase = 'quiet'; if (alive('hoff')) g.after(3, () => { r.coffee = true; }); return; }
+      while (r.i < 5 && (v.order[r.i] === v.sent || v.given?.includes(v.order[r.i]))) r.i++; if (r.i >= 5) { r.phase = 'quiet'; if (alive('hoff')) g.after(3, () => { r.coffee = true; }); return; }
       call(v.order[r.i++]); r.phase = 'wait'; return;
     }
     if (r.answered) { if (g.time > r.at + 2.5) { r.phase = 'call'; r.man = null; } return; }
     if (r.phase === 'wait' && g.time > r.at + 5) { if (!controller()) { r.phase = 'quiet'; return; } call(r.man!); r.phase = 'repeat'; return; }
-    if (r.phase === 'repeat' && g.time > r.at + 9) { if (!controller()) { r.phase = 'quiet'; return; } g.alarm(`Control called ${NAME[r.man!]} twice and got no answer.`, g.get(r.man!)!.pos.clone()); }
+    if (r.phase === 'repeat' && g.time > r.at + 9) { if (!controller()) { r.phase = 'quiet'; return; } g.alarm(`Control called ${NAME[r.man!]} twice and got no answer.`, g.get(r.man!)!.pos.clone()); if (!g.alarmed) { (v.given ??= []).push(r.man!); r.phase = 'call'; r.man = null; } }
   });
   // nobody at the desk: after one missed round the others know something is wrong, and one of them goes to look
   const missed = () => {

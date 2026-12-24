@@ -7,12 +7,10 @@ export const DEFAULTS: Record<Action, string[]> = {
   use: ['KeyE'], takedown: ['KeyV'], throw: ['KeyG'], notebook: ['Tab'], picture: ['KeyH'], pause: ['KeyP'],
 };
 /** As listed on the controls page, in two columns. */
-/** Written, but nothing listens to them yet. */
-const SOON: Action[] = ['pistol', 'knife', 'swap', 'inspect'];
-export const LIST: [Action, string][] = ([
+export const LIST: [Action, string][] = [
   ['forward', 'forward'], ['back', 'back'], ['left', 'left'], ['right', 'right'], ['walk', 'slow, silent walk (hold)'], ['crouch', 'crouch, stand up'], ['duck', 'crouch (hold)'], ['jump', 'jump, climb'], ['leanL', 'lean left'], ['leanR', 'lean right'], ['use', 'use, open, drag a body'], ['takedown', 'takedown from behind'], ['throw', 'throw a coin'],
-  ['fire', 'fire'], ['ads', 'sights'], ['pistol', 'pistol'], ['knife', 'knife'], ['swap', 'the other weapon'], ['inspect', 'look at the weapon'], ['reload', 'reload (hold: check magazine)'], ['rack', 'rack the slide, clears a jam'], ['lock', 'lock the slide: quieter, one shot'], ['check', 'press check: one chambered?'], ['notebook', 'notebook (hold)'], ['picture', 'realistic or classic'], ['pause', 'pause (and ESC)'],
-] as [Action, string][]).filter(([a]) => !SOON.includes(a));
+  ['fire', 'fire, cut'], ['ads', 'sights, stab'], ['pistol', 'pistol'], ['knife', 'knife'], ['swap', 'the other weapon'], ['inspect', 'look at the weapon'], ['reload', 'reload (hold: check magazine)'], ['rack', 'rack the slide, clears a jam'], ['lock', 'lock the slide: quieter, one shot'], ['check', 'press check: one chambered?'], ['notebook', 'notebook (hold)'], ['picture', 'realistic or classic'], ['pause', 'pause (and ESC)'],
+];
 let own: Partial<Record<Action, string[]>> = {}; let byCode = new Map<string, Action>();
 const build = () => { byCode = new Map(); for (const a of Object.keys(DEFAULTS) as Action[]) for (const c of keysOf(a)) byCode.set(c, a); };
 export const keysOf = (a: Action): string[] => own[a] ?? DEFAULTS[a];

@@ -19,7 +19,7 @@ export const PAIRS: Pair[] = [
 ];
 export const ROAMERS = ['dace', 'kell', 'varney'], GUNMEN = [...PAIRS.flatMap((p) => p.men), ...ROAMERS], HOSTAGES = PAIRS.flatMap((p) => p.hostages);
 /** Seconds after a man starts to understand. */
-export const PACE = { hard: { know: 0.5, raise: 1.35, fire: 2.0, next: 1.5, puzzle: 1.6, blind: 2.2, missing: 12, order: 3, seen: 1.9, roll: 90, dark: 25, tray: 45 }, expert: { know: 0.35, raise: 1.0, fire: 1.5, next: 1.2, puzzle: 1.2, blind: 1.8, missing: 8, order: 2, seen: 1.35, roll: 70, dark: 20, tray: 34 } };
+export const PACE = { normal: { know: 0.8, raise: 2.2, fire: 3.4, next: 2.4, puzzle: 2.4, blind: 3.2, missing: 18, order: 5, seen: 4.5, roll: 110, dark: 30, tray: 55 }, hard: { know: 0.5, raise: 1.35, fire: 2.0, next: 1.5, puzzle: 1.6, blind: 2.2, missing: 12, order: 3, seen: 1.9, roll: 90, dark: 25, tray: 45 }, expert: { know: 0.35, raise: 1.0, fire: 1.5, next: 1.2, puzzle: 1.2, blind: 1.8, missing: 8, order: 2, seen: 1.35, roll: 70, dark: 20, tray: 34 } };
 const VOICE: Record<string, number> = { mercer: 0.9, lomax: 1.05, pike: 1.0, stroud: 0.94, crewe: 1.08, tull: 0.88, dace: 1.03, kell: 1.12, varney: 0.84 };
 type Why = 'saw' | 'body' | 'silence' | 'hurt' | 'order' | 'fight';
 interface Count { t: number; why: Why; shots: number; target: string | null; next: number; said: boolean; burst: number }
@@ -35,7 +35,7 @@ export class Siege {
   private rollStep: { i: number; t: number; asked: number } | null = null; varneyUp = false; telexCall = false; private telexT = 20; private tickSnd: { stop: () => void; gain: (g: number, t?: number) => void } | null = null; private heliSnd: ReturnType<Game['loop']> | null = null; private fall: { t: number; o: THREE.Object3D; y: number } | null = null; private n = 0; private killer: string | null = null; ride: { to: number } | null = null; log: (s: string) => void = () => {};
 
   constructor(public g: Game) {
-    this.k = g.skill.expert ? PACE.expert : PACE.hard;
+    this.k = g.skill.expert ? PACE.expert : g.skill.easy ? PACE.normal : PACE.hard;
     this.s = (g.vars.m3 ??= { lost: 0, lostNames: [], order: false, orderBy: '', dark: 0, red: false, timer: 0, set: 0, wind: 0, heli: 38, roll: this.k.roll * 0.75, missing: [], search: null, cleared: [], saved: false, chandelier: false, mirror: false, free: false, out: 0, lift: 2, edge: false, late: 0, up: [], halt: {}, prep: draw(g.skill.expert) } satisfies State) as State; this.prep = new Prep(g, this);
     for (const id of GUNMEN) { this.wire(g.get(id)!); this.trace(g.get(id)!); }
     g.on('kill', (x) => this.onKill(x as Npc)); g.on('spotted', (x) => { const n = x as Npc; if (!this.alarmT.has(n.id)) this.alarmT.set(n.id, 0); });
@@ -152,7 +152,7 @@ export class Siege {
     if (s.saved || g.skill.expert || s.cleared.length === 3) return; const t = g.every(0.5, () => { if (s.saved || g.over || s.order) { t.dead = true; return; } const calm = !this.counts.size && !this.puzzled.size && !this.rollStep && s.roll > 22 && !s.search && s.dark <= 0 && s.timer <= 0 && !this.fall && !this.ride && this.prep.idle && !g.drag && GUNMEN.every((q) => { const n = g.get(q)!; return n.dead || n.mode === 'routine'; }) && PAIRS.every((q) => { const d = q.men.filter((x) => g.get(x)!.dead).length; return d !== 1; }); if (calm) { t.dead = true; s.saved = true; g.saveCheckpoint(); } }, 2);
   }
   order(by: string) {
-    const s = this.s, g = this.g; if (s.order || g.over) return; const left = PAIRS.some((p) => p.men.some((m) => g.get(m)!.alive)); if (!left) return; s.order = true; s.orderBy = by; this.log('ORDER ' + by); g.alarm(by); for (const p of PAIRS) for (const m of p.men) { const n = g.get(m)!; if (n.alive && n.mode !== 'alert') this.begin(n, 'order', this.k.order); }
+    const s = this.s, g = this.g; if (s.order || g.over) return; const left = PAIRS.some((p) => p.men.some((m) => g.get(m)!.alive)); if (!left) return; s.order = true; s.orderBy = by; this.log('ORDER ' + by); g.alarm(by, undefined, true); for (const p of PAIRS) for (const m of p.men) { const n = g.get(m)!; if (n.alive && n.mode !== 'alert') this.begin(n, 'order', this.k.order); }
   }
 
   // ---- the voices on the stairs

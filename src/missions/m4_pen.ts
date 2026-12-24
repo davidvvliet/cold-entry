@@ -23,6 +23,7 @@ export const info: MissionInfo = {
     'The cabin glass is 20 mm. A pistol will not go through it. They only open it when they are too hot: their heating comes from the plant room.',
     'Hoist release: upper catwalk, on the spur over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 'Hold the slide shut (B) and the shot is quieter still. There is no second round to feed.',
   ],
+  tip: 'Do not fire at anybody but Varga. Take the others from behind, or go round them. The best place for the shot is the chapel corner: he goes there after the bell at 8 and stands still for a while. Be there first, in the dark. When the lamp on the crane turns red, aim at his head and fire as the horn begins.',
   expertNote: 'He changes his tour every night: find the watch bill. The horn sounds only twice.',
   fog: { color: '#1f160c', near: 12, far: 92, max: 0.8 }, grade: { sat: 0.94, contrast: 1.05, tint: [1.02, 1, 0.96] }, cold: 0.4,
   pistol: { mags: [], chambered: true, suppressor: 'good', jams: 0 }, start: 'start', par: 560,

@@ -1,6 +1,6 @@
 /**
  * Pistol range for development: gun-test.html
- *   mouse look (click to capture), WASD, shift slow, C crouch, space, LMB, RMB, R / hold R, X, T, B slide lock, V takedown, G throw, F interact, Tab book
+ *   mouse look (click to capture), WASD, shift slow, C crouch, space, LMB, RMB, R / hold R, X, T, B slide lock, V takedown, G throw, E interact, F inspect, 1 pistol, 3 knife (LMB slash, RMB stab), Z climb, Q over, Tab book
  *   ?bare hides the buttons, ?light=0.4 dims, ?look=ps1|ps2|crisp, ?supp=good|worn|ruined|none, ?cold=1
  *   window.pose({ do: 'reload', t: 0.6, ads: true, ... }) runs the gun to an exact moment and freezes there.
  */
@@ -12,7 +12,7 @@ import { G, setProbe, type Probe, type PsMaterial } from '../core/psmaterial';
 import { texturesReady } from '../core/assets';
 import { Rng } from '../core/rng';
 import { Pistol, type Jam, type PistolInput, type PistolOptions } from './pistol';
-import { ViewModel, type ViewContext } from './viewmodel';
+import { ViewModel, type ViewContext, type WeaponName } from './viewmodel';
 
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => parseFloat(q.get(k) ?? String(d));
 const pipe = new Pipeline(document.getElementById('c') as HTMLCanvasElement); pipe.look = (q.get('look') ?? 'ps2') as Look; pipe.resize();
@@ -41,8 +41,8 @@ let tex0: THREE.Texture | null = null;
 function shoot() { const { origin, dir } = vm.boreWorld(cam); ray.set(origin, dir); const hit = ray.intersectObject(room, true)[0]; if (hit) { const m = new THREE.Mesh(holeGeo, holeMat); m.position.copy(hit.point).addScaledVector(hit.face!.normal, 0.004); m.lookAt(hit.point.clone().add(hit.face!.normal)); scene.add(m); } }
 function sim(dt: number) {
   const f = (+key.has('KeyW') - +key.has('KeyS')), s = (+key.has('KeyD') - +key.has('KeyA')), sp = (f || s ? 1 : 0) * (key.has('ShiftLeft') ? 1.7 : ctx.crouched ? 1.9 : 4.4);
-  if (!frozen) { ctx.speed += (sp - ctx.speed) * (1 - Math.exp(-dt * 12)); ctx.strafe = s * ctx.speed; if (sp) { const l = Math.hypot(f, s); px += (-Math.sin(yaw) * f + Math.cos(yaw) * s) / l * sp * dt; pz += (-Math.cos(yaw) * f - Math.sin(yaw) * s) / l * sp * dt; px = Math.max(-3.6, Math.min(3.6, px)); pz = Math.max(-28, Math.min(3.6, pz)); } if (h > 0 || vy > 0) { vy -= 15 * dt; h = Math.max(0, h + vy * dt); if (h === 0) vy = 0; } ctx.grounded = h === 0; ctx.wall = c01((0.9 - (Math.cos(yaw) > 0 ? 0 : 0) - Math.min(pz + 29.85, 4 - Math.abs(px) * 1)) * 2) * 0; }
-  gun.step(dt, inp, ctx); inp.firePressed = inp.reloadPressed = inp.rackPressed = inp.checkPressed = inp.lockPressed = false; ctx.lookDX = ctx.lookDY = 0;
+  if (!frozen) { ctx.speed += (sp - ctx.speed) * (1 - Math.exp(-dt * 12)); ctx.strafe = s * ctx.speed; if (sp) { const l = Math.hypot(f, s); px += (-Math.sin(yaw) * f + Math.cos(yaw) * s) / l * sp * dt; pz += (-Math.cos(yaw) * f - Math.sin(yaw) * s) / l * sp * dt; px = Math.max(-3.6, Math.min(3.6, px)); pz = Math.max(-28, Math.min(3.6, pz)); } if (!up && (h > 0 || vy > 0)) { vy -= 15 * dt; h = Math.max(0, h + vy * dt); if (h === 0) vy = 0; } ctx.grounded = h === 0; ctx.wall = c01((0.9 - (Math.cos(yaw) > 0 ? 0 : 0) - Math.min(pz + 29.85, 4 - Math.abs(px) * 1)) * 2) * 0; }
+  lift(dt); gun.step(dt, inp, ctx); inp.firePressed = inp.reloadPressed = inp.rackPressed = inp.checkPressed = inp.lockPressed = false; ctx.lookDX = ctx.lookDY = 0;
   for (const e of gun.events.splice(0)) { if (e.type === 'fire') { place(); shoot(); } log = (JSON.stringify(e).slice(1, -1) + '\n' + log).split('\n').slice(0, 7).join('\n'); }
 }
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -50,26 +50,33 @@ function place() { eye += ((ctx.crouched ? 0.95 : 1.65) - eye) * 0.2; const v = 
 function view(dt: number) { place(); vm.camera.aspect = cam.aspect; vm.sync(cam); vm.update(dt, gun, ctx, probe); G.uPointPos.value.copy(vm.muzzle).applyMatrix4(cam.matrixWorld); G.uPointCol.value.setRGB(3 * vm.flash, 2.1 * vm.flash, 1.1 * vm.flash); }
 const draw = () => pipe.render(scene, cam, vm.scene, vm.camera);
 
+/** the body goes up as in player.ts, a moment after the hands have reached the edge */
+let up: { t: number; dur: number; rise: number; z: number; over: boolean } | null = null;
+const climb = (rise: number, dur: number, over: boolean) => { vm.action('climb', { dur, rise, over }); up = { t: 0, dur, rise, z: pz, over }; };
+function lift(dt: number) { if (!up) return; up.t += dt / up.dur; const t = Math.min(1, up.t), sm = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); }; h = up.rise * (sm((t - 0.2) / 0.45) - (up.over ? sm((t - 0.7) / 0.3) : 0)); pz = up.z - (up.over ? 1.1 : 0.7) * sm((t - 0.35) / 0.6); vy = 0; if (t >= 1) { up = null; if (!frozen) h = 0; } }
 const DO: Record<string, () => void> = {
   fire: () => { inp.firePressed = true; }, reload: () => { inp.reloadPressed = true; }, magcheck: () => { inp.reloadPressed = inp.reloadHeld = true; }, rack: () => { inp.rackPressed = true; }, presscheck: () => { inp.checkPressed = true; }, lock: () => { inp.lockPressed = true; },
-  stovepipe: () => gun.force('stovepipe' as Jam), dud: () => gun.force('dud'), ftf: () => gun.force('ftf'), takedown: () => vm.action('takedown'), throw: () => vm.action('throw'), interact: () => vm.action('interact'), drag: () => vm.action('drag'), dragEnd: () => vm.action('dragEnd'), holster: () => vm.action('holster'), draw: () => vm.action('draw'),
+  stovepipe: () => gun.force('stovepipe' as Jam), dud: () => gun.force('dud'), ftf: () => gun.force('ftf'), takedown: () => vm.action('takedown'), throw: () => vm.action('throw'), interact: () => vm.action('interact'), interactHeld: () => vm.action('interact', { dur: 2 }), interactEnd: () => vm.action('interactEnd'), inspect: () => vm.action('inspect'), inspectEnd: () => vm.action('inspectEnd'), slash: () => vm.action('slash'), stab: () => vm.action('stab'), knifeKill: () => vm.action('knifeKill'), knife: () => { vm.equip('knife'); }, pistol: () => { vm.equip('pistol'); },
+  climb: () => climb(num('rise', 0.95), num('dur', 0.8), false), over: () => climb(num('rise', 0.95), num('dur', 1.1), true), drag: () => vm.action('drag'), dragEnd: () => vm.action('dragEnd'), holster: () => vm.action('holster'), draw: () => vm.action('draw'),
   book: () => vm.setNotebook((tex0 ??= book())), bookoff: () => vm.setNotebook(null), reach: () => { vm.reach = !vm.reach; }, none: () => {},
 };
 /** Reset, optionally do some things first, then run to `t` seconds after the last one and stop. */
-function setPose(o: { do?: string; first?: string[]; gap?: number; t?: number; ads?: boolean; mags?: number[]; chamber?: boolean; supp?: PistolOptions['suppressor']; ctx?: Partial<ViewContext>; reach?: boolean; pitch?: number; yaw?: number; hold?: boolean; lockOn?: boolean } = {}) {
-  frozen = true; gun = new Pistol({ ...opts(), jams: 0, ...(o.mags ? { mags: o.mags } : {}), ...(o.chamber !== undefined ? { chambered: o.chamber } : {}), ...(o.supp ? { suppressor: o.supp } : {}) }, new Rng(3)); vm = new ViewModel(); vm.camera.aspect = cam.aspect; gun.lockOn = !!o.lockOn;
+function setPose(o: { do?: string; first?: string[]; gap?: number; t?: number; ads?: boolean; mags?: number[]; chamber?: boolean; supp?: PistolOptions['suppressor']; ctx?: Partial<ViewContext>; reach?: boolean; pitch?: number; yaw?: number; hold?: boolean; lockOn?: boolean; weapon?: WeaponName; at?: number[]; trace?: boolean } = {}) {
+  frozen = true; gun = new Pistol({ ...opts(), jams: 0, ...(o.mags ? { mags: o.mags } : {}), ...(o.chamber !== undefined ? { chambered: o.chamber } : {}), ...(o.supp ? { suppressor: o.supp } : {}) }, new Rng(3)); vm = new ViewModel(); vm.camera.aspect = cam.aspect; gun.lockOn = !!o.lockOn; vm.equip(o.weapon ?? 'pistol', true); up = null; h = 0;
   Object.assign(inp, { firePressed: false, fireHeld: false, ads: !!o.ads, reloadHeld: false }); Object.assign(ctx, { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, strafe: 0, wall: 0, cold: num('cold', 0) }, o.ctx ?? {}); yaw = o.yaw ?? 0; pitch = o.pitch ?? 0; px = 0; pz = 1.5;
   vm.reach = !!o.reach; const run = (s: number) => { for (let i = 0; i < Math.round(s * 120); i++) { sim(1 / 120); view(1 / 120); } };
-  run(0.8); for (const d of o.first ?? []) { DO[d](); run(o.gap ?? 0.35); inp.reloadHeld = false; } DO[o.do ?? 'none'](); run(o.t ?? 0); view(0); draw(); return gun.state;
+  run(0.8); for (const d of o.first ?? []) { DO[d](); run(o.gap ?? 0.35); inp.reloadHeld = false; } DO[o.do ?? 'none']();
+  if (o.at) { const out: string[] = []; let t = 0; for (const x of o.at) { run(x - t); t = x; view(0); draw(); out.push(pipe.renderer.domElement.toDataURL('image/png')); } return out; }
+  run(o.t ?? 0); view(0); draw(); return gun.state;
 }
 const w = window as unknown as Record<string, unknown>; Object.assign(w, { pose: setPose, pipe, vmRef: () => vm, gunRef: () => gun, THREE, cam, redraw: () => { view(0); draw(); } });
 
 const ui = document.getElementById('ui')!, status = document.createElement('div'); status.id = 's';
-if (q.has('bare')) ui.remove(); else { for (const k of ['stovepipe', 'dud', 'ftf', 'lock', 'takedown', 'throw', 'interact', 'reach', 'holster', 'draw', 'drag', 'dragEnd']) { const e = document.createElement('button'); e.textContent = k; e.onclick = DO[k]; ui.append(e); } const s = document.createElement('button'); s.textContent = 'slow motion'; s.onclick = () => { slow = slow === 1 ? 0.15 : 1; }; const r = document.createElement('button'); r.textContent = 'reset'; r.onclick = () => gun.reset(opts()); ui.append(s, r, status); }
+if (q.has('bare')) ui.remove(); else { for (const k of ['stovepipe', 'dud', 'ftf', 'lock', 'takedown', 'throw', 'interact', 'knife', 'pistol', 'slash', 'stab', 'knifeKill', 'inspect', 'inspectEnd', 'interactHeld', 'interactEnd', 'climb', 'over', 'reach', 'holster', 'draw', 'drag', 'dragEnd']) { const e = document.createElement('button'); e.textContent = k; e.onclick = DO[k]; ui.append(e); } const s = document.createElement('button'); s.textContent = 'slow motion'; s.onclick = () => { slow = slow === 1 ? 0.15 : 1; }; const r = document.createElement('button'); r.textContent = 'reset'; r.onclick = () => gun.reset(opts()); ui.append(s, r, status); }
 const canvas = pipe.renderer.domElement; canvas.onclick = () => { void canvas.requestPointerLock(); }; addEventListener('resize', () => pipe.resize()); addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => { if (document.pointerLockElement !== canvas) return; const k = 0.0012 * (1 - gun.ads * 0.35), dx = -e.movementX * k, dy = -e.movementY * k; yaw += dx; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy)); ctx.lookDX += dx; ctx.lookDY += dy; });
-addEventListener('mousedown', (e) => { if (document.pointerLockElement !== canvas) return; if (e.button === 0) inp.firePressed = inp.fireHeld = true; if (e.button === 2) inp.ads = true; }); addEventListener('mouseup', (e) => { if (e.button === 0) inp.fireHeld = false; if (e.button === 2) inp.ads = false; });
-const bind: Record<string, string> = { KeyX: 'rack', KeyT: 'presscheck', KeyB: 'lock', KeyV: 'takedown', KeyG: 'throw', KeyF: 'interact' };
+addEventListener('mousedown', (e) => { if (document.pointerLockElement !== canvas) return; if (vm.weapon === 'knife') { vm.action(e.button ? 'stab' : 'slash'); return; } if (e.button === 0) inp.firePressed = inp.fireHeld = true; if (e.button === 2) inp.ads = true; }); addEventListener('mouseup', (e) => { if (e.button === 0) inp.fireHeld = false; if (e.button === 2) inp.ads = false; });
+const bind: Record<string, string> = { Digit1: 'pistol', Digit3: 'knife', KeyE: 'interact', KeyQ: 'over', KeyZ: 'climb', KeyX: 'rack', KeyT: 'presscheck', KeyB: 'lock', KeyV: 'takedown', KeyG: 'throw', KeyF: 'inspect' };
 addEventListener('keydown', (e) => { if (e.repeat) return; key.add(e.code); if (e.code === 'Tab') { e.preventDefault(); DO.book(); } if (e.code === 'KeyR') inp.reloadPressed = inp.reloadHeld = true; else if (bind[e.code]) DO[bind[e.code]](); if (e.code === 'KeyC') ctx.crouched = !ctx.crouched; if (e.code === 'Space' && h === 0) vy = 4.6; }); addEventListener('keyup', (e) => { key.delete(e.code); if (e.code === 'KeyR') inp.reloadHeld = false; if (e.code === 'Tab') DO.bookoff(); });
 
 let last = performance.now(), acc = 0;

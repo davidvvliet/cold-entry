@@ -52,7 +52,7 @@ export const info: MissionInfo = {
   ],
   notes: ['Hum: hide. Flash: be still. Count. Thunder: fire.', 'Count gets shorter while the storm comes in.', 'Diesels cover shots too, while they run.'],
   fog: { color: '#0a0e15', near: 16, far: 120, max: 0.94 }, sky: { top: '#05070c', horizon: '#0d131d', ground: '#04060a', stars: 0, clouds: 1 }, weather: 'rain', weatherAmount: 1,
-  pistol: { mags: [13, 13], chambered: true, suppressor: 'ruined', jams: 1 }, cold: 0.35, dirt: 0.3, start: 'start', par: 780, expertNote: 'Strikes are rarer and the warning is shorter. A runner goes out after every report.',
+  pistol: { mags: [13, 13], chambered: true, suppressor: 'ruined', jams: 1 }, cold: 0.35, dirt: 0.3, start: 'start', par: 780, tip: 'Crawl through the drain and stay in the cable trench: hardly anybody sees into it, and a branch leads to each building. Begin with the generator hall, where the engines cover your shots. Go for Orlov next: without him nobody sends a runner, and nobody can send a warning when the alarm goes. Drag bodies away from lit windows.', expertNote: 'Strikes are rarer and the warning is shorter. A runner goes out after every report.',
 };
 export function build(b: LevelBuilder) { station(b); }
 export function start(g: Game) { new Thunder(g); }

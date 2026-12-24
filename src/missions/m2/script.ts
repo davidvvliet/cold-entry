@@ -121,7 +121,7 @@ export class Thunder {
     const g = this.g, v = this.v; v.alarmT = v.T; this.siren ??= g.siren(v.power ? 'alarm_siren' : 'alarm_bell', [46, 5, 17], 1, 40, { ref: 14 }); for (const s of this.sleepers) s.wake(0.8 + rng.next() * 2.4, true);
   }
   private call() {
-    const g = this.g, v = this.v; if (v.alarmT < 0 || g.over) return; const t = v.T - v.alarmT, o = g.get('orlov')!, w = ALARM_CALL[g.skill.expert ? 1 : 0]; if (o.dead || v.cut.radio) { v.alarmT = -1; g.after(3, () => this.siren?.stop(3.5)); g.note(o.dead ? 'They are awake, but nobody is left to send a warning. Finish it.' : 'They are awake, but the radio is dead. Finish it.'); return; }
+    const g = this.g, v = this.v; if (v.alarmT < 0 || g.over) return; const t = v.T - v.alarmT, o = g.get('orlov')!, w = g.skill.easy ? 60 : ALARM_CALL[g.skill.expert ? 1 : 0]; if (o.dead || v.cut.radio) { v.alarmT = -1; g.after(3, () => this.siren?.stop(3.5)); g.note(o.dead ? 'They are awake, but nobody is left to send a warning. Finish it.' : 'They are awake, but the radio is dead. Finish it.'); return; }
     if (t < 1.2) { if (o.mode === 'alert' && !o.seesPlayer) { o.mode = 'routine'; this.send(o, [{ p: [58.35, 0, 15.5], wait: 9999, yaw: 90, pose: 'radio' }]); g.level.setLight('onair', true); g.level.setLight('onair2', true); } }
     if (t > w && !o.seesPlayer) g.fail(`Major Orlov got a warning out. ${(g.vars.alarmReason as string) ?? ''}`.trim());
   }

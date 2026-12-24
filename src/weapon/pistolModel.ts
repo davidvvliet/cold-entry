@@ -15,7 +15,7 @@ export function gunMaterial(kind: string): PsMaterial {
 export const gunMaterials = () => mats.values();
 
 const data = baked as Record<string, Record<string, string>>;
-function geometry(b64: string): THREE.BufferGeometry {
+export function unpacked(b64: string): THREE.BufferGeometry {
   const raw = atob(b64), d = new DataView(new ArrayBuffer(raw.length)); for (let i = 0; i < raw.length; i++) d.setUint8(i, raw.charCodeAt(i));
   const n = raw.length / 13, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
   for (let i = 0, o = 0; i < n; i++) { for (let k = 0; k < 3; k++, o += 2) pos[i * 3 + k] = d.getInt16(o, true) / 4e4; for (let k = 0; k < 3; k++) nor[i * 3 + k] = d.getInt8(o++) / 127; for (let k = 0; k < 2; k++, o += 2) uv[i * 2 + k] = d.getUint16(o, true) / 65535; }
@@ -25,7 +25,7 @@ function geometry(b64: string): THREE.BufferGeometry {
 const cache = new Map<string, THREE.BufferGeometry>();
 export function partMesh(name: PartName): THREE.Group {
   const g = new THREE.Group();
-  for (const [kind, b] of Object.entries(data[name])) { const k = name + kind; let q = cache.get(k); if (!q) cache.set(k, (q = geometry(b))); const m = new THREE.Mesh(q, gunMaterial(kind)); m.frustumCulled = false; g.add(m); }
+  for (const [kind, b] of Object.entries(data[name])) { const k = name + kind; let q = cache.get(k); if (!q) cache.set(k, (q = unpacked(b))); const m = new THREE.Mesh(q, gunMaterial(kind)); m.frustumCulled = false; g.add(m); }
   g.userData.part = name; return g;
 }
 
@@ -46,7 +46,7 @@ export class PistolModel {
     // witness holes in the back of the magazine: brass shows where there is a round
     for (let k = 0; k < 13; k++) {
       const h = new THREE.Group(), x = (k % 2 ? 1 : -1) * 0.0045, y = -0.094 + k * 0.0064;
-      const ring = (r: number, z: number, kind: string) => { const g = new THREE.CircleGeometry(r, 8); const uv = g.getAttribute('uv') as THREE.BufferAttribute, src = geometry(data.round[kind]).getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, src.getX(0), src.getY(0)); g.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(uv.count).fill(kind === 'brass' ? 1.5 : 1), 1)); const m = new THREE.Mesh(g, gunMaterial(kind)); m.position.z = z; return m; };
+      const ring = (r: number, z: number, kind: string) => { const g = new THREE.CircleGeometry(r, 8); const uv = g.getAttribute('uv') as THREE.BufferAttribute, src = unpacked(data.round[kind]).getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, src.getX(0), src.getY(0)); g.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(uv.count).fill(kind === 'brass' ? 1.5 : 1), 1)); const m = new THREE.Mesh(g, gunMaterial(kind)); m.position.z = z; return m; };
       const dark = new THREE.Mesh(ring(0.0029, 0, 'brass').geometry, gunMaterial('dark')); (dark.geometry.getAttribute('tint') as THREE.BufferAttribute).array.fill(0.07); dark.position.z = 0.01668;
       const br = ring(0.0022, 0.01674, 'brass'); h.add(dark, br); dark.userData.classicOnly = br.userData.classicOnly = h.userData.holes = true; h.position.set(x, y, 0); p.mag.add(h); this.magHoles.push(br);
     }

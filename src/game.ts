@@ -4,7 +4,7 @@ import { LevelBuilder } from './world/builder';
 import { Player } from './actors/player';
 import { Npc, type NpcDef } from './actors/npc';
 import { Pistol, type PistolOptions, type PistolContext } from './weapon/pistol';
-import { ViewModel } from './weapon/viewmodel';
+import { ViewModel, KNIFE, type WeaponName } from './weapon/viewmodel';
 import { audio, type Handle, type PlayOpts } from './audio/audio';
 import { music } from './audio/music';
 import { Fx } from './fx';
@@ -18,14 +18,15 @@ import { rng } from './core/rng';
 import type { Surface, V3 } from './core/mesh';
 
 export const DT = 1 / 120;
-export interface Skill { expert: boolean; sight: number; react: number; trigger: number; radio: number; aim: number; jams: number; hits: number; coins: number }
+export interface Skill { expert: boolean; /** for learning the missions: only the man who saw you reaches for his radio, and the first alarms are a search */ easy?: boolean; sight: number; react: number; trigger: number; radio: number; aim: number; jams: number; hits: number; coins: number }
+export const NORMAL: Skill = { expert: false, easy: true, sight: 0.72, react: 0.45, trigger: 1.8, radio: 5, aim: 0.5, jams: 0.3, hits: 4, coins: 6 };
 export const HARD: Skill = { expert: false, sight: 1, react: 1, trigger: 1, radio: 1.9, aim: 1, jams: 1, hits: 2, coins: 4 };
 export const EXPERT: Skill = { expert: true, sight: 1.18, react: 1.45, trigger: 0.75, radio: 1.35, aim: 1.25, jams: 1.6, hits: 1, coins: 3 };
 
 export interface MissionInfo {
   id: string; order: number; title: string; place: string; date: string; /** one line on the mission list */ line: string; /** briefing paragraphs, plain and specific */ brief: string[]; /** Intel pinned to the notebook */ notes?: string[];
   fog: { color: string; near: number; far: number; max?: number; /** realistic picture only: how much the air catches light, 0 none to 1 smoke; rain and snow have some by default */ air?: number }; grade?: Partial<Grade>; sky?: SkyDef; weather?: 'snow' | 'rain'; weatherAmount?: number;
-  pistol: PistolOptions; cold?: number; dirt?: number; start: string; expertNote?: string; par?: number;
+  pistol: PistolOptions; cold?: number; dirt?: number; start: string; expertNote?: string; /** Normal only: one good way through, on the brief page */ tip?: string; par?: number;
 }
 export interface Mission { info: MissionInfo; build(b: LevelBuilder): void; start(g: Game): void; bot?: (g: Game, bot: unknown) => Generator<unknown, void, unknown> }
 export interface Objective { id: string; text: string; done: boolean; failed?: boolean; hidden?: boolean; optional?: boolean }
@@ -101,7 +102,14 @@ export class Game {
   masking: (p: THREE.Vector3) => number = () => 0;
   /** Something a guard will find strange if he sees it. */
   oddity(p: THREE.Vector3, r = 11, ignore?: unknown) { this.odd.push({ pos: p.clone(), r, seen: new Set(), ignore }); }
-  alarm(reason: string, at?: THREE.Vector3) { if (this.alarmed || this.over) return; this.alarmed = true; this.stats.alarms++; this.vars.alarmReason = reason; music.sting('alarm'); this.emit('alarm', reason); const p = at ?? this.player.pos; for (const n of this.npcs) if (n.alive && n.mode !== 'held' && !n.d.passive) { n.lastSeen.copy(p); if (n.d.civilian) n.panic(p); else if (n.mode !== 'alert') { n.wary = 1; n.goAlert(false); } } }
+  /** Normal only: they search the place and calm down again. True if that is all that happens this time. */
+  private searchOnly(at: THREE.Vector3): boolean {
+    const w = this.vars as { searches?: number; searchT?: number }; if (!this.skill.easy) return false; if (w.searchT !== undefined && this.time < w.searchT) return true; if ((w.searches ?? 0) >= 2) return false;
+    w.searches = (w.searches ?? 0) + 1; w.searchT = this.time + 45; music.sting('spotted'); this.sound('radio_squelch', undefined, 0.8); this.note(w.searches === 1 ? 'They have called each other and are searching. Stay out of sight for a while and they will calm down.' : 'They are searching again. Next time somebody will sound the alarm.');
+    for (const n of this.npcs) if (n.alive && !n.d.civilian && !n.d.passive && n.mode === 'routine' && n.pos.distanceTo(at) < 30) n.investigate(at.clone(), 'hear', true); return true;
+  }
+  /** `sure`: something has already begun that no search can stop. */
+  alarm(reason: string, at?: THREE.Vector3, sure = false) { if (this.alarmed || this.over || (!sure && this.searchOnly(at ?? this.player.pos))) return; this.alarmed = true; this.stats.alarms++; this.vars.alarmReason = reason; music.sting('alarm'); this.emit('alarm', reason); const p = at ?? this.player.pos; for (const n of this.npcs) if (n.alive && n.mode !== 'held' && !n.d.passive) { n.lastSeen.copy(p); if (n.d.civilian) n.panic(p); else if (n.mode !== 'alert') { n.wary = 1; n.goAlert(false); } } }
   fail(reason: string) { this.end(false, reason); }
   win(reason = '') { this.end(true, reason); }
   private end(won: boolean, reason: string) { if (this.over) return; this.over = { won, reason }; this.overT = 0; for (const h of this.sirens) h.stop(2.5); this.stats.time = this.time; }
@@ -146,8 +154,9 @@ export class Game {
     // light on the player: what the guards judge by
     if (((this.tick++) & 7) === 0) { const a = this.level.brightness(tmp.copy(p.pos).setY(p.pos.y + p.height * 0.85)), b = this.level.brightness(tmp.setY(p.pos.y + p.height * 0.45)); this.playerLight = Math.max(a, b) * 0.7 + (a + b) * 0.15; if (this.flash > 0.4) this.playerLight = Math.max(this.playerLight, 0.8); this.traceShadow(); this.footprint(); }
     // gun
-    const armed = ctl && !this.noGun && !nb && !this.drag && this.busy <= 0 && !p.mantle; const ctx: PistolContext & { wall?: number } = { speed: p.speed, crouched: p.crouchT > 0.5, grounded: p.grounded, lean: p.lean, lookDX: this.look.dx, lookDY: this.look.dy, busy: !armed, cold: this.mission.info.cold ?? 0, dirt: this.mission.info.dirt ?? 0, expert: this.skill.expert, wall: this.wall }; this.look.dx = this.look.dy = 0;
-    const fp = inp.take('fire'), rp = inp.take('reload'), xp = inp.take('rack'), cp = inp.take('check');
+    const free = ctl && !this.noGun && !nb && !this.drag && this.busy <= 0 && !p.mantle, knife = this.view.weapon === 'knife', armed = free && !knife; const ctx: PistolContext & { wall?: number } = { speed: p.speed, crouched: p.crouchT > 0.5, grounded: p.grounded, lean: p.lean, lookDX: this.look.dx, lookDY: this.look.dy, busy: !armed, cold: this.mission.info.cold ?? 0, dirt: this.mission.info.dirt ?? 0, expert: this.skill.expert, wall: this.wall }; this.look.dx = this.look.dy = 0;
+    const fp = inp.take('fire'), rp = inp.take('reload'), xp = inp.take('rack'), cp = inp.take('check'), sp = inp.take('ads'); if (ctl) this.weapons(free, nb);
+    if (knife && free) { if (sp) this.blade('stab'); else if (fp || inp.held.has('fire')) this.blade('slash'); }
     this.pistol.step(dt, { firePressed: armed && fp, fireHeld: armed && inp.held.has('fire'), ads: armed && inp.held.has('ads'), reloadPressed: armed && rp, reloadHeld: armed && inp.held.has('reload'), rackPressed: armed && xp, checkPressed: armed && cp, lockPressed: armed && inp.take('lock') }, ctx); this.ctx = ctx;
     for (const e of this.pistol.events.splice(0)) this.gunEvent(e);
     if (ctl) this.hands(dt);
@@ -163,7 +172,7 @@ export class Game {
   private playerEvent(e: import('./actors/player').PlayerEvent) {
     const p = this.player; if (e.type === 'step') { if (e.vent) { audio.play('crawl_vent', { gain: Math.min(1, 0.25 + e.loud * 0.18), bus: 'foley' }); if (Math.random() < 0.05) audio.play('vent_creak', { gain: 0.35, bus: 'foley' }); } else audio.play((e.soft ? 'step_soft_' : 'step_') + (STEP[e.surface] ?? 'concrete'), { gain: e.soft ? 0.5 : 0.85, bus: 'foley' }); if (!e.soft || Math.random() < 0.25) audio.play('cloth', { gain: e.soft ? 0.18 : 0.35, bus: 'foley' }); this.noise(p.pos.clone().setY(p.pos.y + 0.3), e.loud, 'step'); }
     else if (e.type === 'land') { const hard = e.speed > 5.2; audio.play(hard ? 'land_hard' : 'land_soft', { gain: Math.min(1, e.speed / 7), bus: 'foley' }); this.noise(p.pos.clone(), e.speed * 1.5 * (p.crouchT > 0.5 ? 0.7 : 1), 'step'); if (e.speed > 9.5) { p.dead = true; this.dropBody(); this.fail('The fall killed you.'); } else if (e.speed > 7.5) { p.hp = Math.min(p.hp, 0.5); p.hurtT = 9; this.shake = 0.7; } this.emit('land', e.speed); }
-    else if (e.type === 'mantle') { audio.play('cloth', { gain: 0.7, bus: 'foley' }); this.busy = Math.max(this.busy, e.dur * 0.92); } else audio.play('cloth', { gain: 0.5, bus: 'foley' });
+    else if (e.type === 'mantle') { audio.play('cloth', { gain: 0.7, bus: 'foley' }); if (!this.drag) this.view.action('climb', { dur: e.dur, over: e.over, rise: e.rise }); this.busy = Math.max(this.busy, e.dur * 0.92); } else audio.play('cloth', { gain: 0.5, bus: 'foley' });
   }
   private gunEvent(e: import('./weapon/pistol').PistolEvent) {
     if (e.type === 'sound') { if (e.name === 'gun_jam') this.stats.jams++; if (e.name === 'gun_mag_drop') this.noise(this.player.pos.clone(), 3.5, 'step'); if (e.delay) this.after(e.delay, () => audio.play(e.name, { gain: e.gain ?? 1, bus: 'gun' })); else audio.play(e.name, { gain: e.gain ?? 1, bus: 'gun' }); }
@@ -176,11 +185,36 @@ export class Game {
       const h = ph.ray('bullet', o, dir, max), wall = h ? h.t : max; let best: { n: Npc; t: number; part: 'head' | 'torso' | 'limb'; point: THREE.Vector3 } | null = null; for (const n of this.npcs) { if (n.pos.distanceTo(o) > wall + 2) continue; const r = n.model.raycast(o, dir, wall); if (r && (!best || r.t < best.t)) best = { n, ...r }; }
       const near = best ? best.t : wall, lamp = this.level.lampAt(o, dir, near); if (lamp && lamp.t < near + 0.35 && !lamp.lamp.broken) { this.breakLamp(lamp.lamp); if (lamp.t < near) return; }
       for (const t of this.targets) if (t.on) { tmp.copy(t.pos).sub(o); const a = tmp.dot(dir); if (a > 0 && a < near + 0.3 && Math.sqrt(Math.max(0, tmp.lengthSq() - a * a)) < t.r) { t.hit(o.clone().addScaledVector(dir, a)); return; } }
-      if (best) { this.stats.hits++; const n = best.n, was = n.dead; audio.play('bullet_flesh', { pos: best.point, gain: 0.9 }); this.fx.puff('blood_spray', best.point, tmp.copy(dir).multiplyScalar(0.8), 0.12, 0.35, { grow: 4, op: 0.8 }); if (!was) n.hit(best.part, dir); const w = ph.ray('bullet', best.point, dir, 2.6); if (w) this.fx.decal('blood_spray', w.point, w.normal, 0.35 + Math.random() * 0.4); return; }
+      if (best) { this.stats.hits++; const n = best.n, was = n.dead; audio.play('bullet_flesh', { pos: best.point, gain: 0.9 }); this.bleed(best.point, dir, best.part, n); if (!was) n.hit(best.part, dir); return; }
       if (!h) return; this.fx.impact(h.surface, h.point, h.normal); audio.play(`bullet_${HIT[h.surface] ?? 'concrete'}`, { pos: h.point, gain: 0.8 }); this.noise(h.point, h.surface === 'metal' ? 9 : h.surface === 'glass' ? 10 : 5, 'break'); const thin = h.surface === 'glass' || (h.box?.tag instanceof Door && !h.box.tag.d.metal); if (!thin) return; o.copy(h.point).addScaledVector(dir, 0.08); max -= h.t; // through glass and thin doors
     } void p;
   }
   breakLamp(l: Lamp) { if (l.broken) return; const p = new THREE.Vector3(...l.d.pos); this.level.setLight(l.d.id, false, true); audio.play('light_break', { pos: p, gain: 0.9 }); this.noise(p, 7.5, 'break'); this.oddity(p.clone().setY(p.y - 0.4), 13); for (let i = 0; i < 6; i++) this.fx.puff('spark', p, new THREE.Vector3((Math.random() - 0.5) * 2, Math.random(), (Math.random() - 0.5) * 2), 0.04, 0.35, { add: true, glow: 1, op: 1, g: 9, grow: 0 }); this.emit('lamp', l); }
+
+  // ---- pistol and knife -------------------------------------------------------------------------
+  private wish: WeaponName | null = null;
+  /** Changing over waits for the end of a reload; looking at the weapon waits for quiet hands. */
+  private weapons(free: boolean, nb: boolean) {
+    const inp = this.input, now = this.view.weapon; if (inp.take('pistol')) this.wish = 'pistol'; if (inp.take('knife')) this.wish = 'knife'; if (inp.take('swap')) this.wish = (this.wish ?? now) === 'knife' ? 'pistol' : 'knife';
+    if (this.wish && free && !this.pistol.action && !this.holding) { if (this.wish !== now) { this.busy = Math.max(this.busy, this.view.equip(this.wish)); audio.play(this.wish === 'knife' ? 'gun_lower' : 'gun_raise', { gain: 0.5, bus: 'foley' }); } this.wish = null; }
+    if (inp.take('inspect') && free && this.busy <= 0 && !this.holding && !this.pistol.action && this.pistol.ads < 0.1) this.view.action('inspect'); if (nb || this.holding) this.view.action('inspectEnd');
+  }
+  /** Left button cuts, right button stabs. A man who does not know you are behind him dies of either, without a sound. */
+  private blade(kind: 'slash' | 'stab') {
+    const n = this.takedownTarget(); if (n && !n.d.tough) { this.knifeKill(n); return; }
+    const K = KNIFE[kind]; this.busy = K.dur; this.view.action(kind); audio.play('cloth', { gain: 0.6, bus: 'foley' });
+    this.after(K.hit, () => {
+      if (this.player.dead || this.over) return; this.setCam(1); const o = this.cam.position.clone(), d = this.cam.getWorldDirection(new THREE.Vector3()), ph = this.level.physics, max = kind === 'slash' ? 1.45 : 1.6; let best: { n: Npc; t: number; part: 'head' | 'torso' | 'limb'; point: THREE.Vector3; dir: THREE.Vector3 } | null = null, wall: ReturnType<typeof ph.ray> | null = null;
+      for (const a of kind === 'slash' ? [0, 0.16, -0.16, 0.32, -0.32] : [0, 0.07, -0.07]) { const dir = d.clone().applyAxisAngle(UP, a), h = ph.ray('bullet', o, dir, max); if (a === 0) wall = h; for (const q of this.npcs) { if (q.pos.distanceTo(o) > 3.2) continue; const r = q.model.raycast(o, dir, h ? h.t : max); if (r && (!best || (best.n.dead && !q.dead))) best = { n: q, dir, ...r }; } if (best && !best.n.dead) break; }
+      if (best) { const { n: m, part, dir, point } = best; audio.play('bullet_flesh', { pos: point, gain: 0.55 }); this.bleed(point, dir, part, m, true); if (!m.dead) m.hit(part, dir, (kind === 'stab' ? { head: 3.2, torso: 2.2, limb: 1.1 } : { head: 1.8, torso: 1.1, limb: 0.7 })[part] * (m.mode === 'routine' || m.mode === 'notice' ? 1.6 : 1) * (m.d.tough ? 0.55 : 1)); }
+      else if (wall) { audio.play(`bullet_${HIT[wall.surface] ?? 'concrete'}`, { pos: wall.point, gain: 0.12 }); this.noise(wall.point, 3, 'odd'); }
+    });
+  }
+  private knifeKill(n: Npc) {
+    if (this.drag) this.letGo(); this.busy = KNIFE.kill.dur; this.view.action('knifeKill'); n.mode = 'held'; n.state.speed = 0; audio.play('takedown', { pos: n.head(), gain: 0.7 }); this.noise(n.pos, 2, 'odd', n);
+    this.after(KNIFE.kill.hit, () => { const q = n.model.chestPos(new THREE.Vector3()); audio.play('bullet_flesh', { pos: q, gain: 0.4 }); this.bleed(q, new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw)), 'torso', n, true); n.die('choke', this.player.yaw - n.yaw); this.emit('takedown', n); this.after(1.8, () => { const c = n.model.chestPos(new THREE.Vector3()); this.fx.pool(c); this.oddity(c.setY(c.y + 0.1), 9, 'blood'); }); });
+  }
+  private bleed(point: THREE.Vector3, dir: THREE.Vector3, _part: 'head' | 'torso' | 'limb', _n: Npc, blade = false) { this.fx.puff('blood_spray', point, tmp.copy(dir).multiplyScalar(0.8), 0.12, 0.35, { grow: 4, op: 0.8 }); if (blade) return; const w = this.level.physics.ray('bullet', point, dir, 2.6); if (w) this.fx.decal('blood_spray', w.point, w.normal, 0.35 + Math.random() * 0.4); }
 
   // ---- hands: use, drag, takedown, throw --------------------------------------------------------
   private reachScan() {
@@ -195,16 +229,16 @@ export class Game {
   takedownTarget(): Npc | null { const p = this.player; for (const n of this.npcs) { if (n.dead || n.mode === 'alert' || n.mode === 'held' || Math.abs(n.pos.y - p.pos.y) > 0.7) continue; const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, L = Math.hypot(dx, dz); if (L > 1.2) continue; if ((-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / L < 0.55) continue; if ((-Math.sin(n.yaw) * dx - Math.cos(n.yaw) * dz) / L < 0.1) continue; return n; } return null; }
   private hands(dt: number) {
     const inp = this.input, p = this.player; if ((this.tick & 3) === 0) this.reachScan();
-    if (inp.take('takedown') && this.busy <= 0 && !p.mantle) { if (this.drag) this.letGo(); const n = this.takedownTarget(); this.view.action('takedown'); this.busy = 0.95; if (n) { n.mode = 'held'; n.state.speed = 0; audio.play('takedown', { pos: n.head(), gain: 0.8 }); this.noise(n.pos, n.d.tough ? 7 : 2.4, 'odd', n); if (n.d.tough) { n.mode = 'routine'; n.goAlert(true); } else this.after(0.62, () => { const a = this.player.yaw - n.yaw; n.die('choke', a); this.emit('takedown', n); }); } else audio.play('cloth', { gain: 0.6, bus: 'foley' }); }
+    if (inp.take('takedown') && this.busy <= 0 && !p.mantle) { if (this.drag) this.letGo(); const n = this.takedownTarget(); if (this.view.weapon === 'knife') { this.blade('slash'); return; } this.view.action('takedown'); this.busy = 0.95; if (n) { n.mode = 'held'; n.state.speed = 0; audio.play('takedown', { pos: n.head(), gain: 0.8 }); this.noise(n.pos, n.d.tough ? 7 : 2.4, 'odd', n); if (n.d.tough) { n.mode = 'routine'; n.goAlert(true); } else this.after(0.62, () => { const a = this.player.yaw - n.yaw; n.die('choke', a); this.emit('takedown', n); }); } else audio.play('cloth', { gain: 0.6, bus: 'foley' }); }
     if (inp.take('throw') && this.busy <= 0 && this.coins > 0 && !this.drag) { this.coins--; this.busy = 0.45; this.view.action('throw'); audio.play('cloth', { gain: 0.4, bus: 'foley' }); this.after(0.16, () => { this.setCam(1); const d = this.cam.getWorldDirection(new THREE.Vector3()), o = this.cam.position.clone().addScaledVector(d, 0.3); this.fx.toss('coin', o, d.multiplyScalar(9.5).add(new THREE.Vector3(0, 1.4, 0)), (q, s) => { this.noise(q.setY(q.y + 0.1), s === 'carpet' || s === 'snow' ? 5 : 9.5, 'clink'); }); }); }
     const use = inp.held.has('use'), t = this.canReach;
-    if (this.holding) { const h = this.holding; if (!use || h !== this.canReach) { if (this.holdT > 0) { this.holding = null; this.hs?.stop(0.08); this.hs = null; this.holdT = 0; } } else { this.holdT += dt; h.tick?.(this.holdT / h.hold); if (this.holdT >= h.hold) { this.holding = null; this.holdT = 0; this.hs?.stop(0.1); this.hs = null; this.fireUse(h); } } }
+    if (this.holding) { const h = this.holding; if (!use || h !== this.canReach) { if (this.holdT > 0) { this.holding = null; this.view.action('interactEnd'); this.hs?.stop(0.08); this.hs = null; this.holdT = 0; } } else { this.holdT += dt; h.tick?.(this.holdT / h.hold); if (this.holdT >= h.hold) { this.holding = null; this.view.action('interactEnd'); this.holdT = 0; this.hs?.stop(0.1); this.hs = null; this.fireUse(h); } } }
     if (inp.take('use') && this.busy <= 0) {
       if (this.drag) { this.letGo(); return; } if (!t) return;
       if (t instanceof Npc) { this.drag = t; t.dragged = true; this.view.action('drag'); audio.play('cloth', { gain: 0.8, bus: 'foley' }); }
       else if (t instanceof Door) { if (t.locked) { audio.play('door_locked', { pos: t.center, gain: 0.8 }); this.view.action('interact'); this.noise(t.center, 3, 'door'); this.emit('door', t); } else { this.view.action('interact'); this.openDoor(t, t.target < 0.5, null, inp.held.has('walk') || p.crouchT > 0.5); } }
       else if (t instanceof Grate) { this.view.action('interact'); t.setOpen(); this.busy = 0.5; this.level.sound.closed.set(t.d.id, 0); audio.play('vent_grate_off', { pos: t.group.position, gain: 0.7 }); this.noise(t.group.position, 3.4, 'odd'); }
-      else if (t.hold > 0) { this.holding = t; this.holdT = 0; this.view.action('interact'); if (t.holdSound) this.hs = audio.play(t.holdSound, { pos: t.pos, gain: 0.8, loop: true }); } else { this.view.action('interact'); this.fireUse(t); }
+      else if (t.hold > 0) { this.holding = t; this.holdT = 0; this.view.action('interact', { dur: t.hold }); if (t.holdSound) this.hs = audio.play(t.holdSound, { pos: t.pos, gain: 0.8, loop: true }); } else { this.view.action('interact'); this.fireUse(t); }
     } void this.slowUse; void this.vis;
   }
   private hs: Handle | null = null;
@@ -274,14 +308,14 @@ export class Game {
   dispose() { for (const l of this.loops) if (l.on) l.h.stop(0.3); this.loops = []; for (const h of this.endless) h.stop(0.3); this.endless = this.sirens = []; this.breath?.stop(0.2); this.hs?.stop(0.1); audio.setMuffle(0); for (let i = 0; i < 3; i++) { this.pipe.setSpot(i, null); this.pipe.setCast(i, null); } G.uFlash.value.setRGB(0, 0, 0); G.uPointCol.value.setRGB(0, 0, 0); for (const n of this.npcs) n.model.dispose(); this.level.dispose(); }
 }
 
-export interface Snapshot { time: number; vars: Record<string, unknown>; pos: V3; yaw: number; crouch: boolean; objectives: Objective[]; notes: string[]; npcs: Record<string, { dead: boolean; pos: V3; yaw: number; hidden: boolean; stop: number }>; doors: Record<string, { open: boolean; locked: boolean; swing: 1 | -1 }>; grates: string[]; lamps: { id: string; on: boolean; broken: boolean }[]; used: string[]; pistol: unknown; stats: Game['stats']; coins: number }
+export interface Snapshot { time: number; vars: Record<string, unknown>; pos: V3; yaw: number; crouch: boolean; objectives: Objective[]; notes: string[]; npcs: Record<string, { dead: boolean; pos: V3; yaw: number; hidden: boolean; stop: number }>; doors: Record<string, { open: boolean; locked: boolean; swing: 1 | -1 }>; grates: string[]; lamps: { id: string; on: boolean; broken: boolean }[]; used: string[]; pistol: unknown; weapon?: WeaponName; stats: Game['stats']; coins: number }
 function snapshot(g: Game): Snapshot {
-  return structuredClone({ time: g.time, vars: g.vars, pos: g.player.pos.toArray() as V3, yaw: g.player.yaw, crouch: g.input.crouchOn, objectives: g.objectives, notes: g.notebook.notes, npcs: Object.fromEntries(g.npcs.map((n) => [n.id, { dead: n.dead, pos: n.pos.toArray() as V3, yaw: n.yaw, hidden: n.hidden, stop: n.stop }])), doors: Object.fromEntries(g.level.doors.map((d) => [d.d.id, { open: d.target > 0.5, locked: d.locked, swing: d.d.swing }])), grates: g.level.grates.filter((q) => q.open).map((q) => q.d.id), lamps: g.level.lamps.map((l) => ({ id: l.d.id, on: l.on, broken: l.broken })), used: g.interacts.filter((i) => i.done).map((i) => i.id), pistol: g.pistol.save(), stats: g.stats, coins: g.coins });
+  return structuredClone({ time: g.time, vars: g.vars, pos: g.player.pos.toArray() as V3, yaw: g.player.yaw, crouch: g.input.crouchOn, objectives: g.objectives, notes: g.notebook.notes, npcs: Object.fromEntries(g.npcs.map((n) => [n.id, { dead: n.dead, pos: n.pos.toArray() as V3, yaw: n.yaw, hidden: n.hidden, stop: n.stop }])), doors: Object.fromEntries(g.level.doors.map((d) => [d.d.id, { open: d.target > 0.5, locked: d.locked, swing: d.d.swing }])), grates: g.level.grates.filter((q) => q.open).map((q) => q.d.id), lamps: g.level.lamps.map((l) => ({ id: l.d.id, on: l.on, broken: l.broken })), used: g.interacts.filter((i) => i.done).map((i) => i.id), pistol: g.pistol.save(), weapon: g.view.weapon, stats: g.stats, coins: g.coins });
 }
 declare module './actors/npc' { interface Npc { prb?: Probe; lampFor?: { pos: THREE.Vector3; power: number } | null } }
 // restoring lives on the prototype to keep the class above readable
 (Game.prototype as unknown as { restore(s: Snapshot): void }).restore = function (this: Game, s: Snapshot) {
-  s = structuredClone(s); /* vars: begin() set them before start(), and the mission holds on to that object */ this.objectives = s.objectives; this.notebook.notes = s.notes; this.stats = s.stats; this.coins = s.coins; this.player.place(new THREE.Vector3(...s.pos), s.yaw); this.input.crouchOn = s.crouch; this.pistol.restore(s.pistol);
+  s = structuredClone(s); /* vars: begin() set them before start(), and the mission holds on to that object */ this.objectives = s.objectives; this.notebook.notes = s.notes; this.stats = s.stats; this.coins = s.coins; this.player.place(new THREE.Vector3(...s.pos), s.yaw); this.input.crouchOn = s.crouch; this.pistol.restore(s.pistol); this.view.equip(s.weapon ?? 'pistol', true);
   for (const n of [...this.npcs]) { const q = s.npcs[n.id]; if (!q) continue; if (q.dead) { n.pos.set(...q.pos); n.prev.copy(n.pos); n.yaw = n.prevYaw = q.yaw; n.mode = 'dead'; n.hidden = q.hidden; n.model.die('fall', 0); for (let i = 0; i < 90; i++) n.model.update(1 / 30, n.state); } else { n.stop = q.stop; const p = this.where(n.d.route[q.stop].p); n.pos.copy(p); n.prev.copy(p); } }
   for (const d of this.level.doors) { const q = s.doors[d.d.id]; if (q) { d.locked = q.locked; d.d.swing = q.swing; d.angle = d.target = q.open ? 1 : 0; d.place(); this.level.sound.closed.set(d.d.id, q.open ? 0 : d.d.metal ? 11 : 7); } } for (const q of this.level.grates) if (s.grates.includes(q.d.id) && !q.open) { q.setOpen(); this.level.sound.closed.set(q.d.id, 0); } for (const l of s.lamps) this.level.setLight(l.id, l.on, l.broken); for (const i of this.interacts) if (s.used.includes(i.id)) i.done = true; this.notebook.dirty = true;
 };
