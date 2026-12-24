@@ -26,7 +26,7 @@ VARGA (seconds)      Hard order; Expert shuffles the first three
  480-660  chapel     about 500 to 585, alone, back to the pen. Then the landing square, under the crane's load, to 660.
  660-720  the brow   at the foot of it for 20 s, under the torpedo. Then he boards. Sails at 720.
  Bell at 240, 480, 660. Reaches his places at about 0 / 273 gantry / 414 mess / 501 chapel / 593 landing / 676 brow; aboard at about 705.
- Horn at 90 200 325 440 540 620 685 (Expert 330 560): red lamp turns for 6 s, then 4 s of horn.
+ Horn at 90 200 325 440 512 566 620 685 (Expert 330 560): red lamp turns for 6 s, then 4 s of horn.
  Sorin, his aide, waits outside each place and looks away from him. He goes to look when Varga is late.
  After a scare Varga is kept in the duty office for 75 s (45 Expert), then walked to the brow: the hoist is still there.
 
@@ -35,11 +35,14 @@ WATER over the dock floor   0:00 ankle   2:00 knee   3:00 waist   4:00 you swim 
 
 WAYS UP    west: pump room, stair, north quay          vents: corridor grille, loft, over workshop and mess, out on L1 west
            under the hull to the dock stairs (dry until 3:00, swimming after)       culvert to the east quay stair
+WAYS OUT   the divers' well, under the hull, the outfall     through the gap in the gantry rail into the dock (from about 9:00 it is deep enough)
+           after the crane: the black corner south of the lever, the chapel, the crawlway, the well     or the boat's own escape trunk
 WAYS TO DO IT   the round: cabin (window open), gantry, mess vent, chapel (arch, dock stairs, crawlway), landing, brow
                 torpedo at the brow   load on the landing square
-LIGHT      sodium pools on the quays with dark between; cold white work lamps under the hull until the water takes them; green-white in the
+LIGHT      sodium pools on the quays with dark between; cold white work lamps under the hull until the water takes them (about 4:20); green-white in the
            cabin and rooms; candles in the chapel; blue flashes from the workshop door; red beacon before the horn.
-TOOLS      strike the ship's bell yourself: everyone, Varga too, moves on to the next watch early (and Belov comes to see who rang it)
+TOOLS      strike the ship's bell yourself: everyone, Varga too, moves on to the next watch early (and Belov comes to see who rang it).
+           There is a push for it in the divers' store and one in the cable loft. Do not strike the third: he would walk straight aboard.
            sluice wheel: holds the water back 70 s      breathing set: dive right under, unseen, for as long as you like
            heating valve, vault breaker (45 s of dark until Bruno resets it), steam valve on L1 west, grinder, trolley: each hides one act
            a man killed by a machine is an accident: heads turn, no alarm. A bullet hole is not.

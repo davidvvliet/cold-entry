@@ -5,7 +5,7 @@ Everything here is CC0 or made for this game.
 <!-- materials: written by tools/hd-textures/docs.py -->
 ## Materials (`public/hd/tex`, `public/hd/materials.json`)
 
-334 materials, masks, decals and skies for the realistic mode. 228 are built on the sources below, 106 are made entirely in code.
+347 materials, masks, decals and skies for the realistic mode. 241 are built on the sources below, 106 are made entirely in code.
 
 Every source is **CC0 1.0 (public domain dedication)**: free to use, change and redistribute, no attribution required.
 - Poly Haven licence: https://polyhaven.com/license
@@ -73,9 +73,9 @@ python3 docs.py             # this section
 | [Poly Haven: wood_table_worn](https://polyhaven.com/a/wood_table_worn) | 2K maps | castle_beam |
 | [Poly Haven: medieval_wood](https://polyhaven.com/a/medieval_wood) | 2K maps | castle_door |
 | [Poly Haven: weathered_planks](https://polyhaven.com/a/weathered_planks) | 2K maps | castle_wood |
-| [Poly Haven: weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | 2K maps | castle_wood_b, crate_wood, crate_wood_ru |
+| [Poly Haven: weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | 2K maps | castle_wood_b, crate_wood, crate_wood_en, crate_wood_ru |
 | [Poly Haven: brown_planks_03](https://polyhaven.com/a/brown_planks_03) | 2K maps | castle_wood_c |
-| [Poly Haven: raw_plank_wall](https://polyhaven.com/a/raw_plank_wall) | 2K maps | bullet_hole_wood, crate_mil, crate_mil_b, crate_wood, crate_wood_ru |
+| [Poly Haven: raw_plank_wall](https://polyhaven.com/a/raw_plank_wall) | 2K maps | bullet_hole_wood, crate_mil, crate_mil_b, crate_mil_b_de, crate_mil_b_ru, crate_mil_de, crate_mil_ru, crate_wood, crate_wood_en, crate_wood_ru |
 | [Poly Haven: dark_paneled_wood](https://polyhaven.com/a/dark_paneled_wood) | 2K maps | wainscot_b |
 | [Poly Haven: wooden_panels](https://polyhaven.com/a/wooden_panels) | 2K maps | wainscot |
 | [Poly Haven: linoleum_brown](https://polyhaven.com/a/linoleum_brown) | 2K maps | linoleum, linoleum_b |
@@ -83,10 +83,10 @@ python3 docs.py             # this section
 | [Poly Haven: metal_plate](https://polyhaven.com/a/metal_plate) | 2K maps | tread_plate_b |
 | [Poly Haven: rusty_metal_03](https://polyhaven.com/a/rusty_metal_03) | 2K maps | painted_metal_yellow |
 | [Poly Haven: rusty_metal_04](https://polyhaven.com/a/rusty_metal_04) | 2K maps | rust_metal |
-| [Poly Haven: rusty_metal_sheet](https://polyhaven.com/a/rusty_metal_sheet) | 2K maps | barrel_side, barrel_side_b, barrel_side_c, breaker_box, ceiling_vent, control_panel, crate_mil, crate_mil_b, desk_metal, door_office, door_steel, electrical_panel, file_cabinet, file_cabinet_b, ladder_metal, lamp_panel_off, lamp_panel_on, machinery_panel, painted_door, painted_door_b, painted_door_c, painted_metal_grey_b, pipe, pipe_b, rivet_plate, server_front, sign_exit, sign_exit_en, sign_exit_ru, warning_stripe, warning_stripe_red, whiteboard |
+| [Poly Haven: rusty_metal_sheet](https://polyhaven.com/a/rusty_metal_sheet) | 2K maps | barrel_side, barrel_side_b, barrel_side_c, breaker_box, breaker_box_en, breaker_box_ru, ceiling_vent, control_panel, control_panel_en, control_panel_ru, crate_mil, crate_mil_b, crate_mil_b_de, crate_mil_b_ru, crate_mil_de, crate_mil_ru, desk_metal, door_office, door_steel, electrical_panel, file_cabinet, file_cabinet_b, ladder_metal, lamp_panel_off, lamp_panel_on, machinery_panel, painted_door, painted_door_b, painted_door_c, painted_metal_grey_b, pipe, pipe_b, rivet_plate, server_front, server_front_en, server_front_ru, sign_exit, sign_exit_en, sign_exit_ru, warning_stripe, warning_stripe_red, whiteboard |
 | [Poly Haven: green_metal_rust](https://polyhaven.com/a/green_metal_rust) | 2K maps | painted_metal_green |
 | [Poly Haven: blue_metal_plate](https://polyhaven.com/a/blue_metal_plate) | 2K maps | hull_black, hull_red, painted_metal_blue |
-| [Poly Haven: rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | 2K maps | armor_steel, barrel_side, barrel_side_b, barrel_side_c, breaker_box, castle_door, chain_link, control_panel, crate_mil, crate_mil_b, door_steel, electrical_panel, file_cabinet, file_cabinet_b, grating_floor, hull_black, hull_red, ladder_metal, machinery_panel, painted_door, painted_door_b, painted_door_c, pipe, pipe_b, rivet_plate, rust_metal_b, sign_restricted, sign_restricted_en, sign_restricted_ru, warning_stripe, warning_stripe_red |
+| [Poly Haven: rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | 2K maps | armor_steel, barrel_side, barrel_side_b, barrel_side_c, breaker_box, breaker_box_en, breaker_box_ru, castle_door, chain_link, control_panel, control_panel_en, control_panel_ru, crate_mil, crate_mil_b, crate_mil_b_de, crate_mil_b_ru, crate_mil_de, crate_mil_ru, door_steel, electrical_panel, file_cabinet, file_cabinet_b, grating_floor, hull_black, hull_red, ladder_metal, machinery_panel, painted_door, painted_door_b, painted_door_c, pipe, pipe_b, rivet_plate, rust_metal_b, sign_restricted, sign_restricted_en, sign_restricted_ru, warning_stripe, warning_stripe_red |
 | [Poly Haven: corrugated_iron](https://polyhaven.com/a/corrugated_iron) | 2K maps | corrugated_c |
 | [Poly Haven: worn_corrugated_iron](https://polyhaven.com/a/worn_corrugated_iron) | 2K maps | corrugated |
 | [Poly Haven: factory_wall](https://polyhaven.com/a/factory_wall) | 2K maps | corrugated_b |
@@ -154,8 +154,8 @@ python3 docs.py             # this section
 | [ambientCG: Ice003](https://ambientcg.com/a/Ice003) | 2K maps | bullet_hole_ice, ice |
 | [ambientCG: Ice004](https://ambientcg.com/a/Ice004) | 2K maps | ice_b |
 | [ambientCG: Leather030](https://ambientcg.com/a/Leather030) | 2K maps | glove_black |
-| [ambientCG: Paper001](https://ambientcg.com/a/Paper001) | 2K maps | newspaper, newspaper_en |
-| [ambientCG: Paper003](https://ambientcg.com/a/Paper003) | 2K maps | map_wall, paper_form, paper_form_en, paper_form_ru, wine_label |
+| [ambientCG: Paper001](https://ambientcg.com/a/Paper001) | 2K maps | newspaper, newspaper_en, newspaper_ru |
+| [ambientCG: Paper003](https://ambientcg.com/a/Paper003) | 2K maps | map_wall, map_wall_ru, paper_form, paper_form_en, paper_form_ru, wine_label |
 | [ambientCG: Paper005](https://ambientcg.com/a/Paper005) | 2K maps | cardboard, parchment |
 | [ambientCG: Lava004](https://ambientcg.com/a/Lava004) | 2K maps | embers |
 | [ambientCG: Scratches003](https://ambientcg.com/a/Scratches003) | 2K maps | mask_wear |

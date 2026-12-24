@@ -39,7 +39,7 @@ The Russian and the German have not been read by a native speaker. Place names, 
 | newspaper | Thunder, Submarine pen | ВЕЧЕРНИЙ ГОНЕЦ / Ежедневная газета  -  Понедельник, 12 ноября 1984 г.  -  Цена 3 коп. / БУРЯ НАД / ГОРОДОМ | The Evening Messenger (invented). Daily newspaper, Monday 12 November 1984, price 3 kopecks. Storm over the city |
 | newspaper | Embassy | THE EVENING MESSENGER / Independent newspaper  -  Monday, 12 November 1984  -  Price 20p / STORM HALTS / THE CITY | (English) |
 | crt_text | Check-in | LEITSTELLE   21:19 / POSTEN 1  LOBBY  OK / POSTEN 2  GARAGE OK / POSTEN 3  ETAGE  -- / TUER 14   OFFEN / > RUF POSTEN 3 | Control room. Post 1 lobby OK, post 2 garage OK, post 3 floor --, door 14 open, call post 3 |
-| crt_text | Thunder | ДЕЖУРНЫЙ     21:19 / ПОСТ 1   ВХОД   НОРМА / ПОСТ 2   ГАРАЖ  НОРМА / ПОСТ 3   ЭТАЖ   -- / ДВЕРЬ 14 ОТКРЫТА / > ВЫЗОВ ПОСТА 3 | Duty officer. Post 1 entrance normal, post 2 garage normal, post 3 floor --, door 14 open, call post 3 |
+| crt_text | Thunder | ДЕЖУРНЫЙ     21:19 / ПОСТ 1  ВХОД  НОРМА / ПОСТ 2  ГАРАЖ НОРМА / ПОСТ 3  ЭТАЖ  -- / ДВЕРЬ 14 ОТКРЫТА / > ВЫЗОВ ПОСТА 3 | Duty officer. Post 1 entrance normal, post 2 garage normal, post 3 floor --, door 14 open, call post 3 |
 | crt_text | in no mission yet | CONTROL      21:19 / POST 1    LOBBY  OK / POST 2    GARAGE OK / POST 3    FLOOR  -- / DOOR 14   OPEN / > CALL POST 3 | (English) |
 | crt_cam_b | Check-in, Embassy, Castle | CAM 1 GARAGE | Camera 1, garage |
 | crt_cam_b | Thunder, Submarine pen | КАМ. 1 ГАРАЖ | Camera 1, garage |

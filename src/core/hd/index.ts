@@ -19,7 +19,8 @@ import { Pass, smp, T, target, tex, type N } from './gpu';
 import { airFn, airPutFn, aoBlurFn, aoFn, downFn, filmFn, focusFn, lightFn, meterFn, resolveFn, ssrFn, upFn } from './passes';
 import { surfaceLib } from './shade';
 import { HdPeople, type HdPerson } from '../../actors/hdPeople';
-import { personMaterial, visorMaterial } from '../../actors/hdPeopleMat';
+import { gunMaterial, personMaterial, visorMaterial } from '../../actors/hdPeopleMat';
+import { HdGuns } from '../../weapon/hdGuns';
 import type { CharacterModel } from '../../actors/characterModel';
 
 const lin = (x: number) => Math.pow(Math.max(0, x), 2.2);
@@ -34,7 +35,7 @@ export async function createRealView(pipe: Pipeline, progress: (f: number, what:
 
 class Real implements RealView {
   canvas = document.createElement('canvas'); r!: THREE.WebGPURenderer; lib!: TextureLibrary; twins!: Twins; lamps!: Lamps; private hist!: THREE.RenderTarget[]; private soft!: THREE.RenderTarget; /** follow the machine's speed by drawing fewer pixels; tools switch it off */ dynamic = !new URLSearchParams(location.search).has('manual'); weather!: HdWeather; private sky0: THREE.Object3D | null = null; probes!: Probes; hl: HdLevel | null = null; quality: Quality = 'high'; scale = 1;
-  people!: HdPeople; props!: HdProps; cull!: Cull; private data = new Float32Array(FR.WIDTH * 4); private F!: THREE.DataTexture; private sh!: Shared; private levels = new Map<Level, HdLevel>(); w = 0; h = 0; dw = 0; dh = 0; private frame = 0; private last = 0; private jump = true;
+  people!: HdPeople; arms!: HdGuns; props!: HdProps; cull!: Cull; private data = new Float32Array(FR.WIDTH * 4); private F!: THREE.DataTexture; private sh!: Shared; private levels = new Map<Level, HdLevel>(); w = 0; h = 0; dw = 0; dh = 0; private frame = 0; private last = 0; private jump = true;
   private g!: THREE.RenderTarget; private gd!: THREE.DepthTexture; private gd2!: THREE.DepthTexture; private hdr!: THREE.RenderTarget; private aoA!: THREE.RenderTarget; private aoB!: THREE.RenderTarget; private air!: THREE.RenderTarget; private ssr!: THREE.RenderTarget; private old!: THREE.RenderTarget; private meter!: THREE.RenderTarget[]; private bl: THREE.RenderTarget[] = [];
   private cam = new THREE.PerspectiveCamera(); private gunCam = new THREE.PerspectiveCamera(); private clean = new THREE.PerspectiveCamera(); private prevVP = new THREE.Matrix4(); private prevGVP = new THREE.Matrix4();
   private p!: Record<string, Pass>; private t!: Record<string, N>; private u!: Record<string, N>; private S = { solid: scene(), decal: scene(), clear: scene(), gun: scene(), gunClear: scene() };
@@ -52,7 +53,7 @@ class Real implements RealView {
     this.probes = new Probes(); const lit = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); lit.magFilter = lit.minFilter = THREE.LinearFilter; lit.needsUpdate = true;
     this.gd = new THREE.DepthTexture(16, 16, THREE.FloatType); this.gd.compareFunction = null as never; this.gd.magFilter = this.gd.minFilter = THREE.NearestFilter;
     this.gd2 = this.gd.clone();
-    this.sh = { roof: tex(NOROOF), F: this.F, lit: tex(lit), dir: tex(lit), shS: tex(this.lamps.still.depthTexture!), shD: tex(this.lamps.live.depthTexture!), torch: tex(this.lamps.torch.depthTexture!), sun: tex(this.lamps.sun.depthTexture!), env: tex(this.probes.env.texture), depth: tex(this.gd), depthCopy: tex(this.gd2) }; this.twins = new Twins(this.lib, this.sh); this.gun = new HdGun(this.lib, this.sh); this.weather = new HdWeather(this.sh); this.people = new HdPeople((f, c) => this.lib.load(f, c), (n, m) => m ? personMaterial(this.sh, m, () => this.frame) : visorMaterial(this.sh)); await this.people.open(); this.props = new HdProps(this.lib, this.sh, this.twins); await this.props.open();
+    this.sh = { roof: tex(NOROOF), F: this.F, lit: tex(lit), dir: tex(lit), shS: tex(this.lamps.still.depthTexture!), shD: tex(this.lamps.live.depthTexture!), torch: tex(this.lamps.torch.depthTexture!), sun: tex(this.lamps.sun.depthTexture!), env: tex(this.probes.env.texture), depth: tex(this.gd), depthCopy: tex(this.gd2) }; this.twins = new Twins(this.lib, this.sh); this.gun = new HdGun(this.lib, this.sh); this.weather = new HdWeather(this.sh); this.people = new HdPeople((f, c) => this.lib.load(f, c), (n, m) => m ? personMaterial(this.sh, m, () => this.frame) : visorMaterial(this.sh)); await this.people.open(); this.arms = new HdGuns((f, c) => this.lib.load(f, c), (_, m) => gunMaterial(this.sh, m, () => this.frame)); await this.arms.open(); this.props = new HdProps(this.lib, this.sh, this.twins); await this.props.open();
     this.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); this.make();
   }
   private build() {
@@ -101,7 +102,7 @@ class Real implements RealView {
   async prepare(world: THREE.Scene, view: THREE.Scene | undefined, progress: (f: number, what: string) => void) {
     const lv = world.userData.level as Level | undefined, breath = () => new Promise((r) => setTimeout(r, 0)); progress(0, 'finer geometry'); await breath();
     if (lv) this.lib.mission = this.props.mission = lv.name; if (lv?.source) { let h = this.levels.get(lv); if (!h) { do h = new HdLevel(lv, this.props); while (!await h.build(breath)); for (const [k, q] of this.levels) if (k !== lv) { q.dispose(); this.levels.delete(k); } this.levels.set(lv, h); for (const m of h.meshes) { const t = this.twins.get(parse(m.key), true); m.mesh.material = t.mat; m.mesh.userData.hdWay = t.way; } } this.hl = h; this.lamps.setLevel(h); this.probes.setLevel(h); this.sh.lit.value = h.light.color; this.sh.dir.value = h.light.way; } else this.hl = null;
-    this.collect(world, view, undefined); this.restore(); progress(0.3, 'surfaces'); await this.twins.settle((f) => progress(0.3 + f * 0.5, 'surfaces')); await this.props.settle(); if (view) await this.gun.load(); const who: CharacterModel['look']['outfit'][] = []; world.traverse((o) => { const m = o.userData.person as CharacterModel | undefined; if (m) who.push(m.look.outfit); }); await this.people.fetch(who); progress(0.85, 'shaders'); await breath(); this.warm(world, view); progress(0.95, 'shaders'); await (this.r.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); this.jump = true;
+    this.collect(world, view, undefined); this.restore(); progress(0.3, 'surfaces'); await this.twins.settle((f) => progress(0.3 + f * 0.5, 'surfaces')); await this.props.settle(); if (view) await this.gun.load(); const guns: string[] = [], who: CharacterModel['look']['outfit'][] = []; world.traverse((o) => { const m = o.userData.person as CharacterModel | undefined; if (m) who.push(m.look.outfit); if (o.name.startsWith('gun:')) guns.push(o.name.slice(4)); }); await Promise.all([this.people.fetch(who), this.arms.fetch(guns)]); progress(0.85, 'shaders'); await breath(); this.warm(world, view); progress(0.95, 'shaders'); await (this.r.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); this.jump = true;
   }
   /** One frame with everything in it, seen or not, plus the things that only appear in a fight, so that nothing is compiled in the middle of play. Drawn black. */
   private warmed = new WeakSet<THREE.Scene>(); private extras: THREE.Group | null = null;
@@ -127,6 +128,8 @@ class Real implements RealView {
         if (movers) { const c = new THREE.Vector3().copy(man!.bounds.center).applyMatrix4(o.matrixWorld), r = man!.bounds.radius; for (const mesh of dressed.solid) movers.push({ mesh, c, r }); }
         for (const k of o.children) if (!(k as THREE.SkinnedMesh).isSkinnedMesh) walk(k, solid, decal, clear, lamp); return;
       }
+      const gun = o.name.startsWith('gun:') ? this.arms.carry(o as THREE.Mesh) : null; // in his hands, on his back or on the floor
+      if (gun) { const c = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); gun.pick(c.distanceTo(E)); gun.mesh.userData.hdPs = (o as THREE.Mesh).material; solid.children.push(gun.mesh); if (movers) movers.push({ mesh: gun.mesh, c, r: 0.6 }); for (const k of o.children) walk(k, solid, decal, clear, lamp); return; }
       if (pr && hl) {
         const g = (o.userData.hdProp ??= this.props.loose(pr.name, pr.o) ?? 0) as PropGroup | 0;
         if (g) {

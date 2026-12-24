@@ -39,9 +39,13 @@ export function light(b: LevelBuilder) {
   // lobby
   for (const [i, x, z, y] of [[1, 36.4, 13.09, 180], [2, 36.4, 18.49, 180], [3, 36.4, 13.71, 0], [4, 36.4, 19.11, 0]]) b.lamp('sconce', x, 1.9, z, { id: 'lob' + i, group: 'lobby', yaw: y, power: 3.2 });
   b.lamp('fluoro', 32.6, 3.6, 16, { id: 'lob5', group: 'lobby', yaw: 0, power: 9, color: WARM });
+  // what the lit screen gives back to the table and the first chairs
+  b.light({ id: 'screen', type: 'area', pos: [15.42, 1.65, 4.7], dir: [1, -0.22, 0], size: [1.5, 2.1], color: [0.86, 0.92, 1], power: 3.4, breakable: false, group: 'proj' });
+  // archive: the reading lamp on the cabinets and the sign over the door show the rolling shelves
+  b.lamp('exit', 9.9, 2.2, 15.9, { id: 'ex3', yaw: -90, breakable: true }); b.lamp('banker', 5.6, 1.33, 12.6, { id: 'arch3', yaw: 180, power: 2.6 });
   // typing pool: two tubes left on for the patrol, one desk lamp, the city
   b.lamp('fluoro', 9.8, 2.7, 23.6, { id: 'pool1', group: 'pool', yaw: 90, power: 7, color: TUBE }); b.lamp('fluoro', 19.4, 2.7, 28.6, { id: 'pool2', group: 'pool', yaw: 90, power: 7, color: TUBE }); b.lamp('desk', 5.85, 0.742, 29.95, { id: 'pool3', yaw: 0, power: 2.4 });
-  for (const [i, x, z, dx, dz, w] of [[1, 5.6, 32.5, 0, -1, 6], [2, 15.4, 32.5, 0, -1, 7], [3, 0.5, 27.4, 1, 0, 7]]) b.light({ id: 'cityS' + i, type: 'area', pos: [x, 1.65, z], dir: [dx, -0.25, dz], size: [w, 1.2], color: [0.75, 0.62, 0.72], power: 0.55, breakable: false, group: 'cityS' });
+  for (const [i, x, z, dx, dz, w] of [[1, 5.6, 32.5, 0, -1, 6], [2, 15.4, 32.5, 0, -1, 7], [3, 0.5, 27.4, 1, 0, 7]]) b.light({ id: 'cityS' + i, type: 'area', pos: [x, 1.65, z], dir: [dx, -0.25, dz], size: [w, 1.2], color: [0.75, 0.62, 0.72], power: 1.7, breakable: false, group: 'cityS' });
   // the same city through the north and west windows: enough to see shapes by
   for (const [i, x, z, dx, dz, w, q] of [[1, 5.4, 0.5, 0, 1, 7, 3.4], [2, 0.5, 4.2, 1, 0, 5, 2.4], [3, 12.6, 0.5, 0, 1, 2.4, 1.3], [4, 19.7, 0.5, 0, 1, 6, 3.0]]) b.light({ id: 'cityN' + i, type: 'area', pos: [x, 1.65, z], dir: [dx, -0.25, dz], size: [w, 1.2], color: [0.72, 0.62, 0.74], power: q, breakable: false, group: 'cityN' });
   // light that comes up through the grilles into the ducts; it goes out with the room below. Faint: a man under the grille must not see who lies on it

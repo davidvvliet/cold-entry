@@ -119,7 +119,7 @@ export function shell(b: LevelBuilder) {
 
   // ---- garage ---------------------------------------------------------------------------------
   b.air(4, GY, 12.4, 38, GY + 2.9, 29.8, { wall: 'garage_wall_stripe', floor: 'garage_floor', ceil: 'concrete_wall_c' }, { space: 'garage', name: 'garage', density: 3 });
-  b.air(-8.5, GY - 0.01, 16, 4.1, -2.9, 20.4, { wall: 'concrete_stained', floor: 'none', ceil: 'concrete_wall_c' }, { space: 'garage', name: 'ramp', density: 3 });
+  b.air(-8.5, GY - 0.01, 16, 4.1, -2.9, 20.4, { wall: 'concrete_stained_b', floor: 'none', ceil: 'concrete_wall_c' }, { space: 'garage', name: 'ramp', density: 3 });
   b.face('asphalt_wet', [4.1, GY, 20.4], [4.1, GY, 16], [-8.5, GY + 2.5, 16], [-8.5, GY + 2.5, 20.4], { density: 3 });
   b.air(-14, GY + 2.5, 14.5, -8.4, 1, 22, { wall: 'sky', ceil: 'sky', floor: 'asphalt_wet' }, { sky: true, space: 'outdoor', density: 2, name: 'street' });
   // exhaust duct from the garage to the ramp

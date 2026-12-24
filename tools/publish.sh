@@ -5,10 +5,11 @@
 set -e
 cd "$(dirname "$0")/.."; msg="${1:-Update}"; [ "$2" = "--dry" ] && DRY=1 || DRY=0; out="$(mktemp -d)"; tree="$(mktemp -d)"
 trap 'git worktree remove --force "$tree" 2>/dev/null || true; rm -rf "$out" "$tree"' EXIT
-# build exactly what is committed, not half-finished files in the working folder
-git worktree add --detach --force "$tree" HEAD >/dev/null 2>&1; ln -s "$PWD/node_modules" "$tree/node_modules"
+# publish exactly the commit the robot has won (tools/test-site.sh): others commit here all the time
+rev="$(cat "$(git rev-parse --git-dir)/ce-tested" 2>/dev/null || true)"; [ "$DRY" = 1 ] && rev="$(git rev-parse HEAD)"; [ -n "$rev" ] || { echo "Nothing tested yet: sh tools/test-site.sh <empty folder>"; exit 1; }
+echo "publishing $(git log -1 --format='%h %s' "$rev")"; git worktree add --detach --force "$tree" "$rev" >/dev/null 2>&1; ln -s "$PWD/node_modules" "$tree/node_modules"
 # the snapshot of the source, without the realistic files unless asked for
-sidx="$(mktemp -u)"; GIT_INDEX_FILE="$sidx" git read-tree HEAD; GIT_INDEX_FILE="$sidx" git rm -q --cached --ignore-unmatch docs/HD-RESEARCH.md >/dev/null
+sidx="$(mktemp -u)"; GIT_INDEX_FILE="$sidx" git read-tree "$rev"; GIT_INDEX_FILE="$sidx" git rm -q --cached --ignore-unmatch docs/HD-RESEARCH.md >/dev/null
 [ "$HD" = 1 ] || { GIT_INDEX_FILE="$sidx" git rm -r -q --cached --ignore-unmatch public/hd tools/hd-props tools/hd-people tools/hd-weapon tools/hd-textures >/dev/null; rm -rf "${tree:?}/public/hd"; }
 src="$(GIT_INDEX_FILE="$sidx" git write-tree)"; rm -f "$sidx"
 (cd "$tree" && npx tsc --noEmit && { npx tsx tools/check-bakes.ts || [ "$DRY" = 1 ]; } && npx vite build --outDir "$out" --emptyOutDir)

@@ -83,7 +83,7 @@ export class Npc {
 
   // ---- movement ------------------------------------------------------------------------------
   private sideOf(d: Door) { return Math.sign(d.d.axis === 'x' ? this.pos.z - d.d.pos[2] : this.pos.x - d.d.pos[0]); }
-  goTo(p: THREE.Vector3): boolean { const r = this.g.level.nav.path(this.pos, p); this.path = r ?? []; this.pi = 1; this.stuck = 0; this.repath = 0; return !!r; }
+  goTo(p: THREE.Vector3): boolean { const r = this.g.level.nav.path(this.pos, p); this.path = r ?? []; const o = this.path.length === 1 ? this.path[0] : null; this.pi = o && (Math.abs(o.y - this.pos.y) > 0.3 || Math.hypot(o.x - this.pos.x, o.z - this.pos.z) > 0.6) ? 0 : 1; /* one point: he is there already, unless he stands off the net (on a table): then it is his way back */ this.stuck = 0; this.repath = 0; return !!r; }
   private crowd = 0;
   private follow(dt: number, speed: number): boolean {
     if (this.pi >= this.path.length) { this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 9); return true; }

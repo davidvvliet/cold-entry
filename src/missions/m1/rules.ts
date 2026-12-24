@@ -4,6 +4,7 @@ import type { Game } from '../../game';
 import type { Npc, Stop } from '../../actors/npc';
 import type { V3 } from '../../core/mesh';
 import { rng } from '../../core/rng';
+import { dynBox } from '../../world/physics';
 import { MAINS } from './light';
 import { LIFT, GY, ROOF } from './shell';
 
@@ -14,11 +15,11 @@ const SHAPE = ['', '/ / / /  climbs', '\\ \\ \\ \\  falls', '/ \\ / \\  see-saw'
 
 export interface Vars {
   order: Man[]; tune: Record<Man, number>; /** whose radio the player carries */ radio: Man | null; mistakes: number; sheet: boolean; combo: boolean; dials: number;
-  ledger: 'safe' | 'hand' | 'desk' | 'done' | 'back'; pages: number; key: boolean; round: number; missed: number; sent: string | null; down: boolean; saved: boolean;
+  ledger: 'safe' | 'hand' | 'desk' | 'done' | 'back'; pages: number; key: boolean; round: number; missed: number; sent: string | null; down: boolean; saved: boolean; blind: boolean;
 }
 export interface Radio { /** time the current round began */ t0: number; next: number; i: number; phase: 'quiet' | 'call' | 'wait' | 'repeat'; man: Man | null; at: number; /** the player may answer until */ open: number; answered: boolean; period: number; coffee: boolean }
 export interface Lift { state: 'away' | 'coming' | 'open' | 'closing' | 'ride' | 'below'; t: number; gap: number; gapG: number }
-export interface M1 { v: Vars; r: Radio; lift: Lift; car: { x: number; z: number; yaw: number; stage: number; lights: boolean; speed: number } }
+export interface M1 { v: Vars; r: Radio; lift: Lift; /** calls made on the house telephone */ phone: { calls: number }; /** the third blind of the control room is down */ blind: { down: boolean }; car: { x: number; z: number; yaw: number; stage: number; lights: boolean; speed: number } }
 /** Live mission objects, for the bot and for debugging. */
 export const live: { m: M1 | null } = { m: null };
 
@@ -27,11 +28,11 @@ export function rules(g: Game) {
   if (first) {
     const order = [...MEN], tunes = [1, 2, 3, 4, 5], mix = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } };
     if (X) { mix(order); mix(tunes); }
-    Object.assign(g.vars, { order, tune: Object.fromEntries(MEN.map((q, i) => [q, tunes[i]])) as Record<Man, number>, radio: null, mistakes: 0, sheet: false, combo: false, dials: 0, ledger: 'safe', pages: 0, key: false, round: 0, missed: 0, sent: null, down: false, saved: false } satisfies Vars);
+    Object.assign(g.vars, { order, tune: Object.fromEntries(MEN.map((q, i) => [q, tunes[i]])) as Record<Man, number>, radio: null, mistakes: 0, sheet: false, combo: false, dials: 0, ledger: 'safe', pages: 0, key: false, round: 0, missed: 0, sent: null, down: false, saved: false, blind: false } satisfies Vars);
   }
   const r: Radio = { t0: 0, next: g.time + 22, i: 0, phase: 'quiet', man: null, at: 0, open: 0, answered: false, period: X ? 60 : 80, coffee: false };
   const lift: Lift = { state: 'away', t: 0, gap: 0, gapG: 0 }, car = { x: -11, z: 18.1, yaw: -90, stage: 0, lights: false, speed: 0 };
-  const m: M1 = { get v() { return g.vars as unknown as Vars; }, r, lift, car }; live.m = m;
+  const m: M1 = { get v() { return g.vars as unknown as Vars; }, r, lift, car, phone: { calls: 0 }, blind: { down: false } }; live.m = m;
   const L = g.level, pl = g.player, P = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), tmp = new THREE.Vector3();
   const alive = (id: string) => { const n = g.get(id); return !!n && n.alive; };
 
@@ -41,7 +42,7 @@ export function rules(g: Game) {
   g.objective('quiet', 'No alarm. Control must hear every man, every round.');
   const notes = (rustle = true) => {
     const v = m.v, n: string[] = [];
-    if (v.sheet) n.push('Duty sheet, order of the round:', ...v.order.map((q, i) => `${i + 1} ${NAME[q]}  ${SHAPE[v.tune[q]]}`), 'Coffee for control: Hoff, after every round.'); else n.push('Control calls five men by tune. Two calls without an answer: alarm.', 'A duty sheet with the tunes hangs in the staff room.');
+    if (v.sheet) n.push('Duty sheet, order of the round:', ...v.order.map((q, i) => `${i + 1} ${NAME[q]}  ${SHAPE[v.tune[q]]}`), 'Coffee for control: Hoff, after every round.', 'House telephone: store to control. Whoever sits idle there walks to the wall set.'); else n.push('Control calls five men by tune. Two calls without an answer: alarm.', 'A duty sheet with the tunes hangs in the staff room.');
     if (v.radio) n.push(`I carry ${NAME[v.radio]}'s radio. When HIS tune plays: F.`);
     if (v.combo && v.ledger === 'safe') n.push('Behind the photograph: 14 - 62 - 31'); if (v.key) n.push('Lift key: got it.'); else if (v.ledger === 'done' || v.ledger === 'back') n.push('Lift key: Adler\'s belt, or the board in the control room.');
     if (v.mistakes) n.push('I answered the wrong tune. Not again.');
@@ -84,8 +85,11 @@ export function rules(g: Game) {
     if (!(n.dead && m.v.radio === man)) { g.sound(tune, n.head(new THREE.Vector3()), 0.9); if (n.dead) g.noise(n.pos, 5, 'odd'); }
     if (n.alive && n.mode !== 'alert') g.after(1.5, () => { if (n.dead || n.mode === 'alert' || n.mode === 'held' || g.over) return; const p = n.head(new THREE.Vector3()); r.answered = true; g.sound('radio_squelch', p, 0.8); g.sound('radio_chatter', p, 0.7, { delay: 0.2 }); onAir('radio_squelch', 0.5); if (n.mode === 'routine' && n.state.speed < 0.1 && n.state.pose === 'stand') { n.state.pose = 'radio'; g.after(2.2, () => { if (n.alive && n.state.pose === 'radio') n.state.pose = 'stand'; }); } });
   };
+  let gone = '';
   g.every(0.1, () => {
     if (g.over || g.alarmed || m.v.down) return; const v = m.v;
+    // the man who went to look has only just sat down there: it takes the others a while to miss him too
+    if (v.sent && v.sent !== gone && !alive(v.sent)) { gone = v.sent; r.next = Math.max(r.next, g.time + 40); }
     if (r.phase === 'quiet') {
       if (g.time < r.next) return; { const h = g.get('hoff')!; if (!controller() && h.alive && h.mode === 'routine') { r.next = g.time + 6; return; } /* he is only fetching coffee: they wait for him */ } r.t0 = g.time; r.next = g.time + r.period; const c = controller();
       if (!c) { v.missed++; missed(); return; } v.missed = 0; v.round++; r.i = 0; r.phase = 'call'; g.sound('radio_squelch', c.head(new THREE.Vector3()), 0.8); onAir('radio_squelch', 0.6); r.at = g.time - 6; return;
@@ -104,6 +108,16 @@ export function rules(g: Game) {
     const v = m.v, c = ['adler', 'ruhl', 'kessler', 'weiss', 'dorn'].map((id) => g.get(id)!).filter((n) => n.alive); for (const n of c) n.wary = 1; const w = c.find((n) => n.mode === 'routine'); if (!w || v.sent && alive(v.sent)) return; v.sent = w.id; g.say(w, 'guard_notice', 0.7);
     send(w, [S('c_door', 2), S('c_look', 6), S('c_brandt', 9999, { pose: 'radio', on: () => { r.next = Math.min(r.next, g.time + 14); r.phase = 'quiet'; } })]);
   };
+  // the house telephone in the store: the man who sits idle in control walks to the wall set, back to the room. The third call is one too many.
+  const RING: V3 = [28.5, 1.25, 29.3], SET: V3 = [28.2, 1.3, 29.86]; let ringing = false;
+  const picks = () => ['hoff', m.v.sent ?? '', 'brandt'].map((id) => g.get(id)).find((n) => n && seat(n) && n.state.speed < 0.1) ?? null;
+  g.interact({ id: 'housephone', pos: SET, r: 0.35, once: false, hold: 0.8, when: () => !ringing && !m.v.down, sound: 'phone_pickup', noise: 1.5, use: () => {
+    const n = picks(); ringing = true; g.sound('phone_ring', RING, 0.8, { delay: 0.6 }); if (!n) { g.after(4, () => { ringing = false; }); return; }
+    m.phone.calls++; const id = n.id, home: Stop[] = id === 'hoff' ? post.hoff : [S('c_brandt', 9999, { pose: 'radio' })];
+    g.after(2.2, () => { if (!n.alive || n.mode !== 'routine') { ringing = false; return; } if (m.phone.calls > 2) { n.wary = 1; n.investigate(P(SET[0], 0, 30.6), 'odd', true); ringing = false; return; }
+      send(n, [S('c_phone', 9, { yaw: 155, pose: 'phone', on: () => g.sound('phone_pickup', RING, 0.8) }), S(home[0].p as string, 0.1, { on: () => { ringing = false; send(n, home); } })]); });
+    g.after(40, () => { ringing = false; });
+  } });
   // answering for a dead man
   const answer = (right: boolean) => { const v = m.v; if (!v.radio || !r.man || r.answered) return; g.sound('radio_squelch', undefined, 0.9); g.noise(pl.pos, 2.2, 'odd'); onAir('radio_squelch', 0.5, true);
     if (right) { r.answered = true; return; } r.open = 0; v.mistakes++; g.after(1.2, () => onAir('radio_chatter', 0.9)); if (v.mistakes >= 2) g.after(3, () => g.alarm(`Control heard ${NAME[v.radio!]}'s radio answer the wrong call, twice.`)); else g.after(2, () => notes()); };
@@ -136,7 +150,7 @@ export function rules(g: Game) {
 
   // ---- keys, switches, breakers -----------------------------------------------------------------
   L.addDyn('key', 'm1_key', [32.47, 1.35 + 0.24, 26.95], -90, {}, false); g.interact({ id: 'boardKey', pos: [32.42, 1.53, 26.95], r: 0.3, when: () => !m.v.key, sound: 'key_jingle', noise: 1.5, use: () => { L.dyn.key.visible = false; gotKey(); } });
-  g.lightSwitch('swSuite', [9.96, 1.25, 5.8], 'suite'); g.lightSwitch('swMeet', [23.95, 1.25, 9.76], 'meet'); g.lightSwitch('swStaff', [27.85, 1.25, 9.76], 'staff'); g.lightSwitch('swWc', [16.5, 1.25, 12.24], 'wc'); g.lightSwitch('swArch', [9.96, 1.25, 17.75], 'arch'); g.lightSwitch('swSrv', [21.7, 1.25, 12.24], 'srv'); g.lightSwitch('swCtl', [25.7, 1.25, 22.24], 'ctl'); g.lightSwitch('swStore', [24.04, 1.25, 30.5], 'store'); g.lightSwitch('swPool', [22.3, 1.25, 22.24], 'pool');
+  g.interact({ id: 'ctldesk', pos: [30.1, 1.05, 22.75], r: 0.25, once: false, sound: 'light_switch', noise: 1.2, use: () => L.setLight('ctl1', !L.lamps.find((l) => l.d.id === 'ctl1')!.on) }); g.lightSwitch('swSuite', [9.96, 1.25, 5.8], 'suite'); g.lightSwitch('swMeet', [23.95, 1.25, 9.76], 'meet'); g.lightSwitch('swStaff', [27.85, 1.25, 9.76], 'staff'); g.lightSwitch('swWc', [16.5, 1.25, 12.24], 'wc'); g.lightSwitch('swArch', [9.96, 1.25, 17.75], 'arch'); g.lightSwitch('swSrv', [21.7, 1.25, 12.24], 'srv'); g.lightSwitch('swCtl', [25.7, 1.25, 22.24], 'ctl'); g.lightSwitch('swStore', [24.04, 1.25, 30.5], 'store'); g.lightSwitch('swPool', [22.3, 1.25, 22.24], 'pool');
   const fuse = g.fuseBox('breaker', [39.6, 1.4, 5.6], MAINS, { hold: 1.2, onCut: (how) => { g.after(0.7, () => L.setLight('emerg', true)); g.after(X ? 5 : 8, () => { const n = ['ruhl', 'adler', 'weiss', 'dorn'].map((id) => g.get(id)!).find((q) => q.alive && q.mode === 'routine' && q.id !== m.v.sent); if (!n) return; n.wary = 1; send(n, [S('r_break', 4, { yaw: -90, on: () => { g.after(2.5, () => { if (n.dead || n.mode !== 'routine') return; if (how === 'hand') { fuse.restore(); L.setLight('emerg', false); } g.after(1.5, () => { if (n.alive && n.mode === 'routine') back(n); }); }); } }), S('r_break', 9999)]); }); } });
   for (const [x, z, sx, sz] of [[28.9, 31.8, 28.9, 32.2], [25.35, 28.6, 24.6, 28.6]]) g.hides.push({ p: P(x, 0, z), r: 0.95, fn: (n) => { n.pos.y -= 90; g.sound('door_metal_close', [sx, 1, sz], 0.6); } });
   // light under the director's door
@@ -146,6 +160,10 @@ export function rules(g: Game) {
   const cx = (LIFT.x0 + LIFT.x1) / 2; for (const [f, y] of [['', 0], ['G', GY]] as const) for (const s of [-1, 1]) L.addDyn(`lift${f}${s}`, 'm1_liftdoor', [cx + s * 0.482, y, 29.9], 0, {}, true);
   const place = (id: string, x: number, y: number, z: number, yaw?: number) => { const q = L.dyn[id]; q.position.set(x, y, z); if (yaw !== undefined) q.rotation.y = yaw; q.updateMatrixWorld(true); const loc = locals.get(id)!; L.dynBoxes[id].forEach((b, i) => { b.m.multiplyMatrices(q.matrixWorld, loc[i]); b.inv.copy(b.m).invert(); }); };
   const locals = new Map<string, THREE.Matrix4[]>(); const track = (id: string) => { const inv = L.dyn[id].matrixWorld.clone().invert(); locals.set(id, L.dynBoxes[id].map((b) => new THREE.Matrix4().multiplyMatrices(inv, b.m))); }; for (const f of ['', 'G']) for (const s of [-1, 1]) track(`lift${f}${s}`);
+  // the third blind of the control room: with it down the corridor sees nothing, and only the man who walks through counts
+  L.addDyn('blind', 'venetian_blind', [27.05, 0.98, 22.32], 0, { w: 1.64, h: 1.26, tilt: 1.1, up: 0 }, false); /* slats stop looks, not bullets or bodies */ const slats = dynBox([0.88, 0.63, 0.015], 'metal', { bullet: false, move: false, on: false }); slats.m.makeTranslation(27.05, 1.6, 22.27); slats.inv.copy(slats.m).invert(); L.physics.boxes.push(slats);
+  const setBlind = (down: boolean) => { m.blind.down = m.v.blind = down; L.dyn.blind.visible = down; slats.on = down; }; setBlind(m.v.blind);
+  g.interact({ id: 'blind', pos: [27.75, 1.3, 22.4], r: 0.3, once: false, sound: 'cloth', noise: 2, use: () => setBlind(!m.blind.down) });
   const doors = (f: '' | 'G', gap: number) => { for (const s of [-1, 1]) place(`lift${f}${s}`, cx + s * (0.482 + gap * 0.94), f ? GY : 0, 29.9); };
   const LP = P(37.6, 1.15, 29.7), inCar = () => pl.pos.x > LIFT.x0 && pl.pos.x < LIFT.x1 && pl.pos.z > LIFT.z0 + 0.12 && pl.pos.z < LIFT.z1;
   g.interact({ id: 'liftcall', pos: LP, r: 0.3, hold: 0.9, once: false, when: () => lift.state === 'away', use: () => { if (!m.v.key) { g.sound('door_locked', LP, 0.7); g.noise(LP, 2.5, 'odd'); g.objective('out', 'Leave through the garage. The goods lift needs a key: Adler\'s belt, or the board in the control room.'); return; } g.sound('key_jingle', LP, 0.7); g.sound('switch', LP, 0.8, { delay: 0.4 }); lift.state = 'coming'; lift.t = X ? 16 : 13; } });
@@ -162,7 +180,7 @@ export function rules(g: Game) {
   });
   let shutG = false; g.interact({ id: 'liftshut', pos: [LIFT.x1 - 0.06, GY + 1.25, 31], r: 0.3, once: false, when: () => lift.state === 'below' && inCar(), sound: 'switch', use: () => { shutG = !shutG; g.sound('elevator_doors', [cx, GY + 1.2, 29.9], 0.6); g.noise(P(cx, GY + 1.2, 29.6), 4, 'odd'); } });
   const liftStep = (dt: number) => {
-    const s = lift; if (s.state === 'coming') { if ((s.t -= dt) <= 0) { s.state = 'open'; L.setLight('car', true); g.sound('elevator_ding', [cx, 2.2, 29.7], 0.9); g.sound('elevator_doors', [cx, 1.2, 29.9], 0.8); g.noise(P(cx, 1.2, 29.6), 9, 'odd'); } }
+    const s = lift; if (s.state === 'coming') { if ((s.t -= dt) <= 0) { s.state = 'open'; L.setLight('car', true); g.sound('elevator_ding', [cx, 2.2, 29.7], 0.9); g.sound('elevator_doors', [cx, 1.2, 29.9], 0.8); g.noise(P(cx, 1.2, 31.3), 7, 'odd'); /* whoever hears the bell looks into the cabin, not round the lobby */ } }
     else if (s.state === 'open' && s.gap < 1) doors('', (s.gap = Math.min(1, s.gap + dt * 0.55)));
     else if (s.state === 'closing') { if (!inCar() || pl.pos.z < 30.3 && s.gap < 0.7) { s.state = 'open'; return; } doors('', (s.gap = Math.max(0, s.gap - dt * 0.5))); if (s.gap === 0) { s.state = 'ride'; s.t = 0; hum = g.sound('crane', undefined, 0.25, { loop: true }); } }
     else if (s.state === 'ride') { const o = s.t; s.t += dt; if (o < 5 && s.t >= 5) descend(); if (s.t > 11) { s.state = 'below'; hum?.stop(0.4); g.sound('elevator_ding', undefined, 0.6); g.sound('elevator_doors', [cx, GY + 1.2, 29.9], 0.8); g.noise(P(cx, GY + 1.2, 29.6), 6, 'odd'); arrive(); } }

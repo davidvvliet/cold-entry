@@ -63,8 +63,13 @@ export class HdProps {
     await Promise.all([...want].map(([f, bytes]) => { let q = this.files.get(f); if (!q) this.files.set(f, (q = this.file(f, bytes).catch((e) => { console.warn('realistic prop missing, drawn as in classic', f, e); this.failed.add(f); }))); return q; }));
     let whole = true; for (const f of want.keys()) if (this.failed.has(f)) for (const [n, p] of Object.entries(this.props)) if (p.variants.some((v) => v.file === f)) { delete this.props[n]; whole = false; } return whole;
   }
+  /** The files are gzipped by the packer, whatever the server does; a server that unpacks them on the way is fine too. */
+  private async unpack(file: string): Promise<ArrayBuffer> {
+    const r = await fetch(url('hd/props/' + file)); if (!r.ok) throw new Error(`${r.status} ${file}`); const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2);
+    return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;
+  }
   private async file(file: string, bytes: number) {
-    const out = this.ready, shared = new Map<unknown, THREE.BufferGeometry>(), g = await this.gltf.loadAsync(url('hd/props/' + file)); this.bytes += bytes; g.scene.updateMatrixWorld(true);
+    const out = this.ready, shared = new Map<unknown, THREE.BufferGeometry>(), g = await this.gltf.parseAsync(await this.unpack(file), ''); this.bytes += bytes; g.scene.updateMatrixWorld(true);
     g.scene.traverse((o) => {
       const m = o as unknown as THREE.Mesh; if (!m.isMesh) return; let id = o.name; for (let q: typeof o | null = o; q; q = q.parent) { const w = (g.parser.associations.get(q as never) as { nodes?: number } | undefined)?.nodes; if (w !== undefined) { id = g.parser.json.nodes[w].name; break; } } // the loader strips dots from names
       const s = m.geometry, n = s.attributes.position.count, q = new THREE.BufferGeometry(), had = shared.get(s.attributes.position), ix = s.index!; q.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(ix.array) : new Uint32Array(ix.array), 1));
@@ -93,7 +98,7 @@ export class HdProps {
     const c = this.mats[mat] as Cls | undefined, map = c?.by?.[this.mission] ?? c?.map, id = mat + (mat === 'glow' ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)); let t = this.twins.get(id); if (t) return t;
     if (mat === 'glass') { t = this.base.get({ tex: 'glass', blend: true, opacity: 0.22, double: true, key: 'glass#blend', cut: false }, false); this.twins.set(id, t); return t; }
     const cls = c?.class ?? 'tex', scan = cls === 'scan', set = c ? null : this.lib.get(mat), look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = new THREE.NodeMaterial(); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
-    const mA = tex(FLAT.white), mN = tex(FLAT.normal), mO = tex(FLAT.orm), s = smp(mA), Ls = smp(this.sh.lit), u = (...x: number[]) => T.uniform(new THREE.Vector4(...x)), F = tex(this.sh.F), uv = T.uv(), W = T.positionWorld, Ng = T.normalWorldGeometry ?? T.normalWorld, front = T.select(T.frontFacing, T.float(1), T.float(0)), mask = T.attribute('mask', 'vec4').toVarying(), tint = T.attribute('ptint', 'vec4').toVarying();
+    const mA = tex(FLAT.white), mN = tex(FLAT.normal), mO = tex(FLAT.orm), s = smp(set || map ? mA : this.grunge) /* the stand-in picture does not repeat, and dirt and wear would be one flat value */, Ls = smp(this.sh.lit), u = (...x: number[]) => T.uniform(new THREE.Vector4(...x)), F = tex(this.sh.F), uv = T.uv(), W = T.positionWorld, Ng = T.normalWorldGeometry ?? T.normalWorld, front = T.select(T.frontFacing, T.float(1), T.float(0)), mask = T.attribute('mask', 'vec4').toVarying(), tint = T.attribute('ptint', 'vec4').toVarying();
     const wear = c?.wear ?? (metalSet ? { color: [0.32, 0.31, 0.3], metal: 1, rough: 0.4 } : { mix: 0.32, color: [0.55, 0.5, 0.43], metal: 0, rough: 0.55 });
     const A = u(c?.metal ?? 0, c?.amt ?? (scan ? 0 : 0.16), c?.k ?? 0.08, scan ? 0 : c?.grain ?? 0.08), B = u(wear.color[0], wear.color[1], wear.color[2], wear.mix ?? 1), Cc = u(wear.metal, wear.rough, 0, 0), D = u(set ? set.size : 1, c?.sheen ?? look?.sheen ?? 0, /^(desk_wood|parquet|bone_china|enamel_white)/.test(mat) ? 0.35 : 0, look?.kind ?? KIND.plain), E = u(cls === 'glow' && on ? 6 : 0, scan ? 2 : 1 / 0.45, scan ? 0 : 1, 1), sets = set ? [set] : [];
     if (set) { const put = () => { mA.value = set.map; if (set.normal) { mN.value = set.normal; Cc.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; Cc.value.w = 1; } E.value.w = set.hd ? bumpOf(set) : look!.bump; }; put(); this.waiting.push(set.ready.then(put)); }
