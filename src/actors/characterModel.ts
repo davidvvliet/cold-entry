@@ -39,14 +39,14 @@ export class CharacterModel {
   private bob = 0; private ease = 0; private hipLag = 0; private shift = 0; private shiftT = 0; private shiftGoal = 0; private glance = [0, 0]; private glanceT = 0; private sweep = 0;
   private recoil: Kick = { x: 0, v: 0 }; private hit: Kick = { x: 0, v: 0 }; private hitDir = 0;
   private W = V(); private WQ = Q(); private TQ = Q(); private headQ = Q(); private groupYaw = 0;
-  readonly seed: number; private rnd: () => number; dead = false; deathTime = 0;
+  readonly seed: number; private rnd: () => number; /** how he holds his head at ease (turn, nod, tilt) and the leg he favours */ private carry: number[]; private leg0: number; dead = false; deathTime = 0;
   private doll: Ragdoll | null = null; private kind: 'head' | 'chest' | 'choke' | 'fall' = 'chest'; private deathDir = 0; private pre = 0; private blendQ: THREE.Quaternion[] = []; private rootOff = V(); private hinge = Array.from({ length: 4 }, V); private anchor: THREE.Vector3 | null = null; private lastG = V(); private lastGY = 0; private drop = { p: V(), v: V(), q: Q(), w: V(), rest: false, on: false };
 
   constructor(public look: CharacterLook) {
     const wn = look.weapon ?? 'none'; if (wn !== 'none') { this.gun_ = wn === 'smg' ? 'mp5' : wn === 'pistol' ? 'p1' : wn; this.spec = GUN[this.gun_]; this.wk = this.spec.hands === 1 ? 'pistol' : 'smg'; }
-    let s = (look.seed ?? 1 + Math.floor(Math.random() * 1e6)) >>> 0 || 1; this.seed = s; this.habit = s % 3; this.rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; this.rnd();
-    this.time = this.rnd() * 60;
-    const w = look.build ?? 1, h = 1 + (w - 1) * 0.35;
+    let s = (look.seed ?? 1 + Math.floor(Math.random() * 1e6)) >>> 0 || 1; this.seed = s; this.habit = s % 3; s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) >>> 0; s = Math.imul(s ^ (s >>> 12), 0x297a2d39) >>> 0 || 1; /* neighbours in number are not alike */ this.rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; this.rnd();
+    this.time = this.rnd() * 60; const r = this.rnd; this.carry = [(r() - 0.5) * 0.24, (r() - 0.55) * 0.13, (r() - 0.5) * 0.10]; this.leg0 = r() < 0.5 ? -1 : 1; this.shiftGoal = this.shift = this.leg0 * (0.45 + r() * 0.5); this.shiftT = r() * 7;
+    const w = look.build ?? 1, tall = (r() - 0.5) * 0.036, h = 1 + (w - 1) * 0.35 + (look.build === undefined ? tall : 0); // up to 1.8 cm taller or shorter, less than the builds missions give
     this.body = bodyFor({ outfit: look.outfit, hat: look.hat, face: look.face ?? this.seed % 97 }); this.rig = new Rig(this.body.rig, w, h); this.group.name = 'person:' + look.outfit; this.group.userData.person = this; this.group.userData.joints = this.P; // the realistic picture darkens the floor under boots and knees
     const bones = BONES.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
     this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); this.sk.update = () => { }; // matrices are written directly
@@ -167,7 +167,7 @@ export class CharacterModel {
     this.child(B.spine, eq(bend * 0.45, tw * 0.45, sd * 0.45, q1)); this.child(B.chest, eq(bend * 0.55, tw * 0.55, sd * 0.55, q1));
     // ---- head: aims in body space whatever the chest does
     this.child(B.neck, q1.identity()); const hyaw = x[M.lookYaw] + p[C.hYaw] * pw, hp = x[M.lookPitch] * (1 - x[M.aim]) + aimP * x[M.aim] + p[C.hPitch] * pw + (1 - pw) * -0.03 - run * 0.02 - cal * (0.05 - 0.014 * Math.cos(2 * ph - 1.9)) + e * 0.12 * Math.cos(this.hitDir), hroll = p[C.hRoll] * pw + Math.sin(ph - 0.3) * 0.02 * cal - x[M.aim] * 0.13 + hx * 0.4 - hyaw * 0.06;
-    this.headQ.copy(eq(hp, hyaw, hroll, q1)); q2.copy(O[B.chest]).invert().multiply(this.headQ); // how far the head is turned on the shoulders
+    this.headQ.copy(eq(hp + this.carry[1] * this.ease, hyaw + this.carry[0] * this.ease, hroll + this.carry[2] * this.ease, q1)); q2.copy(O[B.chest]).invert().multiply(this.headQ); // how far the head is turned on the shoulders
     q3.identity().slerp(q2, 0.42); if (pw > 0.01 && (s.pose === 'cower' || s.pose === 'cuffed' || s.pose === 'pray' || s.pose === 'sleep_chair')) { eq(p[C.hPitch] * pw * 0.45, p[C.hYaw] * 0.5, p[C.hRoll] * 0.5, q4); q3.slerp(q4, pw); }
     this.child(B.neck, q3); O[B.head].copy(O[B.chest]).multiply(q3).multiply(q3); if (q3.w < 1) { q4.copy(O[B.chest]).multiply(q2); if (pw < 0.5 || !captive) O[B.head].slerp(q4, 1 - pw * (s.pose === 'pray' || s.pose === 'sleep_chair' ? 1 : 0)); } this.joint(B.head);
     // ---- arms
@@ -187,7 +187,7 @@ export class CharacterModel {
 
   /** Weight shifts, glances and the search sweep. */
   private idle(dt: number, s: CharacterState, al: number, sp: number, posing: number) {
-    this.shiftT -= dt; if (this.shiftT <= 0) { this.shiftT = 3 + this.rnd() * 6; this.shiftGoal = al > 0.6 ? 0 : (this.shiftGoal > 0 ? -1 : 1) * (0.5 + this.rnd() * 0.5); }
+    this.shiftT -= dt; if (this.shiftT <= 0) { const own = this.shiftGoal * this.leg0 <= 0; this.shiftT = (own ? 6 : 2.5) + this.rnd() * 6; this.shiftGoal = al > 0.6 ? 0 : (own ? this.leg0 : -this.leg0) * (0.5 + this.rnd() * 0.5); /* everyone has a leg he likes to stand on */ }
     this.shift += (this.shiftGoal - this.shift) * (1 - Math.exp(-dt * 1.8));
     this.glanceT -= dt; if (this.glanceT <= 0) { const calm = al < 0.25 && !posing && Math.abs(s.lookYaw) < 0.15; this.glanceT = 1.2 + this.rnd() * 3.6; const on = calm && this.rnd() < (sp > 0.2 ? 0.4 : 0.6); this.glance[0] = on ? (this.rnd() - 0.5) * (sp > 0.2 ? 0.7 : 1.3) : 0; this.glance[1] = on ? (this.rnd() - 0.6) * 0.2 : 0; }
     const goal = s.searching && al > 0.3 ? Math.sin(this.time * 1.25 + this.seed) * 0.75 : 0; this.sweep += (goal - this.sweep) * (1 - Math.exp(-dt * 5));

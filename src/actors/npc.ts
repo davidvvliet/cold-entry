@@ -29,7 +29,7 @@ export class Npc {
   frozen = false; bodyFound = false; spin = 0; deathBy = ''; shove = new THREE.Vector3(); overridePose: Pose | null = null; private fleeing = false; private noticeKind: 'see' | 'hear' | 'odd' = 'see'; aimAt: Npc | null = null;
 
   constructor(public g: Game, public d: NpcDef) {
-    this.id = d.id; this.hp = d.hp ?? 3; this.model = new CharacterModel({ weapon: d.armed === false ? 'none' : 'smg', torch: d.torch, ...d.look }); const feet = new THREE.Vector3(); this.model.collide = (p, r) => { feet.set(p.x, p.y - r, p.z); g.level.physics.resolve(feet, r, r * 2, undefined, 2); p.set(feet.x, feet.y + r, feet.z); }; this.stop = d.start ?? 0;
+    this.id = d.id; this.hp = d.hp ?? 3; this.model = new CharacterModel({ weapon: d.armed === false ? 'none' : 'smg', torch: d.torch, seed: [...d.id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261), ...d.look }); /* the same man looks and stands the same every time */ const feet = new THREE.Vector3(); this.model.collide = (p, r) => { feet.set(p.x, p.y - r, p.z); g.level.physics.resolve(feet, r, r * 2, undefined, 2); p.set(feet.x, feet.y + r, feet.z); }; this.stop = d.start ?? 0;
     const s = d.route[this.stop], p = g.where(s.p); this.pos.copy(p); this.prev.copy(p); this.yaw = this.prevYaw = s.yaw !== undefined ? s.yaw * D : typeof s.p === 'string' ? g.level.b.marks[s.p]?.yaw ?? 0 : 0; this.wait = (s.wait ?? 0) * (0.4 + rng.next() * 0.6); this.think = rng.next() * 0.1;
     if (s.pose) this.state.pose = s.pose; g.level.scene.add(this.model.group); this.sync(1);
   }

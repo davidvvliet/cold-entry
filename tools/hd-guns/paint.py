@@ -6,8 +6,9 @@ import importlib.util, numpy as np
 os.environ['HDW'] = os.environ['HDG']; sp = importlib.util.spec_from_file_location('pistolpaint', os.path.join(H0, '..', 'hd-weapon', 'paint.py')); Q = importlib.util.module_from_spec(sp); sp.loader.exec_module(Q)
 from kinds import KINDS, SETS, ORDER
 F, ss, cl, mix, vn, fbm, look, stamp = Q.F, Q.ss, Q.cl, Q.mix, Q.vn, Q.fbm, Q.look, Q.stamp
+MARK = [(Q.engrave(t, 2.8, .4, .07, 40 + i), a, c) for i, (t, a, c) in enumerate((('20', 55, -36.5), ('0', 30.5, -41.6), ('1', 21.5, -37)))]      # the Skorpion's selector: bursts, safe, single
 SER = {g: Q.engrave(t, 3.0, .42, .08, i) for i, (g, t) in enumerate((('akms', '1977 NG 0612'), ('aks74u', '1979 2470'), ('mp5', 'No.26097'), ('skorpion', '1967 1492'), ('uzi', 'No.071692'), ('p1', '219604')))}      # invented numbers
-AT = dict(akms=(-1, 232, -.5), aks74u=(-1, 236, -3), mp5=(-1, 246, 5.5), skorpion=(-1, 158, -21), uzi=(-1, 110, 24.4), p1=(-1, 76, -13))     # side, start and foot of the number
+AT = dict(akms=(-1, 232, -.5), aks74u=(-1, 236, -3), mp5=(-1, 246, 5.5), skorpion=(-1, 86, 6.4), uzi=(-1, 110, 24.4), p1=(-1, 76, -13))     # side, start and foot of the number
 # riveted and pressed places: side (0 both), f, y, radius, height
 RIV = dict(akms=[(0, 238, 1, 3, .8), (0, 240, -20, 3, .8), (0, 226, -20, 3, .8), (0, 40, -23, 2.8, .8), (0, 47, 2.5, 2.6, .8), (0, 118, -26, 2.4, .6), (0, 71, -26, 2.4, .6), (0, 82, -12, 3.4, .5), (0, 103, -14, 3.4, .5), (-1, 94, -4, 3.2, .5)],
            aks74u=[(0, 250, 3, 3, .8), (0, 252, -22, 3, .8), (0, 236, -24, 3, .8), (0, 14, -4, 3, .8), (0, 15, -26, 3, .8), (0, 122, -30, 2.4, .6), (0, 77, -30, 2.4, .6), (0, 88, -14, 3.4, .5), (0, 108, -16, 3.4, .5), (-1, 99, -5, 3.2, .5)], mp5=[], uzi=[(0, 140, -20, 2.2, .4), (0, 215, -20, 2.2, .4)], skorpion=[], p1=[])
@@ -16,7 +17,7 @@ OVAL = dict(akms=(172, -13, 13, 4.2), aks74u=(196, -17, 13, 4.2))     # pressed 
 CURVE = dict(akms=([(204, -26), (206.6, -48), (214, -74), (229, -97), (251, -118), (288, -137)], [(146, -26), (150, -60), (161, -96), (181, -134), (211, -165), (261, -196)]),
              aks74u=([(212, -28), (216, -56), (223, -86), (234, -115), (248, -143), (266, -171)], [(144, -28), (151, -68), (162, -105), (176, -140), (193, -172), (211, -203)]),
              mp5=([(227, -40), (233, -72), (240, -108), (250, -141), (264, -172), (280, -200)], [(199, -40), (202, -80), (210, -119), (222, -152), (238, -184), (255, -214)]),
-             skorpion=([(136, -30), (141, -62), (148, -86), (157, -106), (167, -121)], [(106, -30), (109, -66), (116, -92), (126, -114), (137, -134)]), uzi=([(172, -120), (172, -182)], [(138, -120), (138, -182)]))
+             skorpion=([(134, -30), (138, -58), (146, -85), (154.4, -107), (162.4, -126)], [(103, -30), (106, -70), (114, -98), (123.6, -120), (134, -138.6)]), uzi=([(172, -120), (172, -182)], [(138, -120), (138, -182)]))
 def faired(p, m=60):
     """the same curve through the points as shape.spline"""
     q = np.concatenate([p[:1], p, p[-1:]]); t = (np.arange(m, dtype=F) / m)[:, None]; return np.concatenate([.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(q, q[1:], q[2:], q[3:])] + [p[-1:]]).astype(F)
@@ -47,7 +48,7 @@ def paint(kind, gun, P, N, M):
         if ak: c0 = C3(.018, .0182, .019); r0 = Z(.39)                                              # baked black enamel, a little gloss
         elif gun == 'mp5': c0 = C3(.018, .0183, .019); r0 = Z(.5)                                    # matt lacquer
         elif gun == 'uzi': c0 = C3(.034, .0345, .034); r0 = Z(.58)                                   # grey-black over phosphate
-        elif gun == 'skorpion': c0 = C3(.03, .032, .037); r0 = Z(.33); m0 = .75                      # blued
+        elif gun == 'skorpion': c0 = C3(.03, .032, .037); r0 = Z(.33); m0 = .75; bare = (.2, .195, .19)     # blued, worn to grey
         else: c0 = C3(.052, .054, .056); r0 = Z(.5); m0 = .5                                         # P1: grey phosphate slide
         if kind == 'steel' and gun != 'p1': r0 = r0 - .04; W = W + .2
         if kind == 'carrier': c0 = C3(.2, .195, .19); r0 = Z(.3); m0 = 1.; bare = (.5, .485, .46)
@@ -70,6 +71,10 @@ def paint(kind, gun, P, N, M):
             if gun == 'mp5' and kind == 'stamp':                                                       # flutes pressed along the receiver
                 for c in (-12.5, 8): h -= flat * .7 * ss(2.1, 1., np.abs(y - c)) * ss(44, 50, f) * ss(262, 256, f) * (~((f > 158) & (f < 220) & (y > -4) & (nx > 0)))
             s, a, c = AT[gun]; e = np.where((nx * s > .8) & (kind != 'steel'), stamp(SER[gun], (a - f) if s < 0 else (f - a), y - c), 0); h -= .22 * e; b = mix(b, C3(.05, .048, .044), e * .75); r = mix(r, Z(.7), e * .7)
+        if gun == 'skorpion' and kind == 'stamp':
+            up = ss(.8, .95, ax) * (y > -12); h -= .8 * up * ss(2.1, 1.3, np.hypot(np.maximum(np.maximum(98 - f, f - 172), 0), y - .8)); low = np.maximum(low, .8 * up * ss(2, 1, np.hypot(np.maximum(np.maximum(98 - f, f - 172), 0), y - .8)))      # slot of the cocking knobs
+            h += .6 * (y > -12) * ss(30.4, 31.4, f) * ss(50.8, 49.8, f); h -= .5 * (y > -12) * ss(.8, .3, np.abs(f - 12))                               # pressed band, seam of the rear cover
+            for im, a, c in MARK: e = np.where(nx < -.8, stamp(im, a - f, y - c), 0); h -= .2 * e; b = mix(b, C3(.4, .39, .36), e * .8)
         for g_, s_, a, c, col in DOTS:                                                                 # safe and fire marks
             if g_ == gun and kind == 'blue': d_ = ss(1.5, 1.1, np.hypot(f - a, y - c)) * (nx * s_ > .8); b = mix(b, C3(*col), d_ * .85)
         if gun == 'akms' and kind == 'steel':                                                          # long slots and holes pressed through the stock's arms
@@ -84,7 +89,6 @@ def paint(kind, gun, P, N, M):
         if kind == 'knurl' or (gun == 'mp5' and kind == 'steel' and np.any(np.abs(x) > 0)):
             if kind == 'knurl': a = np.arctan2(y + .5, x) * 16; d = np.minimum(np.abs(((a + f) / 2.1) % 1 - .5), np.abs(((a - f) / 2.1) % 1 - .5)) * 2; k = (np.hypot(x, y + .5) > 15.2); h += .5 * k * ss(0, .8, d); low = np.maximum(low, k * ss(.4, 0, d) * .8)
         if kind == 'steel' and gun == 'uzi': a = np.arctan2(f - 268, x) * 9; k = (np.abs(np.hypot(x, f - 268) - 10) < 1) * (y > 38); h -= .5 * k * ss(.5, .2, np.abs((a / 1.9) % 1 - .5) * 2)
-        if kind == 'steel' and gun == 'skorpion': k = (np.abs(x) > 21) * (np.hypot(f - 181, y - 5) < 8); d = np.minimum(np.abs(((f + y) / 1.8) % 1 - .5), np.abs(((f - y) / 1.8) % 1 - .5)) * 2; h += .4 * k * ss(0, .8, d); low = np.maximum(low, k * ss(.4, 0, d) * .7)
         if kind in ('ribmag', 'smgmag'):
             w, t, l = alongmag(gun, f, y); face = ss(.7, .95, ax)
             if kind == 'ribmag':                                                                       # three long ribs, two short ones at the floor, one at the back
@@ -92,20 +96,20 @@ def paint(kind, gun, P, N, M):
                 for c, a, z in ((-.52, .16, .86), (0, .2, .93), (.5, .22, .86)): k = np.maximum(k, ss(.17, .1, np.abs(w - c)) * ss(a, a + .04, t) * ss(z, z - .04, t))
                 h += 1.1 * k * face; h -= .8 * face * ss(.13, .1, np.abs(t - .11)) * ss(.0, .02, t) * .5 * (np.abs(w) < .85); low = np.maximum(low, face * ss(.24, .17, np.abs(np.abs(w - np.round(w * 2) / 2))) * 0); rub = k * face * (.3 + .7 * mid) * .75; b = mix(b, C3(.17, .17, .168), rub * .6); r = mix(r, Z(.42), rub * .5); m = np.maximum(m, rub * .8)
             elif gun == 'mp5': h += .7 * face * ss(.36, .3, np.abs(w)) * ss(.05, .08, t) - 0; h -= .35 * face * ss(.06, .03, np.abs(w)) * ss(.08, .1, t)
-            elif gun == 'skorpion': h += .7 * face * ss(.12, .06, np.abs(np.abs(w) - .42)) * ss(.1, .14, t) * ss(.95, .9, t)
+            elif gun == 'skorpion': h += .7 * face * ss(.12, .06, np.abs(w - .38)) * ss(.08, .12, t) * ss(.8, .76, t) - .35 * face * ss(.05, .03, np.abs(w - .2)) * ss(.08, .12, t) * ss(.8, .76, t)
             else: h += .8 * face * ss(.12, .07, np.abs(np.abs(w) - .4)) * ss(-184, -181, y)
             if kind == 'smgmag': seam = ss(.06, .03, np.abs(x)) * (az > .7); h -= .2 * seam
         b = mix(b, C3(.018, .015, .012), low * .6); r = mix(r, Z(.72), low * .6); b, r, m = grime(b, r, m, 1.05 if kind != 'carrier' else .8)
         oil = ss(.5, .78, fbm(x * .12, y * .12, f * .08, 35)) * ss(.96, .75, wide); r = mix(smudge(r, .08), Z(.24), oil * .35); lint = ss(.6, .85, dust) * ss(.4, .9, ny) * .1; b = mix(b, C3(.16, .15, .13), lint); return b, r, m, h, occ
 
     if kind in ('wood', 'wood2', 'beech'):                                                             # birch ply under orange shellac; the Skorpion's grip is solid beech
-        warp = 2.2 * (fbm(x * .05, y * .05, f * .018, 60 + sd) - .5); lay = kind != 'beech'
-        c = dict(wood=((.36, .125, .028), (.19, .052, .012)), wood2=((.26, .062, .016), (.105, .02, .007)), beech=((.19, .072, .022), (.095, .031, .010)))[kind]; al, cr = (y, f) if kind == 'beech' else (f, y); g0 = fbm(x * .9, cr * .9 + warp, al * .045, 61 + sd, 4); g1 = vn(x * 3.1, cr * 3.1, al * .16, 62)
+        lay = kind != 'beech'; warp = (2.2 if lay else .8) * (fbm(x * .05, y * (.05 if lay else .012), f * (.018 if lay else .05), 60 + sd) - .5)
+        c = dict(wood=((.36, .125, .028), (.19, .052, .012)), wood2=((.26, .062, .016), (.105, .02, .007)), beech=((.19, .072, .022), (.095, .031, .010)))[kind]; al, cr, q_ = (y, f - y * .07, 1.9) if kind == 'beech' else (f, y, 1.); g0 = fbm(x * .9 * q_, cr * .9 * q_ + warp, al * (.045 if lay else .012), 61 + sd, 4); g1 = vn(x * 3.1 * q_, cr * 3.1 * q_, al * (.16 if lay else .05), 62)
         b = mix(C3(*c[0]), C3(*c[1]), cl(.15 + .8 * ss(.32, .68, g0) + .25 * (g1 - .5)))
         if lay: p = (x + warp * 1.2 + .5 * (fbm(x * .1, y * .1, f * .02, 63) - .5)) / 1.55; q = p % 1; alt = (np.floor(p) % 2); b = b * (1 - .3 * alt * (.6 + .4 * mid))[:, None]; glue = ss(.09, .02, np.minimum(q, 1 - q)); b = mix(b, C3(.05, .014, .006), glue * .55); h -= .012 * glue
-        else: p = np.hypot(x - 60, f * .55 - y * .1 + warp * 2) / 3.4; b = b * (1 - .2 * ss(.5, .95, p % 1))[:, None]
-        pore = ss(.7, .86, vn(x * 4.5, cr * 4.5, al * .3, 64)); b = mix(b, C3(.05, .018, .008), pore * .35); h -= .02 * pore + .03 * (g1 - .5)
-        r = .27 + .1 * mid + .1 * pore; dent = ss(.68, .8, vn(x * .16, y * .16, f * .16, 65 + sd)) * .5; h -= .25 * dent; e = cl(edge * 1.3) * ss(.3, .6, mid + .1 * small); b = mix(b, C3(c[0][0] * 1.25, c[0][1] * 1.5, c[0][2] * 1.9), ss(.3, .8, e) * .55); r = mix(r, Z(.56), ss(.3, .8, e)); s = cl(deep * 1.1 + .35 * hair); b = mix(b, C3(c[0][0] * .9, c[0][1] * 1.2, c[0][2] * 1.7), s * .35); h -= .05 * deep; r += .12 * hair + .12 * deep
+        else: p = (cr + .5 * x + warp * 2) / 3.1; b = b * (1 - .16 * ss(.45, .95, p % 1))[:, None]; fleck = ss(.74, .86, vn(x * 3, cr * 5.5, al * .55, 67)); b = b * (1 - .3 * fleck)[:, None]
+        pore = ss(.7, .86, vn(x * 4.5 * q_, cr * 4.5 * q_, al * (.3 if lay else .12), 64)) * (1. if lay else .6); b = mix(b, C3(.05, .018, .008), pore * .35); h -= (.02 * pore + .03 * (g1 - .5)) * (1. if lay else .6)
+        r = .27 + .1 * mid + .1 * pore; dent = ss(.68, .8, vn(x * .16, y * .16, f * .16, 65 + sd)) * (.5 if lay else .12); h -= .25 * dent; e = cl(edge * 1.3) * ss(.3, .6, mid + .1 * small); b = mix(b, C3(c[0][0] * 1.25, c[0][1] * 1.5, c[0][2] * 1.9), ss(.3, .8, e) * .55); r = mix(r, Z(.56), ss(.3, .8, e)); s = cl(deep * 1.1 + .35 * hair); b = mix(b, C3(c[0][0] * .9, c[0][1] * 1.2, c[0][2] * 1.7), s * .35); h -= .05 * deep; r += .12 * hair + .12 * deep
         dirt = ss(.45, .75, fbm(x * .06, y * .06, f * .05, 66 + sd)); b = b * (1 - .33 * dirt)[:, None]; b, r, m = grime(b, r, Z(0.), 1.); return b, smudge(r, .1), m, h, occ
     # moulded things
     m = Z(0.); swirl = fbm(x * .11 + 2.6 * fbm(x * .05, y * .05, f * .05, 70), y * .05, f * .09 + 2.6 * fbm(x * .05, y * .05, f * .05, 71), 72, 5, .58); rub = cl(edge * ss(.35, .7, mid + .1) * 1.2)

@@ -23,6 +23,12 @@ export class HdLevel {
         if (!lib.has(name)) return plain(name, x, y, z, yaw, o); const t = o?.noshadow ? b.noshadow : b.detail; t.push([x, y, z], [0, yaw * Math.PI / 180, 0]); const m = t.m.clone() as unknown as THREE.Matrix4; t.pop(); (b as unknown as { seed: number }).seed++;
         this.placed.push({ name, variant: lib.pick(name, o), on: o?.on !== false, m, lo: [], hi: [], shadow: !o?.noshadow }); return b;
       };
+      const door = b.door.bind(b); b.door = (id, x, y, z, axis, o = {}) => { // a built frame, one half for each room, instead of the three boxes round the opening
+        const wall = o.wall ?? 0.2, two = o.frame === null ? [] : [1, -1].map((s) => lib.frame(o.frame ?? 'painted_door', o.mat ?? 'door_office', o.w ?? 0.95, o.h ?? 2.1, wall, s)); if (!two[0] || !two[1]) return door(id, x, y, z, axis, o);
+        const keep = b.detail; b.detail = LevelBuilder.newMesh(); let d: ReturnType<typeof door>; try { d = door(id, x, y, z, axis, o); } finally { b.detail = keep; }
+        const lo = d.hinge === 'lo', e = lo ? -d.w / 2 : d.w / 2, m = new THREE.Matrix4().makeRotationY(axis === 'x' ? (lo ? 0 : Math.PI) : lo ? -Math.PI / 2 : Math.PI / 2).setPosition(axis === 'x' ? x + e : x, y, axis === 'x' ? z : z + e);
+        two.forEach((q, k) => this.placed.push({ ...q!, on: true, m, lo: [], hi: [], shadow: true, from: new THREE.Vector3(d.w / 2, 1.05, (k ? -1 : 1) * (wall / 2 + 0.18)).applyMatrix4(m) })); return d;
+      };
     })); this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined; if (q) { if (lib.has(q.name)) lib.pick(q.name, q.o); this.wants.push(q.name); } }); this.light = new BakedLight(level, this.b);
   }
   /** False if a prop could not be loaded: start again, it will then be left to classic. */
@@ -52,7 +58,7 @@ export class HdLevel {
     }
     if (!await this.lib.fetch(this.wants)) return false; const near = new Map<string, Placed[]>(), mid = new THREE.Vector3(), room = [g.sx * 0.75, g.sy * 0.75, g.sx * 0.75];
     for (const p of this.placed) {
-      for (let k = 0; k < 3; k++) mid.setComponent(k, (p.variant.lo[k] + p.variant.hi[k]) / 2); mid.applyMatrix4(p.m); const v = b.volAt([mid.x, mid.y, mid.z]);
+      for (let k = 0; k < 3; k++) mid.setComponent(k, (p.variant.lo[k] + p.variant.hi[k]) / 2); mid.applyMatrix4(p.m); if (p.from) mid.copy(p.from); const v = b.volAt([mid.x, mid.y, mid.z]);
       for (let k = 0; k < 3; k++) { const s = v ? Math.min((v.max[k] - v.min[k]) / 2, room[k]) : 0; p.lo.push(v ? v.min[k] + s : -1e6); p.hi.push(v ? v.max[k] - s : 1e6); }
       const k = `${p.variant.node}|${p.on}|${where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) this.lib.block(p, caster(mid.x, mid.z));
     }

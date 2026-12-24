@@ -14,7 +14,7 @@ interface Entry { on: string; variants: Variant[] }
 interface Cls { class: string; map?: string; /** other pictures for single missions: writing in the language of the place */ by?: Record<string, string>; /** soft shine of cloth */ sheen?: number; normal?: string; /** two channels, as in materials.json */ normalXY?: boolean; orm?: string; metal?: number; amt?: number; k?: number; grain?: number; wear?: { mix?: number; color: number[]; metal: number; rough: number } }
 interface Prim { mat: string; geo: THREE.BufferGeometry }
 /** One placed prop: where, which one, and the room box its light may be read from. */
-export interface Placed { name: string; variant: Variant; on: boolean; m: THREE.Matrix4; lo: number[]; hi: number[]; shadow: boolean }
+export interface Placed { name: string; variant: Variant; on: boolean; m: THREE.Matrix4; lo: number[]; hi: number[]; shadow: boolean; /** a point in the room whose light it takes, if that is not the one round its middle */ from?: THREE.Vector3 }
 export interface PropGroup { lods: { mesh: THREE.InstancedMesh; way: Way }[][]; c: THREE.Vector3; r: number; size: number; box: THREE.Box3 }
 
 const propFn = T.wgslFn(/* wgsl */`fn prop(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mG: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec3f, mask: vec4f, tint: vec4f, front: f32, a: vec4f, b: vec4f, c: vec4f, d: vec4f, e: vec4f, cur: vec4f, prv: vec4f) -> vec4f {
@@ -56,6 +56,11 @@ export class HdProps {
   /** The version whose options agree most with what the level asked for. */
   pick(name: string, o: Record<string, unknown> | undefined): Variant { const v = this.best(name, o); let a = this.asked.get(name); if (!a) this.asked.set(name, (a = { n: 0, files: new Set() })); a.n++; a.files.add(v.file); return v; }
   private best(name: string, o: Record<string, unknown> | undefined): Variant { const v = this.props[name].variants; let best = v[0], bs = -1e9; for (const q of v) { let s = 0; for (const [k, x] of Object.entries(q.opts)) s += o && k in o ? (JSON.stringify(o[k]) === JSON.stringify(x) ? 1 : -1) : 0; if (s > bs) { bs = s; best = q; } } return best; }
+  /** One half (side 1 or -1) of the built frame of a doorway, or null if there is none for exactly this finish and these sizes: then the boxes of the classic one stay. */
+  frame(mat: string, leaf: string, w: number, h: number, t: number, side: number): { name: string; variant: Variant } | null {
+    const name = mat === 'castle_beam' ? 'frame_oak' : /^painted_metal|^hull/.test(mat) || /steel|metal/.test(leaf) ? 'frame_steel' : 'frame_timber', o = { mat, w, h, t: +t.toFixed(3), side };
+    return this.props[name]?.variants.some((v) => Object.entries(o).every(([k, x]) => v.opts[k] === x)) ? { name, variant: this.pick(name, o) } : null;
+  }
   /** Fetch the shapes a level needs: the versions picked since the last call. A name that comes more often than it was picked also stands somewhere as a loose thing whose version is not known yet, so all its versions are loaded. False if one of them is missing: those names are forgotten, and the level has to be put together again without them. */
   async fetch(names: Iterable<string>): Promise<boolean> {
     const count = new Map<string, number>(), want = new Map<string, number>(); for (const n of names) if (this.has(n)) count.set(n, (count.get(n) ?? 0) + 1);
