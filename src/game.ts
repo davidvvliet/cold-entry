@@ -159,7 +159,7 @@ export class Game {
   private playerEvent(e: import('./actors/player').PlayerEvent) {
     const p = this.player; if (e.type === 'step') { if (e.vent) { audio.play('crawl_vent', { gain: Math.min(1, 0.25 + e.loud * 0.18), bus: 'foley' }); if (Math.random() < 0.05) audio.play('vent_creak', { gain: 0.35, bus: 'foley' }); } else audio.play((e.soft ? 'step_soft_' : 'step_') + (STEP[e.surface] ?? 'concrete'), { gain: e.soft ? 0.5 : 0.85, bus: 'foley' }); if (!e.soft || Math.random() < 0.25) audio.play('cloth', { gain: e.soft ? 0.18 : 0.35, bus: 'foley' }); this.noise(p.pos.clone().setY(p.pos.y + 0.3), e.loud, 'step'); }
     else if (e.type === 'land') { const hard = e.speed > 5.2; audio.play(hard ? 'land_hard' : 'land_soft', { gain: Math.min(1, e.speed / 7), bus: 'foley' }); this.noise(p.pos.clone(), e.speed * 1.5 * (p.crouchT > 0.5 ? 0.7 : 1), 'step'); if (e.speed > 9.5) { p.dead = true; this.dropBody(); this.fail('The fall killed you.'); } else if (e.speed > 7.5) { p.hp = Math.min(p.hp, 0.5); p.hurtT = 9; this.shake = 0.7; } this.emit('land', e.speed); }
-    else if (e.type === 'mantle') { audio.play('cloth', { gain: 0.7, bus: 'foley' }); this.busy = 0.5; } else audio.play('cloth', { gain: 0.5, bus: 'foley' });
+    else if (e.type === 'mantle') { audio.play('cloth', { gain: 0.7, bus: 'foley' }); this.busy = Math.max(this.busy, e.dur * 0.92); } else audio.play('cloth', { gain: 0.5, bus: 'foley' });
   }
   private gunEvent(e: import('./weapon/pistol').PistolEvent) {
     if (e.type === 'sound') { if (e.name === 'gun_jam') this.stats.jams++; if (e.name === 'gun_mag_drop') this.noise(this.player.pos.clone(), 3.5, 'step'); if (e.delay) this.after(e.delay, () => audio.play(e.name, { gain: e.gain ?? 1, bus: 'gun' })); else audio.play(e.name, { gain: e.gain ?? 1, bus: 'gun' }); }
@@ -213,7 +213,7 @@ export class Game {
   private dropBody() { if (this.drag) this.letGo(); this.view.action('holster'); }
 
   // ---- drawing and mixing -----------------------------------------------------------------------
-  private setCam(a: number) { const p = this.player, c = this.cam; p.eye(a, c.position); const r = this.pistol.viewPunch; c.rotation.set(p.pitch + r.pitch, p.yaw + r.yaw, r.roll - (p.prevLean + (p.lean - p.prevLean) * a) * 0.09, 'YXZ'); c.updateMatrixWorld(); }
+  private setCam(a: number) { const p = this.player, c = this.cam; p.eye(a, c.position); const r = this.pistol.viewPunch; const st = p.strain(a, DT); c.rotation.set(p.pitch + r.pitch - st * 0.05, p.yaw + r.yaw, r.roll + st * 0.03 - (p.prevLean + (p.lean - p.prevLean) * a) * 0.09, 'YXZ'); c.updateMatrixWorld(); }
   /** Moving lights a mission owns (headlights, a searchlight). They take the torch slots, at most three. */
   extraSpots: { pos: THREE.Vector3; dir: THREE.Vector3; color: THREE.Color; angle: number; range: number }[] = [];
   private tors: Npc[] = [];

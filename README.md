@@ -13,17 +13,19 @@ The pistol is a machine: it jams, it runs dry without telling you, it gets hot, 
 | Shift | slow, silent walk |
 | C / Ctrl | crouch (C stays down; in a window use C, since Ctrl+W closes the tab on Windows) |
 | Space | jump, climb |
-| Q E | lean |
+| Mouse 4 / Mouse 5 | lean left, right |
 | Mouse | look, fire, sights |
 | R | reload (hold: check the magazine) |
 | X | rack the slide, clears a jam |
 | B | lock the slide shut: quieter, one shot, then rack |
 | T | press check |
-| F | use, open, drag a body |
+| E | use, open, drag a body |
 | V | silent takedown from behind |
 | G | throw a coin |
 | Tab | notebook (hold) |
 | Esc / P | pause, settings |
+
+Every key can be changed under CONTROLS.
 
 ## Running it
 
