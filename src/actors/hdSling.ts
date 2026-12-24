@@ -25,7 +25,7 @@ export class Sling {
     for (let e = 0; e < 2; e++) {
       const A = e ? p[nf + nw - 1] : F, Bq = e ? R : p[nf], D = e ? d1 : d0, w = slack * D / Math.max(0.05, d0 + d1), deep = Math.min(0.17, Math.sqrt(0.375 * w * D)), o = this.sag[e], v = this.vel[e]; a.copy(A).add(Bq).multiplyScalar(0.5);
       // a pendulum in the man's own space: drops, and stays behind when the ends move
-      if (this.fresh) { o.set(0, -deep, 0); v.set(0, 0, 0); } else if (dt > 0) { b.copy(a).sub(this.from[e]); if (b.lengthSq() < 0.09) o.addScaledVector(b, -0.55); for (let h = 0; h < 2; h++) { const q = dt / 2, w2 = G / Math.max(0.05, deep) * 0.5; v.x += (-o.x * w2 - v.x * 5) * q; v.y += ((-deep - o.y) * w2 - v.y * 5) * q; v.z += (-o.z * w2 - v.z * 5) * q; o.addScaledVector(v, q); } if (o.length() > deep * 1.05) o.setLength(deep * 1.05); }
+      if (this.fresh) { o.set(0, -deep, 0); v.set(0, 0, 0); } else if (dt > 0) { b.copy(a).sub(this.from[e]); if ((b.x * b.x + b.y * b.y + b.z * b.z) < 0.09) o.addScaledVector(b, -0.55); for (let h = 0; h < 2; h++) { const q = dt / 2, w2 = G / Math.max(0.05, deep) * 0.5; v.x += (-o.x * w2 - v.x * 5) * q; v.y += ((-deep - o.y) * w2 - v.y * 5) * q; v.z += (-o.z * w2 - v.z * 5) * q; o.addScaledVector(v, q); } if (Math.sqrt(o.x * o.x + o.y * o.y + o.z * o.z) > deep * 1.05) o.setLength(deep * 1.05); }
       this.from[e].copy(a); const k = e ? nr : nf, base = e ? nf + nw : 0;
       for (let i = 0; i < k; i++) { const u = e ? (i + 1) / k : i / k; p[base + i].copy(A).lerp(Bq, u).addScaledVector(o, 4 * u * (1 - u)); const q = e ? n[nf + nw - 1] : n[nf], gunward = e ? u : 1 - u; n[base + i].copy(q).lerp(side, gunward * gunward).normalize(); }
     }
@@ -36,6 +36,6 @@ export class Sling {
       const [y0, y1, w, z] = s.keep; a.copy(p[i]).sub(C).applyQuaternion(b4.copy(Q).invert()).add(rest).divide(j.scale); const in_ = THREE.MathUtils.smoothstep(a.y, y0 - 0.06, y0) * (1 - THREE.MathUtils.smoothstep(a.y, y1 + 0.03, y1 + 0.13)) * (1 - THREE.MathUtils.smoothstep(Math.abs(a.x), w, w + 0.06)); if (in_ <= 0 || a.z < z) continue;
       a.z += (z - a.z) * in_; p[i].copy(a.multiply(j.scale).sub(rest).applyQuaternion(Q).add(C)); b.set(0, 0, -1).applyQuaternion(Q); n[i].lerp(b, in_).normalize(); }
     this.fresh = false;
-    for (let i = 0; i < p.length; i++) { t.copy(p[Math.min(p.length - 1, i + 1)]).sub(p[Math.max(0, i - 1)]).normalize(); Z.copy(n[i]).negate(); Z.addScaledVector(t, -Z.dot(t)); if (Z.lengthSq() < 1e-6) Z.set(t.z, 0, -t.x); Z.normalize(); X.crossVectors(t, Z); m.makeBasis(X, t, Z); O[s.first + i].setFromRotationMatrix(m); P[s.first + i].copy(p[i]); }
+    for (let i = 0; i < p.length; i++) { t.copy(p[Math.min(p.length - 1, i + 1)]).sub(p[Math.max(0, i - 1)]).normalize(); Z.copy(n[i]).negate(); Z.addScaledVector(t, -(Z.x * t.x + Z.y * t.y + Z.z * t.z)); if (Z.x * Z.x + Z.y * Z.y + Z.z * Z.z < 1e-6) Z.set(t.z, 0, -t.x); Z.normalize(); X.crossVectors(t, Z); m.makeBasis(X, t, Z); O[s.first + i].setFromRotationMatrix(m); P[s.first + i].copy(p[i]); }
   }
 }

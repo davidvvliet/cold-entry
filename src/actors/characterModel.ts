@@ -27,6 +27,7 @@ const a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), a6 = V(), pole = V(), q1
 
 interface Foot { /** where the flat foot stands: world */ x: number; y: number; z: number; yaw: number; sw: boolean; s: number; dur: number; fx: number; fy: number; fz: number; fyaw: number; /** heel up positive */ pitch: number; lift: number; auto: boolean; /** no two steps land alike: sideways, forward, turned */ jx: number; jz: number; ja: number; /** heel height it left the ground with */ fp: number }
 interface Kick { x: number; v: number }
+/** when he heaves, in seconds after the sound starts, and how hard. The recordings have one burst each, between 0.03 and 0.2 s */ const COUGH = [[0.12, 1], [0.42, 0.8], [0.74, 0.6]] as const;
 /** each bone's counterpart on the other side */ const OTHER = BONES.map((n) => { const k = n.slice(0, -1) + (n.endsWith('L') ? 'R' : 'L'); return k in B ? B[k as keyof typeof B] : B[n]; });
 const flipP = (p: THREE.Vector3) => { p.x = -p.x; }, flipQ = (q: THREE.Quaternion) => { q.set(q.x, -q.y, -q.z, q.w); };
 
@@ -107,6 +108,9 @@ export class CharacterModel {
   // ---- events ---------------------------------------------------------------------------------
   fire() { this.recoil.v += 9; this.recoil.x = Math.min(this.recoil.x, 0.8); }
   flinch(dirLocal: number) { this.hitDir = this.left ? -dirLocal : dirLocal; this.hit.v += 13; }
+  /** A cough, for the eye: starts with the sound. Chest and head jerk forward three times, weaker each time, shoulders up, head down for a moment. Hips, feet and hands stay out of it: that sets it apart from a hit, and it does not tell which hand he uses. */
+  cough() { if (!this.dead && this.coughT > 0.9) this.coughT = 0; }
+  private coughT = 9;
   die(kind: 'head' | 'chest' | 'choke' | 'fall', dirLocal: number) {
     if (this.dead) return; if (this.first) this.update(1 / 60, { speed: 0, pose: 'stand', lookYaw: 0, lookPitch: 0, alert: 0, aimPitch: 0 });
     this.dead = true; this.deathTime = 0; this.kind = kind; this.deathDir = dirLocal + (Math.random() - 0.5) * 0.7; const seated = this.m.x[M.pose] > 0.5 && this.pt.x[C.py] < this.rig.hipH * 0.75;
@@ -117,6 +121,7 @@ export class CharacterModel {
   dispose() { this.gone = true; this.group.removeFromParent(); for (const m of this.mats) m.dispose(); if (this.lens) (this.lens.material as THREE.Material).dispose(); this.sk.dispose(); }
 
   // ---- update ---------------------------------------------------------------------------------
+  /** what his hands are at, once they are there */ doing: Pose = 'stand';
   update(dt: number, s: CharacterState) {
     dt = clamp(dt, 0, 0.1); this.dtNow = dt; this.footstep = false; if (dt === 0 && !this.first) return; this.time += dt;
     if (this.dead) { this.deathTime += dt; if (this.pre > 0) { this.pre -= dt; this.dying(dt); if (this.pre <= 0) this.goLimp(); } else this.limp(dt); return; }
@@ -127,7 +132,7 @@ export class CharacterModel {
     if (this.left) { const g = this.group, r = g.rotation; this.at.position.set(-g.position.x, g.position.y, g.position.z); this.at.rotation.set(r.x, -r.y, -r.z, r.order); s = { ...s, lookYaw: -s.lookYaw, strafe: -(s.strafe ?? 0) }; }
     const m = this.m, T = m.t, x = m.x, g = this.at, rig = this.rig, first = this.first, H = rig.hipH; let yaw = g.rotation.y;
     const captive = CAPTIVE.has(s.pose), posing = s.pose !== 'stand' && (captive || s.alert < 0.35) && s.speed < 0.25 ? 1 : 0, wpn = this.wk;
-    if (posing && !dying) poseTargets(s.pose, this.pt.t, this.time, H);
+    if (posing && !dying) poseTargets(s.pose, this.pt.t, this.time, H, this.coughT < 1.5 ? 1 : 0);
     if (posing && (first || x[M.pose] < 0.02)) this.pt.snap(); this.pt.step(dt);
     // ---- motion of the body through the world
     if (first) { this.prev.copy(g.position); this.prevYaw = yaw; }
@@ -167,16 +172,17 @@ export class CharacterModel {
     // legs can only reach so far: let the pelvis ride on them
     eq(lean * 0.5, hy, hr, O[0]); by = this.support(by, bx, bz, pw, O[0]); P[0].set(bx, by, bz); this.bob = by;
     // ---- spine
+    let heave = 0, stoop = 0; if (this.coughT < 2) { const t = (this.coughT += dt), quiet = 1 - x[M.aim]; for (const [at, k] of COUGH) heave += (t < at ? sstep(at - 0.07, at, t) : Math.exp((at - t) * 11)) * k * quiet; stoop = sstep(0, 0.14, t) * (1 - sstep(0.95, 1.7, t)) * quiet; heave *= 1 - sstep(1.5, 2, t); }
     const breath = br * (1 + al * 0.6 + run) * 0.008, aimP = x[M.aimP], counter = Math.cos(ph - 0.42 * cal) * mix(0.17 + 0.03 * cal * own, 0.3, run) * fl * wb * fwd * (1 - x[M.aim] * 0.8) * (1 - ready * 0.4);
-    const bend = p[C.bend] * pw + breath - x[M.crouch] * 0.11 * stand + aimP * 0.45 * x[M.aim] - this.recoil.x * -0.02 + hz * -0.32 + lean * 0.5 - 0.02 - cal * (0.035 + 0.012 * Math.cos(2 * ph - 1.5)), tw = p[C.twist] * pw + counter + x[M.blade] * 0.24 * stand + x[M.bodyYaw] * 0.75 - hx * 0.35 + (s.searching ? this.sweep * 0.35 : 0) * (1 - pw), sd = p[C.side] * pw - hr * (0.85 + 0.55 * cal) + idleS * 0.05 + hx * 0.3;
+    const bend = p[C.bend] * pw + breath - x[M.crouch] * 0.11 * stand + aimP * 0.45 * x[M.aim] - this.recoil.x * -0.02 + hz * -0.32 - heave * 0.23 - stoop * 0.03 + lean * 0.5 - 0.02 - cal * (0.035 + 0.012 * Math.cos(2 * ph - 1.5)), tw = p[C.twist] * pw + counter + x[M.blade] * 0.24 * stand + x[M.bodyYaw] * 0.75 - hx * 0.35 + (s.searching ? this.sweep * 0.35 : 0) * (1 - pw), sd = p[C.side] * pw - hr * (0.85 + 0.55 * cal) + idleS * 0.05 + hx * 0.3;
     this.child(B.spine, eq(bend * 0.45, tw * 0.45, sd * 0.45, q1)); this.child(B.chest, eq(bend * 0.55, tw * 0.55, sd * 0.55, q1));
     // ---- head: aims in body space whatever the chest does
-    this.child(B.neck, q1.identity()); const hyaw = x[M.lookYaw] + p[C.hYaw] * pw, hp = x[M.lookPitch] * (1 - x[M.aim]) + aimP * x[M.aim] + p[C.hPitch] * pw + (1 - pw) * -0.03 - run * 0.02 - cal * (0.05 - 0.014 * Math.cos(2 * ph - 1.9)) + e * 0.12 * Math.cos(this.hitDir), hroll = p[C.hRoll] * pw + Math.sin(ph - 0.3) * 0.02 * cal - x[M.aim] * 0.13 + hx * 0.4 - hyaw * 0.06;
+    this.child(B.neck, q1.identity()); const hyaw = x[M.lookYaw] + p[C.hYaw] * pw, hp = x[M.lookPitch] * (1 - x[M.aim]) + aimP * x[M.aim] + p[C.hPitch] * pw + (1 - pw) * -0.03 - run * 0.02 - cal * (0.05 - 0.014 * Math.cos(2 * ph - 1.9)) + e * 0.12 * Math.cos(this.hitDir) - heave * 0.34 - stoop * 0.24, hroll = p[C.hRoll] * pw + Math.sin(ph - 0.3) * 0.02 * cal - x[M.aim] * 0.13 + hx * 0.4 - hyaw * 0.06;
     this.headQ.copy(eq(hp + this.carry[1] * this.ease, hyaw + this.carry[0] * this.ease, hroll + this.carry[2] * this.ease, q1)); q2.copy(O[B.chest]).invert().multiply(this.headQ); // how far the head is turned on the shoulders
-    q3.identity().slerp(q2, 0.42); if (pw > 0.01 && (s.pose === 'cower' || s.pose === 'cuffed' || s.pose === 'pray' || s.pose === 'sleep_chair')) { eq(p[C.hPitch] * pw * 0.45, p[C.hYaw] * 0.5, p[C.hRoll] * 0.5, q4); q3.slerp(q4, pw); }
+    q3.identity().slerp(q2, 0.42); if (pw > 0.01 && (s.pose === 'cower' || s.pose === 'cuffed' || s.pose === 'pray' || s.pose === 'sleep_chair')) { eq(p[C.hPitch] * pw * 0.45 - heave * 0.15 - stoop * 0.09, p[C.hYaw] * 0.5, p[C.hRoll] * 0.5, q4); q3.slerp(q4, pw); }
     this.child(B.neck, q3); O[B.head].copy(O[B.chest]).multiply(q3).multiply(q3); if (q3.w < 1) { q4.copy(O[B.chest]).multiply(q2); if (pw < 0.5 || !captive) O[B.head].slerp(q4, 1 - pw * (s.pose === 'pray' || s.pose === 'sleep_chair' ? 1 : 0)); } this.joint(B.head);
     // ---- arms
-    const lift = breath * 1.4 - 0.07 + x[M.aim] * 0.12 + run * 0.04; this.child(B.clavL, eq(0, x[M.blade] * -0.16, -lift, q1)); this.child(B.clavR, eq(0, x[M.aim] * 0.12, lift, q1)); this.joint(B.uarmL); this.joint(B.uarmR);
+    const lift = breath * 1.4 - 0.07 + x[M.aim] * 0.12 + run * 0.04 + heave * 0.09 + stoop * 0.09; this.child(B.clavL, eq(0, x[M.blade] * -0.16, -lift, q1)); this.child(B.clavR, eq(0, x[M.aim] * 0.12, lift, q1)); this.joint(B.uarmL); this.joint(B.uarmR);
     this.placeWeapon(x, shoulder, wpn, wb, ph, run, fl);
     this.arm(0, x, p, pw, ph, wb, run, fl, fwd, wpn); this.arm(1, x, p, pw, ph, wb, run, fl, fwd, wpn);
     // ---- legs
@@ -348,7 +354,7 @@ export class CharacterModel {
       const tw = x[M.ltorch], gl = wpn === 'smg' ? x[M.gripL] : 0, h = rig.handL; this.torch.visible = tw > 0.4 || (gl > 0.6 && !!s.torchOn); this.lens!.visible = this.torch.visible && !!s.torchOn;
       if (this.torch.visible) { a1.copy(h.fwd).multiplyScalar(0.075).addScaledVector(h.palm, 0.03).applyQuaternion(O[B.handL]).add(P[B.handL]); q1.copy(this.TQ); if (gl > 0.001) { a2.fromArray(this.spec!.fore).add(a3.set(0.036, 0.03, -0.02)).applyQuaternion(this.WQ).add(this.W); a1.lerp(a2, sstep(0.3, 0.9, gl)); q1.slerp(this.WQ, sstep(0.3, 0.9, gl)); } this.torch.position.copy(a1); this.torch.quaternion.copy(q1); }
     }
-    const pr = pw > 0.55 && s.pose !== 'stand' ? PROP[s.pose] : undefined;
+    this.doing = pw > 0.55 ? s.pose : 'stand'; const pr = pw > 0.55 && s.pose !== 'stand' ? PROP[s.pose] : undefined;
     if (pr?.[0] !== this.propName) { this.propName = pr?.[0] ?? null; if (this.prop) { this.group.remove(this.prop); this.prop = null; } if (pr) { this.prop = new THREE.Mesh(gear(pr[0]), this.gm()); this.group.add(this.prop); } }
     if (this.prop && pr) {
       const L = pr[1] === 'L', h = L ? rig.handL : rig.handR, hb = L ? B.handL : B.handR, o = this.prop; o.position.copy(h.fwd).multiplyScalar(0.085).addScaledVector(h.palm, 0.034).applyQuaternion(O[hb]).add(P[hb]);

@@ -4,7 +4,9 @@ import type { Game } from '../game';
 /** The only "interface" in the game: a pocket notebook held in the left hand. */
 export class Notebook {
   canvas = document.createElement('canvas'); texture: THREE.CanvasTexture; notes: string[] = []; dirty = true;
-  constructor(private g: Game) { this.canvas.width = 384; this.canvas.height = 512; this.texture = new THREE.CanvasTexture(this.canvas); this.texture.magFilter = THREE.LinearFilter; this.texture.colorSpace = THREE.NoColorSpace; }
+  constructor(private g: Game) { this.canvas.width = 384; this.canvas.height = 512; this.texture = new THREE.CanvasTexture(this.canvas); this.texture.magFilter = THREE.LinearFilter; this.texture.colorSpace = THREE.NoColorSpace;
+    // the tick is in none of the handwriting fonts: finding one that has it takes 20 ms, which must not fall into the moment of the first kill
+    const c = this.canvas.getContext('2d')!; for (const px of [22, 19]) { c.font = `${px}px "Bradley Hand","Segoe Print","Comic Neue",cursive`; c.fillText('✓–', 14, 98); } }
   addNote(t: string) { if (!this.notes.includes(t)) this.notes.push(t); this.dirty = true; }
   draw() {
     this.dirty = false; const c = this.canvas.getContext('2d')!, W = 384, H = 512, g = this.g; c.fillStyle = '#c9c0a2'; c.fillRect(0, 0, W, H);

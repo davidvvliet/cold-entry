@@ -43,8 +43,8 @@ fn touch(F: texture_2d<f32>, dep: texture_depth_2d, P: vec3f, to: vec3f, noise: 
   return 1.;
 }
 fn sunShadow(F: texture_2d<f32>, U: texture_depth_2d_array, P: vec3f, N: vec3f, noise: f32, n: i32) -> f32 {
-  let p = P + N * .05; let q = frm(F, SUN_M0) * vec4f(p, 1.); let uv = vec2f(q.x * .5 + .5, .5 - q.y * .5); if (any(uv < vec2f(.004)) || any(uv > vec2f(.996))) { return 1.; } let sz = f32(textureDimensions(U).x); var lit = 0.;
-  for (var i = 0; i < n; i++) { let u = vec2i(clamp(uv + vogel(i, f32(n), noise) * .0011, vec2f(0.), vec2f(.9999)) * sz); let z = min(textureLoad(U, u, 0, 0), textureLoad(U, u, 1, 0)); if (z > q.z - .0006) { lit += 1.; } } return lit / f32(n);
+  let p = P + N * .05; let q = frm(F, SUN_M0) * vec4f(p, 1.); let uv = vec2f(q.x * .5 + .5, .5 - q.y * .5); if (any(uv < vec2f(.004)) || any(uv > vec2f(.996))) { return 1.; } let ey = frm(F, SUN_M0) * vec4f(fr(F, CAM).xyz, 1.); let far = smoothstep(.69, .79, length(q.xy - ey.xy)); if (far >= 1.) { return 1.; } let sz = f32(textureDimensions(U).x); let at = i32(fr(F, SUN_DIR).w); var lit = 0.;
+  for (var i = 0; i < n; i++) { let u = vec2i(clamp(uv + vogel(i, f32(n), noise) * .00096, vec2f(0.), vec2f(.9999)) * sz); let z = min(textureLoad(U, u, 0, 0), textureLoad(U, u, at, 0)); if (z > q.z - .0006) { lit += 1.; } } return mix(lit / f32(n), 1., far); // the limit goes with the eye and not with the picture, so it never jumps
 }
 // ---- lamp light: same fall-off as the classic bake
 // how much a lamp counts for a ray that misses it by q: fades out, so that no edge shows in the air

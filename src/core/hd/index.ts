@@ -89,24 +89,27 @@ class Real implements RealView {
     if (!this.r) return; const st = STEPS[this.quality], full = W * dpr * H * dpr, k = Math.min(1, Math.sqrt(3.7e6 / full)); this.dw = Math.max(16, Math.round(W * dpr * k)); this.dh = Math.max(16, Math.round(H * dpr * k)); const q = Math.min(st.ratio, Math.sqrt(st.px / (this.dw * this.dh))) * this.scale; const w = Math.max(16, Math.round(this.dw * q) & ~7), h = Math.max(16, Math.round(this.dh * q) & ~7); this.r.setSize(this.dw, this.dh, false); this.w = w; this.h = h;
     this.build(); if (this.t) this.aim();
   }
-  /** Drawn size follows the time the graphics chip takes: down quickly when it falls behind, up again only after a calm while. History is kept, so the change is not seen. */
-  private busy = false; private took: number[] = []; private calm = 0; private late = 0;
+  /** Drawn size follows the refreshes that are missed: a small step down after several close together, up again after a calm while. How long the chip takes only tells whether it is to blame, for a chip with time to spare runs slower and looks busier than it is. A larger size that did not hold is tried again later and later. History is kept, so the change is not seen. */
+  private busy = false; private took = 10; private seen = 0; private gaps = new Uint8Array(60); private frames = 0; private missed = 0; private calm = 0; private rose = -1e9; private wait = 300;
+  readonly tidy = new Tidy(this.stats);
   private pace() {
-    if (!this.dynamic || this.busy) return; this.busy = true; const t0 = performance.now(), q = (this.r.backend as unknown as { device: GPUDevice }).device.queue;
-    void q.onSubmittedWorkDone().then(() => {
-      this.busy = false; this.took.push(performance.now() - t0); if (this.took.length < 40) return; const m = this.took.sort((a, b) => a - b)[20]; this.took = []; const i = SCALES.indexOf(this.scale); let to = i;
-      this.late = m > 15.5 ? this.late + 1 : 0; if ((this.late > 1 || m > 24) && i < SCALES.length - 1) { to = i + 1; this.late = 0; this.calm = -6; /* behind for two rounds, a good second: one small step */ } else if (m < 9.5 && i > 0) { if (++this.calm > 5) { to = i - 1; this.calm = 0; } } else this.calm = Math.min(this.calm, 0);
-      if (to !== i) { this.scale = SCALES[to]; this.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); }
-    });
+    if (!this.dynamic) return; const now = performance.now(), frame = Number(document.timeline.currentTime), gap = frame - this.seen; this.seen = frame; /* the frame's own time: the moment of this call wanders by milliseconds, and that would count as refreshes missed */
+    if (!this.busy) { this.busy = true; void (this.r.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone().then(() => { this.busy = false; this.took += (Math.min(60, performance.now() - now) - this.took) * 0.08; }); }
+    if (gap > 250) { this.settle(); return; } /* paused, or another window was in front */ if (++this.frames < 12) return; // a change of size costs a little itself
+    const k = this.frames % 60, late = gap > 21 ? 1 : 0; this.missed += late - this.gaps[k]; this.gaps[k] = late; this.calm = late ? Math.max(0, this.calm - 60) : this.calm + 1; const i = SCALES.indexOf(this.scale); let to = i;
+    if (this.missed >= 6 && this.took > 11 && i < SCALES.length - 1) { to = i + 1; this.wait = this.frames < 600 && this.rose > -1e8 ? Math.min(7200, this.wait * 2) : 300; this.rose = -1e9; }
+    else if (this.calm > this.wait && i > 0) { to = i - 1; this.rose = now; }
+    if (to !== i) { this.scale = SCALES[to]; this.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); this.settle(); }
   }
+  private settle() { this.frames = this.missed = this.calm = 0; this.gaps.fill(0); }
   hidden() { HandMesh.wake(); }
-  setQuality(q: Quality) { if (q === this.quality) return; this.quality = q; this.scale = 1; this.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); }
+  setQuality(q: Quality) { if (q === this.quality) return; this.quality = q; this.scale = 1; this.settle(); this.wait = 300; this.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); }
   cut() { this.jump = true; }
 
   async prepare(world: THREE.Scene, view: THREE.Scene | undefined, progress: (f: number, what: string) => void) {
-    const lv = world.userData.level as Level | undefined, breath = () => new Promise((r) => setTimeout(r, 0)); progress(0, 'finer geometry'); await breath(); if (lv && !released(lv.name)) throw new NotReady(NOT_YET);
+    const lv = world.userData.level as Level | undefined, breath = () => new Promise((r) => setTimeout(r, 0)); progress(0, 'finer geometry'); this.tidy.ready = false; await breath(); if (lv && !released(lv.name)) throw new NotReady(NOT_YET);
     if (lv) this.lib.mission = this.props.mission = lv.name; if (lv?.source) { let h = this.levels.get(lv); if (!h) { do h = new HdLevel(lv, this.props); while (!await h.build(breath)); for (const [k, q] of this.levels) if (k !== lv) { q.dispose(); this.levels.delete(k); } this.levels.set(lv, h); for (const m of h.meshes) { const t = this.twins.get(parse(m.key), true); m.mesh.material = t.mat; m.mesh.userData.hdWay = t.way; const sc = parse(m.key).scroll; m.mesh.userData.hdStill = !sc || (!sc[0] && !sc[1]); } } this.hl = h; this.lamps.setLevel(h); this.probes.setLevel(h); this.sh.lit.value = h.light.color; this.sh.dir.value = h.light.way; } else this.hl = null;
-    this.collect(world, view, undefined); this.restore(); progress(0.3, 'surfaces'); await this.twins.settle((f) => progress(0.3 + f * 0.5, 'surfaces')); await this.props.settle(); if (view) await this.gun.load(); const guns: string[] = [], who: CharacterModel['look']['outfit'][] = []; world.traverse((o) => { const m = o.userData.person as CharacterModel | undefined; if (m) who.push(m.look.outfit); if (o.name.startsWith('gun:')) guns.push(o.name.slice(4)); }); await Promise.all([this.people.fetch(who), this.arms.fetch(guns)]); progress(0.85, 'shaders'); await breath(); this.warm(world, view); progress(0.95, 'shaders'); await (this.r.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); this.jump = true;
+    this.collect(world, view, undefined); this.restore(); progress(0.3, 'surfaces'); await this.twins.settle((f) => progress(0.3 + f * 0.5, 'surfaces')); await this.props.settle(); if (view) await this.gun.load(); const guns: string[] = [], who: CharacterModel[] = []; world.traverse((o) => { const m = o.userData.person as CharacterModel | undefined; if (m) who.push(m); if (o.name.startsWith('gun:')) guns.push(o.name.slice(4)); }); await Promise.all([this.people.fetch(who), this.arms.fetch(guns)]); progress(0.85, 'shaders'); await breath(); this.warm(world, view); progress(0.95, 'shaders'); await (this.r.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); await this.tidy.now(); this.jump = true;
   }
   /** One frame with everything in it, seen or not, plus the things that only appear in a fight, so that nothing is compiled in the middle of play. Drawn black. */
   private free: THREE.Object3D[] = []; private warmed = new WeakSet<THREE.Scene>(); private extras: THREE.Group | null = null;
@@ -193,7 +196,7 @@ class Real implements RealView {
     this.mark('upscale'); this.hist.reverse(); t.last.value = this.hist[1].texture; p.resolve.render(r, this.hist[0]); let out = this.hist[0].texture; t.out.value = out;
     const ads = view0 ? Math.min(1, Math.max(0, (50 - (view0 as THREE.PerspectiveCamera).fov) / 20)) : 0; if (ads > 0.04 && st.ssr) { u.foc.value.set(ads * ads * 8.5 * this.dh / 1440, 0.4, 9, this.frame % 7); u.foc2.value.set(gc.near, gc.far, c.near, c.far); p.focus.render(r, this.soft); out = this.soft.texture; t.out.value = out; } this.mark('film'); (t.dn as N[])[0].value = out; this.downs.forEach((q, i) => q.render(r, this.bl[i])); for (let i = this.ups.length - 1; i >= 0; i--) this.ups[i].render(r, this.bl[i]);
     const q = pipe.grade; u.p0.value.set(q.sat, q.contrast, q.vignette, q.grain); u.tint.value.set(...q.tint, pipe.brightness); u.lift.value.set(...q.lift, 0); u.p1.value.set(pipe.hurt, pipe.dim, pipe.fade * pipe.modeFade, q.gamma); u.time.value = (now * 0.001) % 97; p.film.render(r, null); this.group.end(); this.mark(''); this.prevVP.copy(VP); this.prevGVP.copy(GVP); r.autoClear = true;
-    this.stats.cpu = performance.now() - T0; this.stats.calls = r.info.render.drawCalls; this.stats.still = this.still.things; this.stats.bundles = this.still.bundles; this.stats.tris = r.info.render.triangles; this.stats.lamps = d[FR.COUNTS * 4]; this.stats.shadowDraws = this.lamps.shadowDraws; this.stats.noShadow = this.lamps.dropped; this.stats.hidden = this.cull.hidden; this.pace();
+    this.stats.cpu = performance.now() - T0; this.tidy.tick(now, G.uTime.value); this.stats.calls = r.info.render.drawCalls; this.stats.still = this.still.things; this.stats.bundles = this.still.bundles; this.stats.tris = r.info.render.triangles; this.stats.lamps = d[FR.COUNTS * 4]; this.stats.shadowDraws = this.lamps.shadowDraws; this.stats.noShadow = this.lamps.dropped; this.stats.hidden = this.cull.hidden; this.pace();
   }
   /** GPU milliseconds per part of the frame, last few frames; filled while `measure` is on. */
   /** look at one part: 1 baked light, 2 occlusion, 3 without reflections, 4 normals, 5 roughness metal coat, 6 colour, 7 reflections only */
@@ -233,3 +236,32 @@ const scene = () => { const s = new THREE.Scene(); s.matrixWorldAutoUpdate = fal
 const pipeCanvas = (p: Pipeline) => p.renderer.domElement;
 const parse = (key: string): PsInfo => { const [t, ...f] = key.split('#'), num = (p: string) => { const q = f.find((x) => x.startsWith(p)); return q ? (q.length > p.length ? parseFloat(q.slice(p.length)) : 1) : undefined; }, blend = f.includes('blend'), add = f.includes('add'), al = isAlphaName(t); return { tex: t, key, glow: num('glow'), spec: num('spec'), opacity: num('op'), blend, add, double: f.includes('two') || al, cut: al && !blend && !add }; };
 import { isAlphaName } from '../alpha';
+/**
+ * Makes the browser clear up its memory. There is no way to ask for it, but buffers count as memory in use from the moment they are made, and the browser clears up when they grow quickly; never written to, they take none in truth. An object nobody holds shows when it has happened. If it does not happen, no harm done.
+ * Needed twice. Loading leaves some 350 MB of unpacked files and used-up helpers behind. And in play every frame makes about 75 small objects for the graphics chip, which only a big clearing sets free: left alone, the first comes after 100 s, with half a million of them, and stops the picture for a fifth of a second.
+ */
+class Tidy {
+  private heap: ArrayBuffer[] = []; private turn = 0; private heard = 0; private frame = 0; private from = 0; private last = 0; private before = 0; private clock = -1; private usual = 17; private long = 0; private deaf = 0; private slow = 0;
+  private seen = typeof FinalizationRegistry === 'undefined' ? null : new FinalizationRegistry((n: number) => { this.heard = Math.max(this.heard, n); });
+  /** asking: buffers are being made. ends: the frame after which this clearing is judged. */ private asking = false; private ends = 0; ready = false; off = this.seen ? '' : 'not possible here';
+  every = 15000; piece = 16; most = 12;
+  constructor(private stats: Record<string, number>) {}
+  private ask() { this.turn++; (() => this.seen!.register({}, this.turn))(); }
+  private push(mb: number, most: number) { if (this.heap.length >= most) return false; try { this.heap.push(new ArrayBuffer(mb << 20)); return true; } catch { return false; } }
+  /** behind the loading picture */
+  async now() {
+    if (!this.seen) return; const t0 = performance.now(), rest = () => new Promise((r) => setTimeout(r, 30)); this.asking = false; this.ends = 0; this.heap = []; this.ask(); await rest();
+    while (this.heard < this.turn && performance.now() - t0 < 2500) { if (!this.push(48, 8)) this.heap = []; await rest(); } this.heap = []; this.last = performance.now(); this.ready = true;
+  }
+  /** In play, once a frame; `clock` stands still while the game is paused. It stops for good when the browser does not react twice running, or when the clearings themselves make for long frames three times running. */
+  tick(t: number, clock: number) {
+    const gap = t - this.before, still = clock === this.clock; this.before = t; this.clock = clock; this.frame++; if (this.off || !this.ready) return;
+    if (still || document.hidden || gap > 1000) { if (this.asking || this.ends) { this.heap = []; this.asking = false; this.ends = 0; } this.last = Math.max(this.last, t - this.every + 2000); return; }
+    if (!this.asking && !this.ends) { this.usual += (gap - this.usual) * 0.02; if (t - this.last > this.every) { this.asking = true; this.long = 0; this.from = this.frame; this.ask(); } return; }
+    this.long = Math.max(this.long, gap); const heard = this.heard >= this.turn;
+    if (this.asking) { if (heard) { this.asking = false; this.ends = this.frame + 4; } else if ((this.frame - this.from) % 6 === 0 && !this.push(this.piece, this.most)) { this.asking = false; this.ends = this.frame + 60; /* the sign may still come */ } if (!this.asking) this.heap = []; return; }
+    if (this.frame < this.ends && !(heard && this.ends - this.frame > 4)) return; this.ends = 0; this.last = t; const S = this.stats;
+    if (!heard) { S.tidyDeaf = (S.tidyDeaf ?? 0) + 1; if (++this.deaf >= 2) this.off = 'the browser does not react'; return; }
+    this.deaf = 0; S.tidied = (S.tidied ?? 0) + 1; S.tidyLongest = Math.max(S.tidyLongest ?? 0, this.long); if (this.long > 40 && this.long > this.usual + 15) { if (++this.slow >= 3) this.off = 'it makes for long frames itself'; } else this.slow = 0;
+  }
+}

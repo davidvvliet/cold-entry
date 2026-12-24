@@ -95,7 +95,7 @@ The guards see by the classic light, so the realistic picture must be as dark wh
 | How does it look from here? | `tools/hd-shot.mjs <mission> <out> "x,y,z,yaw,pitch,1"`; `--classic` for both, `--debug 1..7` for one part of the light |
 | As dark as classic? | `tools/hd-match.mjs` |
 | Fast enough here? | `tools/hd-time.mjs`; where the processor's time goes: `tools/hd-cpu.mjs` |
-| Fast enough everywhere? | `tools/hd-run.mjs <mission>`: the robot plays it, median to 99th percentile, slowest places |
+| Fast enough everywhere? | `tools/hd-run.mjs <mission>`: the robot plays it, paced by the screen; refreshes missed, long gaps, slowest places. Numbers from before 24 December came from drawing without pacing, now `--unpaced-not-play`: fine for comparing what scenes cost, but their frames over 100 ms were made by the tool |
 | Quiet in motion? | `tools/hd-motion.mjs` |
 | First visit | `tools/hd-cold.mjs <mission> --mbit 50`; `--nogpu` for a browser without WebGPU |
 

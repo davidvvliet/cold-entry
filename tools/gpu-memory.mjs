@@ -8,3 +8,6 @@ export const gpuMemory = (pg) => pg.addInitScript(() => {
 });
 /** Resident memory in MB of the browser's processes by kind. */
 export async function processMemory(br) { const { execFileSync } = await import('node:child_process'), c = await br.newBrowserCDPSession(), { processInfo } = await c.send('SystemInfo.getProcessInfo'); await c.detach(); const r = {}; for (const p of processInfo) { try { const m = +execFileSync('ps', ['-o', 'rss=', '-p', String(p.id)]).toString() / 1024; r[p.type] = Math.round((r[p.type] ?? 0) + m); } catch { /* gone */ } } return r; }
+
+/** Footprint in MB of the browser's processes by kind, as macOS counts it: with what is packed or on the disk, and with canvas pictures, which `ps` leaves out. Zero on other systems. */
+export async function footprints(br) { const { execFile } = await import('node:child_process'), c = await br.newBrowserCDPSession(), { processInfo } = await c.send('SystemInfo.getProcessInfo'); await c.detach(); const r = { GPU: 0, renderer: 0 }; await Promise.all(processInfo.filter((p) => p.type in r).map((p) => new Promise((done) => execFile('footprint', ['-p', String(p.id)], { maxBuffer: 1e8 }, (e, out) => { const m = String(out).match(/Footprint: ([\d.]+) (KB|MB|GB)/); if (m) r[p.type] += Math.round(m[1] * { KB: 1 / 1024, MB: 1, GB: 1024 }[m[2]]); done(); })))); return r; }

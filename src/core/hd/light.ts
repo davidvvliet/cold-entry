@@ -12,6 +12,8 @@ import { common } from './wgsl';
 import { T, target, tex } from './gpu';
 
 interface Block { name: string; first: number; n: number; w: [number, number, number] }
+/** Is this circuit of flashing lamps the one that flashes now? Thunder strikes from two sides in turn, and tells so by the weight of the layer in the classic bake, not by the lamps. */
+export const strikes = (l: Level, layer: string): boolean => { const q = (l as unknown as { layers: { name: string; w: number }[] }).layers; for (const y of q) if (y.name === layer) return y.w > 0; return true; };
 /** classic flash strength is applied after the display curve; light adds up before it */
 export const flashPow = (x: number) => Math.pow(Math.max(0, x), 2.2);
 
@@ -60,8 +62,8 @@ export class BakedLight {
     if (!this.ok) return; const x = this.b.exposure, f = G.uFlash.value, fl: [number, number, number] = [flashPow(f.r), flashPow(f.g), flashPow(f.b)]; let ch = false;
     const set = (k: Block, a: THREE.InstancedBufferAttribute, r: number, g: number, b: number) => { if (Math.abs(k.w[0] - r) + Math.abs(k.w[1] - g) + Math.abs(k.w[2] - b) < 1e-4) return; k.w = [r, g, b]; const q = a.array as Float32Array; for (let i = k.first; i < k.first + k.n; i++) { q[i * 3] = r; q[i * 3 + 1] = g; q[i * 3 + 2] = b; } a.needsUpdate = true; ch = true; };
     const on = new Map<string, boolean>(); for (const l of this.level.lamps) { const k = layerOf(l.d); on.set(k, on.get(k) || l.on); }
-    for (const k of this.ind) { const flash = k.name[0] === '!', w = k.name === '@ambient' || (flash ? true : on.get(k.name)) ? x * this.power(k.name, false) : 0; if (flash) set(k, this.wI, fl[0] * w, fl[1] * w, fl[2] * w); else set(k, this.wI, w, w, w); }
-    for (const l of this.level.lamps) { const k = this.dir.find((q) => q.name === l.d.id); if (!k || !k.n) continue; const w = (l.on || l.d.flash ? x * this.power(layerOf(l.d)) : 0) * (1 - (live.get(l.d.id) ?? 0)), c = l.d.flash ? fl : l.d.color; set(k, this.wD, c[0] * w, c[1] * w, c[2] * w); }
+    for (const k of this.ind) { const flash = k.name[0] === '!', w = k.name === '@ambient' || (flash ? strikes(this.level, k.name) : on.get(k.name)) ? x * this.power(k.name, false) : 0; if (flash) set(k, this.wI, fl[0] * w, fl[1] * w, fl[2] * w); else set(k, this.wI, w, w, w); }
+    for (const l of this.level.lamps) { const k = this.dir.find((q) => q.name === l.d.id); if (!k || !k.n) continue; const w = ((l.d.flash ? strikes(this.level, layerOf(l.d)) : l.on) ? x * this.power(layerOf(l.d)) : 0) * (1 - (live.get(l.d.id) ?? 0)), c = l.d.flash ? fl : l.d.color; set(k, this.wD, c[0] * w, c[1] * w, c[2] * w); }
     if (ch) this.dirty = true;
   }
   /** Sum the tiles again if anything changed. */

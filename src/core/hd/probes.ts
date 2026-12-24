@@ -19,7 +19,7 @@ const gatherFn = /* wgsl */`fn gather(A: texture_2d_array<f32>, s: sampler, uv: 
 
 export class Probes {
   env = target(ENV, ENV, THREE.HalfFloatType, { name: 'env', layers: KEEP * ENV_LODS }); private faces = target(FACE, FACE, THREE.HalfFloatType, { name: 'faces', layers: 6 }); private g: THREE.RenderTarget; private gd = new THREE.DepthTexture(FACE, FACE, THREE.FloatType); private cam = new THREE.PerspectiveCamera(); private scene = new THREE.Scene(); private gather: Pass; private rough = T.uniform(0);
-  private rooms: Room[] = []; private job: { room: Room; face: number; key: string } | null = null; private stamp = 0; private frame = 0; shots = 0;
+  private rooms: Room[] = []; private job: { room: Room; face: number; key: string } | null = null; private stamp = 0; private frame = 0; private calm = 0; shots = 0;
   constructor() {
     this.gd.compareFunction = null as never; this.gd.magFilter = this.gd.minFilter = THREE.NearestFilter; this.g = target(FACE, FACE, THREE.HalfFloatType, { count: 5, depth: this.gd, filter: THREE.NearestFilter, names: ['albedo', 'normal', 'surface', 'light', 'velocity'] }); this.g.textures[0].type = this.g.textures[2].type = THREE.UnsignedByteType; this.g.textures[4].format = THREE.RGFormat;
     this.cam.coordinateSystem = THREE.WebGPUCoordinateSystem; this.cam.matrixAutoUpdate = false; this.scene.matrixWorldAutoUpdate = false; const A = tex(this.faces.texture); this.gather = new Pass('room picture', gatherFn, { A, s: smp(A), uv: T.uv(), rough: this.rough }, { includes: [surfaceLib] });
@@ -43,6 +43,8 @@ export class Probes {
   update(s: Shooter, eye: THREE.Vector3, bake: () => void, all: boolean) {
     this.frame++; const near = this.rooms.map((r) => { let d = 0; for (let k = 0; k < 3; k++) { const x = eye.getComponent(k); d += Math.max(0, r.min[k] - x, x - r.max[k]) ** 2; } return { r, d: Math.sqrt(d) }; }).filter((q) => q.d < 30).sort((a, b) => a.d - b.d || a.r.size - b.r.size).slice(0, 12), key = (r: Room) => '=' + r.lamps.map((l) => +l.on).join('');
     for (const q of near) q.r.used = this.frame; let n = all ? 72 : this.frame % 3 ? 0 : 1; const todo = near.filter((q) => q.r.seen !== key(q.r)); let baked = false;
+    // the moment the lamps change is dear enough by itself (the light is summed anew, shadows, often something broken): the pictures follow a sixth of a second later
+    if (!todo.length && !this.job) this.calm = this.frame; if (!all && !this.job && this.frame - this.calm < 10) n = 0;
     while (n-- > 0) {
       if (!this.job) { const t = todo.shift(); if (!t) break; if (t.r.layer < 0) t.r.layer = this.slot(); this.job = { room: t.r, face: 0, key: key(t.r) }; } if (!baked) { bake(); baked = true; }
       const j = this.job; this.shoot(s, j.room.at, j.face, j.room.out); if (++j.face === 6) { for (let i = 0; i < ENV_LODS; i++) { this.rough.value = i / (ENV_LODS - 1) * 0.9; this.gather.render(s.r, this.env, j.room.layer * ENV_LODS + i); } j.room.seen = j.key; this.job = null; }

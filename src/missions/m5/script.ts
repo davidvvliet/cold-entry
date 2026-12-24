@@ -99,8 +99,9 @@ export function start(g: Game): void {
   g.every(1 / 60, () => { dog.step(1 / 60); dog.draw(1 / 60); });
 
   // ---- what tells them apart
+  const coughs = (n: Npc, gain: number) => { g.say(n, 'cough', gain); n.model.cough(); }; // heard and seen: nobody needs good ears for this one
   let cough = 6, wind = 0; g.every(0.5, () => {
-    for (const n of [dbl, ...(live('cough') ? [] : [real])]) if (n.alive && !v.ground && (cough -= 0.5) <= 0) { cough = 9 + rng_cos() * 9; g.say(n, 'cough', 0.75); }
+    for (const n of [dbl, ...(live('cough') ? [] : [real])]) if (n.alive && !v.ground && (cough -= 0.5) <= 0) { cough = 9 + rng_cos() * 9; coughs(n, 0.75); }
     const w = atStop(real, 'watch') ? real : !live('watch') && atStop(dbl, 'bedside') ? dbl : null; wind = w ? wind + 1 : 0; if (w && wind % 14 < 8) g.sound('safe_dial', w.pos.clone().setY(w.pos.y + 1.1), 0.4, { rate: 1.5 });
     // he will not have anyone behind him
     if (real.alive && real.mode === 'routine' && !g.player.dead) { const p = g.player.pos, dx = p.x - real.pos.x, dz = p.z - real.pos.z, d = Math.hypot(dx, dz), kneel = real.state.pose === 'pray' || real.state.pose === 'kneel'; real.d.tough = !kneel; if (!kneel && d < 2.7 && Math.abs(p.y - real.pos.y) < 1 && -Math.sin(real.yaw) * dx - Math.cos(real.yaw) * dz < 0 && L.physics.clear('sight', real.head(), g.player.chest())) { real.sus += 0.3; if (real.sus > 0.55) real.panic(p.clone()); else real.investigate(p.clone(), 'hear', true); } }
@@ -150,8 +151,8 @@ export function start(g: Game): void {
   g.interact({ id: 'cellarbook', pos: [8.5, Y0 + 0.88, -5.0], r: 0.35, sound: 'paper', use: () => g.note("Cellar book: '61 for H.M. alone, a bottle to the hall each half hour. The other gentleman gets white; red makes him cough.") });
   g.every(0.5, () => {
     if (v.wine === 3 && seated(real) && v.poured === undefined && steward.alive && steward.mode === 'routine') { v.poured = g.time; g.sound('glass_clink', real.pos.clone().setY(real.pos.y + 0.9), 0.8); }
-    if (v.wine === 3 && v.poured !== undefined) { const t = g.time - v.poured; if (t > 9) { v.wine = 4; v.wineT = g.time; g.say(real, 'cough', 1); } }
-    if (v.wine === 4 && real.alive) { const t = g.time - v.wineT!; if (t > 5 && t < 5.6) g.say(real, 'cough', 1); if (t > 10) { accident(real, 'wine'); g.say(real, 'guard_pain', 0.9); real.die('fall', 0); for (const n of g.npcs) if (n.alive && n.d.civilian && inHall(n.pos)) n.panic(real.pos); } }
+    if (v.wine === 3 && v.poured !== undefined) { const t = g.time - v.poured; if (t > 9) { v.wine = 4; v.wineT = g.time; coughs(real, 1); } }
+    if (v.wine === 4 && real.alive) { const t = g.time - v.wineT!; if (t > 5 && t < 5.6) coughs(real, 1); if (t > 10) { accident(real, 'wine'); g.say(real, 'guard_pain', 0.9); real.die('fall', 0); for (const n of g.npcs) if (n.alive && n.d.civilian && inHall(n.pos)) n.panic(real.pos); } }
     if (v.dosed && v.dosed !== '1961' && v.wineT && !v.wrong) { const t = g.time - v.wineT; if (t > 25) { v.wrong = 'wine'; const n = g.npcs.find((q) => q.id === 'reuss' && q.alive); if (n) { victims[n.id] = 'wine'; n.d.tag = 'ignore'; n.die('fall', 0); } g.note(`The '${v.dosed.slice(2)} went to the guests.`); g.alarm('A guest was poisoned at the table.', ph3([18, Y1, -5])); } }
   });
 

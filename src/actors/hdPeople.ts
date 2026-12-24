@@ -31,6 +31,7 @@ type Garments = Record<string, THREE.BufferGeometry[]>;
 type Grip = Record<string, number[]>;
 const FAR = [6, 14], V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), a = V(), b = V(), c0 = V(), q = Q(), m = new THREE.Matrix4(), one = V();
 /** joint angles (knuckle, middle, tip) for five digits, thumb first: open hand at rest, and a loose fist */
+/** nobody holds both hands alike: added to an empty hand, less the more it closes */ const LOOSE = [[0.50, 0.25, 0.20, -0.04, 0.16, 0.08, -0.02, 0.30, 0.12, 0.05, 0.26, 0.14, 0.00, 0.20, 0.12], [0.38, 0.38, 0.30, -0.12, 0.08, 0.06, 0.04, 0.17, 0.10, 0.12, 0.26, 0.12, 0.20, 0.32, 0.14]];
 const REST = [0.05, 0.05, 0.05, 0.02, 0.05, 0.03, 0.06, 0.08, 0.05, 0.12, 0.12, 0.06, 0.18, 0.16, 0.08], FIST = [0.35, 0.45, 0.5, 1.05, 1.25, 0.7, 1.15, 1.3, 0.75, 1.2, 1.3, 0.75, 1.25, 1.25, 0.75];
 
 /** the joints that tell whether he moved */ const MARKS = [B.hips, B.chest, B.head, B.farmL, B.farmR, B.handL, B.handR, B.shinL, B.shinR, B.footL, B.footR];
@@ -40,8 +41,10 @@ export class HdPeople {
   constructor(private load: Loader, private make: Maker) {}
   async open() { try { const r = await fetch(url('hd/people/index.json')); if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) this.index = await r.json(); } catch { /* none yet */ } }
   has(o: Outfit) { const w = this.index?.wear?.[o]?.wear; return !!w && !this.bad.has(o) && !!this.index!.bones && !!this.index!.joints && Object.keys(w).every((n) => this.index!.sheets?.[n]); }
-  /** Fetch what these outfits need, before the mission starts. */
-  async fetch(outfits: Iterable<Outfit>) { await Promise.all([...new Set(outfits)].filter((o) => this.has(o)).flatMap((o) => [...(this.index!.wear[o].kinds ?? [0]).map((_, i) => this.kit(o, i)), this.kit(o, -1)])); }
+  /** which of an outfit's heads he wears; -1: hat off */
+  private kindOf(m: CharacterModel) { return m.look.hat === false ? -1 : (m.look.face ?? m.seed % 97) % (this.index!.wear[m.look.outfit].kinds?.length ?? 1); }
+  /** Fetch what these people need, before the mission starts. Named by outfit alone, every kind of it is fetched. */
+  async fetch(who: Iterable<Outfit | CharacterModel>) { await Promise.all([...new Set(who)].filter((o) => this.has(typeof o === 'string' ? o : o.look.outfit)).flatMap((o) => typeof o !== 'string' ? [this.kit(o.look.outfit, this.kindOf(o))] : [...(this.index!.wear[o].kinds ?? [0]).map((_, i) => this.kit(o, i)), this.kit(o, -1)])); }
   private kit(o: string, kind: number) { const id = o + kind; let k = this.kits.get(id); if (!k) this.kits.set(id, (k = this.build(o, kind).then((x) => { this.ready.set(id, x); return x; }, (e) => { this.bad.add(o); console.warn(`hd people: ${o} stays in classic clothes:`, (e as Error)?.message ?? e); return null; }))); return k; }
   private sheet(n: string) { let q = this.sheets.get(n); if (!q) this.sheets.set(n, (q = this.fetchSheet(n))); return q; }
   private async fetchSheet(n: string): Promise<[Garments, Omit<PersonMaps, 'dye'>]> {
@@ -63,7 +66,7 @@ export class HdPeople {
   }
   /** Clothes for one man; null while loading (asks for them) or when the outfit has none. */
   dress(model: CharacterModel): HdPerson | null {
-    const had = this.on.get(model); if (had) return had; const o = model.look.outfit; if (!this.has(o)) return null; const kind = model.look.hat === false ? -1 : (model.look.face ?? model.seed % 97) % (this.index!.wear[o].kinds?.length ?? 1), k = this.ready.get(o + kind); if (!k) { void this.kit(o, kind); return null; } const p = new HdPerson(model, k); this.on.set(model, p); return p;
+    const had = this.on.get(model); if (had) return had; const o = model.look.outfit; if (!this.has(o)) return null; const kind = this.kindOf(model), k = this.ready.get(o + kind); if (!k) { void this.kit(o, kind); return null; } const p = new HdPerson(model, k); this.on.set(model, p); return p;
   }
 }
 /** Several garments as one draw. All have been through plain(), so they carry the same attributes. */
@@ -102,6 +105,10 @@ export class HdPerson {
       const f = 1 - Math.abs(O[x].dot(O[y])); if (f > 0.02) { a.subVectors(P[y], P[x]).normalize(); b.subVectors(P[y], P[y === B.shinL ? B.footL : y === B.shinR ? B.footR : y === B.farmL ? B.handL : B.handR]).normalize(); a.add(b); if (a.lengthSq() > 0.01) P[h].addScaledVector(a.normalize(), deep * Math.min(1, f / 0.35)); } } }
     { const bend = (x: number, y: number) => 2 * Math.acos(Math.min(1, Math.abs(O[x].dot(O[y])))), u = (x: number, lo: number, hi: number) => { const q = Math.min(1, Math.max(0, (x - lo) / (hi - lo))); return q * q * (3 - 2 * q); }; this.flex[0].set(u(bend(B.thighL, B.shinL), 0.25, 1.1), u(bend(B.thighR, B.shinR), 0.25, 1.1), u(bend(B.hips, B.thighL), 0.2, 0.7), u(bend(B.hips, B.thighR), 0.2, 0.7)); this.flex[1].set(u(bend(B.uarmL, B.farmL), 0.9, 1.65), u(bend(B.uarmR, B.farmR), 0.9, 1.65), 0, 0); }
     const v = k.e.bones.indexOf('visor'); if (v >= 0) { O[v].copy(O[B.head]).multiply(q.setFromAxisAngle(a.set(1, 0, 0), this.visor * 1.15)); P[v].copy(rest[v]).sub(rest[B.head]).applyQuaternion(O[B.head]).add(P[B.head]); }
+    if (v >= 0 && k.w.wear.ball?.includes('watch')) { // a king has no visor: his watch hangs on that bone, in the hand he does not wind it with, else inside his coat
+      if (this.man.doing === 'warm_hands') { // at the tips of those fingers, dial to his face, the chain running back to his coat
+        const n = k.e.bones.indexOf(j.left ? 'f23R' : 'f23L'); P[v].copy(rest[n]).sub(rest[n - 1]).multiplyScalar(0.9).applyQuaternion(O[n]).add(P[n]); a.set(j.left ? -0.05 : 0.05, 0.10, -0.13).applyQuaternion(O[B.spine]).add(P[B.spine]).sub(P[v]).normalize(); c0.subVectors(P[v], P[B.head]); c0.addScaledVector(a, -c0.dot(a)).normalize(); O[v].setFromRotationMatrix(m.makeBasis(b.crossVectors(a, c0), a, c0)); P[v].addScaledVector(c0, -0.024).addScaledVector(a, -0.016); /* above the fingers, where others see it too */ }
+      else { P[v].copy(P[B.chest]); O[v].copy(O[B.chest]); } }
     this.flex[1].w = this.man.dead ? Math.min(1, this.man.deathTime * 1.4) : 0;
     const T = this.man.clock, dt = Math.min(0.05, Math.max(0, T - this.at)); this.at = T; /* far away the cloth is worked out less often; between, it moves with him as it is */ const wait = T - this.hung, every = this.far < 9 ? 0 : this.far < 18 ? 0.03 : 0.06; if (this.hung < 0 || wait < 0 || wait >= every) { this.hung = T; for (const c of this.cloth) c.update(this.man, P, O, every ? Math.min(0.05, wait) : dt, every > 0); }
     if (this.sling) { const gun = this.man.joints.gun, long = !!gun && GUN[gun as GunName].hands === 2; if (long) this.sling.update(this.man, P, O, dt); else /* a pistol has no strap: it stays inside his chest */ for (let i = 0, f = k.e.sling!.first; i < k.e.sling!.n.reduce((x, y) => x + y); i++) P[f + i].copy(P[B.chest]).y -= 0.1; }
@@ -116,7 +123,7 @@ export class HdPerson {
   }
   /** Fingers: from hanging to fist by the classic curl, and closed round the gun by angles measured on that gun. */
   private hand(s: number, j: CharacterModel['joints']) {
-    const { P, O, rest, k } = this, L = s ? 'R' : 'L', hand = s ? B.handR : B.handL, g = j.grip[s], t = g > 0.01 && j.gun ? ((grips as unknown as Record<string, Grip>)[j.gun]?.[L] ?? FIST) : FIST, c = Math.min(1, j.curl[s] / 0.85), first = k.e.bones.indexOf('f11' + L), w = this.curl[s];
-    for (let i = 0; i < 15; i++) { const f = i / 3 | 0, free = REST[i] + (FIST[i] - REST[i]) * c * c * 0.75, want = free + (t[i] - free) * g; w[i] = want; const n = first + i, p = i % 3 ? n - 1 : hand; O[n].copy(O[p]); if (i % 3 === 0 && t.length > 15 && g > 0.01) O[n].multiply(q.setFromAxisAngle(k.side[n], t[15 + f] * g)); O[n].multiply(q.setFromAxisAngle(k.axis[n], w[i])); P[n].copy(rest[n]).sub(rest[p]).applyQuaternion(O[p]).add(P[p]); }
+    const { P, O, rest, k } = this, L = s ? 'R' : 'L', hand = s ? B.handR : B.handL, g = j.grip[s], t = g > 0.01 && j.gun ? ((grips as unknown as Record<string, Grip>)[j.gun]?.[(s === 1) !== j.left ? 'R' : 'L'] ?? FIST) : FIST, c = Math.min(1, j.curl[s] / 0.85), first = k.e.bones.indexOf('f11' + L), w = this.curl[s];
+    for (let i = 0; i < 15; i++) { const f = i / 3 | 0, free = REST[i] + (FIST[i] - REST[i]) * c * c * 0.75 + LOOSE[j.left ? 1 - s : s][i] * (1 - c * c), want = free + (t[i] - free) * g; w[i] = want; const n = first + i, p = i % 3 ? n - 1 : hand; O[n].copy(O[p]); if (i % 3 === 0 && t.length > 15 && g > 0.01) O[n].multiply(q.setFromAxisAngle(k.side[n], t[15 + f] * (j.left ? -g : g))); O[n].multiply(q.setFromAxisAngle(k.axis[n], w[i])); P[n].copy(rest[n]).sub(rest[p]).applyQuaternion(O[p]).add(P[p]); }
   }
 }
