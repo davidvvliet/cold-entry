@@ -4,7 +4,7 @@ import * as S from './small';
 import * as L from './lights';
 
 /** Place another prop inside a composed one. */
-export const put = (b: MeshBuilder, f: PropFn, x: number, y: number, z: number, rot = 0, o: any = {}) => { b.push([x, y, z], [0, rot, 0]); f(b, o); b.pop(); };
+export const put = (b: MeshBuilder, f: PropFn, x: number, y: number, z: number, rot = 0, o: any = {}) => { b.push([x, y, z], [0, rot, 0]); if (!b.child?.(f, o)) f(b, o); b.pop(); };
 const WOODC = { surface: 'wood' as const }, METAL = { surface: 'metal' as const }, FAB = { surface: 'fabric' as const }, TILE = { surface: 'tile' as const };
 
 /** Block of drawers with its front at +z. `rows` are relative drawer heights from the top. */

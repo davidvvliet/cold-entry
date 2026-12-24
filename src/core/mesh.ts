@@ -43,6 +43,8 @@ export class MeshBuilder {
   tess = 0.8;
   /** Set by the realistic view's builder: prop code that lays out its own grids may use more segments. */
   fine = false;
+  /** Set by the realistic view when it asks which props a prop is made of (hd/pieces.ts): true if the prop is taken over and not to be drawn here. */
+  child?: (fn: (b: MeshBuilder, o?: any) => void, o: Record<string, unknown>) => boolean;
 
   get m() { return this.stack[this.stack.length - 1]; }
   push(pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 | number = 1) {

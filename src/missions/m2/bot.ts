@@ -1,4 +1,4 @@
-/** Three ways through, chosen with ?route=: `careful` (radar, radio, Orlov, power), `loud` (power first, shots under the diesels and the thunder), `reckless` (must lose). */
+/** Ways through, chosen with ?route=: `ghost` (default) and `major` win on Hard and are the ones to test with. `careful` (radar, radio, Orlov, power) and `loud` (power first, shots under the diesels and the thunder) are older than the final rules: the first is now too slow, the second wins only sometimes. `reckless` must lose. */
 import * as THREE from 'three';
 import { Rng } from '../../core/rng';
 import type { Game } from '../../game';
@@ -8,7 +8,7 @@ import type { V3 } from '../../core/mesh';
 
 type G = Generator<unknown, any, unknown>;
 export function* bot(g: Game, b: Bot): Generator<unknown, void, unknown> {
-  const plan = new URLSearchParams(location.search).get('route') ?? 'careful'; b.say('plan ' + plan); const p = new Player(g, b); for (const n of g.npcs) { const inv = n.investigate.bind(n); n.investigate = (q, k, w) => { if (k !== 'hear') b.say(`  ${n.id} goes to look at ${q.toArray().map((z) => z.toFixed(1))} (${k}) from ${n.pos.toArray().map((z) => z.toFixed(1))}, me ${g.player.pos.toArray().map((z) => z.toFixed(1))}`); return inv(q, k, w); }; }
+  const plan = new URLSearchParams(location.search).get('route') ?? 'ghost'; b.say('plan ' + plan); const p = new Player(g, b); for (const n of g.npcs) { const inv = n.investigate.bind(n); n.investigate = (q, k, w) => { if (k !== 'hear') b.say(`  ${n.id} goes to look at ${q.toArray().map((z) => z.toFixed(1))} (${k}) from ${n.pos.toArray().map((z) => z.toFixed(1))}, me ${g.player.pos.toArray().map((z) => z.toFixed(1))}`); return inv(q, k, w); }; }
   g.on('alarm', () => { for (const n of g.npcs) if (n.alive && n.mode !== 'routine') b.say(`  ${n.id} ${n.mode} at ${n.pos.toArray().map((q) => q.toFixed(1))}`); });
   if (plan === 'reckless') yield* p.reckless(); else if (plan === 'loud') yield* p.loud(); else if (plan === 'major') yield* p.major(); else if (plan === 'ghost') yield* p.ghost(); else if (plan === 'away') yield* p.away(); else yield* p.careful();
 }

@@ -8,6 +8,7 @@ import { surface, type Shared, type Twin, type Twins, type Way } from './materia
 import { common } from './wgsl';
 import { smp, T, tex, type N } from './gpu';
 import { recordable } from './still';
+import { best, choose, type Piece } from './pieces';
 import { bumpOf, FLAT, guessLook, KIND, type TextureLibrary } from './textures';
 
 interface Variant { opts: Record<string, unknown>; /** versions that look the same share a file */ file: string; bytes: number; node: string; lo: number[]; hi: number[]; tris: number[] }
@@ -54,13 +55,17 @@ export class HdProps {
   private wait(f: string, srgb: boolean, put: (t: THREE.Texture) => void) { this.waiting.push(this.lib.load('hd/props/' + f, srgb).then(put, (e) => console.warn('realistic prop picture missing', f, e))); }
   /** files that would not load; what needs them is drawn as in classic */ private failed = new Set<string>();
   has(name: string) { return name in this.props; }
-  /** The version whose options agree most with what the level asked for. */
-  pick(name: string, o: Record<string, unknown> | undefined): Variant { const v = this.best(name, o); let a = this.asked.get(name); if (!a) this.asked.set(name, (a = { n: 0, files: new Set() })); a.n++; a.files.add(v.file); return v; }
-  private best(name: string, o: Record<string, unknown> | undefined): Variant { const v = this.props[name].variants; let best = v[0], bs = -1e9; for (const q of v) { let s = 0; for (const [k, x] of Object.entries(q.opts)) s += o && k in o ? (JSON.stringify(o[k]) === JSON.stringify(x) ? 1 : -1) : 0; if (s > bs) { bs = s; best = q; } } return best; }
+  /** The pieces that stand for a prop, or null: then the classic one is drawn, because there is no realistic one or because it does not fill the classic outline. */
+  place(name: string, o: Record<string, unknown> | undefined): Piece<Variant>[] | null {
+    const c = choose(name, o ?? {}, (n) => this.props[n]?.variants); if (!c) return null;
+    if (c.off.length) { const { seed, ...r } = o ?? {}, k = `${name} ${JSON.stringify(r)}`; if (!this.told.has(k)) { this.told.add(k); console.info(`drawn as in classic, the realistic one does not fit: ${k}: ${c.off.join(', ')}`); } return null; }
+    for (const p of c.pieces) this.note(p.name, p.variant); return c.pieces;
+  }
+  private told = new Set<string>(); private note(name: string, v: Variant) { let a = this.asked.get(name); if (!a) this.asked.set(name, (a = { n: 0, files: new Set() })); a.n++; a.files.add(v.file); return v; }
   /** One half (side 1 or -1) of the built frame of a doorway, or null if there is none for exactly this finish and these sizes: then the boxes of the classic one stay. */
   frame(mat: string, leaf: string, w: number, h: number, t: number, side: number): { name: string; variant: Variant } | null {
     const name = mat === 'castle_beam' ? 'frame_oak' : /^painted_metal|^hull/.test(mat) || /steel|metal/.test(leaf) ? 'frame_steel' : 'frame_timber', o = { mat, w, h, t: +t.toFixed(3), side };
-    return this.props[name]?.variants.some((v) => Object.entries(o).every(([k, x]) => v.opts[k] === x)) ? { name, variant: this.pick(name, o) } : null;
+    return this.props[name]?.variants.some((v) => Object.entries(o).every(([k, x]) => v.opts[k] === x)) ? { name, variant: this.note(name, best(this.props[name].variants, o)) } : null;
   }
   /** Fetch the shapes a level needs: the versions picked since the last call. A name that comes more often than it was picked also stands somewhere as a loose thing whose version is not known yet, so all its versions are loaded. False if one of them is missing: those names are forgotten, and the level has to be put together again without them. */
   async fetch(names: Iterable<string>): Promise<boolean> {
@@ -99,7 +104,11 @@ export class HdProps {
     })) };
   }
   /** Something the mission can move or switch: the same shapes, one instance, following the classic object. */
-  loose(name: string, o: Record<string, unknown> | undefined): PropGroup | null { if (!this.has(name)) return null; const variant = this.best(name, o); if (!this.ready.has(`${variant.node}.lod0`)) return null; return this.group([{ name, variant, on: o?.on !== false, m: new THREE.Matrix4(), lo: [-FAR, -FAR, -FAR], hi: [FAR, FAR, FAR], shadow: true }]); }
+  loose(name: string, o: Record<string, unknown> | undefined): PropGroup | null {
+    const ps = this.place(name, o); if (!ps || ps.some((p) => !this.ready.has(`${p.variant.node}.lod0`))) return null;
+    const gs = ps.map((p) => this.group([{ name: p.name, variant: p.variant, on: (p.o.on ?? o?.on) !== false, m: p.m, lo: [-FAR, -FAR, -FAR], hi: [FAR, FAR, FAR], shadow: true }])); if (gs.length === 1) return gs[0];
+    const box = gs.reduce((b, g) => b.union(g.box), new THREE.Box3()), s = box.getBoundingSphere(new THREE.Sphere()), n = Math.max(...gs.map((g) => g.lods.length)); return { box, c: s.center, r: s.radius, size: Math.max(...gs.map((g) => g.size)), lods: Array.from({ length: n }, (_, i) => gs.flatMap((g) => g.lods[Math.min(i, g.lods.length - 1)])) };
+  }
   private twin(mat: string, on: boolean): Twin {
     const c = this.mats[mat] as Cls | undefined, map = c?.by?.[this.mission] ?? c?.map, id = mat + (mat === 'glow' ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)); let t = this.twins.get(id); if (t) return t;
     if (mat === 'glass') { t = this.base.get({ tex: 'glass', blend: true, opacity: 0.22, double: true, key: 'glass#blend', cut: false }, false); this.twins.set(id, t); return t; }

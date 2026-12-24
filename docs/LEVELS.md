@@ -66,3 +66,6 @@ Measured with `node tools/test-rules.mjs`. Standing / crouched:
 | 0.93 bright room | 0.2 / 0.5 s | 0.4 / 0.6 s | 0.6 / 0.8 s | 0.7 / 1.1 s |
 | 0.35 dim | 0.2 / 0.8 s | 0.9 / 1.6 s | 2.3 / 4.1 s | never |
 | 0.13 dark | 0.4 / 2.5 s | 3.6 s / never | never | never |
+
+## To do with the next bake
+- Thunder: helmet and gas mask on the crate stack in the store (`src/missions/m2/build.ts`): today both are inside the crates (y 1.2; measured crate tops 1.40, so the helmet cannot be seen at all). New places: helmet 46.8, 1.405, 9.65; gas mask 46.8, 1.405, 10.05 (clear of the ammunition box at x 46.2 to 46.45, z 9.6 to 9.85, and of the gap between the crates at x 46.6). Changes the fingerprint, so bake both looks again with it.

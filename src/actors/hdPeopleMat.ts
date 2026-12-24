@@ -41,7 +41,7 @@ const personFn = T.wgslFn(/* wgsl */`fn person(F: texture_2d<f32>, mA: texture_2
   let see = 1. - smoothstep(.25, .9, max(length(dx), length(dy)) * q * 256. / 14.);                                   // threads that the pixel can no longer hold fade out
   m = vec3f(m.xy + (w.xy * 2. - 1.) * deep * see, max(m.z, .12)); let n0 = normalize(Ng) * select(-1., 1., front > .5 || dot(Ng, fr(F, CAM).xyz - P) > 0.); /* a sliver folded over in a fallen coat is still its outside: lit like the cloth round it */ var n = normalize(frame(n0, P, uv) * m);
   let V = normalize(fr(F, CAM).xyz - P); if (dot(n, V) < .02) { n = normalize(n + V * (.02 - dot(n, V))); }
-  var rough = o.g; let metal = o.b; if (deep > 0.) { rough = rough + (.5 - w.b) * .12 * see * (1. - metal); }
+  var rough = o.g; if (k == 2) { coat *= 1. - smoothstep(.30, .50, o.g); } /* only polished leather has a gloss on top; worn leather has none */ let metal = o.b; if (deep > 0.) { rough = rough + (.5 - w.b) * .12 * see * (1. - metal); }
   let damp = rained(R, F, P, n0, n, rough, metal, o.r); n = damp.n; rough = damp.rough; let nx = dpdx(n); let ny = dpdy(n); rough = clamp(sqrt(rough * rough + min((dot(nx, nx) + dot(ny, ny)) * .35, .14) + deep * (1. - see) * .02), .05, 1.);
   let alb = clamp(A * damp.alb * (1. + (w.b - .55) * tone * see), vec3f(0.), vec3f(.9)); gN = vec4f(n, coat * (1. - metal)); gM = vec4f(rough, metal, kind / 8., sheen * (1. - metal)); let got = arriving(F, C, D, Ls, vec4f(P + n0 * .12, 2.), n0, n); gL = vec4f(asWorn(got, n, pa, pk, pd), 1.);
   let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.); return vec4f(sqrt(alb), o.r); // the G-buffer keeps colour as its square root

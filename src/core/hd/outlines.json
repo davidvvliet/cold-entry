@@ -1,0 +1,22 @@
+{
+ "$about": "Where a realistic prop may differ from the classic outline by more than 5 cm, in cm per side, and why that does no harm. Everything else is drawn as in classic, and `npx tsx tools/hd-props/classic.ts sizes` fails.",
+ "armchair": { "y+": 8, "why": "higher back; nobody hides behind it" },
+ "binders": { "x+": 10, "why": "the classic row varies by chance" },
+ "bulb_bare": { "x-": 12, "x+": 12, "z-": 12, "z+": 12, "why": "the mission asks for a shade that classic does not draw" },
+ "coat_stand": { "x+": 16, "why": "how far the coats hang out varies by chance" },
+ "desk_set": { "z-": 8, "z+": 10, "why": "place of the chair" },
+ "flag_stand": { "x+": 25, "why": "the cloth hangs in folds instead of standing out" },
+ "gas_cylinders": { "y+": 11, "why": "valve and cap" },
+ "holdall": { "y+": 6, "why": "the straps lie flat" },
+ "jeep": { "x-": 18, "x+": 18, "z-": 27, "why": "no mirrors standing out, spare wheel and can closer to the tail; the body and what stops a player agree" },
+ "lamp_green_banker": { "z-": 10, "why": "the foot reaches further back" },
+ "log_pile": { "y+": 8, "why": "top row" },
+ "map_table": { "y+": 7, "why": "lamp and cup on top" },
+ "paper_pile": { "x+": 12, "why": "loose sheets lie by chance" },
+ "pendant_industrial": { "x-": 10, "x+": 10, "z-": 10, "z+": 10, "why": "a slimmer shade" },
+ "pipe_valve": { "z+": 9, "why": "the hand wheel stands closer" },
+ "signpost": { "x-": 9, "z-": 27, "z+": 17, "why": "the arms point the same way but do not stick out as far" },
+ "telex_machine": { "x-": 15, "x+": 10, "y+": 7, "z-": 32, "z+": 6, "why": "paper behind it and waste bin beside it" },
+ "truck_military": { "x-": 8, "x+": 8, "z-": 7, "z+": 11, "why": "mirrors closer to the cab, bumper and tow hook short enough that a crouching player cannot get his eye into them (tools/hd-props/walk.ts)" },
+ "welding_set": { "x-": 30, "z+": 38, "why": "hoses on the floor" }
+}
