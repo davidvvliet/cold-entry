@@ -25,7 +25,7 @@ const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math
 const BREAKER: V3 = [27.42, 1.6, 42.4], ALARM_CALL = [26, 19] as const;
 
 export class Thunder {
-  storm: Storm; private beam!: Searchlight; sleepers: Sleeper[] = []; private climbing: { pts: THREE.Vector3[]; i: number; pause: number } | null = null; private dishV = 0.55; private siren: { stop(): void } | null = null;
+  storm: Storm; private beam!: Searchlight; sleepers: Sleeper[] = []; private climbing: { pts: THREE.Vector3[]; i: number; pause: number } | null = null; private dishV = 0.55; private siren: { stop(fade?: number): void } | null = null;
   private loops: Record<string, { gain(g: number, t?: number): void; stop(): void }> = {}; private engines: { stop(): void }[] = []; private dish!: THREE.Group; private amb = ''; private n = 0;
   get v() { return this.g.vars as unknown as Vars; }
   constructor(public g: Game) {
@@ -67,7 +67,7 @@ export class Thunder {
   private showWreck(k: Cab) { const L = this.g.level, c = CABS[k]; L.removeDyn(c.dyn); L.addDyn(c.dyn, 'm2_cabinet', c.pos, c.yaw, { dead: true }); }
   private progress() { const g = this.g, v = this.v, n = Object.keys(v.cut).length + +g.isDone('orlov'); if (n === 4 && !v.dark) { v.dark = true; g.objective('rope', 'All torches are out. Rope at the white post on the cliff, south-east.'); g.sound('radio_chatter', [44, 1.5, 21], 1); if (v.power) { v.power = false; this.powerOff(true); } g.after(3, () => this.hunt()); } }
   private blackout() { const v = this.v; if (!v.power) return; v.power = false; this.powerOff(false); const r = this.g.get('rybak'); this.g.after(6, () => { if (!v.power && !v.cut.power && r?.alive && r.mode === 'routine') this.detour(r, [{ p: [26.3, 0, 42.4], wait: 4.5, pose: 'operate', yaw: -90, on: () => this.g.after(4, () => { if (r.alive && r.pos.distanceTo(new THREE.Vector3(26.3, 0, 42.4)) < 1) this.restorePower(); }) }]); }); }
-  private powerOff(final: boolean) { const g = this.g; g.level.setLight('mains', false); g.sound('power_down', [19, 1.5, 41], 1.4, { ref: 6 }); for (const e of this.engines) e.stop(); this.engines = []; for (const id of ['emHall', 'emCor']) g.level.setLight(id, true); this.torches(true); if (final) g.sound('spark_burst', CABS.power.hold, 1); }
+  private powerOff(final: boolean) { const g = this.g; if (g.alarmed) this.siren?.stop(2.5); /* it runs on the same current */ g.level.setLight('mains', false); g.sound('power_down', [19, 1.5, 41], 1.4, { ref: 6 }); for (const e of this.engines) e.stop(); this.engines = []; for (const id of ['emHall', 'emCor']) g.level.setLight(id, true); this.torches(true); if (final) g.sound('spark_burst', CABS.power.hold, 1); }
   private restorePower() { const g = this.g, v = this.v; if (v.power || v.cut.power || v.dark) return; v.power = true; g.level.setLight('mains', true); for (const id of ['emHall', 'emCor']) g.level.setLight(id, false); g.sound('power_up', BREAKER, 1.2); this.startEngines(); this.torches(false); }
   /** Not Vasin: from six metres up a hand torch shows him nothing but rain. */
   private torches(on: boolean) { for (const id of ['belov', 'dragan', 'lukin', 'mirov', 'rybak', 'ilin', 'sedov']) { const n = this.g.get(id); if (!n || n.dead) continue; n.d.torch = on; if (!on) n.state.torchOn = false; } }
@@ -118,10 +118,10 @@ export class Thunder {
   /** A bare shot that nothing covers is heard by everybody awake. */
   private shot(x: { loud: number; pos: THREE.Vector3 }) { const g = this.g; if (x.loud < 40 || g.masking(x.pos) > 0.9) return; const why = this.storm.warn() > 0 || this.v.T < this.storm.s.roll ? 'The shot came before the thunder.' : 'The shot came after the thunder had died.'; g.after(2.4, () => { const by = g.npcs.find((n) => n.alive && n.hostile && !this.sleepers.some((s) => s.n === n && s.asleep)); if (by) g.alarm(`${why} The whole post heard it.`, x.pos.clone()); }); }
   private onAlarm() {
-    const g = this.g, v = this.v; v.alarmT = v.T; if (!this.siren) { g.sound(v.power ? 'alarm_siren' : 'alarm_bell', [46, 5, 17], 1, { loop: true, ref: 14 }); this.siren = { stop() {} }; } for (const s of this.sleepers) s.wake(0.8 + rng.next() * 2.4, true);
+    const g = this.g, v = this.v; v.alarmT = v.T; this.siren ??= g.siren(v.power ? 'alarm_siren' : 'alarm_bell', [46, 5, 17], 1, 40, { ref: 14 }); for (const s of this.sleepers) s.wake(0.8 + rng.next() * 2.4, true);
   }
   private call() {
-    const g = this.g, v = this.v; if (v.alarmT < 0 || g.over) return; const t = v.T - v.alarmT, o = g.get('orlov')!, w = ALARM_CALL[g.skill.expert ? 1 : 0]; if (o.dead || v.cut.radio) { v.alarmT = -1; g.note(o.dead ? 'They are awake, but nobody is left to send a warning. Finish it.' : 'They are awake, but the radio is dead. Finish it.'); return; }
+    const g = this.g, v = this.v; if (v.alarmT < 0 || g.over) return; const t = v.T - v.alarmT, o = g.get('orlov')!, w = ALARM_CALL[g.skill.expert ? 1 : 0]; if (o.dead || v.cut.radio) { v.alarmT = -1; g.after(3, () => this.siren?.stop(3.5)); g.note(o.dead ? 'They are awake, but nobody is left to send a warning. Finish it.' : 'They are awake, but the radio is dead. Finish it.'); return; }
     if (t < 1.2) { if (o.mode === 'alert' && !o.seesPlayer) { o.mode = 'routine'; this.send(o, [{ p: [58.35, 0, 15.5], wait: 9999, yaw: 90, pose: 'radio' }]); g.level.setLight('onair', true); g.level.setLight('onair2', true); } }
     if (t > w && !o.seesPlayer) g.fail(`Major Orlov got a warning out. ${(g.vars.alarmReason as string) ?? ''}`.trim());
   }

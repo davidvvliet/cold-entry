@@ -117,7 +117,9 @@ export class CharacterModel {
     this.pre = seated ? 0 : kind === 'chest' ? (this.hitDir = this.left ? -dirLocal : dirLocal, this.hit.v += 17, 0.09 + Math.random() * 0.1) : kind === 'choke' ? 0.42 : 0; if (this.lens) this.lens.visible = false; this.footstep = false;
     this.lastG.copy(this.group.position); this.lastGY = this.group.rotation.y; if (this.pre === 0) this.goLimp();
   }
-  setDragged(anchor: THREE.Vector3 | null) { this.anchor = anchor; if (this.doll) { this.doll.pin = anchor; this.doll.wake(); if (!anchor) this.doll.t = Math.min(this.doll.t, 0.55); } }
+  private hand = new THREE.Vector3();
+  /** The hand that holds him, or null. Copied: the caller's vector is anybody's a moment later. */
+  setDragged(at: THREE.Vector3 | null) { const anchor = at && this.hand.copy(at); this.anchor = anchor; if (this.doll) { this.doll.pin = anchor; this.doll.wake(); if (!anchor) this.doll.t = Math.min(this.doll.t, 0.55); } }
   dispose() { this.gone = true; this.group.removeFromParent(); for (const m of this.mats) m.dispose(); if (this.lens) (this.lens.material as THREE.Material).dispose(); this.sk.dispose(); }
 
   // ---- update ---------------------------------------------------------------------------------

@@ -122,7 +122,7 @@ export function start(g: Game): void {
     if (v.ground || v.deadReal || !real.alive || g.over) return; v.ground = true; g.objective('kill', 'Aurel has gone to ground in the crypt, behind the iron door. Finish it there.'); if (why) g.note(why); if (why) g.note('The crypt: the iron door at the foot of the King\'s stair. Old bones were carried in some other way.');
     real.d.route = [{ p: 'king_bolt', wait: 9999, pose: 'stand', yaw: -160 }]; real.d.speed = 3.1; real.stop = 0; real.resume(); for (const n of [guard('rausch'), guard('kessel')]) if (n.alive && n.mode !== 'alert') { n.d.route = [{ p: n.id === 'rausch' ? [3.2, Y0, -25.6] : [6.6, Y0, -19.6], wait: 12, yaw: 180, run: true }, { p: n.id === 'rausch' ? [5.4, Y0, -28.2] : [5.0, Y0, -17.8], wait: 9, yaw: n.id === 'rausch' ? 180 : -170 }]; n.stop = 0; n.resume(); n.wary = 1; }
     for (const n of g.npcs) if (n.hostile && n.alive) n.wary = 1; if (dbl.alive) { dbl.d.route = [{ p: 'bedside', wait: 9999, pose: 'cower' }]; dbl.stop = 0; dbl.resume(); }
-    g.sound('alarm_bell', [18, 20, -12], 0.8, { ref: 12, occlude: false });
+    g.siren('alarm_bell', [18, 20, -12], 0.8, 30, { ref: 12, occlude: false });
   };
   const fled = new Set<string>();
   for (const n of [real, dbl]) { n.panic = function (p: THREE.Vector3) { if (n.dead) return; if (n.d.passive || v.ground || fled.has(n.id)) return; fled.add(n.id); void p; g.after(0.4, () => { if (n.dead || g.over) return; g.emit('panic', n); g.say(n, 'guard_alert', 0.9); g.noise(n.pos, 16, 'shout', n); if (n === real) goGround('Aurel saw me. He has run for the crypt.'); else { n.d.route = [{ p: 'bedside', wait: 9999, pose: 'cower' }]; n.stop = 0; n.resume(); g.after(6, () => goGround('The double raised the house. Aurel has gone below.')); } }); }; }

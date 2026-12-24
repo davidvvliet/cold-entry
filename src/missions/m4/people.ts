@@ -62,7 +62,7 @@ export function people(g: Game, m: Machines) {
   // ---- calls for help ----------------------------------------------------------------------------------------------
   g.on('panic', (x) => { const n = x as Npc; if (n === varga) { if (!v.scare) g.say(varga, 'guard_alert', 0.9); if (varga.seesPlayer) g.noise(varga.pos, 15, 'shout', varga); g.after(0, () => scare('panic')); return; } g.noise(n.pos, 9, 'shout', n); });
   g.on('fled', (x) => { const n = x as Npc; if (n !== varga) g.after(7, () => { if (!n.dead) g.alarm(`${n.d.name} reached a telephone.`, n.poi); }); });
-  g.on('alarm', () => { g.sound('alarm_siren', new THREE.Vector3(0, 8, 0), 0.6); scare('alarm'); });
+  g.on('alarm', () => { g.siren('alarm_siren', [0, 8, 0], 0.6, 40); scare('alarm'); });
 
   // ---- death of the Commodore, and Sorin looking at his watch ---------------------------------------------------------
   let looked = false;

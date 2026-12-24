@@ -75,7 +75,11 @@ export class Game {
   every(sec: number, fn: () => void, first = sec) { const t = { t: this.time + first, fn, every: sec, id: this.timers.length, dead: false }; this.timers.push(t); return t; }
   on(e: GameEvent, fn: (x?: unknown) => void) { let l = this.subs.get(e); if (!l) this.subs.set(e, (l = [])); l.push(fn); }
   emit(e: GameEvent, x?: unknown) { for (const f of this.subs.get(e) ?? []) f(x); }
-  sound(name: string, pos?: THREE.Vector3 | V3, gain = 1, o: PlayOpts = {}): Handle { const p = Array.isArray(pos) ? new THREE.Vector3(...pos) : pos; return audio.play(name, { pos: p, gain, ...o }); }
+  sound(name: string, pos?: THREE.Vector3 | V3, gain = 1, o: PlayOpts = {}): Handle { const p = Array.isArray(pos) ? new THREE.Vector3(...pos) : pos, h = audio.play(name, { pos: p, gain, ...o }); if ((h as Handle & { loop?: boolean }).loop) { this.endless = this.endless.filter((q) => !q.ended); this.endless.push(h); } return h; }
+  /** Sounds that never end by themselves. They belong to this mission and stop with it. */
+  private endless: Handle[] = []; private sirens: Handle[] = [];
+  /** Siren or bell: it has said what it had to say after a while, and stops when the mission is over. */
+  siren(name: 'alarm_siren' | 'alarm_bell', pos: THREE.Vector3 | V3, gain: number, seconds: number, o: PlayOpts = {}): Handle { const h = this.sound(name, pos, gain, { ...o, loop: true }); this.sirens.push(h); this.after(seconds, () => h.stop(3.5)); return h; }
   /** Looping world sound. It only plays within `r` metres, so scatter them freely. */
   loop(name: string, pos: V3 | undefined, gain = 1, o: PlayOpts & { r?: number } = {}) { const l = { h: null as unknown as Handle, name, p: pos ? new THREE.Vector3(...pos) : undefined, r: o.r ?? 26, o: { bus: 'amb' as const, ...o, gain, loop: true }, on: false }; this.loops.push(l); return { stop: () => { l.r = -1; if (l.on) { l.h.stop(0.4); l.on = false; } }, gain: (g: number, t = 0.5) => { l.o.gain = g; if (l.on) l.h.setGain(g, t); } }; }
   /** Make a noise guards can hear. `r` = metres it carries along open space. */
@@ -100,7 +104,7 @@ export class Game {
   alarm(reason: string, at?: THREE.Vector3) { if (this.alarmed || this.over) return; this.alarmed = true; this.stats.alarms++; this.vars.alarmReason = reason; music.sting('alarm'); this.emit('alarm', reason); const p = at ?? this.player.pos; for (const n of this.npcs) if (n.alive && n.mode !== 'held' && !n.d.passive) { n.lastSeen.copy(p); if (n.d.civilian) n.panic(p); else if (n.mode !== 'alert') { n.wary = 1; n.goAlert(false); } } }
   fail(reason: string) { this.end(false, reason); }
   win(reason = '') { this.end(true, reason); }
-  private end(won: boolean, reason: string) { if (this.over) return; this.over = { won, reason }; this.overT = 0; this.stats.time = this.time; }
+  private end(won: boolean, reason: string) { if (this.over) return; this.over = { won, reason }; this.overT = 0; for (const h of this.sirens) h.stop(2.5); this.stats.time = this.time; }
   canSeePlayer() { return this.npcs.some((n) => n.alive && n.seesPlayer); }
   saveCheckpoint() { if (this.skill.expert || this.restoring || this.over) return; if (this.npcs.some((n) => n.mode === 'alert')) { this.after(2, () => this.saveCheckpoint()); return; } this.checkpoint = snapshot(this); }
 
@@ -267,7 +271,7 @@ export class Game {
   }
   /** Beds a mission plays near its start: decode them before it begins. */
   get beds() { return [...new Set(this.loops.map((l) => l.name))]; }
-  dispose() { for (const l of this.loops) if (l.on) l.h.stop(0.3); this.loops = []; this.breath?.stop(0.2); this.hs?.stop(0.1); audio.setMuffle(0); for (let i = 0; i < 3; i++) { this.pipe.setSpot(i, null); this.pipe.setCast(i, null); } G.uFlash.value.setRGB(0, 0, 0); G.uPointCol.value.setRGB(0, 0, 0); for (const n of this.npcs) n.model.dispose(); this.level.dispose(); }
+  dispose() { for (const l of this.loops) if (l.on) l.h.stop(0.3); this.loops = []; for (const h of this.endless) h.stop(0.3); this.endless = this.sirens = []; this.breath?.stop(0.2); this.hs?.stop(0.1); audio.setMuffle(0); for (let i = 0; i < 3; i++) { this.pipe.setSpot(i, null); this.pipe.setCast(i, null); } G.uFlash.value.setRGB(0, 0, 0); G.uPointCol.value.setRGB(0, 0, 0); for (const n of this.npcs) n.model.dispose(); this.level.dispose(); }
 }
 
 export interface Snapshot { time: number; vars: Record<string, unknown>; pos: V3; yaw: number; crouch: boolean; objectives: Objective[]; notes: string[]; npcs: Record<string, { dead: boolean; pos: V3; yaw: number; hidden: boolean; stop: number }>; doors: Record<string, { open: boolean; locked: boolean; swing: 1 | -1 }>; grates: string[]; lamps: { id: string; on: boolean; broken: boolean }[]; used: string[]; pistol: unknown; stats: Game['stats']; coins: number }

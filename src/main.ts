@@ -28,7 +28,7 @@ let noticeT = -1e9; picture.scenes = () => (game ? { world: game.level.scene, vi
 addEventListener('keydown', (e) => { if (actionOf(e.code) === 'picture' && !waiting && !e.repeat && !e.metaKey && !e.ctrlKey && screen !== 'load' && !picture.busy) { if (game && (screen === 'play' || screen === 'ready' || screen === 'pause') && !released(game.mission.info.id)) { picture.error = NOT_YET; noticeT = performance.now(); return; } void setPicture(settings.picture === 'real' ? 'classic' : 'real'); } });
 addEventListener('resize', () => { pipe.resize(); ui.resize(); }); addEventListener('beforeunload', (e) => { if (screen === 'play') e.preventDefault(); });
 ui.onHover = () => audioOn && audio.play('casing_concrete', { gain: 0.05, bus: 'ui' }); ui.onClick = () => audioOn && audio.play('gun_dry', { gain: 0.35, bus: 'ui' });
-const go = (s: Screen) => { screen = s; t0 = performance.now(); ui.show(s !== 'play'); ui.sel = -1; ui.click = ui.down = false; ui.el.style.pointerEvents = s === 'play' ? 'none' : 'auto'; };
+const go = (s: Screen) => { if (audioOn) audio.pause(s === 'pause' || (back === 'pause' && (s === 'settings' || s === 'controls'))); screen = s; t0 = performance.now(); ui.show(s !== 'play'); ui.sel = -1; ui.click = ui.down = false; ui.el.style.pointerEvents = s === 'play' ? 'none' : 'auto'; };
 
 async function startAudio() { if (audioOn) return; try { await audio.init(); audioOn = true; audio.setVolume(settings.volume); void audio.load(); music.menu(true); } catch (e) { console.warn('audio', e); } }
 async function launch(m: Mission, snap: Snapshot | null) {
