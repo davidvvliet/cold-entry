@@ -2,7 +2,7 @@
 export type Action = 'forward' | 'back' | 'left' | 'right' | 'walk' | 'crouch' | 'duck' | 'jump' | 'leanL' | 'leanR' | 'fire' | 'ads' | 'reload' | 'rack' | 'lock' | 'check' | 'inspect' | 'pistol' | 'knife' | 'swap' | 'use' | 'takedown' | 'throw' | 'notebook' | 'picture' | 'pause';
 /** Keys by their place on the board (KeyboardEvent.code), mouse buttons as Mouse0 to Mouse4: Mouse3 and Mouse4 are the two at the side, printed 4 and 5. */
 export const DEFAULTS: Record<Action, string[]> = {
-  forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], walk: ['ShiftLeft', 'ShiftRight'], crouch: ['KeyC'], duck: ['ControlLeft'], jump: ['Space'], leanL: ['Mouse3'], leanR: ['Mouse4'],
+  forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], walk: ['ShiftLeft', 'ShiftRight'], crouch: ['KeyC'], duck: ['ControlLeft'], jump: ['Space'], leanL: ['Mouse4'], leanR: ['Mouse3'],
   fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], rack: ['KeyX'], lock: ['KeyB'], check: ['KeyT'], inspect: ['KeyF'], pistol: ['Digit2', 'Digit1'], knife: ['Digit3'], swap: ['KeyQ'],
   use: ['KeyE'], takedown: ['KeyV'], throw: ['KeyG'], notebook: ['Tab'], picture: ['KeyH'], pause: ['KeyP'],
 };

@@ -46,14 +46,18 @@ function sim(dt: number) {
   for (const e of gun.events.splice(0)) { if (e.type === 'fire') { place(); shoot(); } log = (JSON.stringify(e).slice(1, -1) + '\n' + log).split('\n').slice(0, 7).join('\n'); }
 }
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
-function place() { eye += ((ctx.crouched ? 0.95 : 1.65) - eye) * 0.2; const v = gun.viewPunch; cam.position.set(px, eye + h, pz); cam.rotation.set(pitch + v.pitch, yaw + v.yaw, v.roll, 'YXZ'); cam.fov = 72 * (1 - 0.2 * gun.ads); cam.aspect = pipe.width / pipe.height; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+function place() { eye += ((ctx.crouched ? 0.95 : 1.65) - eye) * 0.2; const v = gun.viewPunch; const cr = Math.max(low, 0); cam.position.set(px, eye + h - 0.87 * cr * cr * (3 - 2 * cr), pz); cam.rotation.set(pitch + v.pitch, yaw + v.yaw, v.roll, 'YXZ'); cam.fov = 72 * (1 - 0.2 * gun.ads); cam.aspect = pipe.width / pipe.height; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 function view(dt: number) { place(); vm.camera.aspect = cam.aspect; vm.sync(cam); vm.update(dt, gun, ctx, probe); G.uPointPos.value.copy(vm.muzzle).applyMatrix4(cam.matrixWorld); G.uPointCol.value.setRGB(3 * vm.flash, 2.1 * vm.flash, 1.1 * vm.flash); }
 const draw = () => pipe.render(scene, cam, vm.scene, vm.camera);
 
 /** the body goes up as in player.ts, a moment after the hands have reached the edge */
 let up: { t: number; dur: number; rise: number; z: number; over: boolean } | null = null;
-const climb = (rise: number, dur: number, over: boolean) => { vm.action('climb', { dur, rise, over }); up = { t: 0, dur, rise, z: pz, over }; };
-function lift(dt: number) { if (!up) return; up.t += dt / up.dur; const t = Math.min(1, up.t), sm = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); }; h = up.rise * (sm((t - 0.2) / 0.45) - (up.over ? sm((t - 0.7) / 0.3) : 0)); pz = up.z - (up.over ? 1.1 : 0.7) * sm((t - 0.35) / 0.6); vy = 0; if (t >= 1) { up = null; if (!frozen) h = 0; } }
+const climb = (rise: number, dur: number, over: boolean) => { vm.action('climb', { dur, rise, over }); up = { t: 0, dur, rise, z: pz, over }; ledge.visible = true; ledge.position.set(px, rise, pz - 0.33); ledge.scale.set(1, rise, over ? 0.3 : 2); };
+function lift(dt: number) {
+  if (!up) return; up.t += dt / up.dur; const t = Math.min(1, up.t), e = (x: number) => { x = c01(x); return x * x * x * (x * (x * 6 - 15) + 10); }, x = Math.max(0, (t - 0.3) / 0.7); // as Player.climb
+  h = up.rise * (e((t + 0.02) / (up.over ? 0.46 : 0.62)) - (up.over ? e((t - 0.56) / 0.44) : 0)); low = e((t + 0.06) / (up.over ? 0.44 : 0.56)) - (up.over ? 0.5 * e((t - 0.6) / 0.4) : 0); pz = up.z - (up.over ? 1.5 : 0.75) * x * x * (3 - 2 * x); vy = 0; if (t >= 1) { up = null; if (!frozen) { h = 0; low = 0; ledge.visible = false; } }
+}
+let low = 0; const ledge = (() => { const m = new MeshBuilder(); m.tess = 0.5; m.box('brick', [3, 1, 1], [0, -0.5, -0.5]); const g = toDynamic(m); setProbe(g.userData.mats as PsMaterial[], probe); g.visible = false; scene.add(g); return g; })();
 const DO: Record<string, () => void> = {
   fire: () => { inp.firePressed = true; }, reload: () => { inp.reloadPressed = true; }, magcheck: () => { inp.reloadPressed = inp.reloadHeld = true; }, rack: () => { inp.rackPressed = true; }, presscheck: () => { inp.checkPressed = true; }, lock: () => { inp.lockPressed = true; },
   stovepipe: () => gun.force('stovepipe' as Jam), dud: () => gun.force('dud'), ftf: () => gun.force('ftf'), takedown: () => vm.action('takedown'), throw: () => vm.action('throw'), interact: () => vm.action('interact'), interactHeld: () => vm.action('interact', { dur: 2 }), interactEnd: () => vm.action('interactEnd'), inspect: () => vm.action('inspect'), inspectEnd: () => vm.action('inspectEnd'), slash: () => vm.action('slash'), stab: () => vm.action('stab'), knifeKill: () => vm.action('knifeKill'), knife: () => { vm.equip('knife'); }, pistol: () => { vm.equip('pistol'); },
@@ -62,7 +66,7 @@ const DO: Record<string, () => void> = {
 };
 /** Reset, optionally do some things first, then run to `t` seconds after the last one and stop. */
 function setPose(o: { do?: string; first?: string[]; gap?: number; t?: number; ads?: boolean; mags?: number[]; chamber?: boolean; supp?: PistolOptions['suppressor']; ctx?: Partial<ViewContext>; reach?: boolean; pitch?: number; yaw?: number; hold?: boolean; lockOn?: boolean; weapon?: WeaponName; at?: number[]; trace?: boolean } = {}) {
-  frozen = true; gun = new Pistol({ ...opts(), jams: 0, ...(o.mags ? { mags: o.mags } : {}), ...(o.chamber !== undefined ? { chambered: o.chamber } : {}), ...(o.supp ? { suppressor: o.supp } : {}) }, new Rng(3)); vm = new ViewModel(); vm.camera.aspect = cam.aspect; gun.lockOn = !!o.lockOn; vm.equip(o.weapon ?? 'pistol', true); up = null; h = 0;
+  frozen = true; gun = new Pistol({ ...opts(), jams: 0, ...(o.mags ? { mags: o.mags } : {}), ...(o.chamber !== undefined ? { chambered: o.chamber } : {}), ...(o.supp ? { suppressor: o.supp } : {}) }, new Rng(3)); vm = new ViewModel(); vm.camera.aspect = cam.aspect; gun.lockOn = !!o.lockOn; vm.equip(o.weapon ?? 'pistol', true); up = null; h = low = 0; ledge.visible = false;
   Object.assign(inp, { firePressed: false, fireHeld: false, ads: !!o.ads, reloadHeld: false }); Object.assign(ctx, { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, strafe: 0, wall: 0, cold: num('cold', 0) }, o.ctx ?? {}); yaw = o.yaw ?? 0; pitch = o.pitch ?? 0; px = 0; pz = 1.5;
   vm.reach = !!o.reach; const run = (s: number) => { for (let i = 0; i < Math.round(s * 120); i++) { sim(1 / 120); view(1 / 120); } };
   run(0.8); for (const d of o.first ?? []) { DO[d](); run(o.gap ?? 0.35); inp.reloadHeld = false; } DO[o.do ?? 'none']();

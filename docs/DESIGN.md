@@ -74,7 +74,7 @@ Patrol, notice, investigate, alert, search. Told only through body language, tor
 - Head shot kills. Chest shots take two or three, and he will make noise. Behind and unaware: silent takedown.
 
 ## Controls
-WASD, mouse. Shift: slow silent walk. C or Ctrl: crouch. Space: jump/mantle. Mouse 4/5: lean. LMB fire, RMB sights (knife: slash, stab). 2 pistol, 3 knife, Q the other one. F look at the weapon.
+WASD, mouse. Shift: slow silent walk. C or Ctrl: crouch. Space: jump/mantle. Mouse 5/4: lean left, right. LMB fire, RMB sights (knife: slash, stab). 2 pistol, 3 knife, Q the other one. F look at the weapon.
 R reload (hold: check mag). X rack slide. T press check. E use / drag body. V takedown. G throw an empty case to distract.
 Tab: notebook (paper, in the hand; the world keeps running). Defaults in src/core/keys.ts; every key can be changed on the controls page, and texts name keys as {use}.
 

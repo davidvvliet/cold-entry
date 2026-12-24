@@ -13,8 +13,10 @@ The pistol is a machine: it jams, it runs dry without telling you, it gets hot, 
 | Shift | slow, silent walk |
 | C / Ctrl | crouch (C stays down; in a window use C, since Ctrl+W closes the tab on Windows) |
 | Space | jump, climb |
-| Mouse 4 / Mouse 5 | lean left, right |
+| Mouse 5 / Mouse 4 | lean left, right |
 | Mouse | look, fire, sights |
+| 2 / 3 / Q | pistol, knife, the other one. Knife: left mouse cuts, right mouse stabs, silent from behind |
+| F | look at the weapon |
 | R | reload (hold: check the magazine) |
 | X | rack the slide, clears a jam |
 | B | lock the slide shut: quieter, one shot, then rack |

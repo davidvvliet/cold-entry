@@ -32,7 +32,7 @@ interface Inner { turnLook(p: THREE.Vector3): void; calmPose: boolean; wait: num
 
 export class Siege {
   s: State; prep: Prep; k: typeof PACE.hard; counts = new Map<string, Count>(); private puzzled = new Map<string, number>(); private heard = new Map<string, number[]>(); private gone = new Map<string, number>(); private alarmT = new Map<string, number>(); private routes = new Map<string, { r: Stop[]; stop: number }>();
-  private rollStep: { i: number; t: number; asked: number } | null = null; varneyUp = false; telexCall = false; private telexT = 20; private tickSnd: { stop: () => void; gain: (g: number, t?: number) => void } | null = null; private heliSnd: ReturnType<Game['loop']> | null = null; private fall: { t: number; o: THREE.Object3D; y: number } | null = null; private n = 0; private killer: string | null = null; ride: { to: number } | null = null; log: (s: string) => void = () => {};
+  private rollStep: { i: number; t: number; asked: number } | null = null; varneyUp = false; telexCall = false; private telexT = 20; private tickSnd: { stop: () => void; gain: (g: number, t?: number) => void } | null = null; private heliSnd: ReturnType<Game['loop']> | null = null; /** what comes in through windows and chimneys: a little of the blades, so that indoors too one hears what it is */ private heliChop: ReturnType<Game['loop']> | null = null; private fall: { t: number; o: THREE.Object3D; y: number } | null = null; private n = 0; private killer: string | null = null; ride: { to: number } | null = null; log: (s: string) => void = () => {};
 
   constructor(public g: Game) {
     this.k = g.skill.expert ? PACE.expert : g.skill.easy ? PACE.normal : PACE.hard;
@@ -40,7 +40,7 @@ export class Siege {
     for (const id of GUNMEN) { this.wire(g.get(id)!); this.trace(g.get(id)!); }
     g.on('kill', (x) => this.onKill(x as Npc)); g.on('spotted', (x) => { const n = x as Npc; if (!this.alarmT.has(n.id)) this.alarmT.set(n.id, 0); });
     g.on('body', (x) => { const n = (x as { by: Npc }).by; this.found.set(n.id, { o: (x as { body: Npc }).body, t: g.time }); if (ROAMERS.includes(n.id) || n.id === this.s.search?.who) this.alarmT.set(n.id, -this.k.seen * 0.5); });
-    this.heliSnd = g.loop('helicopter', [15, 26, 20], 0.0001, { r: 200, bus: 'amb' });
+    this.heliSnd = g.loop('helicopter', [15, 26, 20], 0.0001, { r: 200, bus: 'amb' }); this.heliChop = g.loop('helicopter', [15, 26, 20], 0.0001, { r: 200, bus: 'amb', occlude: false });
     if (this.s.chandelier) this.wreck(); if (this.s.mirror) this.breakMirror(false); if (g.restoring) this.resume();
     g.every(DT, () => this.step(), 0);
   }
@@ -194,7 +194,7 @@ export class Siege {
   // ---- the helicopter: ~8 s coming, ~12 s overhead, ~8 s going
   heliNear = 0;
   private heli() {
-    const s = this.s; s.heli -= DT; if (s.heli < -28) s.heli = 68 + (this.n % 17); const t = -s.heli, e = t <= 0 ? 0 : t < 8 ? t / 8 : t < 20 ? 1 : Math.max(0, 1 - (t - 20) / 8); this.heliNear = e; if ((this.n & 15) === 0) this.heliSnd?.gain(0.0001 + e * e * 1.1, 0.15);
+    const s = this.s; s.heli -= DT; if (s.heli < -28) s.heli = 68 + (this.n % 17); const t = -s.heli, e = t <= 0 ? 0 : t < 8 ? t / 8 : t < 20 ? 1 : Math.max(0, 1 - (t - 20) / 8); this.heliNear = e; if ((this.n & 15) === 0) { this.heliSnd?.gain(0.0001 + e * e * 0.5, 0.15); this.heliChop?.gain(0.0001 + e * e * 0.05, 0.15); }
     const x = (t - 14) / 4.2, f = t > 5 && t < 23 ? Math.exp(-x * x) * (0.75 + 0.25 * Math.sin(t * 31)) : 0; const q = g0(this.g.time * 7.1) * 0.05 + g0(this.g.time * 6.3 + 1.4) * 0.05; G.uFlash.value.setRGB(f * 0.9 + q * 0.15, f * 0.95 + q * 0.4, f + q * 1.6);
   }
   mask = (p: THREE.Vector3) => { const e = this.heliNear; return Math.max(e > 0.85 ? 0.85 : e * 0.6, this.prep.mask(p)); };
