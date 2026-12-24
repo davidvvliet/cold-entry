@@ -22,7 +22,7 @@ G.uFog.value.set(12, 60, 1); G.uFogColor.value.setRGB(0.1, 0.11, 0.13);
 const b = new MeshBuilder(), tex = { floor: 'concrete_floor', wall: 'concrete_wall', wood: 'desk_wood' }; b.tess = 4;
 b.box(tex.floor, [8, 0.2, 34], [0, -0.1, -13]); b.box(tex.wall, [0.3, 3.4, 34], [-4, 1.7, -13]); b.box(tex.wall, [0.3, 3.4, 34], [4, 1.7, -13]); b.box(tex.wall, [8, 3.4, 0.3], [0, 1.7, -30]); b.box(tex.wall, [8, 3.4, 0.3], [0, 1.7, 4]); b.box(tex.floor, [8, 0.2, 34], [0, 3.5, -13]);
 b.box(tex.wood, [2.6, 0.06, 0.6], [-2.4, 0.95, -1.6]);
-for (const [x, z] of [[-1.4, -7], [0, -10], [1.6, -15], [-0.6, -22]]) { b.box(tex.wood, [0.5, 1.2, 0.05], [x, 1.2, z]); b.box('paper', [0.32, 0.32, 0.01], [x, 1.45, z + 0.03]); b.cyl('rust_metal', 0.03, 0.03, 0.9, [x, 0.3, z]); }
+for (const [x, z] of [[-1.4, -7], [0, -10], [1.6, -15], [-0.6, -22]]) { b.box(tex.wood, [0.5, 1.2, 0.05], [x, 1.2, z]); b.box('plaster_cracked', [0.32, 0.32, 0.01], [x, 1.45, z + 0.03]); b.cyl('rust_metal', 0.03, 0.03, 0.9, [x, 0.3, z]); }
 const room = toDynamic(b); scene.add(room);
 const light = num('light', 1), probe: Probe = { amb: new THREE.Color(0.42, 0.45, 0.52).multiplyScalar(light), key: new THREE.Color(1.0, 0.9, 0.72).multiplyScalar(light), dir: new THREE.Vector3(...((q.get('dir') ?? '0.45,0.8,0.35').split(',').map(Number) as [number, number, number])).normalize(), flash: 0 };
 setProbe(room.userData.mats as PsMaterial[], { ...probe, dir: new THREE.Vector3(0.2, 0.9, 0.3).normalize() });

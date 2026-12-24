@@ -41,6 +41,8 @@ export class MeshBuilder {
   private stack: Matrix4[] = [new Matrix4()];
   /** Longest allowed quad edge for vertex-lit geometry; big faces are split so baked vertex light has detail. */
   tess = 0.8;
+  /** Set by the realistic view's builder: prop code that lays out its own grids may use more segments. */
+  fine = false;
 
   get m() { return this.stack[this.stack.length - 1]; }
   push(pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 | number = 1) {

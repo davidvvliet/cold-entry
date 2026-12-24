@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { setProbe, psMaterial, G, type Probe, type PsMaterial } from '../core/psmaterial';
 import { DIM, PistolModel, gunMaterials, partMesh } from './pistolModel';
-import { HandMesh, POSES, closeOn, gloveMat, handCapsules, pose, sleeveMat, type HandPose } from './hands';
+import { HandMesh, POSES, closeOn, wrapOn, gloveMat, handCapsules, pose, sleeveMat, type HandPose } from './hands';
 import { T, type Pistol, type PistolContext } from './pistol';
 
 /**
@@ -49,10 +49,13 @@ class Blend {
 }
 /** Same for a frame, with the turn kept as a rotation vector. */
 class FrameBlend {
-  private p = new V(); private r = new Q(); private a = 99; private last: Fr | null = null;
+  private p = new V(); private pv = new V(); private r = new Q(); private a = 99; private last: Fr | null = null; private vel = new V();
   constructor(private w: number) {}
-  cut(t: Fr) { if (!this.last) return; this.p.copy(this.last.p).sub(t.p); this.r.copy(this.last.q).multiply(t.q.clone().invert()); this.a = 0; }
-  run(t: Fr, dt: number): Fr { this.a += dt; const k = (1 + this.w * this.a) * Math.exp(-this.w * this.a), o = { p: t.p.clone().addScaledVector(this.p, k), q: ID.clone().slerp(this.r, k).multiply(t.q) }; this.last = o; return o; }
+  cut(t: Fr) { if (!this.last) return; this.p.copy(this.last.p).sub(t.p); this.pv.copy(this.vel).clampLength(0, 2.5); this.r.copy(this.last.q).multiply(t.q.clone().invert()); this.a = 0; }
+  run(t: Fr, dt: number): Fr {
+    this.a += dt; const w = this.w, e = Math.exp(-w * this.a), k = (1 + w * this.a) * e, o = { p: t.p.clone().addScaledVector(this.p, k).addScaledVector(this.pv, this.a * e), q: ID.clone().slerp(this.r, k).multiply(t.q) };
+    if (this.last && dt > 0) this.vel.copy(o.p).sub(this.last.p).divideScalar(dt); this.last = o; return o;
+  }
 }
 const ID = new Q();
 class Spring { x = 0; v = 0; constructor(private w: number) {} to(t: number, dt: number) { const e = Math.exp(-this.w * dt), o = this.x - t, k = this.v + this.w * o; this.x = t + (o + k * dt) * e; this.v = (this.v - k * this.w * dt) * e; return this.x; } }
@@ -61,23 +64,27 @@ class Spring { x = 0; v = 0; constructor(private w: number) {} to(t: number, dt:
 const box = (x: number, y: number, z: number, hx: number, hy: number, hz: number, r: number) => { const a = Math.abs(x) - hx + r, b = Math.abs(y) - hy + r, c = Math.abs(z) - hz + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) + Math.min(Math.max(a, b, c), 0) - r; };
 const CR = Math.cos(DIM.rake), SR = Math.sin(DIM.rake);
 function gunSdf(x: number, y: number, z: number) {
-  const gy = y + 0.068, gz = z + 0.0185, u = gy * CR - gz * SR, v = gy * SR + gz * CR; // along and across the grip
-  return Math.min(box(x, u, v, 0.0168, 0.047, 0.0262, 0.009), box(x, y + 0.0155, z + 0.066, 0.0104, 0.0065, 0.062, 0.002), box(x, y, z + 0.0915, 0.012, 0.0115, 0.0915, 0.004), box(x, y + 0.046, z + 0.082, 0.0048, 0.0035, 0.024, 0.002), box(x, y + 0.034, z + 0.1035, 0.0048, 0.014, 0.003, 0.002), box(x, y, z + 0.281, 0.016, 0.016, 0.09, 0.0158));
+  const gy = y + 0.068, gz = z + 0.0205, u = gy * CR - gz * SR, v = gy * SR + gz * CR; // along and across the grip
+  return Math.min(box(x, u, v, 0.0157, 0.047, 0.0252, 0.008), box(x, y + 0.0155, z + 0.072, 0.0112, 0.0088, 0.074, 0.003), box(x, y - 0.0024, z + 0.0725, 0.0113, 0.0098, 0.0725, 0.003), box(x, y + 0.005, z + 0.167, 0.0095, 0.0167, 0.0235, 0.004), box(x, y + 0.0504, z + 0.078, 0.0048, 0.0022, 0.022, 0.0015), box(x, y + 0.037, z + 0.1015, 0.0048, 0.014, 0.003, 0.002), box(x, y, z + 0.283, DIM.canR, DIM.canR, 0.089, DIM.canR - 0.0002));
 }
 const capSdf = (cs: { a: THREE.Vector3; b: THREE.Vector3; r: number }[], x: number, y: number, z: number) => { let m = 1; for (const { a, b, r } of cs) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, t = c01(((x - a.x) * dx + (y - a.y) * dy + (z - a.z) * dz) / (dx * dx + dy * dy + dz * dz)); m = Math.min(m, Math.hypot(x - a.x - dx * t, y - a.y - dy * t, z - a.z - dz * t) - r); } return m; };
 
 // ---------------------------------------------------------------- where the hands go
 /** right hand on the grip (gun frame) */
-const RIGHT = axes(new V(0.0075, -0.0475, 0.052), [0.23, -0.2, -0.95], [0.97, 0.03, 0.23]);
+const RIGHT = axes(new V(0.0085, -0.053, 0.054), [0.2, -0.2, -0.95], [0.97, 0.0, 0.2]);
 const R_START = pose([-2, 20, 20, 10], [0, 20, 40, 10], [0, 20, 40, 10], [2, 20, 40, 10], [30, 14, 14, 8]);
 const R_TRIGGER = [-8, 14, 44, 30].map((a) => a * D), R_PULL = [-8, 15, 52, 38].map((a) => a * D), R_STRAIGHT = [-12, -2, 9, 6].map((a) => a * D);
 /** left hand wrapped round it (gun frame) */
-const LEFT = axes(new V(-0.046, -0.082, 0.032), [0.2, 0.22, -0.95], [-0.93, -0.3, -0.24]);
+const LEFT = axes(new V(-0.052, -0.094, 0.046), [0.02, -0.03, -0.99], [-0.99, -0.06, -0.02]);
 const L_START = pose([0, 14, 20, 10], [0, 14, 20, 10], [0, 14, 20, 10], [2, 14, 20, 10], [24, 8, 8, 4]);
 /** palm over the back of the slide (gun frame, slides with it) */
-const OVER = axes(new V(-0.088, 0.03, 0.012), [0.94, -0.1, -0.33], [0.1, 0.99, 0.05]);
-/** magazine held by its lower half (magazine frame) */
-const MAGHOLD = axes(new V(-0.036, -0.196, 0.012), [0.12, 0.98, -0.12], [-0.78, 0.12, -0.6]);
+const OVER = axes(new V(-0.078, 0.021, 0.066), [0.84, 0.06, -0.55], [0.0, 0.93, 0.36]);
+/** cupped under the nose of the slide, for easing it back a little (gun frame) */
+const NOSE = axes(new V(-0.082, -0.05, -0.148), [0.93, 0.3, -0.12], [0.3, -0.93, 0.12]);
+/** magazine held as it is drawn from the pouch: base in the palm, index finger up its front edge (magazine frame) */
+const MAGHOLD = axes(new V(-0.0539, -0.1598, 0.0285), [0.744, 0.427, -0.514], [0.183, -0.87, -0.458]);
+/** open palm under its base, which is how it is driven home: the fingers have to clear the other hand (magazine frame) */
+const MAGPUSH = axes(new V(-0.015, -0.126, 0.048), [0.3, 0, -0.954], [0.05, -0.998, 0.02]);
 const POUCH = fr(-0.13, -0.4, -0.2, -50, 25, 10);
 
 interface Case { o: THREE.Group; p: THREE.Vector3; v: THREE.Vector3; w: THREE.Vector3; t: number; live: boolean }
@@ -95,10 +102,10 @@ export class ViewModel {
   model = new PistolModel();
   right = new HandMesh(false); left = new HandMesh(true);
   private rig = new THREE.Group(); private gun = this.model.root;
-  private poses: { grip: HandPose; support: HandPose; over: HandPose; mag: HandPose; reach: HandPose; book: HandPose; push: HandPose };
+  private poses: { grip: HandPose; support: HandPose; over: HandPose; nose: HandPose; mag: HandPose; slap: HandPose; reach: HandPose; book: HandPose; push: HandPose };
   private p: Pistol | null = null; private world: THREE.PerspectiveCamera | null = null; private worldLit = false;
   private time = 0; private act: { k: ViewAction; t: number } | null = null; private armed = true; private dragging = false;
-  private down = new Spring(13); private hide = new Spring(11); private wall = new Spring(16); private reachK = new Spring(9); private nb = new Spring(12); private crouch = new Spring(10); private lean = new Spring(12); private strafe = new Spring(9); private kick = new Spring(24); private roll = new Spring(20); private land = new Spring(13); private jolt = new Spring(26); private ix = new Spring(14); private iy = new Spring(14); private trig = new Spring(28);
+  private down = new Spring(13); private hide = new Spring(11); private wall = new Spring(16); private reachK = new Spring(9); private nb = new Spring(12); private crouch = new Spring(10); private lean = new Spring(12); private strafe = new Spring(9); private kick = new Spring(24); private roll = new Spring(20); private land = new Spring(13); private jolt = new Spring(26); private ix = new Spring(14); private iy = new Spring(14); private trig = new Spring(28); private cant = new Spring(11);
   private gunB = new Blend(17); private leftB = new FrameBlend(15); private poseB = new Blend(17); private magB = new FrameBlend(24);
   private mode = ''; private shots = 0; private ejects = 0; private drops = 0; private wasAir = 0; private lastPos = new V(); private vel = new V(); private hasPos = false;
   private cases: Case[] = []; private freeCases: THREE.Group[] = []; private freeLive: THREE.Group[] = []; private fallMag = partMesh('mag'); private fall: { p: Fr; v: THREE.Vector3; t: number } | null = null;
@@ -113,11 +120,12 @@ export class ViewModel {
     let grip = closeOn(R_START, at(R, gunSdf), false, [1, 2, 3, 4]); R_TRIGGER.forEach((a, i) => (grip[i] = a)); grip = grip.slice();
     const rc = handCapsules(grip, false).map((c) => ({ a: c.a.applyQuaternion(R.q).add(R.p), b: c.b.applyQuaternion(R.q).add(R.p), r: c.r }));
     const held = (x: number, y: number, z: number) => Math.min(gunSdf(x, y, z), capSdf(rc, x, y, z));
-    const support = closeOn(L_START, at(L, held), true, [0, 1, 2, 3, 4], 0.002);
+    const support = wrapOn(L_START, at(L, held), true, [0, 1, 2, 3, 4], 0.002);
     const over = closeOn(pose([2, 20, 10, 5], [0, 20, 10, 5], [0, 20, 10, 5], [0, 20, 10, 5], [38, 30, 4, 4]), at(OVER, gunSdf), true);
-    const magS = (x: number, y: number, z: number) => box(x, y + 0.058, z, 0.0108, 0.058, 0.0168, 0.002);
-    const mag = closeOn(pose([0, 2, 6, 4], [0, 4, 8, 4], [0, 6, 10, 6], [0, 8, 14, 6], [26, 34, 6, 4]), at(MAGHOLD, magS), true);
-    this.poses = { grip, support, over, mag, reach: pose([-5, 14, 20, 12], [0, 20, 26, 14], [3, 26, 32, 16], [8, 32, 38, 18], [44, 16, 10, 8]), book: pose([0, 26, 30, 14], [0, 24, 30, 14], [0, 24, 30, 14], [2, 26, 32, 14], [40, 4, 14, 10]), push: pose([-8, 6, 12, 8], [0, 6, 12, 8], [6, 8, 14, 8], [14, 12, 18, 10], [54, 14, 6, 6]) };
+    const nose = closeOn(pose([0, 24, 12, 6], [0, 24, 12, 6], [0, 24, 12, 6], [0, 24, 12, 6], [44, 24, 4, 4]), at(NOSE, gunSdf), true);
+    const magS = (x: number, y: number, z: number) => Math.min(box(x, y + 0.054, z, 0.0092, 0.054, 0.0168, 0.002), box(x, y + 0.107, z, 0.0105, 0.002, 0.019, 0.001));
+    const mag = wrapOn(pose([-15, 12, 6, 4], [-2, 12, 12, 8], [2, 16, 14, 8], [6, 20, 16, 8], [21, -10, 4, 4]), at(MAGHOLD, magS), true);
+    this.poses = { grip, support, over, nose, mag, slap: pose([-4, 6, 8, 5], [0, 5, 9, 6], [4, 6, 11, 7], [10, 7, 14, 8], [58, 6, 8, 6]), reach: pose([-5, 14, 20, 12], [0, 20, 26, 14], [3, 26, 32, 16], [8, 32, 38, 18], [44, 16, 10, 8]), book: pose([-3, -4, 6, 4], [0, -4, 6, 4], [3, -4, 7, 4], [8, -2, 8, 4], [44, 34, 26, 14]), push: pose([-8, 6, 12, 8], [0, 6, 12, 8], [6, 8, 14, 8], [14, 12, 18, 10], [54, 14, 6, 6]) };
     this.right.group.position.copy(R.p); this.right.group.quaternion.copy(R.q); this.right.pose = grip.slice();
     // contact shade, worked out in the held position
     const lc = handCapsules(support, true).map((c) => ({ a: c.a.applyQuaternion(L.q).add(L.p), b: c.b.applyQuaternion(L.q).add(L.p), r: c.r }));
@@ -179,13 +187,15 @@ export class ViewModel {
     const strafe = this.strafe.to(Math.max(-1, Math.min(1, (ctx.strafe ?? this.vel.x) / 4.5)), dt), f = this.footPhase = p.footPhase, mo = p.motion;
     if (this.wasAir > 0.35 && ctx.grounded) { this.land.v -= 0.75 * Math.min(1, this.wasAir); this.wasAir = 0; } if (!ctx.grounded) this.wasAir = Math.max(this.wasAir, p.air); 
     const land = this.land.to(0, dt), crouch = this.crouch.to(+ctx.crouched, dt), lean = this.lean.to(ctx.lean, dt), t = this.time;
-    const down = this.down.to(ctx.busy || this.dragging ? 1 : 0, dt), hide = this.hide.to(this.armed && !this.bookOn ? 0 : 1, dt), wall = this.wall.to(ctx.busy ? 0 : p.lower, dt), nb = this.nb.to(+this.bookOn, dt);
+    const down = this.down.to((ctx.busy && !this.act && !this.bookOn) || this.dragging ? 1 : 0, dt), hide = this.hide.to(this.armed && !this.bookOn ? 0 : 1, dt), wall = this.wall.to(ctx.busy ? 0 : p.lower, dt), nb = this.nb.to(+this.bookOn, dt);
 
     // new shots
     while (this.shots < p.shots) { this.shots++; const lk = p.lockOn ? 0.6 : 1; this.kick.v += 0.95 * lk; this.roll.v += (this.shots & 1 ? 1 : -1) * 1.5 + 0.9 * (Math.random() - 0.5); const bare = !p.suppressed; this.flashT = 0; this.flashPow = p.suppressor === 'none' ? 1 : bare ? 0.8 : p.lastPop ? 0.2 : 0; this.flashMesh.rotation.z = Math.random() * 6; this.puff(4 + (bare ? 4 : 0), bare ? 1.5 : 1); if (!p.lockOn) this.jolt.v += 0.35; }
     const kick = this.kick.to(0, dt), roll = this.roll.to(0, dt), jolt = this.jolt.to(0, dt);
     const lx = this.ix.to(p.lagX, dt), ly = this.iy.to(p.lagY, dt);
 
+    // something is wrong: he tips the port up to see it
+    const cant = this.cant.to(!p.action && !this.act && (p.jam === 'stovepipe' || p.jam === 'ftf') ? 1 : !p.action && p.locked ? 0.4 : 0, dt) * (1 - 0.6 * ads);
     // -------- the action being performed
     const a = p.action, va = this.act; if (va) { va.t += dt; if (va.t > ACT[va.k as 'takedown'].dur) this.act = null; }
     const cur = this.act ? 'v' + this.act.k : a ? (a.kind === 'reload' || a.kind === 'magcheck' ? 'mag' : a.kind) : this.dragging ? 'drag' : this.bookOn ? 'book' : '';
@@ -195,23 +205,23 @@ export class ViewModel {
     // -------- gun
     const bx = (Math.sin(f) * 0.9 * mo) * hip, by = (-Math.abs(Math.cos(f)) * 0.9 + 0.45) * mo * hip, breathe = Math.sin(t * 1.55) * 0.1 * hip;
     const pos = new V(
-      0.086 + (o[0] + bx - strafe * 0.9 * hip - crouch * 0.9 * hip + wall * -1.5 + down * 1.5 + hide * 4) / 100 + lx * 0.32 * hip,
-      -0.092 + (o[1] + by + breathe - p.air * 0.8 * hip + wall * -1.6 - down * 7 - hide * 26) / 100 + land * 0.32 * (0.35 + 0.65 * hip) - ly * 0.25 * hip,
-      -0.335 + (o[2] + kick * 100 * 0.55 + wall * 8 + down * 1.5 + hide * 6 + mo * 0.8 * hip) / 100);
+      0.079 + (o[0] + bx - strafe * 0.9 * hip - crouch * 0.9 * hip - cant * 2 * hip + wall * -1.5 + down * 1.5 + hide * 4) / 100 + lx * 0.32 * hip,
+      -0.085 + (o[1] + by + breathe - p.air * 0.8 * hip + cant * 1.3 * hip + wall * -1.6 - down * 7 - hide * 26) / 100 + land * 0.32 * (0.35 + 0.65 * hip) - ly * 0.25 * hip,
+      -0.305 + (o[2] + kick * 100 + wall * 8 + down * 1.5 + hide * 6 + mo * 0.8 * hip) / 100);
     const aimPt = dir.clone().multiplyScalar(14), look = lookQ(aimPt.clone().sub(pos)), hipF: Fr = { p: pos, q: look };
     // sights: the gun turns about the eye, so the notch and blade stay lined up wherever the bore goes
-    const qA = lookQ(dir), eye = 0.262 - 0.0, adsF: Fr = { p: new V(0, -DIM.sightY - 0.00035, DIM.rearSightZ * -1 - eye - 0 + kick * 0.5 + o[2] / 100).applyQuaternion(qA), q: qA };
-    const e = ads, base: Fr = { p: hipF.p.clone().lerp(adsF.p, e), q: hipF.q.clone().slerp(adsF.q, e) };
+    const qA = lookQ(dir), eye = 0.262, adsF: Fr = { p: new V(0, -DIM.sightY, -DIM.rearSightZ - eye + kick * 0.8 + o[2] / 100).applyQuaternion(qA), q: qA };
+    const e = ads * (1 - c01(hide)) * (1 - c01(down)), base: Fr = { p: hipF.p.clone().lerp(adsF.p, e), q: hipF.q.clone().slerp(adsF.q, e) };
     base.p.y -= Math.sin(e * Math.PI) * 0.006; // the gun rises into the line of sight, never straight across
-    const extra = new THREE.Euler((o[3] + wall * 34 - down * 26 - hide * 34) * D, (o[4] + down * 16 + wall * 9 + hide * 10) * D, (o[5] - 3.5 * hip * (1 - crouch * 0.4) - crouch * 7 * hip - lean * 7 * hip - strafe * 2.6 * hip + roll * 22 * (0.4 + 0.6 * hip) + jolt * 8) * D, 'YXZ');
+    const extra = new THREE.Euler((o[3] + wall * 34 - down * 26 - hide * 34) * D, (o[4] + down * 16 + cant * 7 + wall * 9 + hide * 10) * D, (o[5] - 3.5 * hip * (1 - crouch * 0.4) - crouch * 7 * hip - lean * 7 * hip - strafe * 2.6 * hip + roll * 22 * (0.4 + 0.6 * hip) + jolt * 8 + cant * 21) * D, 'YXZ');
     base.q.multiply(new Q().setFromEuler(extra)); this.gun.position.copy(base.p); this.gun.quaternion.copy(base.q);
     this.gun.visible = this.hide.x < 0.97 || this.armed;
 
     // -------- moving parts
-    const m = this.model; m.setSlide(p.slide); m.setHammer(p.hammer); m.setTrigger(p.trigger); m.setLock(p.lockOn ? 1 : 0); m.setSlideStop(p.locked ? 1 : 0);
+    const m = this.model; m.setSlide(p.slide); m.setHammer(p.hammer); m.setTrigger(p.trigger); m.setLock(p.lockOn ? 1 : 0); m.setSlideStop(p.locked ? 1 : 0); m.parts.can.visible = p.suppressor !== 'none';
     m.setMag(p.magIn ?? p.hand); m.setChamber(p.chamber === 'live' || p.chamber === 'dud' ? 'live' : p.chamber === 'case' ? 'case' : null);
     const br = m.parts.round, bc = m.parts.case, sz = p.slide * DIM.slideTravel;
-    if (p.jam === 'ftf') { const s = p.ftfStage; br.position.set(0.0012, -0.0035 - s * 0.001, -0.0655 + sz * 0.55); br.rotation.set(0.24 - s * 0.05, 0.05, 0); }
+    if (p.jam === 'ftf') { const s = p.ftfStage; br.position.set(0.0014, -0.0085, -0.0655 + sz - 0.001); br.rotation.set((50 - s * 7) * D, 0.06, 0); }
     else { br.position.set(0, 0, -0.0668 + sz); br.rotation.set(0, 0, 0); }
     if (p.jam === 'stovepipe') { bc.position.set(0.0035, 0.0045, -0.0815); bc.rotation.set(1.22, 0.1, -0.42); } else { bc.position.set(0, 0, -0.066 + sz); bc.rotation.set(0, 0, 0); }
 
@@ -229,6 +239,7 @@ export class ViewModel {
       if (k > 0.001) { const w = axes(new V(-0.118, -0.128 + Math.sin(t * 2.1) * 0.0015, -0.335), [0.26, 0.34, -0.9], [-0.42, 0.78, 0.3]); L = { p: sup.p.clone().lerp(w.p, k), q: sup.q.clone().slerp(w.q, k) }; lp = mixPose(P.support, P.reach, k); }
       if (hide > 0.001) { L = { p: L.p.clone(), q: L.q.clone() }; if (nb > 0.001) { const w = this.bookHand(nb); L.p.lerp(w.p, sm(nb)); L.q.slerp(w.q, sm(nb)); lp = mixPose(lp, P.book, sm(nb)); } }
     }
+    if (a?.kind === 'slidelock') { const k = Math.exp(-(((a.t - T.lock.flip) / 0.07) ** 2)); lp = lp.slice(); lp[16] -= 0.12 * k; lp[17] += 0.22 * k; lp[18] += 0.2 * k; }
     if (cut) { this.leftB.cut(L); this.poseB.cut(lp); } L = this.leftB.run(L, dt); lp = this.poseB.run(lp, dt);
     this.left.group.position.copy(L.p); this.left.group.quaternion.copy(L.q); this.left.pose = lp;
     this.arm(this.left, L, new V(-0.235, -0.36, -0.02)); this.left.update();
@@ -256,7 +267,7 @@ export class ViewModel {
 
   private magTrack(p: Pistol, drop: (d: number, tilt?: number) => Fr, base: Fr): Fr {
     const a = p.action!, t = a.t, k: [number, Fr][] = []; void base;
-    if (a.kind === 'reloadEmpty') k.push([T.emp.drop, POUCH], [T.emp.fresh, POUCH], [0.8, drop(0.075, -6)], [0.92, drop(0.03)], [T.emp.magIn, drop(0)]);
+    if (a.kind === 'reloadEmpty') k.push([0, drop(0)], [T.emp.drop, drop(0)], [T.emp.drop + 0.002, POUCH], [T.emp.fresh, POUCH], [0.8, drop(0.075, -6)], [0.92, drop(0.03)], [T.emp.magIn, drop(0)]);
     else if (a.kind === 'reload') k.push([0, drop(0)], [T.magOut - 0.03, drop(0)], [T.magOut + 0.16, drop(0.115)], [0.6, drop(0.14, -16)], [T.tac.stow, POUCH], [T.tac.fresh, POUCH], [1.24, drop(0.085, -7)], [1.35, drop(0.03)], [T.tac.magIn, drop(0)]);
     else {
       const w = Math.sin(this.time * 1.3) * 0.0012, look = { ...fr(-0.022, 0.062 + w, -0.232, 20, -16, 5) };
@@ -268,7 +279,7 @@ export class ViewModel {
 
   /** What the left hand does in the current action, as frames in camera space. */
   private leftKeys(p: Pistol, base: Fr, sup: Fr, magF: Fr): { t: number; k: [number, Fr, HandPose][] } | null {
-    const P = this.poses, a = p.action, S: [Fr, HandPose] = [sup, P.support], hold = mul(magF, MAGHOLD), over = mul(base, mul(fr(0, 0, p.slide * DIM.slideTravel), OVER));
+    const P = this.poses, a = p.action, S: [Fr, HandPose] = [sup, P.support], seatD = magF.p.distanceTo(new V(...DIM.magTop).applyQuaternion(base.q).add(base.p)), gone = sm((seatD - 0.012) / 0.075), hold = mul(magF, { p: MAGPUSH.p.clone().lerp(MAGHOLD.p, gone), q: MAGPUSH.q.clone().slerp(MAGHOLD.q, gone) }), held = mixPose(P.slap, P.mag, sm((seatD - 0.04) / 0.05)), over = mul(base, mul(fr(0, 0, p.slide * DIM.slideTravel), OVER));
     if (this.act) {
       const t = this.act.t, k = this.act.k;
       if (k === 'takedown') return { t, k: [[0, ...S], [0.09, axes(new V(-0.15, -0.09, -0.26), [0.3, 0.3, -0.9], [-0.6, 0.6, 0.5]), P.push], [0.2, axes(new V(-0.07, 0.0, -0.42), [0.45, 0.35, -0.8], [-0.6, 0.35, -0.7]), P.push], [0.3, axes(new V(-0.05, 0.01, -0.36), [0.6, 0.3, -0.7], [-0.6, 0.35, -0.7]), POSES.relaxed], [0.62, axes(new V(-0.06, -0.03, -0.3), [0.7, 0.25, -0.65], [-0.6, 0.35, -0.7]), POSES.fist], [0.95, ...S]] };
@@ -276,17 +287,17 @@ export class ViewModel {
       return { t, k: [[0, ...S], [0.16, axes(new V(-0.09, -0.1, -0.4), [0.2, 0.25, -0.95], [-0.45, 0.85, 0.2]), P.reach], [0.28, axes(new V(-0.075, -0.09, -0.43), [0.2, 0.2, -0.95], [-0.45, 0.85, 0.2]), POSES.relaxed], [0.5, ...S]] };
     }
     if (a) {
-      const t = a.t, wait: Fr = mul(base, axes(new V(-0.09, -0.12, 0.03), [0.35, 0.4, -0.85], [-0.8, 0.2, -0.3]));
+      const t = a.t, wait: Fr = mul(base, axes(new V(-0.118, -0.15, 0.035), [0.3, 0.45, -0.85], [-0.8, 0.3, -0.3]));
       switch (a.kind) {
-        case 'reload': return { t, k: [[0, ...S], [0.13, wait, P.reach], [0.25, hold, P.mag], [T.tac.magIn + 0.04, hold, P.mag], [1.6, wait, P.reach], [T.tac.dur, ...S]] };
-        case 'magcheck': { const b = a.backAt + T.chk.back; return { t, k: a.backAt < Infinity ? [[0, ...S], [0.13, wait, P.reach], [0.25, hold, P.mag], [b + 0.04, hold, P.mag], [b + 0.15, wait, P.reach], [a.dur, ...S]] : [[0, ...S], [0.13, wait, P.reach], [0.25, hold, P.mag], [1e6, hold, P.mag]] }; }
-        case 'reloadEmpty': return { t, k: [[0, ...S], [0.2, axes(new V(-0.14, -0.24, -0.26), [0.1, 0.2, -0.95], [-0.7, 0.6, 0.1]), POSES.relaxed], [0.44, hold, P.reach], [T.emp.fresh + 0.02, hold, P.mag], [T.emp.magIn + 0.05, hold, P.mag], [1.14, wait, P.reach], [1.34, ...S]] };
+        case 'reload': return { t, k: [[0, ...S], [0.13, wait, P.push], [0.25, hold, held], [T.tac.magIn + 0.04, hold, held], [1.6, wait, P.push], [T.tac.dur, ...S]] };
+        case 'magcheck': { const b = a.backAt + T.chk.back; return { t, k: a.backAt < Infinity ? [[0, ...S], [0.13, wait, P.push], [0.25, hold, held], [b + 0.04, hold, held], [b + 0.15, wait, P.push], [a.dur, ...S]] : [[0, ...S], [0.13, wait, P.push], [0.25, hold, held], [1e6, hold, held]] }; }
+        case 'reloadEmpty': return { t, k: [[0, ...S], [0.2, axes(new V(-0.14, -0.24, -0.26), [0.1, 0.2, -0.95], [-0.7, 0.6, 0.1]), POSES.relaxed], [0.44, hold, P.reach], [T.emp.fresh + 0.02, hold, held], [T.emp.magIn + 0.05, hold, held], [1.14, wait, P.push], [1.34, ...S]] };
         case 'rack': { const past = mul(base, mul(fr(0, 0.012, 0.075), OVER)); return { t, k: [[0, ...S], [0.07, mul(base, mul(fr(-0.03, 0.02, 0.01), OVER)), P.reach], [T.rack.grab, over, P.over], [T.rack.rel, over, P.over], [T.rack.rel + 0.06, past, P.reach], [T.rack.dur, ...S]] }; }
-        case 'presscheck': return { t, k: [[0, ...S], [0.12, mul(base, mul(fr(-0.03, 0.02, 0.01), OVER)), P.reach], [T.press.grab, over, P.over], [T.press.close + 0.06, over, P.over], [T.press.dur, ...S]] };
+        case 'presscheck': { const n = mul(base, mul(fr(0, 0, p.slide * DIM.slideTravel), NOSE)); return { t, k: [[0, ...S], [0.12, mul(base, mul(fr(-0.02, -0.03, 0.02), NOSE)), P.reach], [T.press.grab, n, P.nose], [T.press.close + 0.06, n, P.nose], [T.press.dur, ...S]] }; }
         case 'slidelock': case 'release': return null;
       }
     }
-    if (this.dragging) return { t: 0, k: [[0, axes(new V(-0.1 + Math.sin(this.footPhase) * 0.006, -0.17, -0.36), [0.15, -0.45, -0.9], [-0.3, 0.9, -0.3]), POSES.fist]] };
+    if (this.dragging) return { t: 0, k: [[0, axes(new V(-0.105 + Math.sin(this.footPhase) * 0.006, -0.115 + Math.cos(this.footPhase * 2) * 0.004, -0.34), [0.12, -0.55, -0.83], [-0.25, 0.85, -0.5]), POSES.fist]] };
     return null;
   }
 
@@ -316,13 +327,13 @@ export class ViewModel {
     // a hot can keeps smoking, and the smoke climbs through the sight picture
     this.smokeT -= dt * p.heat; if (p.heat > 0.12 && this.smokeT < 0) { this.smokeT = 0.03; const a = r() < 0.72; this.emit(a ? mz.clone() : port, new V((r() - 0.5) * 0.02 - this.vel.x * 0.05, 0.07 + r() * 0.05, 0.03 + r() * 0.03), 0.7 + r() * 0.6, 0.0055, 0.028, 0.2 * p.heat); }
     // breath in cold air
-    if (ctx.cold > 0.45) { const out = Math.sin(p.clock * 1.55 + 0.4); this.breathT -= dt; if (out > 0.55 && this.breathT < 0) { this.breathT = 0.09; this.emit(new V((r() - 0.5) * 0.03, -0.1, -0.2), new V((r() - 0.5) * 0.05, 0.05, -0.3), 1.1, 0.03, 0.09, 0.075 * ctx.cold); } }
+    if (ctx.cold > 0.45) { const out = Math.sin(p.clock * 1.55 + 0.4); this.breathT -= dt; if (out > 0.55 && this.breathT < 0) { this.breathT = 0.09; this.emit(new V((r() - 0.5) * 0.03, -0.1, -0.2), new V((r() - 0.5) * 0.05, 0.05, -0.3), 1.1, 0.03, 0.09, 0.17 * ctx.cold); } }
     for (const q of this.puffs) { q.t += dt; const k = q.t / q.life; q.m.visible = k < 1; if (k >= 1) continue; q.v.multiplyScalar(Math.exp(-dt * 2.2)); q.v.y += dt * 0.035; q.p.addScaledVector(q.v, dt); q.m.position.copy(q.p); q.m.scale.setScalar(q.s + q.g * Math.sqrt(k)); q.m.rotation.z += dt * 0.4; (q.m.material as PsMaterial).uniforms.uOpacity.value = q.a * (1 - k) * Math.min(1, k * 7); }
   }
 
   // ---------------------------------------------------------------- notebook
   private bookFrame(k: number): Fr { const e = sm(k); return fr(mixN(-0.12, -0.012, e) + this.ix.x * 0.1, mixN(-0.3, -0.008, e) + Math.sin(this.time * 1.55) * 0.0012, mixN(-0.2, -0.212, e), mixN(-70, -9, e), mixN(25, 4, e), mixN(20, 2, e)); }
-  private bookHand(k: number): Fr { return mul(this.bookFrame(k), axes(new V(-0.052, -0.155, -0.012), [0.05, 0.98, -0.1], [-0.35, 0.12, -0.93])); }
+  private bookHand(k: number): Fr { return mul(this.bookFrame(k), axes(new V(-0.03, -0.158, -0.03), [0.12, 0.99, 0.0], [-0.12, 0.0, -0.99])); }
   private buildBook() {
     const W = 0.11, H = 0.154, face = (w: number, h: number, z: number, m: PsMaterial, x = 0) => { const g = new THREE.PlaneGeometry(w, h); g.setAttribute('tint', new THREE.Float32BufferAttribute([1, 1, 1, 1], 1)); const q = new THREE.Mesh(g, m); q.position.set(x, 0, z); q.frustumCulled = false; this.book.add(q); return q; };
     const cover = psMaterial({ tex: 'leather_black', light: 'dynamic', double: true, color: 0x8a7a66 }), edge = psMaterial({ tex: blank(), light: 'dynamic', color: 0xb8b09a, double: true }); this.bookMats = [cover, edge];
@@ -344,17 +355,19 @@ function alongFrames(t: number, k: [number, Fr, HandPose][]): { f: Fr; pose: Han
 }
 const lookQ = (d: THREE.Vector3) => { const l = Math.hypot(d.x, d.z), y = Math.atan2(-d.x, -d.z), x = Math.atan2(d.y, l); return new Q().setFromEuler(new THREE.Euler(x, y, 0, 'YXZ')); };
 
+/** Magazine work happens up in view, a little further out. */
+const lift = (o: number[]) => { const y = Math.max(0, o[1]); o[1] += y * 1.35; o[2] -= y * 1.5; return o; };
 /** Gun offsets by time: [t, x, y, z cm, muzzle up, muzzle left, roll (top to the left) degrees]. */
 function gunTrack(p: Pistol): number[] {
   const a = p.action!, t = a.t;
   switch (a.kind) {
-    case 'reload': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.24, -3, 3.4, 1.5, 17, 12, -26], [0.34, -3.2, 3.9, 1.5, 19, 13, -29], [0.8, -2.6, 2.6, 2.2, 15, 11, -25], [1.3, -3.4, 3.2, 1.6, 19, 14, -30], [1.4, -3.4, 2.7, 1.8, 17, 14, -30], [1.46, -3.2, 4.3, 1.6, 23, 13, -27], [1.62, -0.8, 0.9, 0.5, 5, 4, -7], [1.86, 0, 0, 0, 0, 0, 0]]);
-    case 'magcheck': { const k = [[0, 0, 0, 0, 0, 0, 0], [0.24, -3, 3.4, 1.5, 17, 12, -26], [0.34, -3.2, 3.9, 1.5, 19, 13, -29], [0.75, 0.8, -1.2, 2.5, 6, 16, -16]]; if (a.backAt < Infinity) { const b = Math.max(0.76, a.backAt); k.push([b, 0.8, -1.2, 2.5, 6, 16, -16], [b + 0.3, -3.2, 3, 1.6, 18, 14, -29], [b + 0.45, -3.1, 4.2, 1.6, 22, 13, -27], [b + 0.72, 0, 0, 0, 0, 0, 0]); } return curve(t, k); }
-    case 'reloadEmpty': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.13, -2, 2.8, 1.2, 14, 8, -14], [0.45, -3, 3, 1.5, 15, 12, -26], [0.88, -3.4, 2.8, 1.7, 18, 14, -30], [0.96, -3.4, 2.6, 1.8, 17, 14, -30], [1.02, -3.2, 4.2, 1.6, 23, 13, -27], [1.24, -1.6, 2, 0.8, 9, 6, -10], [1.29, -1.4, 1.5, 0.2, 5, 5, -9], [1.45, -0.4, 0.4, 0.2, 2, 1, -2], [1.68, 0, 0, 0, 0, 0, 0]]);
-    case 'rack': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.14, -3.2, 3, 2.6, 6, 13, 17], [0.24, -3.2, 3, 3.6, 9, 14, 19], [0.31, -3.2, 3, 3.3, 8, 14, 18], [0.37, -2.6, 2.4, 1.2, 1, 11, 13], [0.6, 0, 0, 0, 0, 0, 0]]);
+    case 'reload': return lift(curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.24, -3, 3.4, 1.5, 17, 12, -26], [0.34, -3.2, 3.9, 1.5, 19, 13, -29], [0.8, -2.6, 2.6, 2.2, 15, 11, -25], [1.3, -3.4, 3.2, 1.6, 19, 14, -30], [1.4, -3.4, 2.7, 1.8, 17, 14, -30], [1.46, -3.2, 4.3, 1.6, 23, 13, -27], [1.62, -0.8, 0.9, 0.5, 5, 4, -7], [1.86, 0, 0, 0, 0, 0, 0]]));
+    case 'magcheck': { const k = [[0, 0, 0, 0, 0, 0, 0], [0.24, -3, 3.4, 1.5, 17, 12, -26], [0.34, -3.2, 3.9, 1.5, 19, 13, -29], [0.75, 0.8, -1.2, 2.5, 6, 16, -16]]; if (a.backAt < Infinity) { const b = Math.max(0.76, a.backAt); k.push([b, 0.8, -1.2, 2.5, 6, 16, -16], [b + 0.3, -3.2, 3, 1.6, 18, 14, -29], [b + 0.45, -3.1, 4.2, 1.6, 22, 13, -27], [b + 0.72, 0, 0, 0, 0, 0, 0]); } return lift(curve(t, k)); }
+    case 'reloadEmpty': return lift(curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.13, -2, 2.8, 1.2, 14, 8, -14], [0.45, -3, 3, 1.5, 15, 12, -26], [0.88, -3.4, 2.8, 1.7, 18, 14, -30], [0.96, -3.4, 2.6, 1.8, 17, 14, -30], [1.02, -3.2, 4.2, 1.6, 23, 13, -27], [1.24, -1.6, 2, 0.8, 9, 6, -10], [1.29, -1.4, 1.5, 0.2, 5, 5, -9], [1.45, -0.4, 0.4, 0.2, 2, 1, -2], [1.68, 0, 0, 0, 0, 0, 0]]));
+    case 'rack': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.14, -3.4, 2.6, -3, 5, 17, 24], [0.24, -3.4, 2.8, -1.8, 8, 18, 27], [0.31, -3.4, 2.8, -2, 7, 18, 26], [0.37, -2.8, 2.2, -4, 0, 14, 19], [0.6, 0, 0, 0, 0, 0, 0]]);
     case 'release': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.12, -0.8, 1.2, 0.8, 4, 2, -6], [0.19, -0.6, 0.6, -0.2, -2, 2, -4], [0.42, 0, 0, 0, 0, 0, 0]]);
-    case 'slidelock': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.12, -1.2, 1, 0.8, 3, 5, -11], [0.18, -1.2, 0.9, 0.8, 2.4, 5, -12], [0.36, 0, 0, 0, 0, 0, 0]]);
-    case 'presscheck': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.24, -4.6, 4.2, 4, 5, 22, 30], [0.36, -4.8, 4.6, 4.4, 6, 24, 34], [0.84, -4.8, 4.6, 4.5, 6, 25, 35], [0.92, -3.8, 3.6, 3, 1, 18, 24], [1.16, 0, 0, 0, 0, 0, 0]]);
+    case 'slidelock': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.12, -1, 2, 0.5, 5, -9, -20], [0.2, -1, 1.8, 0.5, 4, -9, -21], [0.36, 0, 0, 0, 0, 0, 0]]);
+    case 'presscheck': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.24, -5.4, 4.6, 0, -6, 26, 32], [0.36, -6, 5.6, 0.8, -9, 30, 38], [0.84, -6, 5.6, 1, -9, 31, 39], [0.92, -4.4, 4, 0.4, -6, 20, 25], [1.16, 0, 0, 0, 0, 0, 0]]);
   }
 }
 const ACT = {
@@ -371,8 +384,8 @@ const star = () => data(32, (x, y) => { const r = Math.hypot(x, y), a = Math.ata
 const blank = () => data(4, () => [0.86, 0.83, 0.74, 1]);
 
 /** For view.html: gun and hands in the gun's own frame. */
-export function held(b: unknown, what: 'support' | 'over' | 'mag' = 'support', gun = true): THREE.Object3D {
-  void b; const v = new ViewModel(), P = (v as unknown as { poses: Record<string, HandPose> }).poses, g = new THREE.Group(), f = what === 'support' ? LEFT : what === 'over' ? OVER : mul({ p: new V(...DIM.magTop), q: new Q().setFromAxisAngle(new V(1, 0, 0), -DIM.rake) }, MAGHOLD);
+export function held(b: unknown, what: 'support' | 'over' | 'nose' | 'mag' = 'support', gun = true): THREE.Object3D {
+  void b; const v = new ViewModel(), P = (v as unknown as { poses: Record<string, HandPose> }).poses, g = new THREE.Group(), f = what === 'support' ? LEFT : what === 'over' ? OVER : what === 'nose' ? NOSE : mul({ p: new V(...DIM.magTop), q: new Q().setFromAxisAngle(new V(1, 0, 0), -DIM.rake) }, MAGHOLD);
   v.model.root.position.set(0, 0, 0); v.model.root.quaternion.identity(); v.left.group.position.copy(f.p); v.left.group.quaternion.copy(f.q); v.left.pose = P[what]; const e = (h: HandMesh, fr: Fr, to: THREE.Vector3) => { h.fore.copy(to.clone().sub(fr.p).normalize().applyQuaternion(fr.q.clone().invert())); h.update(true); };
   e(v.right, RIGHT, new V(0.13, -0.27, 0.33)); e(v.left, f, new V(-0.3, -0.27, 0.3)); g.add(v.model.root, v.left.group); if (!gun) for (const n in v.model.parts) v.model.parts[n as 'slide'].visible = false; return g;
 }

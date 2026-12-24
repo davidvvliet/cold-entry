@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { G, MAX_SPOTS, MAX_CASTS } from './psmaterial';
+import type { PictureMode, RealView } from './mode';
 
 export type Look = 'ps1' | 'ps2' | 'crisp';
 export const LOOKS: Record<Look, { height: number; bits: number; snap: number; affine: number; dither: number }> = {
@@ -12,6 +13,8 @@ export interface Grade { sat: number; contrast: number; tint: [number, number, n
 export const defaultGrade = (): Grade => ({ sat: 0.82, contrast: 1.08, tint: [1, 1, 1], lift: [0, 0, 0], vignette: 0.35, grain: 0.035, gamma: 1 });
 
 export class Pipeline {
+  /** How much the air itself shows light in the realistic picture: 0 dry room, 0.3 snow or rain, 1 thick smoke. Set per mission. */
+  air = 0;
   renderer: THREE.WebGLRenderer;
   rt: THREE.WebGLRenderTarget;
   look: Look = 'ps2';
@@ -20,6 +23,8 @@ export class Pipeline {
   /** 0..1 red-dark edge when hurt */ hurt = 0;
   /** 0..1 whole-screen soft darkening (death, near miss) */ dim = 0;
   brightness = 1;
+  mode: PictureMode = 'classic'; real: RealView | null = null; /** short fade while the picture changes, on top of `fade` */ modeFade = 1;
+  /** who throws a shadow and from which lamp, as last given to `setCast` */ casts: ({ lamp: THREE.Vector3; power: number; center: THREE.Vector3; radius: number; obj: THREE.Object3D } | null)[] = Array(MAX_CASTS).fill(null);
   width = 640; height = 360;
   private post: THREE.ShaderMaterial; private quad: THREE.Mesh; private qs = new THREE.Scene(); private qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private shadowRT: THREE.WebGLRenderTarget[] = []; private shadowCam = new THREE.PerspectiveCamera(50, 1, 0.2, 24);
@@ -80,14 +85,20 @@ export class Pipeline {
     this.post.uniforms.res.value.set(this.width, this.height);
     G.uSnap.value.set(L.snap ? this.width : 0, L.snap ? this.height : 0);
     G.uAffine.value = L.affine; G.uSnapWorld.value = this.look === 'ps1' ? 1 : 0;
+    this.real?.resize(w, h, dpr);
   }
+  /** Which picture is on screen. Use ModeSwitch, which loads and fades. */
+  setMode(m: PictureMode) { if (m === 'real' && !this.real) return; this.mode = m; if (m === 'classic') this.show('classic'); }
+  /** What is really on screen: in realistic mode, scenes without a realistic version (menu, a mission still loading or not baked) are still drawn the classic way. */
+  drawn: PictureMode = 'classic';
+  private show(m: PictureMode) { this.drawn = m; if (this.real) { const d = m === 'real' ? 'block' : 'none', s = this.real.canvas.style; if (s.display !== d) s.display = d; } }
 
   /** Aim shadowed torch `i`. Pass null to switch it off. */
   setSpot(i: number, s: { pos: THREE.Vector3; dir: THREE.Vector3; color: THREE.Color; angle: number; range: number } | null, scene?: THREE.Scene) {
     if (!s) { G.uSpotCol.value[i].setRGB(0, 0, 0); return; }
     G.uSpotPos.value[i].copy(s.pos); G.uSpotDir.value[i].copy(s.dir).normalize(); G.uSpotCol.value[i].copy(s.color);
     G.uSpotCone.value[i].set(Math.cos(s.angle), Math.cos(s.angle * 0.55), s.range);
-    if (!scene) return;
+    if (!scene || this.drawn === 'real') return;
     const c = this.shadowCam; c.fov = s.angle * 2 * 57.3 + 4; c.far = s.range; c.position.copy(s.pos);
     c.up.set(0, Math.abs(s.dir.y) > 0.95 ? 0 : 1, Math.abs(s.dir.y) > 0.95 ? 1 : 0);
     c.lookAt(s.pos.x + s.dir.x, s.pos.y + s.dir.y, s.pos.z + s.dir.z); c.updateProjectionMatrix(); c.updateMatrixWorld();
@@ -100,7 +111,7 @@ export class Pipeline {
 
   /** Shadow of one person thrown by one lamp. `obj` is drawn alone, from the lamp, into a small depth map. */
   setCast(i: number, s: { lamp: THREE.Vector3; power: number; center: THREE.Vector3; radius: number; obj: THREE.Object3D } | null) {
-    if (!s) { G.uCastPow.value[i].x = 0; return; }
+    this.casts[i] = s; if (!s) { G.uCastPow.value[i].x = 0; return; } if (this.drawn === 'real') return;
     const c = this.castCam, d = s.lamp.distanceTo(s.center); c.position.copy(s.lamp); c.fov = Math.min(150, Math.max(12, 2 * Math.atan(s.radius / Math.max(0.3, d)) * 57.3)); c.near = Math.max(0.05, d - s.radius * 1.4); c.far = 45;
     const steep = Math.abs(s.center.y - s.lamp.y) / Math.max(d, 0.01) > 0.95; c.up.set(steep ? 1 : 0, steep ? 0 : 1, 0); c.lookAt(s.center); c.updateProjectionMatrix(); c.updateMatrixWorld();
     G.uCastPos.value[i].copy(s.lamp); G.uCastPow.value[i].set(s.power, 40); G.uCastMat.value[i].multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
@@ -109,6 +120,7 @@ export class Pipeline {
   }
 
   render(world: THREE.Scene, cam: THREE.Camera, view?: THREE.Scene, viewCam?: THREE.Camera) {
+    if (this.mode === 'real' && this.real?.knows(world)) { this.show('real'); this.real.render(world, cam, view, viewCam); return; } this.show('classic');
     const r = this.renderer, u = this.post.uniforms, L = LOOKS[this.look], g = this.grade;
     r.setRenderTarget(this.rt);
     r.setClearColor(G.uFogColor.value, 1);
@@ -118,7 +130,7 @@ export class Pipeline {
     r.setRenderTarget(null);
     u.bits.value = L.bits; u.dith.value = L.dither; u.sat.value = g.sat; u.con.value = g.contrast; u.tint.value.set(...g.tint).multiplyScalar(this.brightness);
     u.lift.value.set(...g.lift); u.vig.value = g.vignette; u.grain.value = g.grain; u.time.value = (performance.now() * 0.001) % 97; u.gam.value = g.gamma;
-    u.fade.value = this.fade; u.hurt.value = this.hurt; u.dim.value = this.dim;
+    u.fade.value = this.fade * this.modeFade; u.hurt.value = this.hurt; u.dim.value = this.dim;
     r.render(this.qs, this.qc);
   }
 }

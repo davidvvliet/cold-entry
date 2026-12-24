@@ -203,7 +203,14 @@ export const potted_plant: PropFn = (b, o = {}) => {
   else { const h = o.h ?? 1.25; for (let s = 0; s < 3; s++) { const a = s * 2.1, lx = Math.cos(a) * 0.09, lz = Math.sin(a) * 0.09, hh = h * r.range(0.7, 1); rod(b, 'bark', [lx * 0.5, y - 0.02, lz * 0.5], [lx * 2, y + hh, lz * 2], 0.011, { r1: 0.006 }); for (let j = 0; j < 9; j++) { const q = 0.2 + j / 9 * 0.8; blade(b, m, [lx * (0.5 + 1.5 * q), y + hh * q, lz * (0.5 + 1.5 * q)], j * 2.4 + s, r.range(0.3, 0.9), r.range(0.24, 0.34), 0.085, r.range(0.05, 0.16), t()); } } }
   col(b, P * 1.8, P * 1.75, P * 1.8, 0, 0, 0, { surface: 'dirt' });
 };
-export function coat(b: MeshBuilder, p: V3, rot: number, m: string) { b.at(p, [0, rot, 0], () => surf(b, m + '#two', 14, 5, (u, v) => { const a = -u * TAU, t = 1 - v, w = 0.05 + 0.19 * Math.min(1, t * 3.2) + 0.03 * t, f = 1 + 0.16 * Math.sin(a * 5 + t * 2) * t; return [Math.cos(a) * w * f, -t * 1.05, Math.sin(a) * w * 0.55 * f]; }, { wrapU: true, crease: 70 })); }
+/** Overcoat hanging by its collar from point `p`, front facing +Z. */
+export function coat(b: MeshBuilder, p: V3, rot: number, m: string) {
+  b.at(p, [0, rot, 0], () => {
+    surf(b, m + '#two', 16, 6, (u, v) => { const a = -u * TAU + PI / 2, t = 1 - v, sh = t < 0.02 ? 0.055 : t < 0.18 ? 0.19 : 0.175 + 0.05 * t, w = sh * (1 + 0.1 * Math.sin(a * 4 + t * 2) * t), y = -0.02 - Math.max(0, t - 0.0) * 1.02 - (t < 0.18 ? Math.abs(Math.cos(a)) * 0.05 * (t < 0.02 ? 0 : 1) : 0); return [Math.cos(a) * w, y, Math.sin(a) * (t < 0.02 ? 0.05 : 0.075 + 0.05 * t) * (1 + 0.12 * Math.sin(a * 6) * t)]; }, { wrapU: true, crease: 75 });
+    for (const s of [-1, 1]) { b.tube(m, [[s * 0.16, -0.08, 0.01], [s * 0.225, -0.2, 0.02], [s * 0.235, -0.45, 0.05], [s * 0.21, -0.7, 0.075]], [0.05, 0.062, 0.055, 0.05], { seg: 7 }); b.quad(m + '#two', [s * 0.012, -0.32, 0.112], [s * 0.05, -0.05, 0.06], [s * 0.1, -0.09, 0.07], [s * 0.085, -0.2, 0.108], { tint: 1.2 }); }
+    b.quad(M.black, [-0.006, -1.0, 0.135], [0.006, -1.0, 0.135], [0.006, -0.3, 0.114], [-0.006, -0.3, 0.114], { tint: 0.5 });
+  });
+}
 export const hat: PropFn = (b, o = {}) => { b.lathe(o.mat ?? 'suit_brown', [[0.09, 0], [0.155, 0.012], [0.16, 0.016], [0.095, 0.012], [0.088, 0.09], [0.06, 0.115], [0.0001, 0.1]], [0, 0, 0], { seg: 14, tess: 9 }); torus(b, M.black, 0.092, 0.009, [0, 0.026, 0], { seg: 14, tube: 4 }); };
 /** o.coat, o.hat booleans */
 export const coat_stand: PropFn = (b, o = {}) => {
@@ -215,7 +222,7 @@ const crumple = (b: MeshBuilder, x: number, y: number, z: number, i: number) => 
 export const waste_bin: PropFn = (b, o = {}) => { const r = rngOf(o); b.lathe(o.mat ?? M.grey, [[0.105, 0], [0.135, 0.3], [0.138, 0.302], [0.13, 0.302], [0.1, 0.01]], [0, 0, 0], { seg: 12 }); cy(b, M.black, 0.1, 0.1, 0.004, 0, 0.005, 0, { seg: 10, caps: 'top' }); for (let i = 0; i < 6; i++) crumple(b, r.range(-0.06, 0.06), 0.17 + i * 0.022, r.range(-0.06, 0.06), i); if (o.spill) crumple(b, 0.24, 0.035, 0.1, 9); };
 /** Fabric screen. o.w, o.h; o.glass adds a glazed upper strip */
 export const partition: PropFn = (b, o = {}) => {
-  const w = o.w ?? 1.4, h = o.h ?? 1.45, g = o.glass ? 0.45 : 0, fr = M.silver; bx(b, o.mat ?? M.fabric, w - 0.05, h - 0.1 - g, 0.035, 0, 0.08, 0);
+  const w = o.w ?? 1.4, h = o.h ?? 1.45, g = o.glass ? 0.45 : 0, fr = M.silver; bx(b, o.mat ?? 'carpet_office', w - 0.05, h - 0.1 - g, 0.035, 0, 0.08, 0);
   for (const s of [-1, 1]) { bx(b, fr, 0.03, h, 0.05, s * (w / 2 - 0.015), 0, 0, { bevel: 0.004 }); bx(b, fr, 0.05, 0.02, 0.34, s * (w / 2 - 0.1), 0, 0, { bevel: 0.006 }); } bx(b, fr, w - 0.06, 0.03, 0.05, 0, h - 0.03, 0); bx(b, fr, w - 0.06, 0.03, 0.045, 0, 0.055, 0);
   if (g) { bx(b, fr, w - 0.06, 0.025, 0.045, 0, h - g - 0.03, 0); b.quad(M.glassTwo, [-w / 2 + 0.03, h - g, 0], [w / 2 - 0.03, h - g, 0], [w / 2 - 0.03, h - 0.03, 0], [-w / 2 + 0.03, h - 0.03, 0]); col(b, w, g, 0.04, 0, h - g, 0, { surface: 'glass', sight: false }); } col(b, w, h - g - 0.04, 0.05, 0, 0.04, 0, { ...FAB, bullet: false });
 };
@@ -263,7 +270,7 @@ export const radiator: PropFn = (b, o = {}) => {
 };
 /** o.kind 'drinks'|'snack', o.on lights it */
 export const vending_machine: PropFn = (b, o = {}) => {
-  const w = 0.95, h = 1.83, d = 0.78, on = o.on !== false, g = on ? '#glow0.85' : '', z = d / 2; bx(b, M.red, w, h - 0.08, d, 0, 0.08, 0, { bevel: 0.012 }); bx(b, M.black, w - 0.06, 0.08, d - 0.06, 0, 0, 0, { tint: 0.7 });
+  const w = 0.95, h = 1.83, d = 0.78, on = o.on !== false, g = on ? '#glow0.85' : '', z = d / 2; bx(b, M.carB, w, h - 0.08, d, 0, 0.08, 0, { bevel: 0.012 }); bx(b, M.black, w - 0.06, 0.08, d - 0.06, 0, 0, 0, { tint: 0.7 });
   if (o.kind === 'snack') { bx(b, M.black, 0.62, 1.2, 0.002, -0.12, 0.5, z + 0.001); const r = new Rng(5); for (let j = 0; j < 5; j++) { bx(b, M.silver, 0.6, 0.012, 0.012, -0.12, 0.56 + j * 0.22, z + 0.006); for (let i = 0; i < 6; i++) bx(b, r.pick([M.card, M.red, M.yellow, M.green, M.white, M.blue]) + (on ? '#glow0.4' : ''), 0.075, r.range(0.11, 0.16), 0.01, -0.37 + i * 0.1, 0.572 + j * 0.22, z + 0.005); } b.quad(M.glass, [-0.43, 0.5, z + 0.018], [0.19, 0.5, z + 0.018], [0.19, 1.7, z + 0.018], [-0.43, 1.7, z + 0.018]); }
   else pic(b, 'poster_d' + g, 0.62, 1.2, -0.12, 0.52, z + 0.002, { uv: [0, 0.02, 1, 0.98] });
   frame(b, M.silver, 0.66, 1.24, 0.02, 0.02, -0.12, 0.5, z); bx(b, M.silver, 0.2, 0.55, 0.008, 0.33, 0.95, z + 0.004, { bevel: 0.003 }); for (let i = 0; i < 6; i++) bx(b, (i === 2 ? M.red : M.white) + (on ? '#glow0.6' : ''), 0.09, 0.035, 0.012, 0.33, 1.42 - i * 0.05, z + 0.008, { bevel: 0.003 });
@@ -444,7 +451,7 @@ export const elevator_panel: PropFn = (b, o = {}) => {
 export const elevator_indicator: PropFn = (b, o = {}) => { bx(b, M.silver, 0.5, 0.14, 0.02, 0, 0, 0.01, { bevel: 0.004 }); for (let i = 0; i < 7; i++) { const l = (o.floor ?? 4) === i && o.on !== false; drumZ(b, lamp(M.yellow, l), 0.017, 0.006, -0.18 + i * 0.06, 0.07, 0.022, { seg: 10, tint: l ? 1.4 : 0.6 }); } };
 /** Tripod turnstile; you pass on its +X side (0.5 m arms). */
 export const turnstile: PropFn = (b) => {
-  bx(b, M.silver, 0.24, 0.98, 1.1, 0, 0, 0, { bevel: 0.02 }); bx(b, M.black, 0.2, 0.012, 0.9, 0, 0.98, 0); bx(b, M.green + '#glow', 0.05, 0.004, 0.05, 0, 0.993, 0.36); b.push([0.12, 0.84, 0]); b.sphere(M.chrome, 0.06, [0, 0, 0], { seg: 8, rings: 5 }); for (const [x, y, z] of [[1, 0.02, 0], [0.35, -0.55, 0.76], [0.35, -0.55, -0.76]]) rod(b, M.chrome, [0, 0, 0], [x * 0.5, y * 0.5, z * 0.5], 0.018, { seg: 8 }); b.pop();
+  bx(b, 'galvanised#spec0.3', 0.24, 0.98, 1.1, 0, 0, 0, { bevel: 0.02 }); bx(b, M.black, 0.2, 0.012, 0.9, 0, 0.98, 0); bx(b, M.green + '#glow', 0.05, 0.004, 0.05, 0, 0.993, 0.36); b.push([0.12, 0.84, 0]); b.sphere(M.chrome, 0.06, [0, 0, 0], { seg: 8, rings: 5 }); for (const [x, y, z] of [[1, 0.02, 0], [0.35, -0.55, 0.76], [0.35, -0.55, -0.76]]) rod(b, M.chrome, [0, 0, 0], [x * 0.5, y * 0.5, z * 0.5], 0.018, { seg: 8 }); b.pop();
   col(b, 0.24, 1.0, 1.1, 0, 0, 0, METAL); col(b, 0.5, 0.06, 0.06, 0.37, 0.81, 0, { ...METAL, sight: false, bullet: false });
 };
 /** Solid between two plan curves of equal count: `out` is the outer (public) side. */
@@ -469,6 +476,6 @@ export const kitchenette: PropFn = (b, o = {}) => {
 };
 /** Payphone under an acrylic hood; origin at the bottom of the unit (hang at y ~1.0). */
 export const payphone: PropFn = (b) => {
-  for (const s of [-1, 1]) exX(b, M.perspex, [[0, 0], [0.38, 0.08], [0.42, 0.62], [0.36, 0.7], [0, 0.7]], 0.012, [s * 0.35, 0, 0]); bx(b, M.silver, 0.72, 0.03, 0.4, 0, 0.69, 0.2, { bevel: 0.006 }); bx(b, M.silver, 0.7, 0.7, 0.012, 0, 0, 0.006); bx(b, M.black, 0.26, 0.48, 0.13, -0.05, 0.12, 0.075, { bevel: 0.01 }); bx(b, M.silver, 0.24, 0.17, 0.004, -0.05, 0.4, 0.142); for (let i = 0; i < 12; i++) bx(b, M.silver, 0.02, 0.016, 0.008, -0.03 + (i % 3) * 0.028, 0.35 - Math.floor(i / 3) * 0.026, 0.144);
-  b.at([-0.13, 0.36, 0.16], [0, 0, PI / 2], () => b.tube(M.black, [[-0.1, 0, -0.012], [-0.08, 0, 0.012], [0, 0, 0.022], [0.08, 0, 0.012], [0.1, 0, -0.012]], [0.01, 0.018, 0.013, 0.018, 0.01], { seg: 7 })); b.tube(M.chrome, [[-0.13, 0.26, 0.15], [-0.17, 0.08, 0.2], [-0.06, 0.02, 0.18], [0, 0.13, 0.12]], 0.006, { seg: 5 }); bx(b, M.silver, 0.68, 0.02, 0.26, 0, 0.01, 0.13); put(b, S.book_stack, 0.2, 0.03, 0.14, 1.5, { n: 2 }); col(b, 0.72, 0.72, 0.4, 0, 0, 0.2, { ...METAL, sight: false });
+  for (const s of [-1, 1]) exX(b, M.perspex, [[0, 0], [0.38, 0.08], [0.42, 0.62], [0.36, 0.7], [0, 0.7]], 0.012, [s * 0.35, 0, 0]); bx(b, 'galvanised#spec0.3', 0.72, 0.03, 0.4, 0, 0.69, 0.2, { bevel: 0.006 }); bx(b, 'galvanised#spec0.3', 0.7, 0.7, 0.012, 0, 0, 0.006); bx(b, M.black, 0.26, 0.48, 0.13, -0.05, 0.12, 0.075, { bevel: 0.01 }); bx(b, 'galvanised#spec0.3', 0.24, 0.17, 0.004, -0.05, 0.4, 0.142); for (let i = 0; i < 12; i++) bx(b, 'galvanised#spec0.3', 0.02, 0.016, 0.008, -0.03 + (i % 3) * 0.028, 0.35 - Math.floor(i / 3) * 0.026, 0.144);
+  b.at([-0.13, 0.36, 0.16], [0, 0, PI / 2], () => b.tube(M.black, [[-0.1, 0, -0.012], [-0.08, 0, 0.012], [0, 0, 0.022], [0.08, 0, 0.012], [0.1, 0, -0.012]], [0.01, 0.018, 0.013, 0.018, 0.01], { seg: 7 })); b.tube(M.chrome, [[-0.13, 0.26, 0.15], [-0.17, 0.08, 0.2], [-0.06, 0.02, 0.18], [0, 0.13, 0.12]], 0.006, { seg: 5 }); bx(b, 'galvanised#spec0.3', 0.68, 0.02, 0.26, 0, 0.01, 0.13); put(b, S.book_stack, 0.2, 0.03, 0.14, 1.5, { n: 2 }); col(b, 0.72, 0.72, 0.4, 0, 0, 0.2, { ...METAL, sight: false });
 };

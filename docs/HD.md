@@ -1,0 +1,73 @@
+# The photorealistic mode
+
+One game, two pictures. **CLASSIC** is the early-2000s look. **REALISTIC** is as close to a photograph as a browser on a good computer can get.
+The player switches between them at any moment (key **H**, and in Settings), in the middle of a mission, standing in the same spot with the same guards in the same places.
+
+Order of work: classic comes first and is never broken or delayed by this. The realistic mode is built in a separate checkout (`~/Developer/cold-entry-hd`, branch `hd`, dev server on port 5200) and merged when it is stable.
+
+## Rules
+1. **The simulation does not know which mode is on.** Physics, navigation, sound, guards, gun and mission scripts are shared and identical. Guards judge light from the same baked probes in both modes, so the realistic picture must show the same light and dark: same lamps, same positions, same colours, same power. Dark enough to hide in classic is dark enough to hide in realistic.
+2. **Everything visible is declared once.** Levels stay in `build(b)`. The realistic level view is a second set of meshes made from the same declarations, with finer geometry and materials. Silhouettes that matter to play (cover, gaps, sight lines) match the collision within 3 cm.
+3. **Same names.** Material keys (`tex#glow#spec`) and prop names mean the same thing in both modes. A name with no realistic version falls back to the classic one at better filtering and is listed by `node tools/hd-missing.mjs`.
+4. **Nothing extra is downloaded in classic.** The realistic pack loads the first time it is switched on, with progress shown, then toggling is instant (short fade while shaders compile). If the GPU cannot cope, it says so plainly and stays in classic.
+
+## Picture
+- Classic keeps its WebGL renderer. Realistic uses its own canvas and three.js `WebGPURenderer` (WebGPU only; no WebGPU means the mode is politely unavailable). Scene objects, skeletons and transforms are shared; each `PsMaterial` owns a realistic twin that reads the same uniforms (light, probe, colour, glow, opacity), so game code never knows. Only the visible mode renders.
+- Render at about 0.6-0.7 of the output size and rebuild the rest with FSR-style temporal upscaling (`@pmndrs/upscaler`, MIT). DLSS was looked at: the browser version takes 0.5-2 s a frame and its weights cannot be shipped. No SSGI: our light is baked, which is better and cheaper.
+- Linear HDR throughout, physically based shading (GGX, metal/roughness, clearcoat for varnish and wet, sheen for cloth, skin with cheap subsurface), exposure that adapts like an eye but slowly and within limits (rule 1), filmic tone map.
+- **Direct light from lamps in real time**, up to 8 nearest with soft shadow maps (static parts cached, people and doors drawn each frame), shaped by lamp type: tubes and panels as area lights. **Bounced light is baked**: a realistic-density lightmap with direction (for normal maps), one layer per lamp as now, combined on the GPU so shooting a lamp out changes the bounce too. Probes light people and the gun.
+- Reflections: box-projected cube probes per room captured by the engine itself when loading, refreshed when lamps change; screen-space reflections on wet floors, marble, varnish, water.
+- Ambient occlusion (GTAO), contact shadows, volumetric light in fog, smoke, rain and snow, restrained bloom, depth of field only in the sights and menus, temporal anti-aliasing with sharpening, film grain, faint lens character. No chromatic-aberration mush, no crushed blacks.
+- Surfaces: 1K-2K photo-scanned sets at 512-1024 px/m near the player with detail normals, parallax on brick and stone, decals for dirt, leaks, wear, footprints, bullet holes with depth. Edges are bevelled; nothing is a razor-sharp box. Break tiling with stochastic sampling.
+
+## People: no bare faces to get wrong
+Everyone is geared up, in both modes, so nobody needs an animated face. Same outfit names, new clothes:
+| Mission | Who | Head | Body |
+|---|---|---|---|
+| Check-In | the bank's hired ex-soldiers | black balaclava, 1970s-80s police helmet with raised or lowered visor | dark coveralls, ballistic vest, leather gloves |
+| Thunder | mountain garrison | steel helmet under a dripping rain-cape hood, some in rubber gas masks with round lenses | greatcoat, webbing, magazine pouches |
+| Two Seconds | hired gunmen; hostages | balaclavas, some with respirators; hostages sit hooded or with heads bowed | flak vests, jackets, chest rigs |
+| One Round | naval guards; dock hands | steel helmets with goggles and scarves; welding masks, hard hats with respirators | padded jackets, life vests, oilskins |
+| Winter King | guards; guests and both kings | winter hoods, goggles, balaclavas, helmets with white covers; **a masked banquet**: every guest and both kings wear a full or half mask | snow smocks; evening dress, sashes, medals |
+Realism lives in cloth weight, folds, straps, stitching, scuffed rubber, wet leather, fogged lenses, breath in the cold, and in how weight moves through the body.
+
+## Method: assets through Blender, truth from photographs
+- Blender 5 is installed (`/Applications/Blender.app`), driven by Python in background mode. Hero assets are modelled there at high detail (real bevels, weld lines, folds from cloth simulation), then baked down (normal, occlusion, curvature-driven wear) and shipped as compressed glTF. Instances, not copies.
+- For every room, render a path-traced reference of the same scene in Cycles, and find real photographs of such places. Compare the game's frame with both. Fix the largest difference first. Repeat.
+- Fixed test views per mission, photographed again after every change, including extreme close-ups, to catch floating objects, clipping, sliding feet and wrong shadows.
+- Lightmaps may be path-traced on the GPU (our own compute baker, or Cycles) so long as every lamp keeps its own layer.
+
+## Lessons from the best recent work (details, values and links: `docs/HD-RESEARCH.md`)
+1. Baked bounce light with a stored direction beats live tricks. No flat fill: where light is baked, cut environment diffuse to about 0.12 and specular to about 0.55. Occlusion acts fully on indirect light, about a third on direct.
+2. Every edge has a bevel (0.5-1 mm machined metal, 2-4 mm moulded parts, more on wood and stone), hardened and weighted normals. Vertex colour carries masks: R occlusion, G edge wear, B grime, A tint. Wear only where hands, feet, water or friction would cause it.
+3. The weapon is where every other piece fails: it must take the room's light and shadows, with the finest texture in the game on worn metal, sleeves and fingers. Own depth range, narrower lens; no occlusion, blur or fog on it.
+4. Soldiers: folds modelled into the cloth at knee and elbow, separate curved plates, pouches, helmet and filters, hands fixed to the rifle, feet driven by distance walked. Nobody has shown a convincing slow guard walk yet; we should.
+5. Exposure darkens fast and brightens slowly. Bloom at most 0.09. Vignette at most 0.2. Night is dark: haze must not lift the blacks.
+6. Rain stops under roofs (cover map from above), snow tracks go into a depth texture, drops and flakes are lit by lamps.
+7. Fewer than 600 draw calls a view, at most about 2.3 million shaded pixels, shaders warmed up while loading, lamps go to zero intensity and are never made invisible (that recompiles shaders).
+8. Fake-look checklist before anything is called done: weapon ignoring the room's light, missing contact shadows, wear without a cause, texture on everything, greyish colour, sharp edges, uniform density of detail, haze, bloom, teal and orange, night too bright.
+
+Code may be copied only from MIT/BSD/Apache sources, with the notice kept in `docs/licences/` (STRADA's Blender helpers are MIT). Everything else in the research is for learning only.
+
+## Realistic props: files and format
+`public/hd/props/<set>.glb` (Meshopt-compressed; materials by name from `public/hd/materials.json`, no embedded textures except baked normal/occlusion maps as KTX2 beside it), `public/hd/props/index.json` (prop name and options to file, node, triangles, size, LODs), Blender scripts in `tools/hd-props/`. Same origin, orientation and size as the classic prop (within 3 cm of its colliders). A prop missing there falls back to the classic one.
+
+## Budgets
+- Apple M-series laptop at 1440p: 60 fps with everything on, 16.6 ms worst typical frame. Three quality steps (High, Medium, Low) plus dynamic resolution. Memory under 1.5 GB of GPU textures: use KTX2 (BC7/ASTC).
+- Download per mission in realistic mode: 60 MB at most, shared things once. Whole published site under 700 MB, no file over 50 MB.
+
+## Platform
+The browser comes first: a link is the easiest way to play. The realistic mode uses only node materials (TSL) and standard WebGPU passes, so that the same code can later run in a desktop build with hardware ray tracing (ThreeRT, MIT, supports Apple M3+ and RTX). Looked at on 24 Dec 2026: promising but very young; at 60 fps on an M5 its full path tracing runs at about 700x400 internally. Revisit after the browser version ships.
+
+## Sources
+CC0 only (Poly Haven, ambientCG, MakeHuman and similar), no accounts, every item listed in `docs/HD-SOURCES.md` with its link. No imitation of any real maker's logo.
+
+## Who does what
+| Stream | Owner's files | Starts |
+|---|---|---|
+| Materials: a realistic set for every name in `materials.json` | `public/hd/tex`, `tools/hd-textures`, `docs/HD-SOURCES.md` | now |
+| Renderer, bake, switch | `src/core/hd*`, `tools/hd-bake*`, then the shared core on branch `hd` | now, in the separate checkout |
+| Gun and hands | `src/weapon/hd*` | after the real 1980s guns are done |
+| People | `src/actors/hd*` | after the classic people are done |
+| Props and sets | `src/props/hd*` | after the classic props are done |
+| One pass per mission: light, dirt, wear, story | mission files, realistic-only dressing | after the renderer is merged |

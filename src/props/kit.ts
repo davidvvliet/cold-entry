@@ -13,15 +13,15 @@ const T = (...n: string[]) => n.find((k) => k in (materials as object)) ?? n[n.l
 const white = T('plastic_white', 'bed_linen'), cream = T('plastic_cream', 'office_wall_c'), black = T('plastic_black', 'hull_black'), enamel = T('enamel_white', 'bed_linen'), chrome = T('chrome', 'silver');
 /** Role names for materials. Change here, changes everywhere. */
 export const M = {
-  black, blackS: black + '#spec0.3', cream, white, whiteS: enamel + '#spec0.35', enamel, chrome: chrome + '#spec0.6', silver: T('silver') + '#spec0.45', brass: 'brass#spec0.45', gold: 'gold_frame#spec0.3', steel: 'galvanised', steelS: 'galvanised#spec0.35',
+  black, blackS: black + '#spec0.3', cream, white, whiteS: enamel + '#spec0.35', enamel, chrome: T('silver') + '#spec0.4', silver: T('silver') + '#spec0.45', brass: 'brass#spec0.45', gold: 'gold_frame#spec0.3', steel: 'galvanised', steelS: 'galvanised#spec0.35',
   grey: 'painted_metal_grey', green: 'painted_metal_green', red: 'painted_metal_red', redS: 'painted_metal_red#spec0.3', yellow: 'painted_metal_yellow', blue: 'painted_metal_blue', iron: 'armor_steel', ironS: 'armor_steel#spec0.4', rust: 'rust_metal',
   glass: 'glass_dirty#blend', glassTwo: 'glass_dirty#blend#two', perspex: 'glass_dirty#blend#two', dark: 'hull_black', glow: white + '#glow', warm: T('candle_wax') + '#glow', wax: 'candle_wax',
   wood: 'desk_wood', oldwood: 'castle_wood_b', beam: 'castle_beam', polish: 'desk_wood#spec0.25', ros: 'desk_wood_b#spec0.25', rosM: 'desk_wood_b',
   pedge: 'paper_stack', psheet: 'paper_form', news: T('newspaper', 'paper_form'), folder: T('cardboard', 'parchment'), card: T('cardboard', 'office_wall_c'), board: 'desk_wood',
   screen: T('crt_text', 'computer_front') + '#glow0.8', screenOff: T('glass_dark', 'hull_black') + '#spec0.7', carglass: T('glass_dark', 'hull_black') + '#spec0.8', cam1: T('crt_cam_a', 'crt_static'), cam2: T('crt_cam_b', 'crt_static'), cam3: T('crt_cam_c', 'crt_static'),
-  speaker: 'galvanised_b', tape: black + '#spec0.3', leather: T('leather_brown', 'velvet_red'), leatherC: T('leather_brown', 'velvet_red') + '#spec0.15', leatherG: T('leather_black', black) + '#spec0.15', leatherB: T('leather_black', black) + '#spec0.15',
-  fabric: T('upholstery', 'carpet_office_b'), lino: 'linoleum', cloth: 'canvas_olive', sack: 'canvas_olive', shade: 'wallpaper_cream', bottle: T('bottle_glass', 'painted_metal_green') + '#spec0.6', leaf: T('leaf', 'grass_dead'), hat: T('leather_brown', 'carpet_office_b'), copper: T('copper', 'brass'),
-  mirror: T('silver') + '#spec0.8', lam: cream, water: T('water_dark'), lens: chrome + '#spec0.6', amber: 'painted_metal_yellow', orange: T('plastic_orange', 'painted_metal_red'), rubber: black, tyreT: black, tread: 'tyre', carS: T('car_paint_silver', 'painted_metal_grey'), carB: T('car_paint_blue', 'painted_metal_blue'), terracotta: T('terracotta', 'painted_metal_red'),
+  speaker: 'suit_black', tape: black + '#spec0.3', leather: T('leather_brown', 'velvet_red'), leatherC: T('leather_brown', 'velvet_red') + '#spec0.15', leatherG: T('leather_black', black) + '#spec0.15', leatherB: T('leather_black', black) + '#spec0.15',
+  fabric: T('upholstery', 'carpet_office_b'), lino: 'linoleum', cloth: 'canvas_olive', sack: 'canvas_olive', shade: 'bed_linen', bottle: T('bottle_glass', 'painted_metal_green') + '#spec0.6', leaf: T('leaf', 'grass_dead'), hat: T('leather_brown', 'carpet_office_b'), copper: T('copper', 'brass'),
+  mirror: T('silver') + '#spec0.8', lam: cream, water: T('water_dark'), lens: chrome + '#spec0.6', amber: 'painted_metal_yellow', orange: T('plastic_orange', 'painted_metal_red'), rubber: black, tyreT: black, tread: 'tyre', carS: T('car_paint_silver', 'painted_metal_grey'), carR: T('car_paint_red', 'painted_metal_red'), rope: T('rope', 'cardboard'), carB: T('car_paint_blue', 'painted_metal_blue'), terracotta: T('terracotta', 'painted_metal_red'),
   crystal: chrome + '#spec0.9',
 };
 
@@ -189,7 +189,7 @@ function spine(b: MeshBuilder, mat: Mat, w: number, h: number, d: number, u: num
   b.quad(mat, [-X, 0, Z], [X, 0, Z], [X, h, Z], [-X, h, Z], { uv: [[u, 0], [u1, 0], [u1, 1], [u, 1]], tess: 9 });
   b.quad(mat, [X, 0, Z], [X, 0, -Z], [X, h, -Z], [X, h, Z], { uv: [[u1 - 0.02, 0], [u1, 0], [u1, 1], [u1 - 0.02, 1]], tess: 9, tint: 0.8 });
   b.quad(mat, [-X, 0, -Z], [-X, 0, Z], [-X, h, Z], [-X, h, -Z], { uv: [[u, 0], [u + 0.02, 0], [u + 0.02, 1], [u, 1]], tess: 9, tint: 0.8 });
-  b.quad(M.pedge, [-X, h, Z], [X, h, Z], [X, h, -Z], [-X, h, -Z], { tess: 9, tint: 0.85 });
+  b.quad(M.pedge, [-X, h, Z], [X, h, Z], [X, h, -Z], [-X, h, -Z], { tess: 9, tint: 0.45 });
 }
 /** One closed book lying flat. */
 export function book(b: MeshBuilder, r: Rng, mat: Mat, x: number, y: number, z: number, w: number, t: number, d: number, rot = 0) {
@@ -234,7 +234,7 @@ export function torus(b: MeshBuilder, m: Mat, R: number, r: number, pos: V3, o: 
 /** Chain of alternating flat links, cheap: crossed strips would shimmer, so each link is a 4-sided loop of thin bars. */
 export function chain(b: MeshBuilder, m: Mat, p: V3, q: V3, o: { link?: number; r?: number } = {}) {
   const L = len(sub(q, p)), lk = o.link ?? 0.06, r = o.r ?? lk * 0.13, n = Math.max(1, Math.round(L / (lk * 0.72)));
-  for (let i = 0; i < n; i++) { const c = lerp3(p, q, (i + 0.5) / n), w = lk * 0.3, h = lk * 0.5, k = i % 2; const e = (a: number, y: number): V3 => (k ? [c[0], c[1] + y, c[2] + a] : [c[0] + a, c[1] + y, c[2]]); b.tube(m, [e(-w * 0.5, h), e(w * 0.5, h), e(w, h * 0.5), e(w, -h * 0.5), e(w * 0.5, -h), e(-w * 0.5, -h), e(-w, -h * 0.5), e(-w, h * 0.5), e(-w * 0.5, h)], r, { seg: 3 }); }
+  for (let i = 0; i < n; i++) { const c = lerp3(p, q, (i + 0.5) / n), w = lk * 0.3, h = lk * 0.5, k = i % 2; const e = (a: number, y: number): V3 => (k ? [c[0], c[1] + y, c[2] + a] : [c[0] + a, c[1] + y, c[2]]); b.tube(m, [e(0, h), e(w, h * 0.45), e(w, -h * 0.45), e(0, -h), e(-w, -h * 0.45), e(-w, h * 0.45), e(0, h)], r, { seg: 3, caps: false }); }
 }
 export const rngOf = (o: any, d = 1) => new Rng((o?.seed ?? d) * 7919 + 13);
 /** Cheap deterministic 3D value noise in -1..1. */

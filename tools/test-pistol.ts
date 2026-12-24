@@ -78,6 +78,7 @@ test('aim: the first sighted shot is true, spamming and moving are not', () => {
   const at = (r: Rig, gap: number) => { let w = 0; for (let s = 0; s < 5; s++) { w = Math.max(w, bore(r)); r.step({ ads: true, firePressed: true }); r.run(gap, { ads: true }); } return w; };
   const ws = at(slow, 0.6), wf = at(fast, MIN_SHOT); assert.ok(ws < 4 && wf > 18, `slow ${ws.toFixed(1)} fast ${wf.toFixed(1)} mrad`);
 });
+test('sights come up in about 180 ms and stay', () => { const r = new Rig(opts()); let t = 0; while (r.p.ads < 1) { r.step({ ads: true }); assert.ok((t += DT) < 0.23); } assert.ok(t > 0.14, String(t)); for (let k = 0; k < 60; k++) { r.step({ ads: true }); assert.equal(r.p.ads, 1); } t = 0; while (r.p.ads > 0) { r.step(); assert.ok((t += DT) < 0.23); } });
 test('jams: rare when calm, common when frantic, never twice in a row', () => {
   const rate = (gap: number, c: Partial<PistolContext>) => {
     let shots = 0, jams = 0;

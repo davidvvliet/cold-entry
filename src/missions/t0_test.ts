@@ -13,7 +13,7 @@ export function build(b: LevelBuilder) {
   b.mark('start', 1.5, 0, 6.5, -60); b.mark('p1', 13, 0, 3.2, 90); b.mark('p2', 21, 0, 3.2, -90); b.mark('p3', 28, 0, 4, 0); b.mark('q1', 5, 0, 4.4, 0); b.mark('q2', 8, 0, 6, 0);
 }
 export function start(g: Game) {
-  g.objective('a', 'Shoot things.'); g.npc({ id: 'w', name: 'Weiss', look: { outfit: 'office_guard', torch: true }, torch: true, route: [{ p: 'p1', wait: 2 }, { p: 'p2', wait: 2 }, { p: 'p3', wait: 3, pose: 'smoke' }] }); g.npc({ id: 'k', name: 'Kessler', look: { outfit: 'soldier', face: 2 }, route: [{ p: 'q1', wait: 9, pose: 'stand', yaw: 0 }, { p: 'q2', wait: 3 }] }); g.lightSwitch('s1', [9.98, 1.3, 2.2], 'x');
+  g.objective('a', 'Shoot things.'); g.npc({ id: 'w', name: 'Weiss', look: { outfit: 'office_guard', torch: true, weapon: 'p1' }, torch: true, route: [{ p: 'p1', wait: 2 }, { p: 'p2', wait: 2 }, { p: 'p3', wait: 3, pose: 'smoke' }] }); g.npc({ id: 'k', name: 'Kessler', look: { outfit: 'soldier', face: 2, weapon: 'akms' }, route: [{ p: 'q1', wait: 9, pose: 'stand', yaw: 0 }, { p: 'q2', wait: 3 }] }); g.lightSwitch('s1', [9.98, 1.3, 2.2], 'x');
 }
 export function* bot(g: Game, b: import('../bot').Bot): Generator<unknown, void, unknown> {
   g.objective('z', 'Bot done.'); yield* b.wait(1); yield* b.to([1.2, 0, 7], { mode: 'crouch' }); b.say('light ' + g.playerLight.toFixed(2));

@@ -8,7 +8,7 @@ export const telephone: PropFn = (b, o = {}) => {
   const m = plastic(o, 'black'), push = o.style === 'push', W = 0.19;
   // body: side profile lofted across X with drawn-in cheeks
   const prof = (k: number, y0: number): V2[] => [[0.112 * k, y0], [0.115 * k, 0.034 * k], [0.03 * k, 0.082 * k], [-0.02 * k, 0.094 * k], [-0.085 * k, 0.094 * k], [-0.108 * k, 0.06 * k], [-0.112 * k, y0]];
-  loft(b, m, [[-W / 2, 0.9], [-W / 2 + 0.012, 1], [W / 2 - 0.012, 1], [W / 2, 0.9]].map(([x, k]) => prof(k, 0.004).map(([z, y]) => [x, y, z] as V3)), { caps: true, crease: 40 });
+  loft(b, m, [[-W / 2, 0.9], [-W / 2 + 0.012, 1], [W / 2 - 0.012, 1], [W / 2, 0.9]].map(([x, k]) => prof(k, 0.004).map(([z, y]) => [x, y, z] as V3).reverse()), { caps: true, crease: 40 });
   bx(b, M.black, 0.17, 0.006, 0.2, 0, 0, 0, { tint: 0.5 });
   const a = Math.atan2(0.048, 0.085);
   b.at([0, 0.0605, 0.071], [a, 0, 0], () => { // sloped face

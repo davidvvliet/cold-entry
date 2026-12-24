@@ -11,3 +11,5 @@ export function sheet(b: MeshBuilder, items: Item[], cols = 0, gap = 0.5) {
   if (gap > 0.15) { for (let i = 0; i < 6; i++) bx(b, i % 2 ? 'painted_metal_red' : 'plastic_white', 0.05, 0.3, 0.05, -0.35, i * 0.3, 0); }
   b.quad('concrete_floor', [-0.6, -0.002, z + d + 0.4], [mx + 0.1, -0.002, z + d + 0.4], [mx + 0.1, -0.002, -0.4], [-0.6, -0.002, -0.4], { tess: 2 });
 }
+/** A single prop on a bit of floor. */
+export function one(b: MeshBuilder, name: string, o?: any) { props[name](b, o); }

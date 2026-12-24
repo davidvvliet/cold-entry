@@ -47,7 +47,7 @@ export class Bot {
   /** Come up behind him and choke him out. */
   *choke(id: string, timeout = 40): Gen { const g = this.g, n = g.get(id)!; const t0 = g.time; this.hold('walk', true); while (!n.dead && g.time - t0 < timeout) { const bx = n.pos.x + Math.sin(n.yaw) * 0.75, bz = n.pos.z + Math.cos(n.yaw) * 0.75, dx = bx - g.player.pos.x, dz = bz - g.player.pos.z; this.face(new THREE.Vector3(n.pos.x, n.pos.y + 1.2, n.pos.z)); if (Math.hypot(dx, dz) > 0.12) this.steer(dx, dz); else this.stop(); if (g.takedownTarget() === n) { g.input.press('takedown'); yield* this.wait(1.1); break; } yield; } this.stop(); this.say(`${n.dead ? 'choked' : 'FAILED to choke'} ${id}`); if (!n.dead) this.failed = 'could not choke ' + id; return n.dead; }
   /** Drag the nearest body to a point and drop it. */
-  *drag(id: string, to: P): Gen { const g = this.g, n = g.get(id)!; yield* this.use(n.model.chestPos(new THREE.Vector3()), () => g.drag === n); yield* this.go(to, { mode: 'walk' }); g.input.press('use'); yield* this.wait(0.3); return true; }
+  *drag(id: string, to: P): Gen { const g = this.g, n = g.get(id)!; yield* this.wait(2.2); /* let him fall first */ yield* this.use(n.model.chestPos(new THREE.Vector3()), () => g.drag === n); yield* this.go(to, { mode: 'walk' }); g.input.press('use'); yield* this.wait(0.3); return true; }
   /** Drive a whole mission; one call per simulation tick. */
   tick(dt: number) { this.aim(dt); }
 }

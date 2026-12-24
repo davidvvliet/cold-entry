@@ -12,15 +12,18 @@ export function partGeometry(p: Part): THREE.BufferGeometry {
   return g;
 }
 
-/** Dynamic (probe-lit) object from a builder. `group.userData.mats` holds the materials for `setProbe`. */
-export function toDynamic(b: MeshBuilder): THREE.Group {
+/**
+ * Dynamic (probe-lit) object from a builder. `group.userData.mats` holds the materials for `setProbe`.
+ * Pass the function that drew it as `make` and the realistic view can draw it again with finer geometry.
+ */
+export function toDynamic(b: MeshBuilder, make?: (b: MeshBuilder) => void): THREE.Group {
   const group = new THREE.Group(), mats: PsMaterial[] = [];
   for (const [key, part] of b.parts) {
     if (!part.idx.length) continue;
-    const m = materialFromKey(key, 'dynamic');
+    const m = materialFromKey(key, 'dynamic'); m.userData.ps.key = key;
     mats.push(m);
     group.add(new THREE.Mesh(partGeometry(part), m));
   }
-  group.userData.mats = mats;
+  group.userData.mats = mats; if (make) group.userData.make = make;
   return group;
 }

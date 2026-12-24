@@ -1,0 +1,9 @@
+// node tools/test-hitch.mjs <mission id>   Longest frames while turning around in every large room for the first time.
+import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2); const id = process.argv[2];
+const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--mute-audio'] });
+try {
+  const pg = await br.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message)); await pg.goto(`http://localhost:${process.env.PORT ?? 5199}/cold-entry/?auto=${id}&manual=1`); await pg.waitForFunction('window.ready', null, { timeout: 45000 });
+  console.log(id, JSON.stringify(await pg.evaluate(() => { const w = window.ce, g = w.game, gl = document.getElementById('game').getContext('webgl2'), px = new Uint8Array(4), V = g.level.b.vols.filter((v) => v.air && v.max[1] - v.min[1] > 1.9).sort((a, b) => (b.max[0] - b.min[0]) * (b.max[2] - b.min[2]) - (a.max[0] - a.min[0]) * (a.max[2] - a.min[2])).slice(0, 14), t = [];
+    const run = () => { const T = []; for (const v of V) for (let k = 0; k < 4; k++) { g.player.place({ x: (v.min[0] + v.max[0]) / 2, y: v.min[1] + 0.05, z: (v.min[2] + v.max[2]) / 2 }, k * 1.571); const a = performance.now(); w.advance(1 / 60); w.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); T.push(performance.now() - a); } const s = [...T].sort((a, b) => a - b); return { median: +s[s.length >> 1].toFixed(1), p95: +s[Math.floor(s.length * 0.95)].toFixed(1), worst: s.slice(-4).map((x) => +x.toFixed(0)), over50: T.flatMap((x, i) => x > 50 ? [`frame ${i} ${V[i >> 2].o.name ?? V[i >> 2].i}: ${x.toFixed(0)}`] : []) }; };
+    return { first: run(), again: run() }; })));
+} finally { await br.close(); }

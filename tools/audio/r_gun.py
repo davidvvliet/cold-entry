@@ -48,7 +48,7 @@ def suppressed(v, pop=0., body=0., hiss=0., mech=0., bleed=-99., bright=0., slid
     y = sat(y / 2.6, 1.5)
     y = eq(y, (100, 1.0, 1.4), (420, -1.5, 1.2), (3200, 1.0 + bright, 1.6), (9500, bright, 1.5))
     y = room(y, .13, -25, .003, 3200, sec=.16)
-    return fade(y[:n(S)], .0002, .16)
+    return fade(y[:n(.37)], .0002, .14)
 
 @recipe('gun_supp')
 def _(name): return [suppressed(v) for v in range(8)]
@@ -118,6 +118,43 @@ def _(name):
         for k in range(3): L.append((band(s, 120, 900), .14 + .11 * k + R(-.03, .03), -10 - 4 * k))
         out.append(fade(mix(*L, length=1.3)[:n(1.3)], .001, .6))
     return out
+
+# --- the guards' weapons. Real recordings first; what stands in for what is written down in docs/SOUNDS.md
+AK, AR, MP5, SWK, B380, PPQ = [('C_28P', t) for t in (.61, 3.26, 6.03, 9.17)], [('D_32P', t) for t in (.70, 5.66)], [('201667', t) for t in (.134, .210, .286, .746, .822)], SMG, [('F_47P', t) for t in (.33, 4.41)], SHOT
+def weapon(v, src, rate=1., body=0., crack=0., blast=0., tail=0., th=(200, 57, .014, .16), bolt=(), drive=2., low=None, sec=.45, len_=None):
+    """near recording + chest + muzzle blast + short air tail + the action.  bolt: (start s, gain dB, kind, high-pass)"""
+    near = resample(shot(v, sec, src), rate * R(.98, 1.02)); L = [(near, 0, 0), (thump(th[0] * R(.95, 1.05), *th[1:], .34, 1.8), .0003, -12 + body), (nb(.04, 1100, 9000, .02, .0001), 0, -5 + crack), (nb(.26, 160, 2300, .18, .001), .001, -8 + blast), (unit(shape(band(near, 90, 700, 12), .22, .02)), .001, -7 + body)]
+    if low: L.append((unit(band(shot(v, .4, low), 70, 2600, 12)), 0, -3 + body))
+    if tail: L.append((unit(noise(.42, 130, 1500, 9) * decay(.42, .4, .01)), .006, tail))
+    for i, (t, g, kind, hp) in enumerate(bolt): L.append((band((clack if kind == 'c' else tick)(v + i), hp, 11000), max(0, t + R(-.002, .002)), g))
+    y = limit(sat(mix(*L) / 1.3, drive), -1.5, .05); return fade(y[:n(len_ or sec)], .0002, .2)
+def distant(v, src, top, slaps=3, body=0.):
+    """The same weapon across the site: the crack is gone, the thud and the echoes are left."""
+    s = band(shot(v, .4, src), 85, top); h = noise(.9, 90, top * .6, 9) * decay(.9, 1.0, .03); L = [(s, 0, 0), (unit(conv(s, h)), .02, -8), (unit(band(s, 60, 260)), .002, -6 + body)]
+    for k in range(slaps): L.append((band(s, 120, 900), .14 + .11 * k + R(-.03, .03), -10 - 4 * k))
+    return fade(mix(*L, length=1.2)[:n(1.2)], .001, .55)
+@recipe('enemy_mp5')
+def _(name): # recorded MP5 for the attack and the roller-locked action, live 9 mm for the weight blanks do not have
+    return [mix((weapon(v, PPQ, 1.03, -1, 1, -2, bolt=[(.026, -14, 't', 1500), (.055, -13, 'c', 900)]), 0, -1), (fade(band(shot(v, .068, MP5), 500, 12000), .0002, .03), 0, -3)) for v in range(5)]
+@recipe('enemy_akms')
+def _(name): # recorded 7.62x39 Kalashnikov: long, heavy, a slab of air, and a loose carrier
+    return [weapon(v, AK, [1, 1, .985, 1.01][v], 3, -1, 2, tail=-9, th=(165, 44, .018, .24), bolt=[(.031, -13, 'c', 350), (.074, -11, 'c', 450), (.081, -17, 't', 900)], drive=2.4, sec=.55) for v in range(4)]
+@recipe('enemy_aks74u')
+def _(name): # 5.56 carbine for the small fast bullet, tuned up; short barrel = more blast and flash, less body
+    return [weapon(v, AR, [1.08, 1.1, 1.07, 1.11][v], -3, 7.5, 5, tail=-12, th=(235, 72, .011, .11), bolt=[(.027, -15, 'c', 700), (.066, -12, 'c', 700), (.071, -18, 't', 1500)], drive=2.8, sec=.42) for v in range(4)]
+@recipe('enemy_skorpion')
+def _(name): # .380 for .32: a small pop, and a bolt lighter than the bullet's noise
+    return [weapon(v, B380, [1.16, 1.18, 1.14, 1.2][v], -5, 0, -4, th=(270, 95, .009, .07), bolt=[(.018, -11, 't', 1800), (.024, -18, 't', 2500), (.046, -10, 't', 1400)], drive=1.6, sec=.28) for v in range(4)]
+@recipe('enemy_uzi')
+def _(name): # Swedish K for the Uzi: 9 mm, open bolt. The bolt lands just before the shot, and it is most of the gun
+    return [weapon(v, SWK, [.95, .94, .965, .955][v], 1.5, -2, 0, th=(180, 52, .016, .18), bolt=[(0, -9, 'c', 260), (.05, -10, 'c', 300), (.058, -16, 't', 800)], drive=1.9) for v in range(4)]
+@recipe('enemy_p1')
+def _(name): # a 9 mm Walther, for a 9 mm Walther
+    return [weapon(v, PPQ, [.99, 1.01, .98, 1.0][v], 0, 1.5, 0, tail=-13, bolt=[(.029, -15, 'c', 900), (.068, -13, 'c', 700)], drive=2.1, low=B380) for v in range(4)]
+FAR = dict(mp5=([('X_31P', 1.08), ('X_31P', 5.25)], 1900, 0), akms=([('C_31P', .33), ('C_31P', 4.41)], 1700, 3), aks74u=(AR, 2600, -2), skorpion=([('F_41P', .43), ('F_41P', 4.81)], 2100, -4), uzi=([('G_20P', t) for t in (.34, 2.26, 5.27)], 1600, 1), p1=([('X_31P', 1.08), ('X_31P', 5.25)], 2200, 0))
+@recipe(*[f'enemy_{k}_far' for k in FAR])
+def _(name):
+    src, top, body = FAR[name.split('_')[1]]; return [distant(v, src, top * R(.92, 1.08), 3, body) for v in range(3)]
 
 # --- handling
 @recipe('gun_dry')

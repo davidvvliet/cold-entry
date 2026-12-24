@@ -65,7 +65,7 @@ export class Nav {
     const dx = this.x[b] - this.x[a], dz = this.z[b] - this.z[a], L = Math.hypot(dx, dz), n = Math.ceil(L / (this.step * 0.6)); if (Math.abs(this.y[b] - this.y[a]) > 0.25) return false;
     let y = this.y[a]; const need = Math.min(2, this.room[a], this.room[b]);
     for (let i = 1; i < n; i++) { const c = this.cols.get(this.key(Math.round((this.x[a] + dx * i / n) / this.step), Math.round((this.z[a] + dz * i / n) / this.step))); const m = c?.find((q) => Math.abs(this.y[q] - y) < 0.3); if (m === undefined || this.room[m] < need) return false; y = this.y[m]; }
-    return true;
+    return Math.abs(this.y[b] - y) < 0.35; // the line must arrive on the right storey, not above or below it
   }
   /** Random reachable point within `r` metres of `p`. */
   near(p: Vector3, r: number, rnd: () => number): Vector3 | null {

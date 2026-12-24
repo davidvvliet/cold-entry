@@ -120,6 +120,7 @@ def resample(x, ratio):
 
 def mix(*layers, length=None):
     """layers: (signal, start seconds, gain dB)"""
+    layers = [(s, max(0, t), g) for s, t, g in layers]
     L = max(n(t) + len(s) for s, t, g in layers)
     if length: L = max(L, n(length))
     st = any(s.ndim == 2 for s, _, _ in layers)

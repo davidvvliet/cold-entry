@@ -24,7 +24,7 @@ export const EXPERT: Skill = { expert: true, sight: 1.18, react: 1.45, trigger: 
 
 export interface MissionInfo {
   id: string; order: number; title: string; place: string; date: string; /** one line on the mission list */ line: string; /** briefing paragraphs, plain and specific */ brief: string[]; /** Intel pinned to the notebook */ notes?: string[];
-  fog: { color: string; near: number; far: number; max?: number }; grade?: Partial<Grade>; sky?: SkyDef; weather?: 'snow' | 'rain'; weatherAmount?: number;
+  fog: { color: string; near: number; far: number; max?: number; /** realistic picture only: how much the air catches light, 0 none to 1 smoke; rain and snow have some by default */ air?: number }; grade?: Partial<Grade>; sky?: SkyDef; weather?: 'snow' | 'rain'; weatherAmount?: number;
   pistol: PistolOptions; cold?: number; dirt?: number; start: string; expertNote?: string; par?: number;
 }
 export interface Mission { info: MissionInfo; build(b: LevelBuilder): void; start(g: Game): void; bot?: (g: Game, bot: unknown) => Generator<unknown, void, unknown> }
@@ -43,15 +43,15 @@ export class Game {
   private probe: Probe = { amb: new THREE.Color(), key: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0), flash: 0 }; private occCache = new Map<string, { t: number; v: number }>(); private breath: Handle | null = null; private tension = 0; checkpoint: Snapshot | null = null; paused = false; noGun = false; timeScale = 1; lightning = 0; private vis: { p: Player } | null = null; onOver: (o: { won: boolean; reason: string }) => void = () => {}; silent = false; private slowUse = 0;
 
   constructor(public pipe: Pipeline, public input: Input, public mission: Mission, public skill: Skill) {
-    const b = new LevelBuilder(); mission.build(b); b.finish(); this.level = new Level(mission.info.id, b); this.player = new Player(this.level); this.pistol = new Pistol({ ...mission.info.pistol, jams: mission.info.pistol.jams * skill.jams }); this.view = new ViewModel(); this.notebook = new Notebook(this); this.coins = skill.coins;
+    const b = new LevelBuilder(); mission.build(b); b.finish(); this.level = new Level(mission.info.id, b, (q) => mission.build(q)); this.player = new Player(this.level); this.pistol = new Pistol({ ...mission.info.pistol, jams: mission.info.pistol.jams * skill.jams }); this.view = new ViewModel(); this.notebook = new Notebook(this); this.coins = skill.coins;
   }
   async load(progress: (f: number, w: string) => void) { await this.level.load(progress); this.fx = new Fx(this.level); progress(0.95, 'people'); }
 
   /** Put everything in place. With a snapshot, resumes from the checkpoint. */
   begin(snap?: Snapshot | null) {
-    const i = this.mission.info; rng['s'] = this.skill.expert ? (Date.now() & 0xffff) + 7 : 1984 + i.order; this.cam.fov = settings.fov; G.uFogColor.value.set(i.fog.color); G.uFog.value.set(i.fog.near, i.fog.far, i.fog.max ?? 1); this.pipe.grade = { ...defaultGrade(), ...i.grade }; this.pipe.hurt = 0; this.pipe.dim = 0;
+    const i = this.mission.info; rng['s'] = this.skill.expert ? (Date.now() & 0xffff) + 7 : 1984 + i.order; this.cam.fov = settings.fov; G.uFogColor.value.set(i.fog.color); G.uFog.value.set(i.fog.near, i.fog.far, i.fog.max ?? 1); this.pipe.air = i.fog.air ?? (i.weather ? 0.3 : 0); this.pipe.grade = { ...defaultGrade(), ...i.grade }; this.pipe.hurt = 0; this.pipe.dim = 0;
     if (i.sky) this.level.setSky(i.sky); if (i.weather) this.fx.setWeather(i.weather, i.weatherAmount ?? 1); const m = this.level.b.marks[i.start]; if (!m) throw new Error('no start marker ' + i.start); this.player.place(new THREE.Vector3(...m.pos), m.yaw);
-    if (snap) this.vars = structuredClone(snap.vars); this.restoring = !!snap; this.mission.start(this); const t0 = performance.now(); this.level.nav.build(this.navSeeds()); console.info(`nav ${this.level.nav.x.length} cells ${(performance.now() - t0).toFixed(0)}ms`);
+    if (snap) { this.vars = structuredClone(snap.vars); this.time = snap.time; /* missions store moments of this clock, and start() sets timers from it */ } this.restoring = !!snap; this.mission.start(this); const t0 = performance.now(); this.level.nav.build(this.navSeeds()); console.info(`nav ${this.level.nav.x.length} cells ${(performance.now() - t0).toFixed(0)}ms`);
     for (const d of this.level.doors) this.level.sound.closed.set(d.d.id, d.isOpen ? 0 : d.d.metal ? 11 : 7); for (const g of this.level.grates) this.level.sound.closed.set(g.d.id, 1.5);
     if (snap) this.restore(snap); this.restoring = false; this.fx.onBounce = (p, s, v, first) => { audio.play(`casing_${CASE[s] ?? 'concrete'}`, { pos: p, gain: Math.min(1, v * 0.35), ref: 0.7, bus: 'foley' }); if (first) this.noise(p, s === 'carpet' || s === 'snow' ? 0.8 : 2.2, 'clink'); };
     this.view.onCase = (p, v, live) => { p.applyMatrix4(this.cam.matrixWorld); v.applyQuaternion(this.cam.quaternion).add(this.player.vel); this.fx.toss(live ? 'live' : 'case', p, v); }; audio.setOcclusionTest((a, c) => this.occlusion(a, c)); music.setTension(0); this.notebook.draw(); this.level.relight(); this.acc = 0;
@@ -110,7 +110,7 @@ export class Game {
   bodySeen(n: Npc, o: Npc) { this.stats.bodies++; n.bodyReason = `${n.d.name ?? 'A guard'} found the body of ${o.d.name ?? 'another guard'}.`; this.say(n, 'guard_body', 1); this.emit('body', { by: n, body: o }); }
   npcDied(n: Npc, how: string) { this.stats.kills++; if (how === 'head') this.stats.heads++; if (how === 'choke') this.stats.chokes++; if (how !== 'choke' && how !== 'head') this.say(n, 'guard_death', 0.9); this.after(how === 'choke' ? 0.75 : 0.5, () => { const p = n.pos; const f = this.level.physics.floor(p); audio.play('body_fall', { pos: p, gain: 0.8 }); this.noise(p, f?.surface === 'carpet' || f?.surface === 'snow' ? 1.6 : 3.2, 'odd'); }); if (how !== 'choke' && how !== 'fall') this.after(1.6, () => { const q = n.model.chestPos(new THREE.Vector3()); this.fx.pool(q); this.oddity(q.setY(q.y + 0.1), 9, 'blood'); }); this.emit('kill', n); }
   npcStep(n: Npc) { const d = n.pos.distanceTo(this.player.pos); if (d > 24) return; const f = this.level.physics.floor(n.pos); audio.play((n.state.speed > 2 ? 'step_' : 'step_') + (STEP[f?.surface ?? 'concrete'] ?? 'concrete'), { pos: n.pos, gain: n.state.speed > 2 ? 0.85 : 0.5, bus: 'foley', ref: 1.5 }); }
-  enemyShot(n: Npc, m: THREE.Vector3) { audio.play('enemy_gun', { pos: m, gain: 1, bus: 'gun', ref: 5 }); this.flash = 1; G.uPointPos.value.copy(m); G.uPointCol.value.setRGB(2.4, 1.8, 1); G.uPointRange.value = 7; this.noise(m, 45, 'shout', n); }
+  enemyShot(n: Npc, m: THREE.Vector3) { if (n.model.look.weapon !== 'none' && m.distanceTo(this.player.pos) > 9) audio.play(this.level.volAt(m)?.o.sky ? 'gun_tail_out' : 'gun_tail_in', { pos: m, gain: 0.5, bus: 'gun', ref: 6 }); const shot = audio.has('enemy_' + n.weapon) ? 'enemy_' + n.weapon : 'enemy_gun'; audio.play(m.distanceTo(this.player.pos) > 22 && audio.has(shot + '_far') ? shot + '_far' : shot, { pos: m, gain: 1, bus: 'gun', ref: 5 }); this.flash = 1; G.uPointPos.value.copy(m); G.uPointCol.value.setRGB(2.4, 1.8, 1); G.uPointRange.value = 7; this.noise(m, 45, 'shout', n); }
   hurtPlayer(by: Npc) { const p = this.player; if (p.dead || this.over) return; p.hp -= 1 / this.skill.hits + 1e-3; p.hurtT = 11; this.shake = 1; this.pipe.dim = 0.35; audio.play('bullet_flesh', { gain: 0.9 }); audio.setMuffle(0.7); this.after(0.7, () => audio.setMuffle(0.25)); if (p.hp <= 0) { p.dead = true; audio.setMuffle(0.9); this.dropBody(); this.fail(`Shot by ${by.d.name ?? 'a guard'}.`); } }
   missShot(o: THREE.Vector3, d: THREE.Vector3) { const h = this.level.physics.ray('bullet', o, d, 60); tmp.copy(this.player.head()).sub(o); const near = tmp.dot(d) > 0 ? Math.sqrt(Math.max(0, tmp.lengthSq() - tmp.dot(d) ** 2)) : 9; if (near < 1.6) { audio.play('bullet_whizz', { gain: 0.8 }); this.shake = Math.max(this.shake, 0.3); } if (h) { this.fx.impact(h.surface, h.point, h.normal); audio.play(`bullet_${HIT[h.surface] ?? 'concrete'}`, { pos: h.point, gain: 0.7 }); } }
 
@@ -135,7 +135,7 @@ export class Game {
   private look = { dx: 0, dy: 0 };
   /** Advance the simulation by one tick. Tests call this directly. */
   step(dt: number) {
-    const inp = this.input, p = this.player; this.time += dt; this.busy = Math.max(0, this.busy - dt);
+    const inp = this.input, p = this.player; this.time += dt; this.busy = Math.max(0, this.busy - dt); if (this.silent && this.flash > 0 && (this.flash -= dt * 14) <= 0) G.uPointCol.value.setRGB(0, 0, 0); // playtests do not draw, so the muzzle flash must fade here
     const ax = inp.axis(), nb = inp.held.has('notebook'), over = !!this.over, ctl = !over && !p.dead;
     const cmd = ctl ? { f: ax.f, s: ax.s, walk: inp.held.has('walk'), crouch: inp.crouch, jump: inp.take('jump'), lean: +inp.held.has('leanR') - +inp.held.has('leanL'), ads: this.pistol.ads > 0.5, slow: this.drag ? 0.62 : nb ? 0.7 : this.holding ? 0.15 : 1 } : { f: 0, s: 0, walk: true, crouch: inp.crouch, jump: false, lean: 0, ads: false, slow: 1 };
     if (this.drag) cmd.crouch = false; p.step(dt, cmd); for (const e of p.events) this.playerEvent(e); p.events.length = 0;
@@ -162,12 +162,12 @@ export class Game {
     else if (e.type === 'mantle') { audio.play('cloth', { gain: 0.7, bus: 'foley' }); this.busy = 0.5; } else audio.play('cloth', { gain: 0.5, bus: 'foley' });
   }
   private gunEvent(e: import('./weapon/pistol').PistolEvent) {
-    if (e.type === 'sound') { if (e.name === 'gun_jam') this.stats.jams++; if (e.delay) this.after(e.delay, () => audio.play(e.name, { gain: e.gain ?? 1, bus: 'gun' })); else audio.play(e.name, { gain: e.gain ?? 1, bus: 'gun' }); }
+    if (e.type === 'sound') { if (e.name === 'gun_jam') this.stats.jams++; if (e.name === 'gun_mag_drop') this.noise(this.player.pos.clone(), 3.5, 'step'); if (e.delay) this.after(e.delay, () => audio.play(e.name, { gain: e.gain ?? 1, bus: 'gun' })); else audio.play(e.name, { gain: e.gain ?? 1, bus: 'gun' }); }
     else if (e.type === 'fire') this.fire(e.loudness);
   }
   private fire(loud: number) {
     this.stats.shots++; const p = this.player; this.setCam(1); const { dir } = this.view.boreWorld(this.cam), o = this.cam.position.clone(); const ph = this.level.physics; let max = 140; this.noise(o, loud, 'shot'); this.emit('shot', { loud, pos: o.clone() });
-    if (loud > 40) { this.flash = 1; G.uPointPos.value.copy(o).addScaledVector(dir, 0.8); G.uPointCol.value.setRGB(2.6, 2, 1.2); G.uPointRange.value = 8; }
+    if (loud > 40) { this.flash = 1; G.uPointPos.value.copy(o).addScaledVector(dir, 0.8); G.uPointCol.value.setRGB(2.6, 2, 1.2); G.uPointRange.value = 8; audio.play(this.level.volAt(o)?.o.sky ? 'gun_tail_out' : 'gun_tail_in', { gain: 0.9, bus: 'gun' }); }
     for (let pass = 0; pass < 4; pass++) {
       const h = ph.ray('bullet', o, dir, max), wall = h ? h.t : max; let best: { n: Npc; t: number; part: 'head' | 'torso' | 'limb'; point: THREE.Vector3 } | null = null; for (const n of this.npcs) { if (n.pos.distanceTo(o) > wall + 2) continue; const r = n.model.raycast(o, dir, wall); if (r && (!best || r.t < best.t)) best = { n, ...r }; }
       const near = best ? best.t : wall, lamp = this.level.lampAt(o, dir, near); if (lamp && lamp.t < near + 0.35 && !lamp.lamp.broken) { this.breakLamp(lamp.lamp); if (lamp.t < near) return; }
@@ -185,7 +185,7 @@ export class Game {
     for (const i of this.interacts) { if (i.done || (i.when && !i.when())) continue; const s = i.los ? score(i.pos, i.r, 1.75) : (i.pos.distanceTo(o) < 1.75 ? 1.4 : 0); if (s > bs) { bs = s; best = i; } }
     for (const q of this.level.doors) { const h = tmp3.set(q.d.w - 0.1, 1.05, 0).applyMatrix4(q.group.matrixWorld), s = Math.max(score(h, 0.45, 1.7, q), score(tmp3.set(q.d.w / 2, 1.2, 0).applyMatrix4(q.group.matrixWorld), 0.4, 1.35, q) - 0.2); if (s > bs) { bs = s; best = q; } }
     for (const q of this.level.grates) { if (q.open) continue; const s = score(tmp3.set(...q.d.pos), 0.55, 1.75, q); if (s > bs) { bs = s; best = q; } }
-    for (const n of this.npcs) { if (!n.dead || n.hidden) continue; const s = score(n.model.chestPos(tmp3), 0.7, 1.9); if (s > bs) { bs = s - 0.3; best = n; } }
+    for (const n of this.npcs) { if (!n.dead || n.hidden) continue; const s = score(n.model.chestPos(tmp3), 0.7, 2.45) || score(tmp3.copy(n.pos).setY(n.pos.y + 0.45), 0.7, 2); /* or by the legs, when he fell under a desk */ if (s > bs) { bs = s - 0.3; best = n; } }
     this.canReach = best;
   }
   takedownTarget(): Npc | null { const p = this.player; for (const n of this.npcs) { if (n.dead || n.mode === 'alert' || n.mode === 'held' || Math.abs(n.pos.y - p.pos.y) > 0.7) continue; const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, L = Math.hypot(dx, dz); if (L > 1.2) continue; if ((-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / L < 0.55) continue; if ((-Math.sin(n.yaw) * dx - Math.cos(n.yaw) * dz) / L < 0.1) continue; return n; } return null; }
@@ -205,8 +205,8 @@ export class Game {
   }
   private hs: Handle | null = null;
   private fireUse(i: Interact) { if (i.once) i.done = true; if (i.sound) audio.play(i.sound, { pos: i.pos, gain: 0.8 }); if (i.noise) this.noise(i.pos, i.noise, 'odd'); i.use(); }
-  private dragBody(dt: number) { const n = this.drag!, p = this.player; const s = Math.sin(p.yaw), c = Math.cos(p.yaw); const ax = p.pos.x - s * 0.62, az = p.pos.z - c * 0.62; const dx = ax - n.pos.x, dz = az - n.pos.z, L = Math.hypot(dx, dz); if (L > 2.6) { this.letGo(); return; } tmp.set(ax, p.pos.y + 0.62, az); n.prev.copy(n.pos); if (L > 0.05) { const m = Math.min(L, dt * 5); n.pos.x += dx / L * m; n.pos.z += dz / L * m; } const f = this.level.physics.floor(n.pos, 0.6, 1.2); if (f) n.pos.y = f.y; n.model.setDragged(tmp); if (p.speed > 0.3 && (this.dragS -= dt) <= 0) { this.dragS = 0.55; audio.play('body_drag', { gain: 0.5, bus: 'foley' }); this.noise(p.pos, 2.6, 'step'); } }
-  private dragS = 0;
+  private dragBody(dt: number) { const n = this.drag!, p = this.player; const s = Math.sin(p.yaw), c = Math.cos(p.yaw); let reach = 0.62; const wall = this.level.physics.ray('move', tmp.set(p.pos.x, p.pos.y + 0.7, p.pos.z), this.dragDir.set(-s, 0, -c), 0.62 + 0.16); if (wall) reach = Math.max(0.05, wall.t - 0.16); /* the hand stops at walls */ const ax = p.pos.x - s * reach, az = p.pos.z - c * reach; const dx = ax - n.pos.x, dz = az - n.pos.z, L = Math.hypot(dx, dz); if (L > 2.6 || Math.abs(p.pos.y - n.pos.y) > 1.3) { this.letGo(); return; } /* also when he steps off a ledge */ tmp.set(ax, p.pos.y + 0.62, az); n.prev.copy(n.pos); if (L > 0.05) { const m = Math.min(L, dt * 5); n.pos.x += dx / L * m; n.pos.z += dz / L * m; } const f = this.level.physics.floor(n.pos, 0.6, 1.2); if (f) n.pos.y = f.y; n.model.setDragged(tmp); if (p.speed > 0.3 && (this.dragS -= dt) <= 0) { this.dragS = 0.55; audio.play('body_drag', { gain: 0.5, bus: 'foley' }); this.noise(p.pos, 2.6, 'step'); } }
+  private dragS = 0; private dragDir = new THREE.Vector3();
   letGo() { const n = this.drag; if (!n) return; n.model.setDragged(null); n.dragged = false; n.prev.copy(n.pos); this.drag = null; this.view.action('dragEnd'); audio.play('body_fall', { pos: n.pos, gain: 0.35 }); for (const h of this.hides) if (h.p.distanceTo(n.pos) < h.r) { n.hidden = true; h.fn?.(n); } }
   /** Places where a dropped body cannot be found: lockers, skips, cold water. */
   hides: { p: THREE.Vector3; r: number; fn?: (n: Npc) => void }[] = [];
@@ -214,6 +214,8 @@ export class Game {
 
   // ---- drawing and mixing -----------------------------------------------------------------------
   private setCam(a: number) { const p = this.player, c = this.cam; p.eye(a, c.position); const r = this.pistol.viewPunch; c.rotation.set(p.pitch + r.pitch, p.yaw + r.yaw, r.roll - (p.prevLean + (p.lean - p.prevLean) * a) * 0.09, 'YXZ'); c.updateMatrixWorld(); }
+  /** Moving lights a mission owns (headlights, a searchlight). They take the torch slots, at most three. */
+  extraSpots: { pos: THREE.Vector3; dir: THREE.Vector3; color: THREE.Color; angle: number; range: number }[] = [];
   private tors: Npc[] = [];
   draw(dt: number, a: number) {
     const p = this.player, pipe = this.pipe; G.uTime.value += this.paused ? 0 : dt; this.setCam(a); const c = this.cam;
@@ -221,13 +223,22 @@ export class Game {
     const fov = settings.fov * (1 - this.pistol.ads * 0.2); c.aspect = pipe.width / pipe.height; if (Math.abs(c.fov - fov) > 0.01 || true) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
     for (const n of this.npcs) { n.sync(a); const d = n.pos.distanceTo(p.pos); n.model.group.visible = d < 70; if (!this.paused) n.model.update(dt * this.timeScale, n.state); if (n.state.hurt) n.state.hurt = Math.max(0, n.state.hurt - dt * 2); if ((this.fr + n.id.length) % 3 === 0 || this.lightning > 0.01) { setProbe(n.model.mats, this.level.probe(tmp.copy(n.pos).setY(n.pos.y + (n.dead ? 0.4 : 1.2)), n.prb ??= { amb: new THREE.Color(), key: new THREE.Color(), dir: new THREE.Vector3(), flash: 0 })); } } this.fr++;
     // torches: the three nearest cast real shadows
-    this.tors = this.npcs.filter((n) => n.state.torchOn && !n.dead).sort((x, y) => x.pos.distanceToSquared(p.pos) - y.pos.distanceToSquared(p.pos)).slice(0, 3); for (let i = 0; i < 3; i++) { const n = this.tors[i]; if (!n || n.pos.distanceTo(p.pos) > 38) { pipe.setSpot(i, null); continue; } n.model.torchPose(tmp, tmp2); pipe.setSpot(i, { pos: tmp.clone().addScaledVector(tmp2, 0.12), dir: tmp2.clone(), color: new THREE.Color(1.25, 1.12, 0.86), angle: 0.36, range: 18 }, (this.fr + i) % 2 === 0 || i === 0 ? this.level.scene : undefined); }
+    this.tors = this.npcs.filter((n) => n.state.torchOn && !n.dead).sort((x, y) => x.pos.distanceToSquared(p.pos) - y.pos.distanceToSquared(p.pos)).slice(0, 3); for (let i = 0; i < 3; i++) { const xs = this.extraSpots[i]; if (xs) { pipe.setSpot(i, xs, this.level.scene); continue; } const n = this.tors[i - this.extraSpots.length]; if (!n || n.pos.distanceTo(p.pos) > 38) { pipe.setSpot(i, null); continue; } n.model.torchPose(tmp, tmp2); pipe.setSpot(i, { pos: tmp.clone().addScaledVector(tmp2, 0.12), dir: tmp2.clone(), color: new THREE.Color(1.25, 1.12, 0.86), angle: 0.36, range: 18 }, (this.fr + i) % 2 === 0 || i === 0 ? this.level.scene : undefined); }
     if (this.flash > 0) { this.flash -= dt * 14; if (this.flash <= 0) G.uPointCol.value.setRGB(0, 0, 0); else G.uPointCol.value.multiplyScalar(0.8); }
     pipe.dim += ((p.dead ? 0.6 : 0) - pipe.dim) * Math.min(1, dt * 2); pipe.hurt += ((p.hurtT > 0 ? Math.min(1, p.hurtT / 5) * 0.85 : 0) - pipe.hurt) * Math.min(1, dt * 4); if (this.over) pipe.fade = Math.max(0, 1 - Math.max(0, this.overT - (this.over.won ? 0.2 : 0.9)) / 1.3);
     this.shadows(a, this.paused ? 0 : dt); this.level.frame(); this.fx.update(this.paused ? 0 : dt, c); if (this.notebook.dirty) this.notebook.draw(); this.view.setNotebook(this.input.held.has('notebook') && !this.over && !p.dead ? this.notebook.texture : null);
     c.getWorldDirection(v); const wh = this.level.physics.ray('move', c.position, v, 0.8); this.wall += ((wh ? 1 - (wh.t - 0.25) / 0.55 : 0) - this.wall) * Math.min(1, dt * 9); this.wall = Math.max(0, Math.min(1, this.wall));
-    this.level.probe(tmp.copy(c.position), this.probe); if (!this.paused) { this.view.reach = !!this.canReach && !this.drag && !this.over; this.view.update(dt, this.pistol, { ...(this.ctx ?? { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, cold: 0, dirt: 0, expert: false }), wall: this.wall } as never, this.probe); }
+    this.level.probe(tmp.copy(c.position), this.probe); if (!this.paused) { this.view.reach = !!this.canReach && !this.drag && !this.over; this.view.sync(this.cam); this.view.update(dt, this.pistol, { ...(this.ctx ?? { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, cold: 0, dirt: 0, expert: false }), wall: this.wall } as never, this.probe); 
+      if (this.view.flash > 0.02) { const f = this.view.flash; G.uPointPos.value.copy(this.view.muzzle).applyMatrix4(c.matrixWorld); G.uPointCol.value.setRGB(3 * f, 2.1 * f, 1.1 * f); G.uPointRange.value = 6; } else if (this.flash <= 0) G.uPointCol.value.setRGB(0, 0, 0); }
     this.view.camera.aspect = c.aspect; this.view.camera.updateProjectionMatrix(); this.sounds(dt); if (!this.silent) pipe.render(this.level.scene, c, this.noGun && !this.input.held.has('notebook') ? undefined : this.view.scene, this.view.camera);
+  }
+  /** Draw everything once, seen or not, so that no shader or texture is prepared in the middle of play. The screen is black meanwhile. */
+  warm() {
+    const pipe = this.pipe, fade = pipe.fade, was: [THREE.Object3D, boolean, boolean][] = []; this.setCam(1); this.level.frame();
+    for (const s of [this.level.scene, this.view.scene]) s.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    const lamp = { pos: this.cam.position.clone(), dir: new THREE.Vector3(0, 0, -1), color: new THREE.Color(1, 1, 1), angle: 0.6, range: 12 };
+    try { for (let i = 0; i < 3; i++) pipe.setSpot(i, lamp, this.level.scene); pipe.fade = 0; pipe.render(this.level.scene, this.cam, this.view.scene, this.view.camera); const gl = pipe.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); /* wait for the GPU */ }
+    finally { for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } for (let i = 0; i < 3; i++) pipe.setSpot(i, null); pipe.fade = fade; }
   }
   private fr = 0; private spT = 0; private body = new PlayerBody();
   /** Strongest lamp that actually reaches a person, for the shadow he throws. */
@@ -254,6 +265,8 @@ export class Game {
     const k = `${Math.round(a.x * 2)},${Math.round(a.y)},${Math.round(a.z * 2)}|${Math.round(c.x * 2)},${Math.round(c.y)},${Math.round(c.z * 2)}`, h = this.occCache.get(k); if (h && performance.now() - h.t < 400) return h.v; if (this.occCache.size > 600) this.occCache.clear();
     const A = new THREE.Vector3(a.x, a.y, a.z), C = new THREE.Vector3(c.x, c.y, c.z), d = A.distanceTo(C); let o = 0; if (!this.level.physics.clear('bullet', A, C)) { const q = this.level.sound.distance(A, C, d * 3 + 14); o = q === Infinity ? 1 : Math.min(0.95, 0.25 + (q - d) / 14); } this.occCache.set(k, { t: performance.now(), v: o }); return o;
   }
+  /** Beds a mission plays near its start: decode them before it begins. */
+  get beds() { return [...new Set(this.loops.map((l) => l.name))]; }
   dispose() { for (const l of this.loops) if (l.on) l.h.stop(0.3); this.loops = []; this.breath?.stop(0.2); this.hs?.stop(0.1); audio.setMuffle(0); for (let i = 0; i < 3; i++) { this.pipe.setSpot(i, null); this.pipe.setCast(i, null); } G.uFlash.value.setRGB(0, 0, 0); G.uPointCol.value.setRGB(0, 0, 0); for (const n of this.npcs) n.model.dispose(); this.level.dispose(); }
 }
 
@@ -264,7 +277,7 @@ function snapshot(g: Game): Snapshot {
 declare module './actors/npc' { interface Npc { prb?: Probe; lampFor?: { pos: THREE.Vector3; power: number } | null } }
 // restoring lives on the prototype to keep the class above readable
 (Game.prototype as unknown as { restore(s: Snapshot): void }).restore = function (this: Game, s: Snapshot) {
-  s = structuredClone(s); this.vars = s.vars; this.objectives = s.objectives; this.notebook.notes = s.notes; this.stats = s.stats; this.coins = s.coins; this.player.place(new THREE.Vector3(...s.pos), s.yaw); this.input.crouchOn = s.crouch; this.pistol.restore(s.pistol);
+  s = structuredClone(s); /* vars: begin() set them before start(), and the mission holds on to that object */ this.objectives = s.objectives; this.notebook.notes = s.notes; this.stats = s.stats; this.coins = s.coins; this.player.place(new THREE.Vector3(...s.pos), s.yaw); this.input.crouchOn = s.crouch; this.pistol.restore(s.pistol);
   for (const n of [...this.npcs]) { const q = s.npcs[n.id]; if (!q) continue; if (q.dead) { n.pos.set(...q.pos); n.prev.copy(n.pos); n.yaw = n.prevYaw = q.yaw; n.mode = 'dead'; n.hidden = q.hidden; n.model.die('fall', 0); for (let i = 0; i < 90; i++) n.model.update(1 / 30, n.state); } else { n.stop = q.stop; const p = this.where(n.d.route[q.stop].p); n.pos.copy(p); n.prev.copy(p); } }
   for (const d of this.level.doors) { const q = s.doors[d.d.id]; if (q) { d.locked = q.locked; d.d.swing = q.swing; d.angle = d.target = q.open ? 1 : 0; d.place(); this.level.sound.closed.set(d.d.id, q.open ? 0 : d.d.metal ? 11 : 7); } } for (const q of this.level.grates) if (s.grates.includes(q.d.id) && !q.open) { q.setOpen(); this.level.sound.closed.set(q.d.id, 0); } for (const l of s.lamps) this.level.setLight(l.id, l.on, l.broken); for (const i of this.interacts) if (s.used.includes(i.id)) i.done = true; this.notebook.dirty = true;
 };

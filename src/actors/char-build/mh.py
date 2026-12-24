@@ -1,6 +1,8 @@
 """MakeHuman (CC0 assets) loader for headless Blender: morphs the base body and fits clothes to it.
 Blender space: character faces -Y, Z up, character's left is +X. Metres."""
-import bpy, json, os, re, glob
+import json, os, re, glob
+try: import bpy
+except ImportError: bpy = None  # only build() needs it
 import numpy as np
 
 SRC = os.environ.get('MH_SRC', '')          # folder with mhsrc/ and packs/
@@ -117,7 +119,7 @@ def cloth(folder, v, mat=None):
         if p[0] == 'material': matf = p[1]; continue
         if p[0] == 'verts': mode = 'v'; continue
         if p[0] == 'delete_verts': mode = 'd'; continue
-        if mode == 'v' and re.match(r'^-?\d', p[0]):
+        if mode != 'd' and re.match(r'^-?\d', p[0]):
             vm.append(([int(p[0])] * 3 + [1, 0, 0, 0, 0, 0]) if len(p) == 1 else [int(x) for x in p[:3]] + [float(x) for x in p[3:9]]); continue
         if mode == 'd':
             i = 0
@@ -127,7 +129,7 @@ def cloth(folder, v, mat=None):
                     if p[i].isdigit(): dele.add(int(p[i]))
                     i += 1
             continue
-        mode = ''
+        if mode == 'd': mode = ''
     m = np.array(vm, float); idx = m[:, :3].astype(int); bw = m[:, 3:6]; off = m[:, 6:9] * sc
     pos = (v[idx] * bw[..., None]).sum(1) + off
     W = (base_weights()[idx] * np.clip(bw, 0, None)[..., None]).sum(1); W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
@@ -160,3 +162,30 @@ def make(piece, mat=None):
     me.shade_smooth()
     if mat: me.materials.append(mat)
     return ob
+
+_fw = None
+def relax_hands(v, close=0.8, curl=(0.30, 0.38, 0.30)):
+    """The base hand is spread like a glove on a stretcher: bring the fingers together and let them curl."""
+    global _fw
+    if _fw is None:
+        d = json.load(open(f'{SRC}/mhsrc/default_weights.mhw'))['weights']; _fw = {k: l for k, l in d.items() if k.startswith(('finger', 'metacarpal'))}
+    V = v.copy(); jt = _skel['joints'] if _skel else (joints(v) and _skel['joints']); P = lambda n, w='head': V[jt[f'{n}____{w}']].mean(0)
+    def rot(ax, a):
+        ax = ax / np.linalg.norm(ax); x, y, z = ax; c, s = np.cos(a), np.sin(a); C = 1 - c
+        return np.array([[c + x * x * C, x * y * C - z * s, x * z * C + y * s], [y * x * C + z * s, c + y * y * C, y * z * C - x * s], [z * x * C - y * s, z * y * C + x * s, c + z * z * C]])
+    acc = {}
+    for s in 'LR':
+        across = P(f'finger2-1.{s}') - P(f'finger5-1.{s}'); mid = P(f'finger3-3.{s}') - P(f'finger3-1.{s}'); fw = P(f'finger3-1.{s}') - P(f'wrist.{s}'); pn = np.cross(fw, across); pn /= np.linalg.norm(pn)
+        if s == 'R': pn = -pn # out of the palm
+        crossax = np.cross(mid, pn); crossax /= np.linalg.norm(crossax)
+        for f in range(1, 6):
+            M = np.eye(4); d = P(f'finger{f}-3.{s}') - P(f'finger{f}-1.{s}'); flat = d - pn * d.dot(pn); m = mid - pn * mid.dot(pn); a = np.arctan2(np.dot(np.cross(flat, m), pn), np.dot(flat, m)) * (close if f > 1 else .35)
+            for j in range(1, 4):
+                piv = P(f'finger{f}-{j}.{s}'); R = np.eye(3)
+                if j == 1: R = rot(pn, a)
+                R = rot(crossax, curl[j - 1] * ((.75 + .12 * f) if f > 1 else .5)) @ R if f > 1 or j > 1 else rot(pn, a) @ rot(crossax, .25)
+                T = np.eye(4); T[:3, :3] = R; T[:3, 3] = piv - R @ piv; M = M @ T
+                for i, w in _fw.get(f'finger{f}-{j}.{s}', []): acc.setdefault(i, []).append((w, M.copy()))
+    for i, l in acc.items():
+        W = sum(w for w, _ in l); p = np.append(V[i], 1); q = sum(w * (M @ p)[:3] for w, M in l); v[i] = q + V[i] * max(0, 1 - W) if W < 1 else q / W
+    return v

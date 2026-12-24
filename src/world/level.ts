@@ -18,18 +18,19 @@ export class Door {
   lastProbe = -1;
   constructor(public d: DoorDef) {
     this.locked = !!d.locked;
-    const b = new MeshBuilder(), w = d.w;
+    const w = d.w, make = (b: MeshBuilder) => {
     b.box({ pz: d.mat, nz: d.mat, all: d.metal ? 'painted_metal_grey' : 'desk_wood' }, [w, d.h, d.t], [w / 2, d.h / 2, 0], { uv: 'fit', tess: 1.2 });
     for (const s of [1, -1]) {
       if (d.metal) { b.box('galvanised#spec0.5', [0.03, 0.34, 0.03], [w - 0.09, 1.05, s * (d.t / 2 + 0.045)], { tess: 9 }); for (const y of [0.9, 1.2]) b.box('galvanised', [0.03, 0.03, 0.05], [w - 0.09, y, s * (d.t / 2 + 0.02)], { tess: 9 }); }
       else { b.box('brass#spec0.6', [0.045, 0.16, 0.008], [w - 0.08, 1.02, s * (d.t / 2 + 0.004)], { tess: 9 }); b.cyl('brass#spec0.6', 0.011, 0.011, 0.05, [w - 0.08, 1.05, s * (d.t / 2 + 0.028)], { rot: [Math.PI / 2, 0, 0], seg: 6 }); b.box('brass#spec0.6', [0.12, 0.02, 0.018], [w - 0.13, 1.05, s * (d.t / 2 + 0.055)], { tess: 9, bevel: 0.004 }); }
     }
-    this.leaf = toDynamic(b); this.group.add(this.leaf);
+    }, b = new MeshBuilder(); make(b);
+    this.leaf = toDynamic(b, make); this.group.add(this.leaf);
     const lo = d.hinge === 'lo', half = w / 2;
     // leaf geometry runs from the hinge along local +X
     if (d.axis === 'x') { this.pivot.set(d.pos[0] + (lo ? -half : half), d.pos[1] + 0.008, d.pos[2]); this.yaw0 = lo ? 0 : Math.PI; }
     else { this.pivot.set(d.pos[0], d.pos[1] + 0.008, d.pos[2] + (lo ? -half : half)); this.yaw0 = lo ? -Math.PI / 2 : Math.PI / 2; }
-    this.box = dynBox([w / 2, d.h / 2, d.t / 2 + 0.01], d.metal ? 'metal' : 'wood', { tag: this, sight: !d.glass });
+    this.box = dynBox([w / 2 + 0.018, d.h / 2, d.t / 2 + 0.01] /* a little into the frame: else men see, and bullets pass, through a 1 cm crack each side of a shut door */, d.metal ? 'metal' : 'wood', { tag: this, sight: !d.glass });
     if (d.open) { this.angle = this.target = 1; }
     this.place();
   }
@@ -52,10 +53,11 @@ export class Door {
 export class Grate {
   group: THREE.Group; box: DynBox; open = false; t = 0;
   constructor(public d: GrateDef) {
-    const b = new MeshBuilder(), m = d.mat ?? 'vent_grate';
+    const [w, h] = d.size, m = d.mat ?? 'vent_grate', make = (b: MeshBuilder) => {
     b.box({ pz: m + '#two', nz: m + '#two' }, [d.size[0], d.size[1], 0.012], [0, 0, 0], { uv: 'fit', tess: 9 });
-    const [w, h] = d.size; for (const s of [-1, 1]) { b.box('galvanised', [w + 0.04, 0.045, 0.03], [0, s * h / 2, 0], { tess: 9 }); b.box('galvanised', [0.045, h, 0.03], [s * w / 2, 0, 0], { tess: 9 }); }
-    this.group = toDynamic(b); this.group.position.set(...d.pos); const n = new THREE.Vector3(...d.n); this.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); if (Math.abs(n.y) < 0.5) this.group.rotation.set(0, Math.atan2(n.x, n.z), 0); this.group.updateMatrixWorld(true);
+    for (const s of [-1, 1]) { b.box('galvanised', [w + 0.04, 0.045, 0.03], [0, s * h / 2, 0], { tess: 9 }); b.box('galvanised', [0.045, h, 0.03], [s * w / 2, 0, 0], { tess: 9 }); }
+    }, b = new MeshBuilder(); make(b);
+    this.group = toDynamic(b, make); this.group.position.set(...d.pos); const n = new THREE.Vector3(...d.n); this.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); if (Math.abs(n.y) < 0.5) this.group.rotation.set(0, Math.atan2(n.x, n.z), 0); this.group.updateMatrixWorld(true);
     this.box = dynBox([w / 2, h / 2, 0.03], 'metal', { sight: false, bullet: false, tag: this }); this.box.m.copy(this.group.matrixWorld); this.box.inv.copy(this.box.m).invert();
   }
   /** Slide aside and hang by one corner. */
@@ -77,7 +79,8 @@ export class Level {
   private layers: Layer[] = []; private lin!: Float32Array; private flash!: Float32Array; private bytes!: Uint8Array; private lm!: THREE.DataTexture;
   private vertAttr: { attr: THREE.BufferAttribute; first: number; count: number }[] = []; private sky: THREE.Mesh | null = null;
   baked = false;
-  constructor(public name: string, public b: LevelBuilder) { this.lay = layoutSamples(b); }
+  /** `source` is the mission's own build function: the realistic view runs it again with finer geometry. */
+  constructor(public name: string, public b: LevelBuilder, public source?: (b: LevelBuilder) => void) { this.lay = layoutSamples(b); this.scene.userData.level = this; }
 
   async load(progress: (f: number, what: string) => void) {
     const { b } = this; const breath = () => new Promise((r) => setTimeout(r, 0));
@@ -95,8 +98,8 @@ export class Level {
     this.nav = new Nav(this.physics);
   }
   addDyn(id: string, prop: string, pos: V3, yaw: number, o?: Record<string, unknown>, collide = true) {
-    const mb = new MeshBuilder(); if (!props[prop]) console.warn('no prop', prop); props[prop]?.(mb, o ?? {});
-    const g = toDynamic(mb); g.position.set(...pos); g.rotation.y = rad(yaw); this.scene.add(g); g.updateMatrixWorld(true); this.dyn[id] = g;
+    const make = (q: MeshBuilder) => props[prop]?.(q, o ?? {}), mb = new MeshBuilder(); if (!props[prop]) console.warn('no prop', prop); make(mb);
+    const g = toDynamic(mb, make); g.userData.prop = { name: prop, o }; g.position.set(...pos); g.rotation.y = rad(yaw); this.scene.add(g); g.updateMatrixWorld(true); this.dyn[id] = g;
     this.lightObj(g, tmp.set(pos[0], pos[1] + 0.5, pos[2]));
     this.dynBoxes[id] = collide ? mb.colliders.map((c) => { const q = dynBox(c.half, c.surface, { sight: c.sight, bullet: c.bullet, move: c.move, tag: id }); q.m.multiplyMatrices(g.matrixWorld, c.m); q.inv.copy(q.m).invert(); this.physics.boxes.push(q); return q; }) : [];
     return g;
@@ -152,7 +155,7 @@ export class Level {
   }
   private makeLamp(l: LightDef, i: number) {
     const lamp = new Lamp(l, i), f = l.fixture; if (!f || !props[f.prop]) return lamp;
-    for (const on of [true, false]) { const mb = new MeshBuilder(); props[f.prop](mb, { ...(f.o ?? {}), on }); const g = toDynamic(mb); g.position.set(...f.pos); g.rotation.y = rad(f.yaw); g.visible = on === lamp.on; g.updateMatrixWorld(true); this.scene.add(g); this.lightObj(g, tmp.set(...l.pos).add(new THREE.Vector3(0, -0.3, 0))); if (on) lamp.onObj = g; else lamp.offObj = g; }
+    for (const on of [true, false]) { const make = (q: MeshBuilder) => props[f.prop](q, { ...(f.o ?? {}), on }), mb = new MeshBuilder(); make(mb); const g = toDynamic(mb, make); g.userData.prop = { name: f.prop, o: { ...(f.o ?? {}), on } }; g.position.set(...f.pos); g.rotation.y = rad(f.yaw); g.visible = on === lamp.on; g.updateMatrixWorld(true); this.scene.add(g); this.lightObj(g, tmp.set(...l.pos).add(new THREE.Vector3(0, -0.3, 0))); if (on) lamp.onObj = g; else lamp.offObj = g; }
     return lamp;
   }
 
@@ -201,7 +204,7 @@ export class Level {
         idx.push(v - 4, v - 3, v - 2, v - 4, v - 2, v - 1);
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('lmuv', new THREE.BufferAttribute(lu, 2)); g.setIndex(idx);
-      const m = new THREE.Mesh(g, mat(mk, 'lightmap')); m.matrixAutoUpdate = false; this.scene.add(m);
+      const m = new THREE.Mesh(g, mat(mk, 'lightmap')); m.matrixAutoUpdate = false; m.userData.classicOnly = true; this.scene.add(m);
     }
     const parts = [...b.detail.parts.entries(), ...b.noshadow.parts.entries()];
     parts.forEach(([mk, p], k) => {
@@ -212,13 +215,15 @@ export class Level {
       for (const idx of cells.values()) {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uv); g.setAttribute('tint', tint); g.setAttribute('light', light); g.setIndex(idx);
         const bb = new THREE.Box3(); for (const i of idx) bb.expandByPoint(tmp.set(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2])); g.boundingBox = bb; g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
-        const m = new THREE.Mesh(g, mat(mk, 'vertex')); m.matrixAutoUpdate = false; if (mk.includes('#blend') || mk.includes('#add')) m.renderOrder = 2; this.scene.add(m);
+        const m = new THREE.Mesh(g, mat(mk, 'vertex')); m.matrixAutoUpdate = false; m.userData.classicOnly = true; if (mk.includes('#blend') || mk.includes('#add')) m.renderOrder = 2; this.scene.add(m);
       }
     });
     this.compose();
   }
 
+  skyDef: SkyDef | null = null;
   setSky(s: SkyDef) {
+    this.skyDef = s;
     const c = (h?: string) => new THREE.Color(h ?? '#000'); const g = new THREE.SphereGeometry(1, 24, 14);
     const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { top: { value: c(s.top) }, hor: { value: c(s.horizon) }, gnd: { value: c(s.ground ?? s.horizon) }, stars: { value: s.stars ?? 0 }, moon: { value: new THREE.Vector3(...(s.moon ?? [0, -1, 0])).normalize() }, clouds: { value: s.clouds ?? 0 }, glow: { value: c(s.glow) }, gd: { value: new THREE.Vector3(...(s.glowDir ?? [0, 0, -1])).normalize() }, uTime: G.uTime, uFlash: G.uFlash },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',

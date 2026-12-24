@@ -1,0 +1,75 @@
+/** The level drawn a second time from the same declarations, finer, for the realistic view. */
+import * as THREE from 'three/webgpu';
+import { LevelBuilder } from '../../world/builder';
+import type { Level } from '../../world/level';
+import { isAlphaName } from '../alpha';
+import { FineBuilder } from './fine';
+import { hdBuilder } from './layout';
+import { BakedLight } from './light';
+import { MeshBuilder, type Part, type V3 } from '../mesh';
+import { partGeometry } from '../toMesh';
+import type { HdProps, Placed, PropGroup } from './props';
+
+export interface StaticMesh { key: string; mesh: THREE.Mesh }
+/** `fn` with every new builder replaced by the fine one. */
+export function withFine<X>(fn: () => X): X { const old = LevelBuilder.newMesh; LevelBuilder.newMesh = () => new FineBuilder(); try { return fn(); } finally { LevelBuilder.newMesh = old; } }
+
+const CELL = 14;
+export class HdLevel {
+  b: LevelBuilder; light: BakedLight; meshes: StaticMesh[] = []; /** things that block light, positions only */ casters: THREE.Mesh[] = []; cutCasters: StaticMesh[] = []; tris = 0; props: PropGroup[] = []; private placed: Placed[] = []; private wants: string[] = []; private fineCache = new WeakMap<object, Map<string, THREE.BufferGeometry> | null>();
+  constructor(public level: Level, private lib: HdProps) {
+    this.b = withFine(() => hdBuilder(level.source!, (b) => {
+      const plain = b.prop.bind(b); b.prop = (name, x, y, z, yaw = 0, o) => {
+        if (!lib.has(name)) return plain(name, x, y, z, yaw, o); const t = o?.noshadow ? b.noshadow : b.detail; t.push([x, y, z], [0, yaw * Math.PI / 180, 0]); const m = t.m.clone() as unknown as THREE.Matrix4; t.pop(); (b as unknown as { seed: number }).seed++;
+        this.placed.push({ name, variant: lib.pick(name, o), on: o?.on !== false, m, lo: [], hi: [], shadow: !o?.noshadow }); return b;
+      };
+    })); this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string } | undefined; if (q) this.wants.push(q.name); }); this.light = new BakedLight(level, this.b);
+  }
+  async build(breath: () => Promise<unknown>) {
+    const { b } = this, lay = this.light.layout;
+    const cells = new Map<string, { key: string; pos: number[]; nor: number[]; uv: number[]; lit: number[]; tint: number[]; idx: number[] }>(), cast = new Map<string, number[]>();
+    const where = (v: ReturnType<LevelBuilder['volAt']>, x: number, z: number) => (v && !v.o.sky && (v.max[0] - v.min[0]) * (v.max[2] - v.min[2]) > 5 ? 'v' + b.vols.indexOf(v) + (v.max[0] - v.min[0] > 24 || v.max[2] - v.min[2] > 24 ? `|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}` : '') : `${v?.o.sky ? 'o' : 's'}|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`); // one piece per room, so that rooms behind walls can be left out
+    const cell = (key: string, at: string) => { const k = `${key}|${at}`; let c = cells.get(k); if (!c) cells.set(k, (c = { key, pos: [], nor: [], uv: [], lit: [], tint: [], idx: [] })); return c; };
+    const caster = (x: number, z: number) => { const k = `${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`; let c = cast.get(k); if (!c) cast.set(k, (c = [])); return c; };
+    for (const f of b.faces) {
+      if (f.mat.startsWith('sky')) continue; const fm = [0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3, c = cell(f.mat, where(b.volAt(fm), fm[0], fm[2])), v = c.pos.length / 3, q = b.charts[f.chart];
+      [f.a, f.b, f.c, f.d].forEach((p, k) => { c.pos.push(...p); c.nor.push(...f.n); c.uv.push(...f.uv[k]); c.lit.push((q.x + 0.5 + f.l[k][0] * (q.tw - 1)) / lay.w, (q.y + 0.5 + f.l[k][1] * (q.th - 1)) / lay.h, -1, 0); c.tint.push(1); });
+      c.idx.push(v, v + 1, v + 2, v, v + 2, v + 3); if (!isAlphaName(f.mat)) caster(f.a[0], f.a[2]).push(...f.a, ...f.b, ...f.c, ...f.a, ...f.c, ...f.d);
+    }
+    await breath();
+    // furniture takes light from the grid: each vertex remembers where to read, kept inside its own room so light never leaks through a wall
+    const g = lay.grid, vols = new Map<number, ReturnType<LevelBuilder['volAt']>>(), volAt = (p: V3) => { const k = Math.round(p[0] * 4) * 73856093 ^ Math.round(p[1] * 4) * 19349663 ^ Math.round(p[2] * 4) * 83492791; let v = vols.get(k); if (v === undefined) vols.set(k, (v = b.volAt(p))); return v; };
+    const spot: V3 = [0, 0, 0]; let done = 0;
+    for (const [src, shadow] of [[b.detail, true], [b.noshadow, false]] as const) for (const [key, p] of src.parts) {
+      const n = p.pos.length / 3; if (!p.idx.length) continue; const map = new Map<string, { c: ReturnType<typeof cell>; m: Map<number, number> }>(), solid = shadow && !/#glow|#blend|#add/.test(key), cut = isAlphaName(key);
+      const at = new Float32Array(n * 3), home: string[] = []; for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) spot[k] = p.pos[i * 3 + k] + p.nor[i * 3 + k] * 0.12; const v = volAt(spot); home.push(where(v, spot[0], spot[2])); for (let k = 0; k < 3; k++) { let x = spot[k]; if (v) { const h = (v.max[k] - v.min[k]) / 2, s = Math.min(h, (k === 1 ? g.sy : g.sx) * 0.75); x = Math.min(v.max[k] - s, Math.max(v.min[k] + s, x)); } at[i * 3 + k] = x; } }
+      for (let t = 0; t < p.idx.length; t += 3) {
+        const x = p.pos[p.idx[t] * 3], z = p.pos[p.idx[t] * 3 + 2], ck = home[p.idx[t]]; let q = map.get(ck); if (!q) map.set(ck, (q = { c: cell(key, ck), m: new Map() })); const C = solid && !cut ? caster(x, z) : null;
+        for (let k = 0; k < 3; k++) { const i = p.idx[t + k]; let j = q.m.get(i); if (j === undefined) { j = q.c.pos.length / 3; q.m.set(i, j); q.c.pos.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); q.c.nor.push(p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]); q.c.uv.push(p.uv[i * 2], p.uv[i * 2 + 1]); q.c.lit.push(at[i * 3], at[i * 3 + 1], at[i * 3 + 2], 1); q.c.tint.push(p.tint[i]); } q.c.idx.push(j); C?.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); }
+      }
+      if ((done += n) > 60000) { done = 0; await breath(); }
+    }
+    await this.lib.fetch(this.wants); const near = new Map<string, Placed[]>(), mid = new THREE.Vector3(), room = [g.sx * 0.75, g.sy * 0.75, g.sx * 0.75];
+    for (const p of this.placed) {
+      for (let k = 0; k < 3; k++) mid.setComponent(k, (p.variant.lo[k] + p.variant.hi[k]) / 2); mid.applyMatrix4(p.m); const v = b.volAt([mid.x, mid.y, mid.z]);
+      for (let k = 0; k < 3; k++) { const s = v ? Math.min((v.max[k] - v.min[k]) / 2, room[k]) : 0; p.lo.push(v ? v.min[k] + s : -1e6); p.hi.push(v ? v.max[k] - s : 1e6); }
+      const k = `${p.variant.node}|${p.on}|${where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) this.lib.block(p, caster(mid.x, mid.z));
+    }
+    for (const l of near.values()) this.props.push(this.lib.group(l));
+    for (const c of cells.values()) {
+      const q = new THREE.BufferGeometry(), a = (name: string, d: number[], s: number) => q.setAttribute(name, new THREE.BufferAttribute(new Float32Array(d), s)); a('position', c.pos, 3); a('normal', c.nor, 3); a('uv', c.uv, 2); a('lit', c.lit, 4); a('tint', c.tint, 1); q.setIndex(c.idx); q.computeBoundingSphere(); q.computeBoundingBox();
+      const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; m.name = c.key; this.meshes.push({ key: c.key, mesh: m }); this.tris += c.idx.length / 3; if (isAlphaName(c.key) && !/#blend|#add/.test(c.key)) this.cutCasters.push({ key: c.key, mesh: m });
+    }
+    for (const c of cast.values()) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c), 3)); q.computeBoundingSphere(); const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; this.casters.push(m); }
+    await this.light.load();
+  }
+  /** Finer shape for one mesh of a movable object, or null if nobody knows how to draw it finer. */
+  fineOf(mesh: THREE.Object3D, key: string | undefined): THREE.BufferGeometry | null {
+    const g = mesh.parent, make = g?.userData.make as ((b: MeshBuilder) => void) | undefined; if (!g || !make || !key) return null; let m = this.fineCache.get(make);
+    if (m === undefined) { try { const f = withFine(() => { const q = new FineBuilder(); make(q); return q; }); m = new Map([...f.parts].filter(([, p]) => p.idx.length).map(([k, p]: [string, Part]) => [k, partGeometry(p) as unknown as THREE.BufferGeometry])); } catch (e) { console.warn('finer shape failed', e); m = null; } this.fineCache.set(make, m); }
+    return m?.get(key) ?? null;
+  }
+  dispose() { this.light.dispose(); for (const m of this.meshes) m.mesh.geometry.dispose(); for (const m of this.casters) m.geometry.dispose(); for (const g of this.props) for (const l of g.lods) for (const q of l) { q.mesh.geometry.dispose(); q.mesh.dispose(); } }
+  /** Which of the three sizes to draw from `d` metres away. */
+  static lod(g: PropGroup, d: number) { const k = Math.max(0, d - g.r) / Math.max(0.5, g.size); return g.lods[Math.min(g.lods.length - 1, k < 3.5 ? 0 : k < 9 ? 1 : 2)] ?? []; }
+}

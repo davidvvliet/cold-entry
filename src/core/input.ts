@@ -4,7 +4,7 @@ const KEYS: Record<string, Action> = {
   KeyR: 'reload', KeyX: 'rack', KeyT: 'check', KeyB: 'lock', KeyF: 'use', KeyV: 'takedown', KeyG: 'throw', Space: 'jump', KeyC: 'crouch', ControlLeft: 'crouch', ShiftLeft: 'walk', ShiftRight: 'walk',
   KeyQ: 'leanL', KeyE: 'leanR', Tab: 'notebook', Escape: 'pause', KeyP: 'pause',
 };
-export const settings = { sens: 1, invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, fov: 72, brightness: 1, dot: true, toggleAds: false, toggleCrouch: true, bob: 1 };
+export const settings = { sens: 1, invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, fov: 72, brightness: 1, picture: 'classic' as 'classic' | 'real', quality: 'high' as 'high' | 'medium' | 'low', dot: true, toggleAds: false, toggleCrouch: true, bob: 1 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('ce.settings') ?? '{}')); } catch { /* fresh */ }
 export const saveSettings = () => { try { localStorage.setItem('ce.settings', JSON.stringify(settings)); } catch { /* private mode */ } };
 

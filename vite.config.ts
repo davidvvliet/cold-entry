@@ -4,7 +4,7 @@ const pages = ['index.html', 'snd-test.html', 'view.html'].filter((p) => existsS
 export default defineConfig({
   base: '/cold-entry/',
   resolve: { dedupe: ['three'] },
-  optimizeDeps: { include: ['three', 'three-mesh-bvh'] },
+  optimizeDeps: { include: ['three', 'three/webgpu', 'three/tsl', 'three/examples/jsm/loaders/KTX2Loader.js', 'three/examples/jsm/loaders/GLTFLoader.js', 'three/examples/jsm/libs/meshopt_decoder.module.js', 'three-mesh-bvh'] },
   server: { port: 5199, strictPort: true, hmr: false },
   build: { target: 'es2022', rollupOptions: { input: pages.filter((p) => p === 'index.html') } },
 });

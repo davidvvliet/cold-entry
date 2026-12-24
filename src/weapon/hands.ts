@@ -125,8 +125,10 @@ export class HandMesh {
     const g = grid(P, PSEG, s, (i, k) => [u.x + u.w * (0.01 + 0.98 * k / PSEG), u.y + u.h * (0.01 + 0.97 * vs[i])]);
     cap(s, g, P.length - 1, PSEG, [-0.5, -1, -102], [u.x + u.w * 0.75, u.y + u.h * 0.985]);
     // web of skin between thumb and first finger
-    const t = digit(pz, 4), T1 = add(t[0].p, t[0].d, t[0].len * 0.92), up = t[0].n, W: V[][] = [];
-    for (let i = 0; i < 4; i++) { const k = i / 3, e: V = [-37.5 + 1.5 * k, 1, -38 - 40 * k], m = 0.95 - 0.62 * k, q: V = [e[0] + (T1[0] - e[0]) * m, e[1] + (T1[1] - e[1]) * m, e[2] + (T1[2] - e[2]) * m], th = 8 - 3.5 * k; W.push([add(e, Y, th), add(q, up, th * 0.8), add(q, up, -th * 0.8), add(e, Y, -th)]); }
+    const t = digit(pz, 4), T1 = add(add(t[0].p, t[0].d, t[0].len * 0.96), t[0].n, -1), up = nrm(add(t[0].n, Y, 1.2)), W: V[][] = [], B1: V = [-41.5, 0.5, -96], Cp: V = [-40, -2.5, -58];
+    for (let i = 0; i < 4; i++) { // the free edge sags between the two knuckles
+      const k = i / 3, e: V = [-25, -0.5, -32 - 21 * i], q = [0, 1, 2].map((j) => T1[j] * (1 - k) ** 2 + 2 * Cp[j] * k * (1 - k) + B1[j] * k * k) as V, th = 13.5 - 2.5 * k; W.push([add(e, Y, th), add(q, up, 6.5 + k * 1.2), add(q, up, -6.5), add(e, Y, -th)]);
+    }
     const wb = grid(W, 4, s, (i, k) => [u.x + u.w * (0.42 + 0.03 * k), u.y + u.h * (0.55 + 0.08 * i)]);
     if (first) { const a = wb + 3 * 5; if (!L) s.idx.push(a, a + 3, a + 2, a, a + 2, a + 1); else s.idx.push(a, a + 2, a + 3, a, a + 1, a + 2); }
     this.nor = normals(s, first ? undefined : this.nor);
@@ -157,6 +159,13 @@ export function closeOn(start: HandPose, sdf: Sdf, left: boolean, only = [0, 1, 
   const pz = start.slice(), S = 1.6 * D, mx = [88, 105, 70].map((a) => a * D);
   const hit = (f: number, bone: number) => { const b = digit(pz, f)[bone]; for (let k = 1; k <= 5; k++) { const t = b.len * k / 5, r = b.r * (bone === 2 && k === 5 ? 0.6 : 0.93) / 1000, x = (b.p[0] + b.d[0] * t) / 1000; if (sdf(left ? -x : x, (b.p[1] + b.d[1] * t) / 1000, (b.p[2] + b.d[2] * t) / 1000) < r - squash) return true; } return false; };
   for (const f of only) for (let j = f === 4 ? 1 : 0; j < 3; j++) { const q = f * 4 + 1 + j; let g = 0; while (pz[q] < mx[j] && g++ < 80) { pz[q] += S; if (hit(f, j)) { pz[q] -= S; break; } } }
+  return pz;
+}
+/** Wraps fingers round a shape the way a hand does it: the knuckle turns until any part of the finger touches, then the middle joint, then the last. */
+export function wrapOn(start: HandPose, sdf: Sdf, left: boolean, only = [0, 1, 2, 3, 4], squash = 0.0012, max = [88, 100, 62]): HandPose {
+  const pz = start.slice(), S = 1 * D;
+  const deep = (f: number, from: number) => { let m = 1; const B = digit(pz, f); for (let i = from; i < 3; i++) { const b = B[i]; for (let k = 1; k <= 6; k++) { const t = b.len * k / 6 * (i === 2 ? 0.8 : 1), x = (b.p[0] + b.d[0] * t) / 1000; m = Math.min(m, sdf(left ? -x : x, (b.p[1] + b.d[1] * t) / 1000, (b.p[2] + b.d[2] * t) / 1000) - b.r * 0.95 / 1000 + squash); } } return m; };
+  for (const f of only) for (let j = f === 4 ? 1 : 0; j < 3; j++) { const q = f * 4 + 1 + j; let g = 0; while (pz[q] < max[j] * D && g++ < 110) { pz[q] += S; if (deep(f, j) < 0) { pz[q] -= S; break; } } }
   return pz;
 }
 export function handCapsules(pz: HandPose, left: boolean): { a: THREE.Vector3; b: THREE.Vector3; r: number }[] {

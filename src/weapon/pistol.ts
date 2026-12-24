@@ -48,7 +48,7 @@ export const MIN_SHOT = 0.128;
 const POP_AFTER = 20;
 const FIRE_BUFFER = 0.09, ACT_BUFFER = 0.3;
 /** Slide rest positions, 0 closed .. 1 fully back. */
-export const REST = { locked: 0.92, stovepipe: 0.4, ftf: 0.25, press: 0.33 };
+export const REST = { locked: 0.92, stovepipe: 0.4, ftf: 0.36, press: 0.47 };
 /** Horizontal walk of the muzzle in a fast string, degrees. Learnable: up, right, right, left, left... */
 const PATTERN = [0.05, -0.35, -0.5, 0.35, 0.75, 0.45, -0.4, -0.85, -0.3, 0.55, 0.7, -0.25, -0.5];
 
@@ -83,7 +83,7 @@ export class Pistol {
   clock = 0;
 
   private o!: PistolOptions; private rng: Rng;
-  private adsT = 0; private cycle = -1; private cycleEnd: 'close' | 'lock' | 'stovepipe' | 'ftf' = 'close';
+  private adsV = 0; private cycle = -1; private cycleEnd: 'close' | 'lock' | 'stovepipe' | 'ftf' = 'close';
   private fireBuf = 0; private actBuf: { k: 'reload' | 'rack' | 'check' | 'lock'; t: number } | null = null;
   private slow = 1; private since = 99; private string = 0; private strain = 0; private clean = 0; private holdOver = 0; private hot = 0;
   private rp = 0; private rpv = 0; private ry = 0; private ryv = 0; private climb = 0; private climbY = 0;
@@ -96,7 +96,7 @@ export class Pistol {
     this.magIn = o.mags.length ? o.mags[0] : null; this.pouch = o.mags.slice(1); this.hand = null;
     this.chamber = o.chambered ? 'live' : null; this.jam = null; this.locked = false; this.ftfStage = 0;
     this.wear = o.suppressor === 'worn' ? 0.55 : 0;
-    this.action = null; this.slide = 0; this.hammer = 1; this.trigger = 0; this.ads = this.adsT = 0; this.lower = 0;
+    this.action = null; this.slide = 0; this.hammer = 1; this.trigger = 0; this.ads = this.adsV = 0; this.lower = 0;
     this.cycle = -1; this.fireBuf = 0; this.actBuf = null; this.since = 99; this.slow = 1; this.lockOn = false; this.caught = 0; this.lastPop = false; this.string = 0; this.strain = 0; this.clean = 0; this.holdOver = 0; this.hot = 0;
     this.rp = this.rpv = this.ry = this.ryv = this.climb = this.climbY = this.lagX = this.lagY = this.air = this.motion = this.aimTime = 0;
     this.vp = [0, 0, 0]; this.vv = [0, 0, 0]; this.aimOffset.pitch = this.aimOffset.yaw = 0; this.viewPunch.pitch = this.viewPunch.yaw = this.viewPunch.roll = 0;
@@ -226,11 +226,11 @@ export class Pistol {
     }
 
     // recoil: a sharp flip that settles, plus a slower climb that builds if you do not let it
-    const a = this.ads, brace = (c.crouched ? 0.86 : 1) * (1 - 0.3 * a) * (this.suppressed || this.o.suppressor === 'ruined' ? 1 : 1.35) * (this.lockOn ? 0.88 : 1), k = Math.min(this.string, 6);
-    const w = 25, up = (2.7 + 0.1 * k + 0.18 * n1) * brace * D, side = (PATTERN[Math.min(this.string, 40) % PATTERN.length] + 0.16 * n2 * (this.string ? 1 : 0.4)) * brace * D;
+    const a = this.ads, brace = (c.crouched ? 0.86 : 1) * (1 - 0.24 * a) * (this.suppressed || this.o.suppressor === 'ruined' ? 1 : 1.35) * (this.lockOn ? 0.88 : 1), k = Math.min(this.string, 6);
+    const w = 25, up = (3.3 + 0.12 * k + 0.2 * n1) * brace * D, side = (PATTERN[Math.min(this.string, 40) % PATTERN.length] + 0.16 * n2 * (this.string ? 1 : 0.4)) * brace * D;
     this.rpv += up * w * Math.E; this.ryv += side * w * Math.E;
     this.climb += (0.34 + 0.07 * k) * brace * D; this.climbY += side * 0.4;
-    this.vv[0] += (0.62 + 0.05 * k) * brace * D * 17 * Math.E; this.vv[1] += side * 0.35 * 17 * Math.E; this.vv[2] += (n3 * 0.45 + (this.string & 1 ? 0.3 : -0.3)) * D * 17 * Math.E;
+    this.vv[0] += (0.85 + 0.06 * k) * brace * D * 17 * Math.E; this.vv[1] += side * 0.35 * 17 * Math.E; this.vv[2] += (n3 * 0.45 + (this.string & 1 ? 0.3 : -0.3)) * D * 17 * Math.E;
   }
 
   private stepCycle(dt: number) {
@@ -346,8 +346,12 @@ export class Pistol {
 
   private stepAim(dt: number, i: PistolInput, c: PistolContext) {
     const want = i.ads && !c.busy && (!this.action || this.action.t > this.action.readyAt) ? 1 : 0;
-    this.adsT = toward(this.adsT, want, dt / (want ? 0.18 : 0.15));
-    this.ads = smooth(this.adsT);
+    { // speed up, then brake to arrive exactly on the sights; changing his mind half way costs no jerk
+      const A = 4 / (want ? 0.18 : 0.16) ** 2, d = want - this.ads, dir = Math.sign(d) || -Math.sign(this.adsV);
+      if (Math.abs(d) < 0.004 && Math.abs(this.adsV) < 1.6) { this.ads = want; this.adsV = 0; } else {
+        this.adsV += (this.adsV * dir > 0 && this.adsV ** 2 >= 2 * A * Math.abs(d) ? -dir : dir) * A * dt; this.ads = clamp01(this.ads + this.adsV * dt);
+      }
+    }
     const a = this.ads;
 
     // feet

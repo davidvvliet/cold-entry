@@ -15,7 +15,7 @@ import type { Mission } from './game';
 const q = new URLSearchParams(location.search), pipe = new Pipeline(document.getElementById('c') as HTMLCanvasElement); pipe.look = (q.get('look') ?? 'ps2') as 'ps2'; pipe.resize();
 const all = import.meta.glob('./missions/*.ts');
 (async () => {
-  const m = await all[`./missions/${q.get('m')}.ts`]() as Mission, b = new LevelBuilder(), t0 = performance.now(); m.build(b); b.finish(); const t1 = performance.now(), L = new Level(q.get('m')!, b); await L.load(() => {}); await texturesReady(); const i = m.info; if (i.sky) L.setSky(i.sky); L.relight();
+  const m = await all[`./missions/${q.get('m')}.ts`]() as Mission, b = new LevelBuilder(), t0 = performance.now(); m.build(b); b.finish(); const t1 = performance.now(), L = new Level(q.get('m')!, b, (x) => m.build(x)); await L.load(() => {}); await texturesReady(); const i = m.info; if (i.sky) L.setSky(i.sky); L.relight();
   G.uFogColor.value.set(i.fog.color); G.uFog.value.set(i.fog.near, i.fog.far, i.fog.max ?? 1); pipe.grade = { ...defaultGrade(), ...i.grade };
   const cam = new THREE.PerspectiveCamera(+(q.get('fov') ?? 72), innerWidth / innerHeight, 0.05, 300); let active: THREE.Camera = cam;
   if (q.get('light') === 'flat') { (L as unknown as { lin: Float32Array }).lin.fill(0.5); (L as unknown as { compose(): void }).compose(); L.relight(); }

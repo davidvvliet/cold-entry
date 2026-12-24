@@ -27,8 +27,8 @@ export class Fx {
   }
   /** Small thrown or ejected thing that bounces. */
   toss(kind: 'case' | 'live' | 'coin' | 'mag', p: THREE.Vector3, v: THREE.Vector3, done: ((p: THREE.Vector3, s: Surface) => void) | null = null) {
-    const b = new MeshBuilder(); if (kind === 'mag') b.box('gun_steel#spec0.4', [0.022, 0.12, 0.034], [0, 0, 0], { tess: 9 }); else { b.cyl('brass_case#spec0.9', 0.0049, 0.0049, 0.019, [0, 0, 0], { seg: 7 }); if (kind === 'live') b.sphere('copper_bullet#spec0.6', [0.0045, 0.008, 0.0045], [0, 0.011, 0], { seg: 6, rings: 4 }); }
-    const m = toDynamic(b); m.position.copy(p); setProbe(m.userData.mats, this.level.probe(p)); this.level.scene.add(m); this.cases.push({ m, v: v.clone(), w: rnd(24), t: 0, n: 0, heavy: kind === 'mag', done }); if (this.cases.length > 40) this.level.scene.remove(this.cases.shift()!.m);
+    const make = (b: MeshBuilder) => { if (kind === 'mag') b.box('gun_steel#spec0.4', [0.022, 0.12, 0.034], [0, 0, 0], { tess: 9 }); else { b.cyl('brass_case#spec0.9', 0.0049, 0.0049, 0.019, [0, 0, 0], { seg: 7 }); if (kind === 'live') b.sphere('copper_bullet#spec0.6', [0.0045, 0.008, 0.0045], [0, 0.011, 0], { seg: 6, rings: 4 }); } }, b = new MeshBuilder(); make(b);
+    const m = toDynamic(b, make); m.position.copy(p); setProbe(m.userData.mats, this.level.probe(p)); this.level.scene.add(m); this.cases.push({ m, v: v.clone(), w: rnd(24), t: 0, n: 0, heavy: kind === 'mag', done }); if (this.cases.length > 40) this.level.scene.remove(this.cases.shift()!.m);
   }
   setWeather(kind: 'snow' | 'rain' | null, density = 1) {
     if (this.weather) { this.level.scene.remove(this.weather.m); this.weather = null; } if (!kind) return; const n = Math.round((kind === 'snow' ? 2600 : 2200) * density), box = kind === 'snow' ? 24 : 20, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = Math.random() * box; a[i * 4 + 1] = Math.random() * box; a[i * 4 + 2] = Math.random() * box; a[i * 4 + 3] = Math.random(); }

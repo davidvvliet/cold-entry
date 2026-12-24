@@ -27,6 +27,11 @@ def write_wav(x, p):
         d = np.random.default_rng(1).uniform(-.5, .5, len(x)) + np.random.default_rng(2).uniform(-.5, .5, len(x))
         w.writeframes(np.clip(np.round(x * 32767 + d * .5), -32768, 32767).astype('<i2').tobytes())
 
+def quiet_seam(path, N):
+    """The codec's own noise differs between the two copies of the seam: jump where they agree best."""
+    x = load(path, stereo=True); lo, hi = n(.05), min(n(.19), len(x) - N - 9); d = np.abs(x[lo:hi + 8] - x[lo + N:hi + 8 + N]).max(1)
+    return (lo + int(np.argmin(np.convolve(d, np.ones(8), 'valid')))+ 4) / SR
+
 def build(name):
     d = C[name]; cuts.USED.clear(); dsp.seed(zlib.crc32(name.encode())); f = RECIPES.get(name)
     try: vs = f(name) if f else placeholder(name)
@@ -61,7 +66,7 @@ def build(name):
     for k in ('duck', 'pv', 'gv', 'wet', 'poly', 'lazy'):
         if k in d: e[k] = d[k]
     if is_loop:
-        e['loop'] = True; e['ls'] = SEAM; e['le'] = round(SEAM + (len(L[0])) / SR, 6)
+        a = quiet_seam(f'{OUT}/{files[0]}', len(L[0])); e['loop'] = True; e['ls'] = round(a, 6); e['le'] = round(a + len(L[0]) / SR, 6)
     sz = sum(os.path.getsize(f'{OUT}/{f}') for f in files)
     e['_src'] = sorted(cuts.USED)
     return name, e, f"{name:22s} x{len(files):2d} {'PLACEHOLDER ' if not f else ''}{sum(a for a, _ in info):6.1f}s {sz/1024:6.0f}KB spread before levelling {max(lk)-min(lk):4.1f} dB"

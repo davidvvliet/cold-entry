@@ -12,6 +12,7 @@ export class Ragdoll {
   p = new Float64Array(RN * 3); q = new Float64Array(RN * 3); // now, before
   private inv = MASS.map((m) => 1 / m); private c: number[][] = []; // a, b, min, max, stiffness, min once settled
   /** direction he goes over in, world (x, z) */ topple = [0, 0]; /** legs give way: 0 at once .. 1 slowly */ legs: number[][] = [];
+  private grip = 0; private open = 0; /** has been dragged: comes to rest gently */ private hauled = false;
   t = 0; asleep = false; floor = 0; private acc = 0; private still = 0; pin: THREE.Vector3 | null = null;
   /** optional: push a point (radius r) out of walls */ collide?: (p: THREE.Vector3, r: number) => void;
   private v = new THREE.Vector3(); private pinAt = new THREE.Vector3(); damp = 0.6;
@@ -19,7 +20,7 @@ export class Ragdoll {
   init(pts: THREE.Vector3[], vel: (i: number, out: THREE.Vector3) => void) {
     const v = this.v;
     for (let i = 0; i < RN; i++) { const a = pts[i]; vel(i, v); for (let k = 0; k < 3; k++) { const c = a.getComponent(k); this.p[i * 3 + k] = c; this.q[i * 3 + k] = c - v.getComponent(k) * STEP; } }
-    this.t = 0; this.asleep = false; this.still = 0; this.c.length = 0;
+    this.t = 0; this.open = 0; this.hauled = false; this.asleep = false; this.still = 0; this.c.length = 0;
   }
   dist(a: number, b: number, lo: number, hi: number, k = 1, lo2 = lo) { const q = [a, b, lo, hi, k, lo2]; this.c.push(q); return q; }
   get(i: number, out: THREE.Vector3) { return out.set(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2]); }
@@ -31,7 +32,7 @@ export class Ragdoll {
     this.acc = Math.min(this.acc + dt, 0.12); while (this.acc >= STEP) { this.acc -= STEP; this.step(); if (this.asleep) { this.acc = 0; break; } }
   }
   private step() {
-    const { p, q } = this; this.t += STEP; const open = this.pin ? 0 : sstep(0.4, 0.95, this.t), sh = (p[R.shL * 3 + 1] + p[R.shR * 3 + 1]) / 2 - this.floor, tip = this.pin ? 0 : clamp((sh - 0.2) * 4, 0, 1) * sstep(0.05, 0.4, this.t) * 6.5 * STEP * STEP; const late = this.pin ? 0.35 : clamp((this.t - 0.75) / 0.55, 0, 1), air = 1 - STEP * (this.damp + late * 9); let e = 0;
+    const { p, q } = this; this.t += STEP; this.open += clamp((this.pin ? 0 : sstep(0.4, 0.95, this.t)) - this.open, -STEP * 5, STEP * (this.hauled ? 0.9 : 9)); const open = this.open; if (this.pin) this.hauled = true; const sh = (p[R.shL * 3 + 1] + p[R.shR * 3 + 1]) / 2 - this.floor, tip = this.pin ? 0 : clamp((sh - 0.2) * 4, 0, 1) * sstep(0.05, 0.4, this.t) * (this.hauled ? 2.2 : 6.5) * STEP * STEP; const late = this.pin ? 0.35 : clamp((this.t - 0.75) / 0.55, 0, 1), air = 1 - STEP * (this.damp + late * 9); let e = 0;
     for (let i = 0; i < RN * 3; i += 3) {
       let vx = (p[i] - q[i]) * air, vy = (p[i + 1] - q[i + 1]) * air, vz = (p[i + 2] - q[i + 2]) * air; const s = Math.hypot(vx, vy, vz), mx = 9 * STEP; if (s > mx) { vx *= mx / s; vy *= mx / s; vz *= mx / s; }
       q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2]; p[i] += vx; p[i + 1] += vy - 9.81 * STEP * STEP; p[i + 2] += vz; e = Math.max(e, s);
@@ -39,9 +40,9 @@ export class Ragdoll {
       else if (i >= R.hipL * 3 && i < R.knL * 3) { p[i] -= this.topple[0] * tip * 0.3; p[i + 2] -= this.topple[1] * tip * 0.3; }
     }
     if (this.pin) { // collar in a fist: follow smoothly, never faster than a person can haul
-      const d = this.v.subVectors(this.pin, this.pinAt); if (this.pinAt.lengthSq() === 0 || d.length() > 2) this.get(R.neck, this.pinAt); else this.pinAt.addScaledVector(d, 1 - Math.exp(-STEP * 14));
+      const d = this.v.subVectors(this.pin, this.pinAt); if (this.pinAt.lengthSq() === 0 || d.length() > 2) { this.get(R.neck, this.pinAt); this.grip = 0; } else { this.grip = Math.min(1, this.grip + STEP * 1.6); this.pinAt.addScaledVector(d, 1 - Math.exp(-STEP * (2.5 + 11.5 * this.grip))); }
     } else this.pinAt.set(0, 0, 0);
-    { const g = this.pin ? 1 : 1 - 0.5 * sstep(0, 0.34, this.t) + 0.5 * sstep(0.45, 0.7, this.t); for (const l of this.legs) l[3] = l[6] * g; } // knees give, then the legs are free again
+    { const g = this.pin || this.hauled ? 1 : 1 - 0.5 * sstep(0, 0.34, this.t) + 0.5 * sstep(0.45, 0.7, this.t); for (const l of this.legs) l[3] = l[6] * g; } // knees give, then the legs are free again
     for (let it = 0; it < 7; it++) {
       for (const [a, b, lo1, hi, k, lo2] of this.c) {
         const lo = lo2 === lo1 ? lo1 : lo1 + (lo2 - lo1) * open;

@@ -50,3 +50,36 @@ def reg():
             return f
         return d
     return R_, recipe
+
+@functools.lru_cache(None)
+def _hits(k, thr, gap):
+    x = raw(k); return tuple(onsets(x, thr=thr, gap=gap, pre=.002))
+def harvest(ks, want, sec=.3, near=0., lo=70, hi=None, gap=.09, clean=1.4, thr=-24, skip=0, lead=.0, t0=0, t1=1e9):
+    """Pick `want` well separated, typical-sounding hits from recordings with many of them, evenly spread through the takes."""
+    pool = []
+    for k in ([ks] if isinstance(ks, (str, int)) else ks):
+        x = raw(k); H = [h for h in _hits(str(k), thr, gap) if t0 <= h[0] <= t1]; med = np.median([db(q) for _, q in H]); q2 = []
+        for i, (t, q) in enumerate(H):
+            end = H[i + 1][0] if i + 1 < len(H) else len(x) / SR
+            room_ = min(end - t, len(x) / SR - t)
+            if room_ < min(sec, .16): continue
+            q2.append((abs(db(q) - med - near) + max(0, sec - room_) * 25, t, min(sec, room_ - .004)))
+        q2.sort(); m = max(2, int(np.ceil(want * 1.0 / (1 if isinstance(ks, (str, int)) else len(ks)))) + skip)
+        pool.append([(k, t, d) for _, t, d in sorted(q2[:m], key=lambda z: z[1])][skip:])
+    out = []; i = 0
+    while len(out) < want and any(pool):
+        p = pool[i % len(pool)]; i += 1
+        if p: out.append(p.pop(0))
+    r = []
+    for k, t, d in out:
+        x = raw(k, max(0, t - lead), t + d)
+        if clean: x = denoise(np.concatenate([x, np.zeros(n(.05))]), noise_of(k), clean, -24)[:len(x)]
+        r.append(unit(fade(band(x, lo, hi, 18), .0015 if not lead else lead * .8, min(.12, d * .45))))
+    return r
+@functools.lru_cache(None)
+def noise_of(k):
+    """The quietest 150 ms of a recording: its own noise floor."""
+    x = raw(k); w = n(.15); e = envelope(x, .15)[w // 2:-w // 2 or None:n(.02)]; e = np.where(e < 1e-7, 9, e); i = int(np.argmin(e)) * n(.02); return x[i:i + w]
+def soften(x, a=.008, hi=2400, slope=9):
+    """A heel put down on purpose: blunt attack, dull top."""
+    y = band(x, None, hi, slope); w = np.ones(len(y)); k = n(a); w[:k] = np.linspace(.12, 1, k) ** 1.3; return y * w

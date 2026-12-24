@@ -55,7 +55,8 @@ export const audio: {
 ```
 
 ## Weapon
-9 mm Browning-pattern service pistol, 13-round double-stack, fat suppressor. Subsonic.
+Browning Hi-Power (L9A1), 9 mm, 13-round double-stack, fat suppressor. Subsonic.
+Every gun in the game is a real 1980s weapon modelled to its real dimensions: guards carry the MP5A3, AKMS, AKS-74U, Skorpion vz. 61, Uzi or Walther P1 (`src/weapon/guns.ts`).
 - Physical aiming: the bullet leaves along the bore. ADS lines up real iron sights. Sway, breath, inertia.
 - States: ready, empty (slide locked back, visible), **stovepipe** (case caught in the ejection port, visible),
   **dud** (click, hammer down), **failure to feed** (slide a little out of battery, visible).

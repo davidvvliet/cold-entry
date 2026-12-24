@@ -58,6 +58,9 @@ const BUS_LEVEL: Record<Bus, number> = { sfx: 1, gun: 1, foley: 1, amb: 1, voice
 /** How much each bus feeds the room. Ambience was recorded in its room, so it gets none. */
 const BUS_SEND: Record<Bus, number> = { sfx: 1, gun: 1, foley: .8, amb: 0, voice: 1, ui: 0, music: 0 };
 
+/** The same for sounds out in the world. Kept drier than life: the player has to be able to point at a footstep. Gunfire may fill the room. */
+const WORLD_SEND: Record<Bus, number> = { sfx: .5, gun: .85, foley: .5, amb: 0, voice: .5, ui: 0, music: 0 };
+
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const dist = (a: Vec3Like, b: Vec3Like) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const base = (): string => (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
@@ -194,7 +197,7 @@ class Voice implements Handle {
     set(this.og!.gain, Math.pow(10, -15 * o / 20));
     set(this.edge!.gain, edge);
     // Reverberant level falls far more slowly with distance than the direct sound: that is what makes "far" sound far.
-    set(this.send!.gain, this.wet * edge * Math.sqrt(this.distGain(d)) * Math.pow(10, -7 * o / 20) * this.e.sendFor(d));
+    set(this.send!.gain, this.wet * WORLD_SEND[this.bus] * edge * Math.pow(this.distGain(d), .62) * Math.pow(10, -7 * o / 20) * this.e.sendFor(d));
   }
 
   tick(dt: number, checkOcc: boolean): void {

@@ -1,0 +1,75 @@
+// ONE ROUND. The paper plan (levels, routes, the Commodore's timetable, light, tools) is the comment at the top of ./m4/plan.ts
+import type { LevelBuilder } from '../world/builder';
+import type { Game, MissionInfo } from '../game';
+import type { Bot } from '../bot';
+import { build as pen } from './m4/build';
+import { machines } from './m4/machines';
+import { people, PLACE, timetable } from './m4/people';
+import { water, inDock } from './m4/water';
+import { play } from './m4/bot';
+import { F, L2, BOAT, SAIL, waterAt } from './m4/plan';
+
+export const info: MissionInfo = {
+  id: 'm4_pen', order: 4, title: 'ONE ROUND', place: 'Kovsk-9 submarine pen', date: '19 January 1986, 23:48', line: 'The sea took your magazines. There is one cartridge left, and it has a name on it.',
+  brief: [
+    'Commodore Varga sails tonight with the launch codes in his head. He must not board. The boat leaves at twelve minutes, on the bell, with or without a tide: they are flooding the dock to float her.',
+    'You came in through the outfall and the sea kept your magazines. You have ONE ROUND, in the chamber. It will not jam and it will not be replaced. Everybody else you deal with by hand, by dark, or by machine.',
+    'Varga wears a plate under his coat, so the round goes in the head. He is too big and too well watched to be taken by hand. He makes the same tour before every sailing: control cabin until the bell at 4, the gantry over his boat, the mess, bell at 8, a few minutes alone in the chapel corner, the landing square, bell at 11, and the brow. At the brow he says goodbye and goes aboard.',
+    'They are testing the horn. The lamp on the crane turns red for six seconds, then the horn sounds for four. A shot under the horn is a shot nobody hears.',
+    'If you miss, they hide him, but he still has to walk up that brow, and there is a torpedo hanging over it. That is your second chance, and there is no third.',
+  ],
+  notes: [
+    'ONE ROUND. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells at 4, 8 and 11. Sails at 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early: cabin, gantry, chapel. The divers have a push for it in their store, by the crawlway to the chapel.',
+    'The cabin glass is 20 mm. A pistol will not go through it. They only open it when they are too hot: their heating comes from the plant room.',
+    'Hoist release: upper catwalk, on the spur over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 'Hold the slide shut (B) and the shot is quieter still. There is no second round to feed.',
+  ],
+  expertNote: 'He changes his tour every night: find the watch bill. The horn sounds only twice.',
+  fog: { color: '#1f160c', near: 12, far: 92, max: 0.8 }, grade: { sat: 0.94, contrast: 1.05, tint: [1.02, 1, 0.96] }, cold: 0.4,
+  pistol: { mags: [], chambered: true, suppressor: 'good', jams: 0 }, start: 'start', par: 560,
+};
+export function build(b: LevelBuilder) { pen(b); }
+
+export function start(g: Game) {
+  const v = g.vars, X = g.skill.expert; v.clock ??= 0;
+  g.objective('kill', 'Kill Commodore Varga before the boat sails at 12:00. You have one round.');
+  // one round: say plainly where it went
+  g.on('shot', () => {
+    const t = g.get('varga'); if (!t || t.dead) return; const o = g.cam.position.clone(), d = g.view.boreWorld(g.cam).dir.clone(), hp = new Map(g.npcs.map((n) => [n, n.hp])), hit = g.level.physics.ray('bullet', o, d, 140), away = t.pos.distanceTo(o);
+    g.after(0.1, () => {
+      if (t.dead) return; const other = g.npcs.find((n) => n !== t && (n.dead || n.hp < hp.get(n)!) && hp.get(n)! > 0);
+      const what = t.hp < hp.get(t)! ? 'The round hit him in the body and the plate stopped it. It had to be the head.' : other ? `The round hit ${other.d.name}, not Varga.` : !hit ? 'The round went wide.' : hit.surface === 'ice' ? 'The round hit the cabin glass. It is 20 mm thick and it held.' : hit.t < away - 0.6 ? `The round struck ${hit.surface === 'metal' ? 'steel' : hit.surface} ${hit.t.toFixed(1)} m in front of me. He was behind it.` : 'The round went past him.';
+      g.note(what + ' That was the only one. What is left is hands, and the hoist over the brow.');
+    });
+  });
+  const mc = machines(g), w = water(g), pp = people(g, mc), clock = () => v.clock as number;
+
+  // ---- the watch bill: tonight's order, in the pump room and in the duty office ----------------------------------
+  const bill = () => { const f = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; g.note('Watch bill, the Commodore tonight: ' + timetable(v.order as never).map((q) => `${PLACE[q.at]} until ${f(q.until)}`).join('; ') + `; the brow, and aboard.${X ? ` Horn tests: ${(v.horns as number[]).map(f).join(' and ')}.` : ''}`); v.bill = true; };
+  for (const [id, p] of [['bill1', [-10.86, -2.1, -37.4]], ['bill2', [16, 1.5, -3.9]]] as [string, [number, number, number]][]) g.interact({ id, pos: p, r: 0.4, when: () => !v.bill, use: bill });
+
+  g.interact({ id: 'set', pos: [-16.3, 0.85, 7.1], r: 0.45, sound: 'pickup', use: () => { v.set = true; g.level.removeDyn('set'); g.note('A breathing set. In deep water, crouch to go right under. Nobody sees a swimmer who is not there.'); } });
+
+  if (v.set) g.level.removeDyn('set');
+
+  // ---- ways out -----------------------------------------------------------------------------------------------------
+  const gone = () => !!v.killed && !g.over;
+  g.zone([1.6, F - 1, -70], [4.4, -2, -27.4], () => g.win('Out through the outfall, the way you came in.'), { when: gone });
+  g.every(0.2, () => { const p = g.player.pos; if (gone() && w.depth > 0.4 && w.level > F + 1.6 && p.x > 1.2 && p.x < 4.8 && p.z < -25.2 && inDock(p.x, p.z)) g.win('One breath, and down through the outfall under her stern.'); });
+  g.interact({ id: 'trunk', pos: [0, BOAT + 1.62, 14.5], r: 0.6, hold: 2.6, holdSound: 'valve_turn', when: gone, use: () => g.win('Into her escape trunk, flood, and out through the bottom of the dock.') });
+
+  // ---- checkpoints: the first quiet corners, and only while the round is still yours ----------------------------------
+  const safe = (min: [number, number, number], max: [number, number, number]) => g.zone(min, max, () => g.after(0.4, () => { if (!v.spent && !g.alarmed) g.saveCheckpoint(); }), { when: () => clock() > 40 && !v.spent });
+  safe([-12.9, -1.2, -38], [-11.4, 2, -31]); safe([-18.6, L2, -25], [-12.9, 9, -20.6]); safe([-19, 0, 3.4], [-12.9, 2.6, 10.6]); safe([9.4, -3, -12], [11, 0.4, -5.6]); safe([12.9, 2.8, -8.8], [16, 4.2, 5]);
+  g.on('shot', () => { v.spent = true; });
+  // bodies go under water
+  for (const z of [-16.6, -14.5, -12.4]) g.hides.push({ p: g.where([-18.9, -1.1, z]), r: 1.35, fn: () => g.sound('water_splash', [-18.9, -0.4, z], 0.6) });
+  g.on('kill', (x) => { const n = x as (typeof pp)['varga']; g.every(0.5, () => { if (!n.hidden && inDock(n.pos.x, n.pos.z) && (v.level as number) > n.pos.y + 0.7) n.hidden = true; }); });
+
+  // ---- sound of the place ------------------------------------------------------------------------------------------------
+  g.loop('amb_pen', undefined, 0.8); g.loop('amb_rain_heavy', [0, -3, 26], 0.55, { r: 34, ref: 5 }); g.loop('amb_generator', [17.8, 1, 17], 0.9, { r: 20 }); g.loop('amb_generator', [-7, -3, -39], 0.45, { r: 16 }); g.loop('amb_vent', [9, 4.5, -5], 0.3, { r: 9 }); g.loop('amb_fluorescent', [-17, 2.6, 1], 0.4, { r: 9 }); g.loop('amb_fire', [-10.9, 0.8, -4.6], 0.7, { r: 12 });
+  g.every(1.7, () => { const p = g.player.pos, a = Math.random() * 6.28, d = 3 + Math.random() * 9; g.sound('water_drip', [p.x + Math.cos(a) * d, p.y + 0.4, p.z + Math.sin(a) * d], 0.8); });
+  g.every(23, () => g.sound('metal_groan', [0, -2, -10 + Math.random() * 20], 0.6)); g.every(31, () => { if (clock() < SAIL) g.sound('radio_chatter', [9, 4.4, -5], 0.4); });
+  if (typeof window !== 'undefined') Object.assign(window, { m4: { mc, w, pp }, m4wa: waterAt });
+}
+
+export function* bot(g: Game, b: unknown) { yield* play(g, b as Bot); }

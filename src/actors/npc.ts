@@ -15,19 +15,26 @@ export type Mode = 'routine' | 'notice' | 'investigate' | 'alert' | 'search' | '
 const D = Math.PI / 180, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), eye = new THREE.Vector3(), fwd = new THREE.Vector3();
 
+/** How the real weapons are used: cyclic rate, rounds in a burst, pause between bursts. The P1 is semi-automatic. */
+const FIRE: Record<string, { rpm: number; burst: [number, number]; pause: [number, number] }> = {
+  mp5: { rpm: 800, burst: [3, 5], pause: [0.42, 0.85] }, akms: { rpm: 600, burst: [2, 4], pause: [0.5, 0.95] }, aks74u: { rpm: 700, burst: [3, 5], pause: [0.45, 0.9] },
+  skorpion: { rpm: 850, burst: [4, 7], pause: [0.45, 0.9] }, uzi: { rpm: 600, burst: [3, 5], pause: [0.42, 0.85] }, p1: { rpm: 190, burst: [2, 3], pause: [0.5, 0.9] },
+};
 export class Npc {
   model: CharacterModel; pos = new THREE.Vector3(); prev = new THREE.Vector3(); yaw = 0; prevYaw = 0; mode: Mode = 'routine'; id: string;
   sus = 0; /** how sure he is of the player, 0..1 */ aware = 0; hp: number; state: CharacterState = { speed: 0, pose: 'stand', lookYaw: 0, lookPitch: 0, alert: 0, aimPitch: 0 };
-  stop = 0; private wait = 0; private path: THREE.Vector3[] = []; private pi = 0; private repath = 0; private stuck = 0; private doorWait = 0; private shut: Door | null = null;
+  stop = 0; private wait = 0; private path: THREE.Vector3[] = []; private pi = 0; private repath = 0; private stuck = 0; private doorWait = 0; private shut: Door | null = null; private shutSide = 0;
   poi = new THREE.Vector3(); /** last known player position */ lastSeen = new THREE.Vector3(); lastSeenT = -99; private t = 0; private modeT = 0; private lookT = 0; private lookYaw = 0; private lookGoal = 0;
   private react = 0; private shotT = 0; private burst = 0; radioT = -1; seesPlayer = false; private seenBodies = new Set<string>(); private searches = 0; wary = 0; hidden = false; dragged = false; private calmPose = false; private think = 0;
   frozen = false; bodyFound = false; spin = 0; deathBy = ''; shove = new THREE.Vector3(); overridePose: Pose | null = null; private fleeing = false; private noticeKind: 'see' | 'hear' | 'odd' = 'see'; aimAt: Npc | null = null;
 
   constructor(public g: Game, public d: NpcDef) {
-    this.id = d.id; this.hp = d.hp ?? 3; this.model = new CharacterModel({ weapon: d.armed === false ? 'none' : 'smg', torch: d.torch, ...d.look }); this.stop = d.start ?? 0;
+    this.id = d.id; this.hp = d.hp ?? 3; this.model = new CharacterModel({ weapon: d.armed === false ? 'none' : 'smg', torch: d.torch, ...d.look }); const feet = new THREE.Vector3(); this.model.collide = (p, r) => { feet.set(p.x, p.y - r, p.z); g.level.physics.resolve(feet, r, r * 2, undefined, 2); p.set(feet.x, feet.y + r, feet.z); }; this.stop = d.start ?? 0;
     const s = d.route[this.stop], p = g.where(s.p); this.pos.copy(p); this.prev.copy(p); this.yaw = this.prevYaw = s.yaw !== undefined ? s.yaw * D : typeof s.p === 'string' ? g.level.b.marks[s.p]?.yaw ?? 0 : 0; this.wait = (s.wait ?? 0) * (0.4 + rng.next() * 0.6); this.think = rng.next() * 0.1;
     if (s.pose) this.state.pose = s.pose; g.level.scene.add(this.model.group); this.sync(1);
   }
+  get weapon() { const w = (this.d.look?.weapon ?? 'mp5') as string; return w === 'smg' ? 'mp5' : w === 'pistol' ? 'p1' : w; }
+  private get fire() { return FIRE[this.weapon] ?? FIRE.mp5; }
   get dead() { return this.mode === 'dead'; }
   get alive() { return this.mode !== 'dead'; }
   get hostile() { return this.d.armed !== false && !this.d.civilian; }
@@ -47,7 +54,7 @@ export class Npc {
     const move = pl.still > 0.4 ? 0.72 : pl.speed > 2.6 ? 1.3 : 1, stance = pl.crouchT > 0.5 ? 0.74 : 1;
     const range = (2.6 + 27 * Math.pow(Math.min(1, L * 1.15), 1.5)) * move * stance * (this.d.sight ?? 1) * g.skill.sight * (alertish ? 1.35 : 1 + this.wary * 0.15);
     if (dist > range && dist > 1.0) return 0;
-    this.seesPlayer = open >= 0.4 && ang < 84; const near = 1 - dist / range; return (0.35 + 5.2 * near * near) * cone * open * g.skill.react * (dist < 1.4 ? 3 : 1);
+    this.seesPlayer = open >= 0.4 && ang < 84; const near = 1 - dist / range; return (0.3 + 2.7 * near * near) * (0.6 + 0.4 * stance * move) * cone * open * g.skill.react * (dist < 1.4 ? 3 : 1);
   }
   /** A sound reached this man. `d` is the distance it travelled, `r` how far it carries. */
   hear(p: THREE.Vector3, d: number, r: number, kind: string) {
@@ -75,21 +82,25 @@ export class Npc {
   private stand() { this.state.pose = 'stand'; }
 
   // ---- movement ------------------------------------------------------------------------------
+  private sideOf(d: Door) { return Math.sign(d.d.axis === 'x' ? this.pos.z - d.d.pos[2] : this.pos.x - d.d.pos[0]); }
   goTo(p: THREE.Vector3): boolean { const r = this.g.level.nav.path(this.pos, p); this.path = r ?? []; this.pi = 1; this.stuck = 0; this.repath = 0; return !!r; }
+  private crowd = 0;
   private follow(dt: number, speed: number): boolean {
     if (this.pi >= this.path.length) { this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 9); return true; }
     const q = this.path[this.pi], dx = q.x - this.pos.x, dz = q.z - this.pos.z, L = Math.hypot(dx, dz);
-    if (L < 0.14) { this.pi++; return this.pi >= this.path.length; }
+    // two people who meet at the same waypoint would push each other round it for ever: after a moment, take it as passed
+    if (L < 0.14 || (this.crowd > 0.8 && L < 0.65 && this.pi < this.path.length - 1)) { this.crowd = 0; this.pi++; return this.pi >= this.path.length; }
     // doors in the way
     const door = this.g.doorBetween(this.pos, dx / L, dz / L);
-    if (door && door.angle < 0.75) { if (door.target < 1) { this.doorWait += dt; if (this.doorWait > 0.28) { this.g.openDoor(door, true, this); this.doorWait = 0; } } this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 10); this.turnTo(Math.atan2(-dx, -dz), dt, 5); if (door.d.shut !== false) this.shut = door; return false; }
+    if (door && door.angle < 0.75) { if (door.target < 1) { this.doorWait += dt; if (this.doorWait > 0.28) { this.g.openDoor(door, true, this); this.doorWait = 0; } } this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 10); this.turnTo(Math.atan2(-dx, -dz), dt, 5); if (door.d.shut !== false && this.shut !== door) { this.shut = door; this.shutSide = this.sideOf(door); } return false; }
     const goal = Math.atan2(-dx, -dz), off = Math.abs(wrap(goal - this.yaw)); this.turnTo(goal, dt, speed > 2.5 ? 7.5 : 4.6);
     const want = speed * Math.max(0, 1 - off / 1.5) * (L < 0.5 && this.pi === this.path.length - 1 ? 0.55 + L * 0.9 : 1); this.state.speed += (want - this.state.speed) * Math.min(1, dt * 6);
     const s = Math.min(L, this.state.speed * dt); this.pos.x += dx / L * s; this.pos.z += dz / L * s;
     // people do not walk through each other
-    for (const o of this.g.npcs) { if (o === this || o.dead) continue; const ex = this.pos.x - o.pos.x, ez = this.pos.z - o.pos.z, e = Math.hypot(ex, ez); if (e < 0.62 && e > 0.01 && Math.abs(o.pos.y - this.pos.y) < 1) { const k = (0.62 - e) * Math.min(1, dt * 6); v1.set(this.pos.x + ex / e * k - ez / e * k * 0.6, this.pos.y, this.pos.z + ez / e * k + ex / e * k * 0.6); if (this.g.level.nav.nearest(v1, 0.4) >= 0) { this.pos.x = v1.x; this.pos.z = v1.z; } } }
+    this.crowd = Math.max(0, this.crowd - dt * 0.5);
+    for (const o of this.g.npcs) { if (o === this || o.dead) continue; const ex = this.pos.x - o.pos.x, ez = this.pos.z - o.pos.z, e = Math.hypot(ex, ez); if (e < 0.62 && e > 0.01 && Math.abs(o.pos.y - this.pos.y) < 1) { this.crowd += dt * 1.5; const k = (0.62 - e) * Math.min(1, dt * 6); v1.set(this.pos.x + ex / e * k - ez / e * k * 0.6, this.pos.y, this.pos.z + ez / e * k + ex / e * k * 0.6); if (this.g.level.nav.nearest(v1, 0.4) >= 0) { this.pos.x = v1.x; this.pos.z = v1.z; } } }
     const f = this.g.level.physics.floor(this.pos, 0.5, 0.8); if (f) this.pos.y += (f.y - this.pos.y) * Math.min(1, dt * 16);
-    if (this.shut && this.shut.target > 0 && Math.hypot(this.shut.d.pos[0] - this.pos.x, this.shut.d.pos[2] - this.pos.z) > 1.05 && this.mode !== 'alert') { if (this.mode === 'routine') this.g.closeDoor(this.shut, this); this.shut = null; }
+    if (this.shut && this.shut.target > 0 && Math.hypot(this.shut.d.pos[0] - this.pos.x, this.shut.d.pos[2] - this.pos.z) > 1.05 && (this.sideOf(this.shut) !== this.shutSide || this.shut !== this.g.doorBetween(this.pos, dx / L, dz / L)) && this.mode !== 'alert') { if (this.mode === 'routine') this.g.closeDoor(this.shut, this); this.shut = null; }
     this.stuck = s < speed * dt * 0.2 ? this.stuck + dt : 0; if (this.stuck > 1.2) { const last = this.path[this.path.length - 1]; this.stuck = 0; this.goTo(last); } return false;
   }
   private turnTo(a: number, dt: number, rate: number) { const d = wrap(a - this.yaw), s = Math.max(-rate * dt, Math.min(rate * dt, d * Math.min(1, dt * 9))); this.yaw = wrap(this.yaw + s); this.state.turnRate = s / dt; return Math.abs(d); }
@@ -177,7 +188,7 @@ export class Npc {
   bodyReason: string | null = null; private followed = -1; private lead: THREE.Vector3 | null = null;
   private shoot() {
     const g = this.g, pl = g.player; this.model.fire(); this.burst++; this.model.muzzle(v1); const d = v1.distanceTo(pl.pos); g.enemyShot(this, v1);
-    if (this.burst >= 3 + (rng.next() * 3 | 0)) { this.burst = 0; this.shotT = rng.range(0.42, 0.85); } else this.shotT = 0.085;
+    const w = this.fire; if (this.burst >= w.burst[0] + (rng.next() * (w.burst[1] - w.burst[0] + 1) | 0)) { this.burst = 0; this.shotT = rng.range(w.pause[0], w.pause[1]); } else this.shotT = 60 / w.rpm;
     const L = Math.max(0.25, g.playerLight), hit = Math.min(0.85, (0.62 - d * 0.018) * (0.55 + L * 0.6) * (pl.speed > 3 ? 0.55 : pl.speed > 1 ? 0.8 : 1) * (pl.crouchT > 0.5 ? 0.8 : 1) * g.skill.aim * (this.burst > 1 ? 0.75 : 1));
     pl.chest(v2); if (rng.chance(Math.max(0.04, hit)) && g.level.physics.clear('bullet', v1, v2, this.id)) g.hurtPlayer(this); else { v3.subVectors(v2, v1).normalize(); v3.x += rng.range(-0.05, 0.05); v3.y += rng.range(-0.03, 0.05); v3.z += rng.range(-0.05, 0.05); g.missShot(v1, v3.normalize()); }
   }

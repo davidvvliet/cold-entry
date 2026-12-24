@@ -171,6 +171,8 @@ export interface PsOpts {
 }
 
 export type PsMaterial = THREE.ShaderMaterial;
+/** How a material was asked for: the realistic view builds its twin from this. */
+export interface PsInfo extends PsOpts { key?: string; cut: boolean }
 
 export function psMaterial(o: PsOpts): PsMaterial {
   const defines: Record<string, string> = {};
@@ -197,6 +199,7 @@ export function psMaterial(o: PsOpts): PsMaterial {
     transparent: !!(o.blend || o.add), blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending,
     depthWrite: o.depthWrite ?? !(o.blend || o.add),
   });
+  m.userData.ps = { ...o, cut } satisfies PsInfo;
   // ShaderMaterial clones nothing here, so shared uniforms stay shared
   return m;
 }

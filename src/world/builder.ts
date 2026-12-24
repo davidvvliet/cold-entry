@@ -40,9 +40,12 @@ export const rad = (d: number) => d * Math.PI / 180;
  * A doorway is just a small `air` box joining two rooms. Curved or sloped things are `detail` geometry placed in the air.
  */
 export class LevelBuilder {
+  /** What free geometry is collected in. The realistic view swaps in a finer one while it builds. */
+  static newMesh: () => MeshBuilder = () => new MeshBuilder();
+  /** lightmap samples per classic sample, and empty border round each chart: only the realistic view changes these */ scale = 1; pad = 0;
   vols: Vol[] = [];
-  /** vertex-lit furniture and trim */ detail = new MeshBuilder();
-  /** lamp fixtures and anything that must not cast baked shadows */ noshadow = new MeshBuilder();
+  /** vertex-lit furniture and trim */ detail = LevelBuilder.newMesh();
+  /** lamp fixtures and anything that must not cast baked shadows */ noshadow = LevelBuilder.newMesh();
   lights: LightDef[] = []; doors: DoorDef[] = []; grates: GrateDef[] = []; clips: ClipBox[] = [];
   marks: Record<string, Marker> = {};
   /** props kept as separate movable objects, by id */ dyn: { id: string; prop: string; pos: V3; yaw: number; o?: Record<string, unknown>; collide: boolean }[] = [];
@@ -146,7 +149,7 @@ export class LevelBuilder {
 
   /** Free geometry: whatever `fn` draws collides exactly as drawn. Use for curved walls, vaults, terrain. */
   shape(fn: (b: MeshBuilder) => void, o: { surface?: Surface; collide?: boolean; sight?: boolean } = {}) {
-    const t = new MeshBuilder(); t.tess = this.detail.tess; fn(t);
+    const t = LevelBuilder.newMesh(); t.tess = this.detail.tess; fn(t);
     this.detail.add(t);
     if (o.collide !== false) for (const [mat, p] of t.parts) {
       const tris: number[] = []; for (const i of p.idx) tris.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]);
@@ -251,7 +254,7 @@ export class LevelBuilder {
 
   private addChart(mat: Mat, o: V3, u: V3, v: V3, density: number, rects: [number, number, number, number][], corners?: [V3, V3, V3, V3]) {
     const w = Math.hypot(...u), h = Math.hypot(...v), n = norm(cross(u, v)), ci = this.charts.length;
-    const lim = (x: number) => Math.max(2, Math.min(510, Math.ceil(x * density) + 1));
+    const lim = (x: number) => Math.max(2, Math.min(510 * this.scale, Math.ceil(x * density * this.scale) + 1));
     this.charts.push({ o, u, v, n, w, h, tw: lim(w), th: lim(h), x: 0, y: 0, first: 0, holes: rects.length === 1 && rects[0].join() === '0,0,1,1' ? null : rects, mat });
     const s = matInfo(mat).size, up = Math.abs(n[1]) > 0.7;
     const P = (a: number, b: number): V3 => corners ? [0, 1, 2].map((i) => (corners[0][i] * (1 - a) + corners[1][i] * a) * (1 - b) + (corners[3][i] * (1 - a) + corners[2][i] * a) * b) as V3 : [o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b, o[2] + u[2] * a + v[2] * b];
@@ -268,14 +271,14 @@ export class LevelBuilder {
   }
 
   private pack() {
-    const area = this.charts.reduce((s, c) => s + c.tw * c.th, 0), W = area > 1.6e6 ? 2048 : 1024;
+    const P = this.pad * 2, area = this.charts.reduce((s, c) => s + (c.tw + P) * (c.th + P), 0), W = area > 5e6 ? 4096 : area > 1.6e6 ? 2048 : 1024;
     const order = this.charts.map((_, i) => i).sort((a, b) => this.charts[b].th - this.charts[a].th || this.charts[b].tw - this.charts[a].tw || a - b);
     // shelves
     const shelves: { y: number; h: number; x: number }[] = []; let H = 0;
     for (const i of order) {
-      const c = this.charts[i]; let s = shelves.find((q) => q.h >= c.th && q.x + c.tw <= W && q.h <= c.th * 1.5 + 2);
-      if (!s) { s = { y: H, h: c.th, x: 0 }; H += c.th; shelves.push(s); }
-      c.x = s.x; c.y = s.y; s.x += c.tw;
+      const c = this.charts[i]; let s = shelves.find((q) => q.h >= c.th + P && q.x + c.tw + P <= W && q.h <= (c.th + P) * 1.5 + 2);
+      if (!s) { s = { y: H, h: c.th + P, x: 0 }; H += c.th + P; shelves.push(s); }
+      c.x = s.x + this.pad; c.y = s.y + this.pad; s.x += c.tw + P;
     }
     this.atlas = { w: W, h: Math.max(1, Math.ceil(H / 64) * 64) };
     let f = 0; for (const c of this.charts) { c.first = f; f += c.tw * c.th; } this.texels = f;

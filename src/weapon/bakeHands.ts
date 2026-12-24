@@ -30,7 +30,7 @@ function finger(f: number, u: number, v: number): C {
   for (const [i, j] of J.entries()) {
     const k = !th && i === 0;
     // back: stretched pale leather over the knuckle with fine wrinkles either side; front: deep folds
-    if (back > 0) { c = mix(c, WORN, 0.62 * bump(cv, j, k ? 0.05 : 0.035) * ss(0.25, 0.9, back) * (0.45 + 0.8 * fbm(x * 0.5, y * 0.5, s + 40))); for (const o of [-0.06, -0.04, 0.042, 0.062]) c = mul(c, 1 - 0.4 * bump(cv + (vn(x * 0.25, i, s) - 0.5) * 0.02, j + o, 0.007) * ss(0.1, 0.8, back)); }
+    if (back > 0) { c = mix(c, WORN, 0.42 * bump(cv, j, k ? 0.06 : 0.045) * ss(0.25, 0.9, back) * (0.45 + 0.8 * fbm(x * 0.5, y * 0.5, s + 40))); for (const o of [-0.06, -0.04, 0.042, 0.062]) c = mul(c, 1 - 0.4 * bump(cv + (vn(x * 0.25, i, s) - 0.5) * 0.02, j + o, 0.007) * ss(0.1, 0.8, back)); }
     else for (const o of [-0.022, 0.0, 0.026]) c = mul(c, 1 - 0.55 * bump(cv + (vn(x * 0.2, i + 5, s) - 0.5) * 0.016, j + o, 0.008) * ss(0, 0.7, -back));
   }
   // side seams, and the shadow between neighbouring fingers

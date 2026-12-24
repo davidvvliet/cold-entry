@@ -1,0 +1,14 @@
+// node tools/test-bodies.mjs <mission id>   Kills everyone where he stands and next to walls; counts joints that end behind a wall, with and without body collision.
+import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2); const id = process.argv[2];
+const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+try {
+  const pg = await br.newPage({ viewport: { width: 640, height: 360 } }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message)); await pg.goto(`http://localhost:5199/cold-entry/?auto=${id}&manual=1`); await pg.waitForFunction('window.ready', null, { timeout: 45000 });
+  console.log(id, JSON.stringify(await pg.evaluate(async () => { const w = window.ce, V = w.THREE.Vector3, out = {};
+    for (const on of [false, true]) { await w.relaunch(null); const g = w.game; g.onOver = () => {}; w.advance(1); let joints = 0, behind = 0, bodies = 0, bad = 0, worst = 0, sink = 0, lift = 0; const ph = g.level.physics, was = g.npcs.length;
+      for (const n of g.npcs) { if (!n.alive || !n.hostile) continue; // walk him to the nearest wall, facing it
+        let best = null; const o = n.pos.clone().setY(n.pos.y + 1); for (let k = 0; k < 16; k++) { const d = new V(Math.sin(k * 0.3927), 0, Math.cos(k * 0.3927)), h = ph.ray('move', o, d, 12); if (h && (!best || h.t < best.t)) best = { t: h.t, d }; }
+        const at = n.pos.clone(); if (best) at.addScaledVector(best.d, Math.max(0, best.t - 0.45)); if (!on) n.model.collide = undefined; n.model.group.position.copy(at); n.model.group.updateMatrixWorld(true); n.pos.copy(at); n.prev.copy(at); n.model.die(['head', 'chest', 'fall'][bodies % 3], bodies * 0.7); for (let i = 0; i < 90 && !n.model.doll; i++) n.model.update(1 / 60, n.state); const doll = n.model.doll; if (!doll) { (out.nodoll ??= []).push(n.id); bodies++; continue; } bodies++;
+        const t0 = performance.now(); let still = 0; for (let i = 0; i < 300; i++) { const a = performance.now(); n.model.update(1 / 60, n.state); worst = Math.max(worst, performance.now() - a); if (!doll.asleep) still = i / 60; }
+        const p = new V(), eye = at.clone().setY(at.y + 1.5); /* above desks: only walls count */ let b = 0; for (let i = 0; i < doll.p.length / 3; i++) { doll.get(i, p); joints++; const q = p.clone().setY(at.y + 1.5); if (!ph.clear('move', eye, q)) { b++; } if (p.y < at.y - 0.05) sink++; } if (b) { bad++; (out.where ??= []).push(`${on ? 'with' : 'without'} ${n.id} ${b}`); } behind += b; lift = Math.max(lift, still); }
+      out[on ? 'with' : 'without'] = { bodies, bodiesInWalls: bad, joints, behind, sunk: sink, slowestStill: +lift.toFixed(2), worstFrameMs: +worst.toFixed(2) }; } return out; })));
+} finally { await br.close(); }

@@ -1,0 +1,1537 @@
+{
+"ff/C_28P.wav": {
+"set": "firearm",
+"title": "C_28P.wav: AK-47, rifle, fully automatic, semi automatic, machine gun, assault rifle, 7.62x39, gunshot, near distance, front of shooter, left, right, stereo",
+"url": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media"
+},
+"ff/C_31P.wav": {
+"set": "firearm",
+"title": "C_31P.wav: AK-47, rifle, fully automatic, semi automatic, machine gun, assault rifle, 7.62x39, gunshot, mid distance, front of shooter, forward, back, stereo, last round",
+"url": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media"
+},
+"ff/D_32P.wav": {
+"set": "firearm",
+"title": "D_32P.wav: AR-15, M4, rifle, carbine, semi automatic, assault rifle, .223, 5.56x45, gunshot, near distance, front of shooter, left, right, stereo",
+"url": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media"
+},
+"ff/F_41P.wav": {
+"set": "firearm",
+"title": "F_41P.wav: Bersa, handgun, pistol, semi automatic, .380, gunshot, gunshot, mid distance, front of shooter, forward, back, stereo",
+"url": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media"
+},
+"ff/F_47P.wav": {
+"set": "firearm",
+"title": "F_47P.wav: Bersa, handgun, pistol, semi automatic, .380, gunshot, near distance, front of shooter, left, right, stereo",
+"url": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media"
+},
+"ff/G_20P.wav": {
+"set": "firearm",
+"title": "G_20P.wav: Carl Gustav M45, Swedish K, rifle, fully automatic, machine gun, sub machine gun, 9mm, gunshot, mid distance, front of shooter, forward, back, stereo",
+"url": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media"
+},
+"ff/G_31P.wav": {
+"set": "firearm",
+"title": "G_31P.wav: Carl Gustav M45, Swedish K, rifle, fully automatic, machine gun, sub machine gun, 9mm, gunshot, near distance, front of shooter, left, right, stereo",
+"url": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media"
+},
+"ff/X_31P.wav": {
+"set": "firearm",
+"title": "X_31P.wav: Walther PPQ, handgun, pistol, semi automatic, striker, 9mm, gunshot, mid distance, front of shooter, forward, back, stereo",
+"url": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media"
+},
+"ff/X_39P.wav": {
+"set": "firearm",
+"title": "X_39P.wav: Walther PPQ, handgun, pistol, semi automatic, striker, 9mm, gunshot, near distance, front of shooter, left, right, stereo",
+"url": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media"
+},
+"fsd/104367.wav": {
+"set": "freesound",
+"title": "Squeaking Metal Closet Door in Basement 1.aif",
+"by": "RutgerMuller",
+"url": "https://freesound.org/s/104367/"
+},
+"fsd/117556.wav": {
+"set": "freesound",
+"title": "Schlonk.aif",
+"by": "kougloff",
+"url": "https://freesound.org/s/117556/"
+},
+"fsd/126465.wav": {
+"set": "freesound",
+"title": "lightbulb_smash.wav",
+"by": "pillonoise",
+"url": "https://freesound.org/s/126465/"
+},
+"fsd/136251.wav": {
+"set": "freesound",
+"title": "Office Air-Con unit (Wind)",
+"by": "JaimeLopes",
+"url": "https://freesound.org/s/136251/"
+},
+"fsd/164524.wav": {
+"set": "freesound",
+"title": "Door open and close.wav",
+"by": "Adam_N",
+"url": "https://freesound.org/s/164524/"
+},
+"fsd/166007.wav": {
+"set": "freesound",
+"title": "KeysJingling.wav",
+"by": "voiceofgup",
+"url": "https://freesound.org/s/166007/"
+},
+"fsd/166317.wav": {
+"set": "freesound",
+"title": "Water_drop_1.wav",
+"by": "Adam_N",
+"url": "https://freesound.org/s/166317/"
+},
+"fsd/17057.wav": {
+"set": "freesound",
+"title": "single_thunder_clap.wav",
+"by": "SpeedY",
+"url": "https://freesound.org/s/17057/"
+},
+"fsd/172407.wav": {
+"set": "freesound",
+"title": "Creaking Metal - With Metallic Reverb",
+"by": "EagleStealthTeam",
+"url": "https://freesound.org/s/172407/"
+},
+"fsd/184412.wav": {
+"set": "freesound",
+"title": "OH-58 Helicopter Loop.flac",
+"by": "qubodup",
+"url": "https://freesound.org/s/184412/"
+},
+"fsd/195849.wav": {
+"set": "freesound",
+"title": "Door open and close interior x3",
+"by": "peridactyloptrix",
+"url": "https://freesound.org/s/195849/"
+},
+"fsd/201667.wav": {
+"set": "freesound",
+"title": "MP5 Submachine gun in doorway.aif",
+"by": "Frankie01234",
+"url": "https://freesound.org/s/201667/"
+},
+"fsd/203172.wav": {
+"set": "freesound",
+"title": "INT CLINK GLASSES.wav",
+"by": "vhlam",
+"url": "https://freesound.org/s/203172/"
+},
+"fsd/203372.wav": {
+"set": "freesound",
+"title": "glass-shattering_04.ogg",
+"by": "C_Rogers",
+"url": "https://freesound.org/s/203372/"
+},
+"fsd/203373.wav": {
+"set": "freesound",
+"title": "glass-shattering_03.ogg",
+"by": "C_Rogers",
+"url": "https://freesound.org/s/203373/"
+},
+"fsd/203374.wav": {
+"set": "freesound",
+"title": "glass-shattering_02.ogg",
+"by": "C_Rogers",
+"url": "https://freesound.org/s/203374/"
+},
+"fsd/203377.wav": {
+"set": "freesound",
+"title": "glass-shattering_05.ogg",
+"by": "C_Rogers",
+"url": "https://freesound.org/s/203377/"
+},
+"fsd/208696.wav": {
+"set": "freesound",
+"title": "Glass smash under boot (+ footsteps)",
+"by": "peridactyloptrix",
+"url": "https://freesound.org/s/208696/"
+},
+"fsd/209772.wav": {
+"set": "freesound",
+"title": "Metal Boom",
+"by": "Johnnyfarmer",
+"url": "https://freesound.org/s/209772/"
+},
+"fsd/233606.wav": {
+"set": "freesound",
+"title": "Breaking Glass #2.wav",
+"by": "Agaxly",
+"url": "https://freesound.org/s/233606/"
+},
+"fsd/236293.wav": {
+"set": "freesound",
+"title": "Stepping in puddles w ambient rain.wav",
+"by": "mffm",
+"url": "https://freesound.org/s/236293/"
+},
+"fsd/241701.wav": {
+"set": "freesound",
+"title": "Fan_Ventilation_Mono 4.wav",
+"by": "addiofbaddi",
+"url": "https://freesound.org/s/241701/"
+},
+"fsd/245410.wav": {
+"set": "freesound",
+"title": "breaking glass.wav",
+"by": "Spankous",
+"url": "https://freesound.org/s/245410/"
+},
+"fsd/245835.wav": {
+"set": "freesound",
+"title": "FanBuzz.wav",
+"by": "melliug",
+"url": "https://freesound.org/s/245835/"
+},
+"fsd/249911.wav": {
+"set": "freesound",
+"title": "footsteps in a water puddle",
+"by": "hintringer",
+"url": "https://freesound.org/s/249911/"
+},
+"fsd/257900.wav": {
+"set": "freesound",
+"title": "elevator door close 1",
+"by": "Yoyodaman234",
+"url": "https://freesound.org/s/257900/"
+},
+"fsd/262510.wav": {
+"set": "freesound",
+"title": "Gym Lights Powering Up",
+"by": "OBXJohn",
+"url": "https://freesound.org/s/262510/"
+},
+"fsd/269379.wav": {
+"set": "freesound",
+"title": "rotary phone receiver pick up put down_2.wav",
+"by": "lwdickens",
+"url": "https://freesound.org/s/269379/"
+},
+"fsd/269744.wav": {
+"set": "freesound",
+"title": "computer fan",
+"by": "Sevin7",
+"url": "https://freesound.org/s/269744/"
+},
+"fsd/270590.wav": {
+"set": "freesound",
+"title": "Small Dog Snarl and Bark",
+"by": "michorvath",
+"url": "https://freesound.org/s/270590/"
+},
+"fsd/271245.wav": {
+"set": "freesound",
+"title": "Gasp Male",
+"by": "bertiehs",
+"url": "https://freesound.org/s/271245/"
+},
+"fsd/271925.wav": {
+"set": "freesound",
+"title": "carpet_11a_sneakers_walk.wav",
+"by": "sturmankin",
+"url": "https://freesound.org/s/271925/"
+},
+"fsd/272478.wav": {
+"set": "freesound",
+"title": "Glass Clinks.wav",
+"by": "bolcol",
+"url": "https://freesound.org/s/272478/"
+},
+"fsd/272556.wav": {
+"set": "freesound",
+"title": "lino_17c_boots_run.wav",
+"by": "sturmankin",
+"url": "https://freesound.org/s/272556/"
+},
+"fsd/273106.wav": {
+"set": "freesound",
+"title": "paving_16c_trekkingshoes_run.wav",
+"by": "sturmankin",
+"url": "https://freesound.org/s/273106/"
+},
+"fsd/273109.wav": {
+"set": "freesound",
+"title": "paving_15c_darkshoes_run.wav",
+"by": "sturmankin",
+"url": "https://freesound.org/s/273109/"
+},
+"fsd/273116.wav": {
+"set": "freesound",
+"title": "paving_17c_boots_run.wav",
+"by": "sturmankin",
+"url": "https://freesound.org/s/273116/"
+},
+"fsd/273399.wav": {
+"set": "freesound",
+"title": "wood_17c_boots_run.wav",
+"by": "sturmankin",
+"url": "https://freesound.org/s/273399/"
+},
+"fsd/273402.wav": {
+"set": "freesound",
+"title": "wood_16c_trekkingshoes_run.wav",
+"by": "sturmankin",
+"url": "https://freesound.org/s/273402/"
+},
+"fsd/273620.wav": {
+"set": "freesound",
+"title": "Old air conditioning unit",
+"by": "mikemovies",
+"url": "https://freesound.org/s/273620/"
+},
+"fsd/278929.wav": {
+"set": "freesound",
+"title": "soil_16c_trekkingshoes_run.wav",
+"by": "sturmankin",
+"url": "https://freesound.org/s/278929/"
+},
+"fsd/278930.wav": {
+"set": "freesound",
+"title": "soil_17c_boots_run.wav",
+"by": "sturmankin",
+"url": "https://freesound.org/s/278930/"
+},
+"fsd/31006.wav": {
+"set": "freesound",
+"title": "SHIP SOUND REQUEST!.wav",
+"by": "hello_flowers",
+"url": "https://freesound.org/s/31006/"
+},
+"fsd/316977.wav": {
+"set": "freesound",
+"title": "Fog Horn 1.wav",
+"by": "1UpArcade",
+"url": "https://freesound.org/s/316977/"
+},
+"fsd/318078.wav": {
+"set": "freesound",
+"title": "Whimper_Gasp_1_Female",
+"by": "Drkvixn91",
+"url": "https://freesound.org/s/318078/"
+},
+"fsd/318083.wav": {
+"set": "freesound",
+"title": "Sigh_1_Male",
+"by": "Drkvixn91",
+"url": "https://freesound.org/s/318083/"
+},
+"fsd/318087.wav": {
+"set": "freesound",
+"title": "Sigh_3_Male_Deep",
+"by": "Drkvixn91",
+"url": "https://freesound.org/s/318087/"
+},
+"fsd/319184.wav": {
+"set": "freesound",
+"title": "traffic.wav",
+"by": "jjjeahh",
+"url": "https://freesound.org/s/319184/"
+},
+"fsd/321476.wav": {
+"set": "freesound",
+"title": "Keys Jangle (Close)",
+"by": "dslrguide",
+"url": "https://freesound.org/s/321476/"
+},
+"fsd/324508.wav": {
+"set": "freesound",
+"title": "Door open close int flat hard 2.wav",
+"by": "Adam_N",
+"url": "https://freesound.org/s/324508/"
+},
+"fsd/326986.wav": {
+"set": "freesound",
+"title": "heating system",
+"by": "Bastard Fish",
+"url": "https://freesound.org/s/326986/"
+},
+"fsd/328616.wav": {
+"set": "freesound",
+"title": "Boat 2.WAV",
+"by": "Sandermotions",
+"url": "https://freesound.org/s/328616/"
+},
+"fsd/333035.wav": {
+"set": "freesound",
+"title": "steel_door_opened_with_keys_record20151219023838.mp3",
+"by": "growlerr",
+"url": "https://freesound.org/s/333035/"
+},
+"fsd/334683.wav": {
+"set": "freesound",
+"title": "Metal Shed Door Close 1",
+"by": "Yoyodaman234",
+"url": "https://freesound.org/s/334683/"
+},
+"fsd/336425.wav": {
+"set": "freesound",
+"title": "Glass Shattering and Falling",
+"by": "221Beimesche",
+"url": "https://freesound.org/s/336425/"
+},
+"fsd/336561.wav": {
+"set": "freesound",
+"title": "keys - rustling 03.wav",
+"by": "Anthousai",
+"url": "https://freesound.org/s/336561/"
+},
+"fsd/336563.wav": {
+"set": "freesound",
+"title": "keys - rustling 01.wav",
+"by": "Anthousai",
+"url": "https://freesound.org/s/336563/"
+},
+"fsd/337233.wav": {
+"set": "freesound",
+"title": "bullet shells - single - consolidated.wav",
+"by": "Anthousai",
+"url": "https://freesound.org/s/337233/"
+},
+"fsd/337235.wav": {
+"set": "freesound",
+"title": "bullet shells - linearly 01.wav",
+"by": "Anthousai",
+"url": "https://freesound.org/s/337235/"
+},
+"fsd/340494.wav": {
+"set": "freesound",
+"title": "Steel_Sheet_Hitting.wav",
+"by": "mickyman5000",
+"url": "https://freesound.org/s/340494/"
+},
+"fsd/340606.wav": {
+"set": "freesound",
+"title": "Steel_Disk_Scrape_3.wav",
+"by": "mickyman5000",
+"url": "https://freesound.org/s/340606/"
+},
+"fsd/340633.wav": {
+"set": "freesound",
+"title": "Factory_Crane_Roll_Long.wav",
+"by": "mickyman5000",
+"url": "https://freesound.org/s/340633/"
+},
+"fsd/340634.wav": {
+"set": "freesound",
+"title": "Factory_Crane_Roll.wav",
+"by": "mickyman5000",
+"url": "https://freesound.org/s/340634/"
+},
+"fsd/340708.wav": {
+"set": "freesound",
+"title": "Hand_Crane.wav",
+"by": "mickyman5000",
+"url": "https://freesound.org/s/340708/"
+},
+"fsd/341187.wav": {
+"set": "freesound",
+"title": "elevator door open 6b",
+"by": "Yoyodaman234",
+"url": "https://freesound.org/s/341187/"
+},
+"fsd/344407.wav": {
+"set": "freesound",
+"title": "Male Gasp 1.wav",
+"by": "jawbutch",
+"url": "https://freesound.org/s/344407/"
+},
+"fsd/344416.wav": {
+"set": "freesound",
+"title": "Male Gasp 3.wav",
+"by": "jawbutch",
+"url": "https://freesound.org/s/344416/"
+},
+"fsd/344573.wav": {
+"set": "freesound",
+"title": "City_Ambience_Cars_Night.wav",
+"by": "kmyers1316",
+"url": "https://freesound.org/s/344573/"
+},
+"fsd/345312.wav": {
+"set": "freesound",
+"title": "Cottage Door Handles - Assorted Opening, Rattling and Closing",
+"by": "EpicWizard",
+"url": "https://freesound.org/s/345312/"
+},
+"fsd/346692.wav": {
+"set": "freesound",
+"title": "Body fall_04.wav",
+"by": "Adam_N",
+"url": "https://freesound.org/s/346692/"
+},
+"fsd/346694.wav": {
+"set": "freesound",
+"title": "Body fall_02.wav",
+"by": "Adam_N",
+"url": "https://freesound.org/s/346694/"
+},
+"fsd/360297.wav": {
+"set": "freesound",
+"title": "Thunder_in_the_distance.wav",
+"by": "ivolipa",
+"url": "https://freesound.org/s/360297/"
+},
+"fsd/364702.wav": {
+"set": "freesound",
+"title": "Walk Gravel",
+"by": "alegemaate",
+"url": "https://freesound.org/s/364702/"
+},
+"fsd/367175.wav": {
+"set": "freesound",
+"title": "generator small 01",
+"by": "DiscoveryME",
+"url": "https://freesound.org/s/367175/"
+},
+"fsd/367221.wav": {
+"set": "freesound",
+"title": "Heavy_wooden_door_close_mansion.wav",
+"by": "elliottmoo",
+"url": "https://freesound.org/s/367221/"
+},
+"fsd/369924.wav": {
+"set": "freesound",
+"title": "Metal Doors Close.wav",
+"by": "mephisto_egmont",
+"url": "https://freesound.org/s/369924/"
+},
+"fsd/372542.wav": {
+"set": "freesound",
+"title": "Oven Door Close.wav",
+"by": "Glitchedtones",
+"url": "https://freesound.org/s/372542/"
+},
+"fsd/372548.wav": {
+"set": "freesound",
+"title": "Loud air condition/ventilator",
+"by": "askeseverin",
+"url": "https://freesound.org/s/372548/"
+},
+"fsd/376195.wav": {
+"set": "freesound",
+"title": "toy ratchet.wav",
+"by": "monotraum",
+"url": "https://freesound.org/s/376195/"
+},
+"fsd/376463.wav": {
+"set": "freesound",
+"title": "throwing_out_glass.wav",
+"by": "Mystikuum",
+"url": "https://freesound.org/s/376463/"
+},
+"fsd/379212.wav": {
+"set": "freesound",
+"title": "walking in the deep snow",
+"by": "13F_Panska_Petruzelova_Anna",
+"url": "https://freesound.org/s/379212/"
+},
+"fsd/381155.wav": {
+"set": "freesound",
+"title": "Rock drop.wav",
+"by": "16coreyn",
+"url": "https://freesound.org/s/381155/"
+},
+"fsd/386172.wav": {
+"set": "freesound",
+"title": "Chain pulley 750kg - Pulled up 1 short",
+"by": "ldezem",
+"url": "https://freesound.org/s/386172/"
+},
+"fsd/386208.wav": {
+"set": "freesound",
+"title": "Ratchet drill - Unbranded - Tighten",
+"by": "ldezem",
+"url": "https://freesound.org/s/386208/"
+},
+"fsd/386223.wav": {
+"set": "freesound",
+"title": "Wood - Chopping 1",
+"by": "ldezem",
+"url": "https://freesound.org/s/386223/"
+},
+"fsd/389804.wav": {
+"set": "freesound",
+"title": "Shattering Glass.wav",
+"by": "krnash",
+"url": "https://freesound.org/s/389804/"
+},
+"fsd/394934.wav": {
+"set": "freesound",
+"title": "Raindrops on window sill 3 (close)",
+"by": "giddster",
+"url": "https://freesound.org/s/394934/"
+},
+"fsd/395881.wav": {
+"set": "freesound",
+"title": "Ventilation shut down.wav",
+"by": "jokallset",
+"url": "https://freesound.org/s/395881/"
+},
+"fsd/397982.wav": {
+"set": "freesound",
+"title": "Young male gasping, surprised/startled",
+"by": "dbbaker01",
+"url": "https://freesound.org/s/397982/"
+},
+"fsd/398737.wav": {
+"set": "freesound",
+"title": "rain - gutter - direct.wav",
+"by": "Anthousai",
+"url": "https://freesound.org/s/398737/"
+},
+"fsd/398741.wav": {
+"set": "freesound",
+"title": "rain - outside window.wav",
+"by": "Anthousai",
+"url": "https://freesound.org/s/398741/"
+},
+"fsd/398749.wav": {
+"set": "freesound",
+"title": "door open + creak - outside to inside.wav",
+"by": "Anthousai",
+"url": "https://freesound.org/s/398749/"
+},
+"fsd/399326.wav": {
+"set": "freesound",
+"title": "thunder - thunder roll 02.wav",
+"by": "Anthousai",
+"url": "https://freesound.org/s/399326/"
+},
+"fsd/399618.wav": {
+"set": "freesound",
+"title": "Clearing throat #2.MP3",
+"by": "SoundsForHim",
+"url": "https://freesound.org/s/399618/"
+},
+"fsd/399619.wav": {
+"set": "freesound",
+"title": "Clearing throat #1.MP3",
+"by": "SoundsForHim",
+"url": "https://freesound.org/s/399619/"
+},
+"fsd/399624.wav": {
+"set": "freesound",
+"title": "Man Coughing #2.MP3",
+"by": "SoundsForHim",
+"url": "https://freesound.org/s/399624/"
+},
+"fsd/399626.wav": {
+"set": "freesound",
+"title": "Male grunt.MP3",
+"by": "SoundsForHim",
+"url": "https://freesound.org/s/399626/"
+},
+"fsd/399627.wav": {
+"set": "freesound",
+"title": "Man Coughing #1.MP3",
+"by": "SoundsForHim",
+"url": "https://freesound.org/s/399627/"
+},
+"fsd/399641.wav": {
+"set": "freesound",
+"title": "Sigh #2.MP3",
+"by": "SoundsForHim",
+"url": "https://freesound.org/s/399641/"
+},
+"fsd/399642.wav": {
+"set": "freesound",
+"title": "Sigh #1.MP3",
+"by": "SoundsForHim",
+"url": "https://freesound.org/s/399642/"
+},
+"fsd/400188.wav": {
+"set": "freesound",
+"title": "thud_me.wav",
+"by": "opriema",
+"url": "https://freesound.org/s/400188/"
+},
+"fsd/401333.wav": {
+"set": "freesound",
+"title": "Man gasp of breath",
+"by": "ckvoiceover",
+"url": "https://freesound.org/s/401333/"
+},
+"fsd/401346.wav": {
+"set": "freesound",
+"title": "SFX_Steps_Gravel_Run.wav",
+"by": "GiocoSound",
+"url": "https://freesound.org/s/401346/"
+},
+"fsd/402464.wav": {
+"set": "freesound",
+"title": "Door Open Close Heavy Wooden Medium Creak Seal Theatre",
+"by": "LampEight",
+"url": "https://freesound.org/s/402464/"
+},
+"fsd/402465.wav": {
+"set": "freesound",
+"title": "Door Open Close Heavy Wooden Hard Loud Creak Seal Theatre",
+"by": "LampEight",
+"url": "https://freesound.org/s/402465/"
+},
+"fsd/404477.wav": {
+"set": "freesound",
+"title": "Glass Clink.wav",
+"by": "Trainscough5407",
+"url": "https://freesound.org/s/404477/"
+},
+"fsd/406110.wav": {
+"set": "freesound",
+"title": "Generator.wav",
+"by": "Yin_Yang_Jake007",
+"url": "https://freesound.org/s/406110/"
+},
+"fsd/406429.wav": {
+"set": "freesound",
+"title": "Cutlery-002.wav",
+"by": "kretopi",
+"url": "https://freesound.org/s/406429/"
+},
+"fsd/406436.wav": {
+"set": "freesound",
+"title": "Cutlery-009.wav",
+"by": "kretopi",
+"url": "https://freesound.org/s/406436/"
+},
+"fsd/406717.wav": {
+"set": "freesound",
+"title": "Tea Cups Clinking_medium.wav",
+"by": "tlcolbe",
+"url": "https://freesound.org/s/406717/"
+},
+"fsd/406718.wav": {
+"set": "freesound",
+"title": "Tea Cups Clinking_loud.wav",
+"by": "tlcolbe",
+"url": "https://freesound.org/s/406718/"
+},
+"fsd/407013.wav": {
+"set": "freesound",
+"title": "Wind_Arctic_Storm_Breeze-001.wav",
+"by": "erothebest",
+"url": "https://freesound.org/s/407013/"
+},
+"fsd/409094.wav": {
+"set": "freesound",
+"title": "Olympus Trip 35.wav",
+"by": "hmilleo",
+"url": "https://freesound.org/s/409094/"
+},
+"fsd/411148.wav": {
+"set": "freesound",
+"title": "running in grass",
+"by": "ETM654",
+"url": "https://freesound.org/s/411148/"
+},
+"fsd/412542.wav": {
+"set": "freesound",
+"title": "Nikon FM2 a.wav",
+"by": "hmilleo",
+"url": "https://freesound.org/s/412542/"
+},
+"fsd/412545.wav": {
+"set": "freesound",
+"title": "Canonet.wav",
+"by": "hmilleo",
+"url": "https://freesound.org/s/412545/"
+},
+"fsd/412546.wav": {
+"set": "freesound",
+"title": "Nikon FM2 dial a.wav",
+"by": "hmilleo",
+"url": "https://freesound.org/s/412546/"
+},
+"fsd/414064.wav": {
+"set": "freesound",
+"title": "Distant Thunder isolated.wav",
+"by": "dr19",
+"url": "https://freesound.org/s/414064/"
+},
+"fsd/415236.wav": {
+"set": "freesound",
+"title": "rain_tin_roof.flac",
+"by": "Cheeseness",
+"url": "https://freesound.org/s/415236/"
+},
+"fsd/415925.wav": {
+"set": "freesound",
+"title": "Exhaust Fan.wav",
+"by": "amy2018",
+"url": "https://freesound.org/s/415925/"
+},
+"fsd/418274.wav": {
+"set": "freesound",
+"title": "Fire_Wood_Crackle_Dry.WAV",
+"by": "29chaza",
+"url": "https://freesound.org/s/418274/"
+},
+"fsd/418705.wav": {
+"set": "freesound",
+"title": "alarm bell.mp3",
+"by": "Mrtenant",
+"url": "https://freesound.org/s/418705/"
+},
+"fsd/419741.wav": {
+"set": "freesound",
+"title": "Water Echo.wav",
+"by": "eeriedescence",
+"url": "https://freesound.org/s/419741/"
+},
+"fsd/420716.wav": {
+"set": "freesound",
+"title": "ship horn very close",
+"by": "tierrafilm",
+"url": "https://freesound.org/s/420716/"
+},
+"fsd/421147.wav": {
+"set": "freesound",
+"title": "Footstep_Metal_Crouch_1.wav",
+"by": "GiocoSound",
+"url": "https://freesound.org/s/421147/"
+},
+"fsd/422262.wav": {
+"set": "freesound",
+"title": "Opening the lock with keys",
+"by": "seenms",
+"url": "https://freesound.org/s/422262/"
+},
+"fsd/422630.wav": {
+"set": "freesound",
+"title": "Steps on snow passing by",
+"by": "Aurelon",
+"url": "https://freesound.org/s/422630/"
+},
+"fsd/422863.wav": {
+"set": "freesound",
+"title": "WindWhistleReverb2.wav",
+"by": "ciaranm758",
+"url": "https://freesound.org/s/422863/"
+},
+"fsd/422866.wav": {
+"set": "freesound",
+"title": "WindWhistle1.wav",
+"by": "ciaranm758",
+"url": "https://freesound.org/s/422866/"
+},
+"fsd/423809.wav": {
+"set": "freesound",
+"title": "Match strike 01",
+"by": "scalywhale",
+"url": "https://freesound.org/s/423809/"
+},
+"fsd/427417.wav": {
+"set": "freesound",
+"title": "Thunder big (wav)",
+"by": "s-light",
+"url": "https://freesound.org/s/427417/"
+},
+"fsd/427549.wav": {
+"set": "freesound",
+"title": "Rain knocking on the window sill - downpour .wav",
+"by": "crazyadamos",
+"url": "https://freesound.org/s/427549/"
+},
+"fsd/427972.wav": {
+"set": "freesound",
+"title": "male grunt.wav",
+"by": "lipalearning",
+"url": "https://freesound.org/s/427972/"
+},
+"fsd/434344.wav": {
+"set": "freesound",
+"title": "Buzzing old fridge",
+"by": "draftcraft",
+"url": "https://freesound.org/s/434344/"
+},
+"fsd/434352.wav": {
+"set": "freesound",
+"title": "2 distant thunder claps.wav",
+"by": "mattoad",
+"url": "https://freesound.org/s/434352/"
+},
+"fsd/48248.wav": {
+"set": "freesound",
+"title": "footstepswetgrass.WAV",
+"by": "stomachache",
+"url": "https://freesound.org/s/48248/"
+},
+"fsd/54545.wav": {
+"set": "freesound",
+"title": "distant_dog.wav",
+"by": "Heigh-hoo",
+"url": "https://freesound.org/s/54545/"
+},
+"fsd/67635.wav": {
+"set": "freesound",
+"title": "voice_male_radio_get_the_guy_in_the_field_2.flac",
+"by": "qubodup",
+"url": "https://freesound.org/s/67635/"
+},
+"fsd/67647.wav": {
+"set": "freesound",
+"title": "voice_male_radio_location_1.flac",
+"by": "qubodup",
+"url": "https://freesound.org/s/67647/"
+},
+"fsd/67651.wav": {
+"set": "freesound",
+"title": "voice_male_radio_positive_1.flac",
+"by": "qubodup",
+"url": "https://freesound.org/s/67651/"
+},
+"fsd/67656.wav": {
+"set": "freesound",
+"title": "voice_male_radio_roger_2.flac",
+"by": "qubodup",
+"url": "https://freesound.org/s/67656/"
+},
+"fsd/67660.wav": {
+"set": "freesound",
+"title": "voice_male_radio_roger_6.flac",
+"by": "qubodup",
+"url": "https://freesound.org/s/67660/"
+},
+"fsd/67662.wav": {
+"set": "freesound",
+"title": "voice_male_radio_roger_that_2.flac",
+"by": "qubodup",
+"url": "https://freesound.org/s/67662/"
+},
+"fsd/67665.wav": {
+"set": "freesound",
+"title": "voice_male_radio_stand_by_1.flac",
+"by": "qubodup",
+"url": "https://freesound.org/s/67665/"
+},
+"fsd/97171.wav": {
+"set": "freesound",
+"title": "Vårjacka.wav",
+"by": "Ryding",
+"url": "https://freesound.org/s/97171/"
+},
+"ia/Red_Library_Aircraft_Misc__R03-02-Helicopter_Flying_in_Place.wav": {
+"set": "usc",
+"title": "R03-02-Helicopter Flying in Place",
+"url": "https://archive.org/details/Red_Library_Aircraft_Misc"
+},
+"ia/Red_Library_Animals_Dogs__R29-51-Large_Dog_Barks.wav": {
+"set": "usc",
+"title": "R29-51-Large Dog Barks",
+"url": "https://archive.org/details/Red_Library_Animals_Dogs"
+},
+"ia/Red_Library_Animals_Dogs__R29-56-Large_Dog_Barks_Outdoors.wav": {
+"set": "usc",
+"title": "R29-56-Large Dog Barks Outdoors",
+"url": "https://archive.org/details/Red_Library_Animals_Dogs"
+},
+"ia/Red_Library_Bells_Horns_Whistles__R04-45-Long_Bells.wav": {
+"set": "usc",
+"title": "R04-45-Long Bells",
+"url": "https://archive.org/details/Red_Library_Bells_Horns_Whistles"
+},
+"ia/Red_Library_Boats__R05-39-Engine_Room.wav": {
+"set": "usc",
+"title": "R05-39-Engine Room",
+"url": "https://archive.org/details/Red_Library_Boats"
+},
+"ia/Red_Library_Communications__R19-50-Teletype_Machine_Printing.wav": {
+"set": "usc",
+"title": "R19-50-Teletype Machine Printing",
+"url": "https://archive.org/details/Red_Library_Communications"
+},
+"ia/Red_Library_Communications__R20-01-Manual_Typewriter_in_Office.wav": {
+"set": "usc",
+"title": "R20-01-Manual Typewriter in Office",
+"url": "https://archive.org/details/Red_Library_Communications"
+},
+"ia/Red_Library_Communications__R20-02-Manual_Typewriter.wav": {
+"set": "usc",
+"title": "R20-02-Manual Typewriter",
+"url": "https://archive.org/details/Red_Library_Communications"
+},
+"ia/Red_Library_Communications__R20-19-Lift_and_Hang_Up_Telephone_Receiver.wav": {
+"set": "usc",
+"title": "R20-19-Lift and Hang Up Telephone Receiver",
+"url": "https://archive.org/details/Red_Library_Communications"
+},
+"ia/Red_Library_Communications__R20-21-Telephone_Rings_-_Metal_Bell.wav": {
+"set": "usc",
+"title": "R20-21-Telephone Rings - Metal Bell",
+"url": "https://archive.org/details/Red_Library_Communications"
+},
+"ia/Red_Library_Crashes__R28-11-Glass_Windows_Break.wav": {
+"set": "usc",
+"title": "R28-11-Glass Windows Break",
+"url": "https://archive.org/details/Red_Library_Crashes"
+},
+"ia/Red_Library_Crashes__R28-12-Glass_Windows_Break.wav": {
+"set": "usc",
+"title": "R28-12-Glass Windows Break",
+"url": "https://archive.org/details/Red_Library_Crashes"
+},
+"ia/Red_Library_Creaks__R26-05-Very_Large_Door_Creaks.wav": {
+"set": "usc",
+"title": "R26-05-Very Large Door Creaks",
+"url": "https://archive.org/details/Red_Library_Creaks"
+},
+"ia/Red_Library_Creaks__R29-31-Slow_Wood_Floor_Creaks.wav": {
+"set": "usc",
+"title": "R29-31-Slow Wood Floor Creaks",
+"url": "https://archive.org/details/Red_Library_Creaks"
+},
+"ia/Red_Library_Creaks__R29-47-Giant_Door_Creaks_and_Rattles.wav": {
+"set": "usc",
+"title": "R29-47-Giant Door Creaks and Rattles",
+"url": "https://archive.org/details/Red_Library_Creaks"
+},
+"ia/Red_Library_Crowds_Indoor_1__R08-10-Large_Crowd_Murmur.wav": {
+"set": "usc",
+"title": "R08-10-Large Crowd Murmur",
+"url": "https://archive.org/details/Red_Library_Crowds_Indoor_1"
+},
+"ia/Red_Library_Crowds_Indoor_1__R08-14-Dinner_Party_or_Restaurant.wav": {
+"set": "usc",
+"title": "R08-14-Dinner Party or Restaurant",
+"url": "https://archive.org/details/Red_Library_Crowds_Indoor_1"
+},
+"ia/Red_Library_Crowds_Indoor_1__R27-38-Many_People_Talk_in_Large_Room.wav": {
+"set": "usc",
+"title": "R27-38-Many People Talk in Large Room",
+"url": "https://archive.org/details/Red_Library_Crowds_Indoor_1"
+},
+"ia/Red_Library_Crowds_Indoor_2__R08-45-Polite_Party.wav": {
+"set": "usc",
+"title": "R08-45-Polite Party",
+"url": "https://archive.org/details/Red_Library_Crowds_Indoor_2"
+},
+"ia/Red_Library_Crowds_Men__R16-17-Men_Murmuring.wav": {
+"set": "usc",
+"title": "R16-17-Men Murmuring",
+"url": "https://archive.org/details/Red_Library_Crowds_Men"
+},
+"ia/Red_Library_Doors__R09-01-Metal_Door_Slam.wav": {
+"set": "usc",
+"title": "R09-01-Metal Door Slam",
+"url": "https://archive.org/details/Red_Library_Doors"
+},
+"ia/Red_Library_Doors__R09-23-Door_Open_and_Shut_with_Knob.wav": {
+"set": "usc",
+"title": "R09-23-Door Open and Shut with Knob",
+"url": "https://archive.org/details/Red_Library_Doors"
+},
+"ia/Red_Library_Doors__R09-41-Opening_Shutting_and_Locking_Door.wav": {
+"set": "usc",
+"title": "R09-41-Opening Shutting and Locking Door",
+"url": "https://archive.org/details/Red_Library_Doors"
+},
+"ia/Red_Library_Doors__R09-43-Unlocking_Door_from_Inside.wav": {
+"set": "usc",
+"title": "R09-43-Unlocking Door from Inside",
+"url": "https://archive.org/details/Red_Library_Doors"
+},
+"ia/Red_Library_Doors__R09-44-Unlocking_a_Door.wav": {
+"set": "usc",
+"title": "R09-44-Unlocking a Door",
+"url": "https://archive.org/details/Red_Library_Doors"
+},
+"ia/Red_Library_Doors__R30-22-Wood_Door_Hardware_Variety.wav": {
+"set": "usc",
+"title": "R30-22-Wood Door Hardware Variety",
+"url": "https://archive.org/details/Red_Library_Doors"
+},
+"ia/Red_Library_Explosions__R09-52-Huge_Explosion_with_Long_Decay.wav": {
+"set": "usc",
+"title": "R09-52-Huge Explosion with Long Decay",
+"url": "https://archive.org/details/Red_Library_Explosions"
+},
+"ia/Red_Library_Explosions__R30-06-Big_Crisp_Explosions.wav": {
+"set": "usc",
+"title": "R30-06-Big Crisp Explosions",
+"url": "https://archive.org/details/Red_Library_Explosions"
+},
+"ia/Red_Library_Fights__R09-76-Two_Falls_on_Wooden_Floor.wav": {
+"set": "usc",
+"title": "R09-76-Two Falls on Wooden Floor",
+"url": "https://archive.org/details/Red_Library_Fights"
+},
+"ia/Red_Library_Fights__R15-14-Soft_Punches.wav": {
+"set": "usc",
+"title": "R15-14-Soft Punches",
+"url": "https://archive.org/details/Red_Library_Fights"
+},
+"ia/Red_Library_Fights__R15-19-Muffled_Body_Fall.wav": {
+"set": "usc",
+"title": "R15-19-Muffled Body Fall",
+"url": "https://archive.org/details/Red_Library_Fights"
+},
+"ia/Red_Library_Fights__R15-20-Padded_Hits.wav": {
+"set": "usc",
+"title": "R15-20-Padded Hits",
+"url": "https://archive.org/details/Red_Library_Fights"
+},
+"ia/Red_Library_Fights__R15-29-Man_Grunting_in_Pain.wav": {
+"set": "usc",
+"title": "R15-29-Man Grunting in Pain",
+"url": "https://archive.org/details/Red_Library_Fights"
+},
+"ia/Red_Library_Fights__R19-03-Movement_for_Fist_Fight.wav": {
+"set": "usc",
+"title": "R19-03-Movement for Fist Fight",
+"url": "https://archive.org/details/Red_Library_Fights"
+},
+"ia/Red_Library_Fire__R09-65-Kindling_Fire.wav": {
+"set": "usc",
+"title": "R09-65-Kindling Fire",
+"url": "https://archive.org/details/Red_Library_Fire"
+},
+"ia/Red_Library_Fire__R09-66-Close_Up_Burning_Fire.wav": {
+"set": "usc",
+"title": "R09-66-Close Up Burning Fire",
+"url": "https://archive.org/details/Red_Library_Fire"
+},
+"ia/Red_Library_Foley_Props_1__R10-52-Large_Object_Dragged_on_Ground.wav": {
+"set": "usc",
+"title": "R10-52-Large Object Dragged on Ground",
+"url": "https://archive.org/details/Red_Library_Foley_Props_1"
+},
+"ia/Red_Library_Foley_Props_1__R16-13-Match_Being_Struck_and_Lit.wav": {
+"set": "usc",
+"title": "R16-13-Match Being Struck and Lit",
+"url": "https://archive.org/details/Red_Library_Foley_Props_1"
+},
+"ia/Red_Library_Foley_Props_1__R17-20-Rifling_Through_a_Desk.wav": {
+"set": "usc",
+"title": "R17-20-Rifling Through a Desk",
+"url": "https://archive.org/details/Red_Library_Foley_Props_1"
+},
+"ia/Red_Library_Foley_Props_2__R17-54-Turning_Magazine_Pages.wav": {
+"set": "usc",
+"title": "R17-54-Turning Magazine Pages",
+"url": "https://archive.org/details/Red_Library_Foley_Props_2"
+},
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav": {
+"set": "usc",
+"title": "R18-13-Heavy Clothing Movement in Room",
+"url": "https://archive.org/details/Red_Library_Foley_Props_2"
+},
+"ia/Red_Library_Foley_Props_2__R18-34-Drag_Body_Across_Floor.wav": {
+"set": "usc",
+"title": "R18-34-Drag Body Across Floor",
+"url": "https://archive.org/details/Red_Library_Foley_Props_2"
+},
+"ia/Red_Library_Footsteps_1__R10-05-Footsteps_on_Hard_Tile_Floor.wav": {
+"set": "usc",
+"title": "R10-05-Footsteps on Hard Tile Floor",
+"url": "https://archive.org/details/Red_Library_Footsteps_1"
+},
+"ia/Red_Library_Footsteps_2__R10-31-Walking_in_Water.wav": {
+"set": "usc",
+"title": "R10-31-Walking in Water",
+"url": "https://archive.org/details/Red_Library_Footsteps_2"
+},
+"ia/Red_Library_Footsteps_2__R10-35-Footsteps_in_Deep_Snow.wav": {
+"set": "usc",
+"title": "R10-35-Footsteps in Deep Snow",
+"url": "https://archive.org/details/Red_Library_Footsteps_2"
+},
+"ia/Red_Library_Footsteps_2__R10-56-Footsteps_on_Metal_Staircase.wav": {
+"set": "usc",
+"title": "R10-56-Footsteps on Metal Staircase",
+"url": "https://archive.org/details/Red_Library_Footsteps_2"
+},
+"ia/Red_Library_Footsteps_4__R11-41-Walking_Up_Metal_Stairs.wav": {
+"set": "usc",
+"title": "R11-41-Walking Up Metal Stairs",
+"url": "https://archive.org/details/Red_Library_Footsteps_4"
+},
+"ia/Red_Library_Footsteps_4__R19-07-Footsteps_on_wood_with_Leather.wav": {
+"set": "usc",
+"title": "R19-07-Footsteps on wood with Leather",
+"url": "https://archive.org/details/Red_Library_Footsteps_4"
+},
+"ia/Red_Library_Footsteps_4__R27-45-Footsteps_on_Hard_Surface.wav": {
+"set": "usc",
+"title": "R27-45-Footsteps on Hard Surface",
+"url": "https://archive.org/details/Red_Library_Footsteps_4"
+},
+"ia/Red_Library_Machines_1__R12-51-Steady_Motor_Running.wav": {
+"set": "usc",
+"title": "R12-51-Steady Motor Running",
+"url": "https://archive.org/details/Red_Library_Machines_1"
+},
+"ia/Red_Library_Metal__R15-07-Metal_Clangs_and_Hollow_Hits.wav": {
+"set": "usc",
+"title": "R15-07-Metal Clangs and Hollow Hits",
+"url": "https://archive.org/details/Red_Library_Metal"
+},
+"ia/Red_Library_Metal__R16-30-Large_Metal_Squeak.wav": {
+"set": "usc",
+"title": "R16-30-Large Metal Squeak",
+"url": "https://archive.org/details/Red_Library_Metal"
+},
+"ia/Red_Library_Metal__R16-35-Metal_Thump.wav": {
+"set": "usc",
+"title": "R16-35-Metal Thump",
+"url": "https://archive.org/details/Red_Library_Metal"
+},
+"ia/Red_Library_Metal__R16-43-Metal_Rattling_and_Dragging.wav": {
+"set": "usc",
+"title": "R16-43-Metal Rattling and Dragging",
+"url": "https://archive.org/details/Red_Library_Metal"
+},
+"ia/Red_Library_Nature_Rain__R10-04-Heavy_Rain_and_Wind.wav": {
+"set": "usc",
+"title": "R10-04-Heavy Rain and Wind",
+"url": "https://archive.org/details/Red_Library_Nature_Rain"
+},
+"ia/Red_Library_Nature_Rain__R23-33-Raining_from_Inside.wav": {
+"set": "usc",
+"title": "R23-33-Raining from Inside",
+"url": "https://archive.org/details/Red_Library_Nature_Rain"
+},
+"ia/Red_Library_Nature_Rain__R23-35-Rain_with_Wind.wav": {
+"set": "usc",
+"title": "R23-35-Rain with Wind",
+"url": "https://archive.org/details/Red_Library_Nature_Rain"
+},
+"ia/Red_Library_Nature_Wind__R22-14-Classic_Whistling_Wind.wav": {
+"set": "usc",
+"title": "R22-14-Classic Whistling Wind",
+"url": "https://archive.org/details/Red_Library_Nature_Wind"
+},
+"ia/Red_Library_Nature_Wind__R27-28-Big_Cold_Winter_Wind.wav": {
+"set": "usc",
+"title": "R27-28-Big Cold Winter Wind",
+"url": "https://archive.org/details/Red_Library_Nature_Wind"
+},
+"ia/Red_Library_Voices_Men_1__R15-24-Man_Clearing_Throat_and_Coughing.wav": {
+"set": "usc",
+"title": "R15-24-Man Clearing Throat and Coughing",
+"url": "https://archive.org/details/Red_Library_Voices_Men_1"
+},
+"ia/Red_Library_Voices_Men_1__R15-25-Man_Coughing_Once.wav": {
+"set": "usc",
+"title": "R15-25-Man Coughing Once",
+"url": "https://archive.org/details/Red_Library_Voices_Men_1"
+},
+"ia/Red_Library_Voices_Men_1__R15-42-Man_Sighing.wav": {
+"set": "usc",
+"title": "R15-42-Man Sighing",
+"url": "https://archive.org/details/Red_Library_Voices_Men_1"
+},
+"ia/Red_Library_Voices_Men_1__R21-08-Man_Moans.wav": {
+"set": "usc",
+"title": "R21-08-Man Moans",
+"url": "https://archive.org/details/Red_Library_Voices_Men_1"
+},
+"ia/Red_Library_Voices_Men_1__R21-12-Two_Men_Fight_Grunts.wav": {
+"set": "usc",
+"title": "R21-12-Two Men Fight Grunts",
+"url": "https://archive.org/details/Red_Library_Voices_Men_1"
+},
+"ia/Red_Library_Voices_Men_1__R21-14-Man_Grunts_and_Struggles.wav": {
+"set": "usc",
+"title": "R21-14-Man Grunts and Struggles",
+"url": "https://archive.org/details/Red_Library_Voices_Men_1"
+},
+"ia/Red_Library_Voices_Men_2__R24-03-Several_Men_Shouting_Individually.wav": {
+"set": "usc",
+"title": "R24-03-Several Men Shouting Individually",
+"url": "https://archive.org/details/Red_Library_Voices_Men_2"
+},
+"ia/Red_Library_Voices_Men_2__R26-08-Man_Grunts_and_Strains.wav": {
+"set": "usc",
+"title": "R26-08-Man Grunts and Strains",
+"url": "https://archive.org/details/Red_Library_Voices_Men_2"
+},
+"ia/Red_Library_Voices_Men_2__R27-23-Man_Grunts_and_Strains.wav": {
+"set": "usc",
+"title": "R27-23-Man Grunts and Strains",
+"url": "https://archive.org/details/Red_Library_Voices_Men_2"
+},
+"ia/Red_Library_Voices_Men_2__R28-33-Man_Long_and_Short_Yells.wav": {
+"set": "usc",
+"title": "R28-33-Man Long and Short Yells",
+"url": "https://archive.org/details/Red_Library_Voices_Men_2"
+},
+"ia/Red_Library_Voices_Mixed__R15-47-Heavy_Breathing.wav": {
+"set": "usc",
+"title": "R15-47-Heavy Breathing",
+"url": "https://archive.org/details/Red_Library_Voices_Mixed"
+},
+"ia/Red_Library_Voices_Mixed__R17-51-Man_Breathing.wav": {
+"set": "usc",
+"title": "R17-51-Man Breathing",
+"url": "https://archive.org/details/Red_Library_Voices_Mixed"
+},
+"ia/Red_Library_Voices_Women__R21-34-Woman_Whimpers.wav": {
+"set": "usc",
+"title": "R21-34-Woman Whimpers",
+"url": "https://archive.org/details/Red_Library_Voices_Women"
+},
+"ia/SSE_Library_AIRCRAFT__AEROHeli_Helicopter_in_hover_land_take_off_CS_USC.wav": {
+"set": "usc",
+"title": "AEROHeli_Helicopter in; hover; land; take off",
+"url": "https://archive.org/details/SSE_Library_AIRCRAFT"
+},
+"ia/SSE_Library_ALARMS__ALRMBuzr_Bell_and_buzzer_alarm_CS_USC.wav": {
+"set": "usc",
+"title": "ALRMBuzr_Bell and buzzer alarm",
+"url": "https://archive.org/details/SSE_Library_ALARMS"
+},
+"ia/SSE_Library_ALARMS__ALRMSirn_Air_raid_siren_CS_USC.wav": {
+"set": "usc",
+"title": "ALRMSirn_Air raid siren",
+"url": "https://archive.org/details/SSE_Library_ALARMS"
+},
+"ia/SSE_Library_ALARMS__ALRMSirn_Hand_Cranked_siren_CS_USC.wav": {
+"set": "usc",
+"title": "ALRMSirn_Hand Cranked siren",
+"url": "https://archive.org/details/SSE_Library_ALARMS"
+},
+"ia/SSE_Library_AMBIENCE__AMBHome_Busy_vintage_traffic_through_city_window_CS_USC.wav": {
+"set": "usc",
+"title": "AMBHome_Busy vintage traffic through city window",
+"url": "https://archive.org/details/SSE_Library_AMBIENCE"
+},
+"ia/SSE_Library_AMBIENCE__AMBInd_Factory_interior_with_large_exhaust_fan__CS_USC.wav": {
+"set": "usc",
+"title": "AMBInd_Factory interior with large exhaust fan;",
+"url": "https://archive.org/details/SSE_Library_AMBIENCE"
+},
+"ia/SSE_Library_AMBIENCE__AMBPubl_Courtroom_murmur_and_mild_surprise_multiple_CS_USC.wav": {
+"set": "usc",
+"title": "AMBPubl_Courtroom murmur and mild surprise; multiple",
+"url": "https://archive.org/details/SSE_Library_AMBIENCE"
+},
+"ia/SSE_Library_AMBIENCE__AMBRest_Banquet_crowd_walla_outdoors_or_large_quiet_CS_USC.wav": {
+"set": "usc",
+"title": "AMBRest_Banquet crowd walla; outdoors or large quiet",
+"url": "https://archive.org/details/SSE_Library_AMBIENCE"
+},
+"ia/SSE_Library_AMBIENCE__AMBTraf_Distant_BG_city_traffic_CS_USC.wav": {
+"set": "usc",
+"title": "AMBTraf_Distant BG city traffic",
+"url": "https://archive.org/details/SSE_Library_AMBIENCE"
+},
+"ia/SSE_Library_AMBIENCE__AMBTraf_Distant_traffic_rumble_CS_USC.wav": {
+"set": "usc",
+"title": "AMBTraf_Distant traffic rumble",
+"url": "https://archive.org/details/SSE_Library_AMBIENCE"
+},
+"ia/SSE_Library_BULLETS__BLLTImpt_Shooting_gallery_hitting_metal_targets_CS_USC.wav": {
+"set": "usc",
+"title": "BLLTImpt_Shooting gallery; hitting metal targets",
+"url": "https://archive.org/details/SSE_Library_BULLETS"
+},
+"ia/SSE_Library_BULLETS__BLLTRico_Rifle_ricochets_CS_USC.wav": {
+"set": "usc",
+"title": "BLLTRico_Rifle ricochets",
+"url": "https://archive.org/details/SSE_Library_BULLETS"
+},
+"ia/SSE_Library_CHAINS__CHAINMvmt_Hitting_chain_with_metal_object_dragging_CS_USC.wav": {
+"set": "usc",
+"title": "CHAINMvmt_Hitting chain with metal object; dragging",
+"url": "https://archive.org/details/SSE_Library_CHAINS"
+},
+"ia/SSE_Library_CHAINS__CHAINMvmt_Rattling_chains_or_spurs_high_metal_clinks_CS_USC.wav": {
+"set": "usc",
+"title": "CHAINMvmt_Rattling chains or spurs; high metal clinks",
+"url": "https://archive.org/details/SSE_Library_CHAINS"
+},
+"ia/SSE_Library_CROWDS__CRWDMisc-MURMERING_Filtered_auditorium_crowd_atmosphere_stra.wav": {
+"set": "usc",
+"title": "CRWDMisc-MURMERING_Filtered auditorium crowd atmosphere; strange;",
+"url": "https://archive.org/details/SSE_Library_CROWDS"
+},
+"ia/SSE_Library_CROWDS__CRWDQuiet_Courtroom_pre_trial_murmuring_CS_USC.wav": {
+"set": "usc",
+"title": "CRWDQuiet_Courtroom pre trial murmuring",
+"url": "https://archive.org/details/SSE_Library_CROWDS"
+},
+"ia/SSE_Library_EXPLOSIONS__EXPLReal_Dynamite_explosion_CS_USC.wav": {
+"set": "usc",
+"title": "EXPLReal_Dynamite explosion",
+"url": "https://archive.org/details/SSE_Library_EXPLOSIONS"
+},
+"ia/SSE_Library_EXPLOSIONS__EXPLReal_Single_heavy_explosions_1_CS_USC.wav": {
+"set": "usc",
+"title": "EXPLReal_Single heavy explosions 1",
+"url": "https://archive.org/details/SSE_Library_EXPLOSIONS"
+},
+"ia/SSE_Library_FIGHT__FGHTBf_Body_hit_and_crash_CS_USC.wav": {
+"set": "usc",
+"title": "FGHTBf_Body hit and crash",
+"url": "https://archive.org/details/SSE_Library_FIGHT"
+},
+"ia/SSE_Library_FIGHT__FGHTBf_Two_body_falls_on_wood_CS_USC.wav": {
+"set": "usc",
+"title": "FGHTBf_Two body falls on wood",
+"url": "https://archive.org/details/SSE_Library_FIGHT"
+},
+"ia/SSE_Library_FIGHT__FGHTImpt_Fist_crack_face_punch_CS_USC.wav": {
+"set": "usc",
+"title": "FGHTImpt_Fist crack; face punch",
+"url": "https://archive.org/details/SSE_Library_FIGHT"
+},
+"ia/SSE_Library_FIRE__FIREBurn_Fire_burning_with_rumble_without_crackle_CS_USC.wav": {
+"set": "usc",
+"title": "FIREBurn_Fire burning with rumble; without crackle",
+"url": "https://archive.org/details/SSE_Library_FIRE"
+},
+"ia/SSE_Library_FIRE__FIREBurn_Heavy_fire_crackle_CS_USC.wav": {
+"set": "usc",
+"title": "FIREBurn_Heavy fire crackle",
+"url": "https://archive.org/details/SSE_Library_FIRE"
+},
+"ia/SSE_Library_GLASS__GLASBrk_Small_medium_glass_breaking_many_takes_CS_USC.wav": {
+"set": "usc",
+"title": "GLASBrk_Small & medium glass breaking; many takes",
+"url": "https://archive.org/details/SSE_Library_GLASS"
+},
+"ia/SSE_Library_GLASS__GLASCrsh_Small_glass_breaks_CS_USC.wav": {
+"set": "usc",
+"title": "GLASCrsh_Small glass breaks",
+"url": "https://archive.org/details/SSE_Library_GLASS"
+},
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav": {
+"set": "usc",
+"title": "GUNMech_38 colt; pistol pulling back hammer; open",
+"url": "https://archive.org/details/SSE_Library_GUNS"
+},
+"ia/SSE_Library_GUNS__GUNMech_Cock_and_fire_empty_rifle_many_takes_CS_USC.wav": {
+"set": "usc",
+"title": "GUNMech_Cock and fire empty rifle; many takes",
+"url": "https://archive.org/details/SSE_Library_GUNS"
+},
+"ia/SSE_Library_GUNS__GUNMech_Loading_a_clip_into_a_rifle_CS_USC.wav": {
+"set": "usc",
+"title": "GUNMech_Loading a clip into a rifle",
+"url": "https://archive.org/details/SSE_Library_GUNS"
+},
+"ia/SSE_Library_GUNS__GUNSupr_Pistol_shots_with_silencer_CS_USC.wav": {
+"set": "usc",
+"title": "GUNSupr_Pistol shots with silencer",
+"url": "https://archive.org/details/SSE_Library_GUNS"
+},
+"ia/SSE_Library_HUMAN__HMNHart_Human_heartbeat_CS_USC.wav": {
+"set": "usc",
+"title": "HMNHart_Human heartbeat",
+"url": "https://archive.org/details/SSE_Library_HUMAN"
+},
+"ia/SSE_Library_MACHINES__MACHCnst_Crane_or_other_construction_equipment_idle_CS_USC.wav": {
+"set": "usc",
+"title": "MACHCnst_Crane; or other construction equipment; idle",
+"url": "https://archive.org/details/SSE_Library_MACHINES"
+},
+"ia/SSE_Library_MACHINES__MACHInd_Generator_building_CS_USC.wav": {
+"set": "usc",
+"title": "MACHInd_Generator building",
+"url": "https://archive.org/details/SSE_Library_MACHINES"
+},
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav": {
+"set": "usc",
+"title": "MECHLock_Lock opens; could be door; gun or other small",
+"url": "https://archive.org/details/SSE_Library_MECHANICAL"
+},
+"ia/SSE_Library_MECHANICAL__MECHSwtch_Footsteps_turning_off_several_light_switches_CS_US.wav": {
+"set": "usc",
+"title": "MECHSwtch_Footsteps; turning off several light switches",
+"url": "https://archive.org/details/SSE_Library_MECHANICAL"
+},
+"ia/SSE_Library_METAL__METLCrsh_Heavy_metal_objets_crashing_on_stone_floor__CS_USC.wav": {
+"set": "usc",
+"title": "METLCrsh_Heavy metal objets crashing on stone floor;",
+"url": "https://archive.org/details/SSE_Library_METAL"
+},
+"ia/SSE_Library_METAL__METLImpt_Metal_hits_against_metal_foley_CS_USC.wav": {
+"set": "usc",
+"title": "METLImpt_Metal hits against metal; foley",
+"url": "https://archive.org/details/SSE_Library_METAL"
+},
+"ia/SSE_Library_METAL__METLMvmt-GIRDERS_Steel_girders_wrench_and_tear_creaking_meta.wav": {
+"set": "usc",
+"title": "METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal",
+"url": "https://archive.org/details/SSE_Library_METAL"
+},
+"ia/SSE_Library_METAL__METLMvmt_Metallic_crank_noise_distant_reverberant__CS_USC.wav": {
+"set": "usc",
+"title": "METLMvmt_Metallic crank noise; distant & reverberant;",
+"url": "https://archive.org/details/SSE_Library_METAL"
+},
+"ia/SSE_Library_METAL__METLMvmt_Moving_large_metal_objects_around_in_building__CS_U.wav": {
+"set": "usc",
+"title": "METLMvmt_Moving large metal objects around in building;",
+"url": "https://archive.org/details/SSE_Library_METAL"
+},
+"ia/SSE_Library_MOTORS__MOTRTurb_Engine_room_high_whine_from_turbines_CS_USC.wav": {
+"set": "usc",
+"title": "MOTRTurb_Engine room; high whine from turbines",
+"url": "https://archive.org/details/SSE_Library_MOTORS"
+},
+"ia/SSE_Library_RAIN__RAINInt_Rain_on_a_flat_roof_CS_USC.wav": {
+"set": "usc",
+"title": "RAINInt_Rain on a flat roof",
+"url": "https://archive.org/details/SSE_Library_RAIN"
+},
+"ia/SSE_Library_SNOW__SNOWImpt_Body_falls_in_hard_snow_CS_USC.wav": {
+"set": "usc",
+"title": "SNOWImpt_Body falls in hard snow",
+"url": "https://archive.org/details/SSE_Library_SNOW"
+},
+"ia/SSE_Library_VEHICLES__VEHCnst_Bulldozer_CS_USC.wav": {
+"set": "usc",
+"title": "VEHCnst_Bulldozer",
+"url": "https://archive.org/details/SSE_Library_VEHICLES"
+},
+"ia/SSE_Library_VEHICLES__VEHCnst_Construction_crane_lifts_large_object_CS_USC.wav": {
+"set": "usc",
+"title": "VEHCnst_Construction crane lifts large object",
+"url": "https://archive.org/details/SSE_Library_VEHICLES"
+},
+"ia/SSE_Library_VOICES__VOXMale_Wheezing_of_dying_man_who_s_been_shot_CS_USC.wav": {
+"set": "usc",
+"title": "VOXMale_Wheezing of dying man who?s been shot",
+"url": "https://archive.org/details/SSE_Library_VOICES"
+},
+"ia/SSE_Library_VOICES__VOXScrm_Man_s_death_scream_CS_USC.wav": {
+"set": "usc",
+"title": "VOXScrm_Man?s death scream",
+"url": "https://archive.org/details/SSE_Library_VOICES"
+},
+"ia/SSE_Library_WEATHER__THUN_Thunder_claps_variation_edit_of_Universal_s_CS_USC.wav": {
+"set": "usc",
+"title": "THUN_Thunder claps; variation edit of Universal?s",
+"url": "https://archive.org/details/SSE_Library_WEATHER"
+},
+"ia/SSE_Library_WEATHER__THUN_Thunderclap_strong_but_dull_could_be_explo_CS_USC.wav": {
+"set": "usc",
+"title": "THUN_Thunderclap; strong but dull; could be explo",
+"url": "https://archive.org/details/SSE_Library_WEATHER"
+},
+"ia/SSE_Library_WIND__WINDDsgn_Blizzard_wind_cold_canvas_wind_machine_CS_USC.wav": {
+"set": "usc",
+"title": "WINDDsgn_Blizzard wind cold; canvas wind machine",
+"url": "https://archive.org/details/SSE_Library_WIND"
+},
+"ia/SSE_Library_WIND__WIND_Cold_Arctic_wind_CS_USC.wav": {
+"set": "usc",
+"title": "WIND_Cold Arctic wind",
+"url": "https://archive.org/details/SSE_Library_WIND"
+},
+"ia/SSE_Library_WIND__WIND_Steady_wind_CS_USC.wav": {
+"set": "usc",
+"title": "WIND_Steady wind",
+"url": "https://archive.org/details/SSE_Library_WIND"
+},
+"ia/SSE_Library_WIND__WIND_Whistling_wind_good_rumble_CS_USC.wav": {
+"set": "usc",
+"title": "WIND_Whistling wind; good rumble",
+"url": "https://archive.org/details/SSE_Library_WIND"
+}
+}

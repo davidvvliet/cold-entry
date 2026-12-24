@@ -45,7 +45,7 @@ try {
   await page.evaluate(() => { music.reset(); audio.stopAll(.05); });
   // measured mixes in an offline context
   const m = await page.evaluate(async () => {
-    const E = audio.constructor, out = {};
+    const E = audio.constructor, out = {}; Math.random = () => .5; // no level or pitch scatter while measuring
     const run = async (sec, f) => { const c = new OfflineAudioContext(2, sec * 44100, 44100), e = new E(); e.clips = audio.clips; e.build(c); await f(e, c); const b = await c.startRendering(); return [b.getChannelData(0), b.getChannelData(1)]; };
     const db = v => +(20 * Math.log10(v + 1e-9)).toFixed(1), rms = (d, a = 0, z = d.length) => { let s = 0; for (let i = a; i < z; i++) s += d[i] * d[i]; return Math.sqrt(s / (z - a)); };
     const pk = d => d.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
@@ -59,6 +59,11 @@ try {
     { const [l, r] = await run(1, e => e.play('step_tile', { variant: 0, pos: { x: 4, y: 1.6, z: 0 } })); out['pan right: L,R'] = [db(rms(l)), db(rms(r))]; }
     for (const [k, n] of [['gun_loud x3', 'gun_loud'], ['explosion', 'explosion'], ['chandelier', 'chandelier_crash']]) { const [l] = await run(3, e => { e.play(n); if (n === 'gun_loud') { e.play('gun_tail_in'); e.play(n, { delay: .12 }); e.play('enemy_gun', { delay: .13, pos: P }); } }); out['peak ' + k] = db(pk(l)); }
     { let q = 1; const [l] = await run(1.2, async (e, c) => { e.play('gun_supp', { variant: 0 }); }); let i = 0; const p = pk(l) * .1; while (Math.abs(l[i]) < p) i++; out['shot latency ms'] = +(i / 44.1).toFixed(2); }
+    // Direct sound against room, for a guard's step: this is what lets the player point at him.
+    const en = d => d[0].reduce((a, v) => a + v * v, 0) + d[1].reduce((a, v) => a + v * v, 0);
+    for (const s of ['office', 'corridor', 'hall', 'stonehall', 'garage', 'hangar', 'outdoor', 'vent']) { const q = [];
+      for (const x of [2, 5, 12, 25]) { const g = async wet => en(await run(3, e => { e.setSpace(s, 0); e.play('step_stone', { variant: 0, wet, pos: { x, y: 1.6, z: 0 } }); })); const d = await g(0), t = await g(1); q.push((10 * Math.log10(d / Math.max(1e-12, t - d))).toFixed(1)); }
+      out['direct/room ' + s] = ['2, 5, 12, 25 m: ' + q.join(', ') + ' dB']; }
     return out;
   });
   for (const [k, v] of Object.entries(m)) console.log('      ', k.padEnd(22), Array.isArray(v) ? v.join('  ') : v);

@@ -41,6 +41,54 @@
 "enemy_gun_far": [
 "ff/G_20P.wav"
 ],
+"enemy_mp5": [
+"ff/X_39P.wav",
+"fsd/201667.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"enemy_mp5_far": [
+"ff/X_31P.wav"
+],
+"enemy_akms": [
+"ff/C_28P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"enemy_akms_far": [
+"ff/C_31P.wav"
+],
+"enemy_aks74u": [
+"ff/D_32P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"enemy_aks74u_far": [
+"ff/D_32P.wav"
+],
+"enemy_skorpion": [
+"ff/F_47P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"enemy_skorpion_far": [
+"ff/F_41P.wav"
+],
+"enemy_uzi": [
+"ff/G_31P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"enemy_uzi_far": [
+"ff/G_20P.wav"
+],
+"enemy_p1": [
+"ff/F_47P.wav",
+"ff/X_39P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"enemy_p1_far": [
+"ff/X_31P.wav"
+],
 "gun_dry": [
 "ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
 ],
@@ -134,5 +182,691 @@
 "ia/Red_Library_Fights__R15-14-Soft_Punches.wav",
 "ia/SSE_Library_FIGHT__FGHTImpt_Fist_crack_face_punch_CS_USC.wav"
 ],
-"bullet_whizz": []
+"bullet_whizz": [],
+"step_concrete": [
+"fsd/273106.wav",
+"fsd/273116.wav"
+],
+"step_tile": [
+"fsd/272556.wav",
+"ia/Red_Library_Footsteps_1__R10-05-Footsteps_on_Hard_Tile_Floor.wav"
+],
+"step_wood": [
+"fsd/273399.wav",
+"fsd/273402.wav",
+"ia/Red_Library_Footsteps_4__R19-07-Footsteps_on_wood_with_Leather.wav"
+],
+"step_metal": [
+"fsd/273116.wav",
+"ia/Red_Library_Footsteps_2__R10-56-Footsteps_on_Metal_Staircase.wav",
+"ia/Red_Library_Footsteps_4__R11-41-Walking_Up_Metal_Stairs.wav"
+],
+"step_stone": [
+"fsd/273109.wav",
+"ia/Red_Library_Footsteps_4__R27-45-Footsteps_on_Hard_Surface.wav"
+],
+"step_gravel": [
+"fsd/278930.wav",
+"fsd/364702.wav",
+"fsd/401346.wav"
+],
+"step_water": [
+"fsd/249911.wav",
+"ia/Red_Library_Footsteps_2__R10-31-Walking_in_Water.wav"
+],
+"step_snow": [
+"fsd/422630.wav",
+"ia/Red_Library_Footsteps_2__R10-35-Footsteps_in_Deep_Snow.wav"
+],
+"step_snow_deep": [
+"fsd/379212.wav",
+"ia/Red_Library_Footsteps_2__R10-35-Footsteps_in_Deep_Snow.wav"
+],
+"step_carpet": [
+"fsd/271925.wav"
+],
+"step_grass": [
+"fsd/278929.wav",
+"fsd/411148.wav",
+"fsd/48248.wav"
+],
+"step_dirt": [
+"fsd/278929.wav",
+"fsd/278930.wav"
+],
+"step_soft_concrete": [
+"fsd/273106.wav",
+"fsd/273116.wav"
+],
+"step_soft_tile": [
+"fsd/272556.wav",
+"ia/Red_Library_Footsteps_1__R10-05-Footsteps_on_Hard_Tile_Floor.wav"
+],
+"step_soft_wood": [
+"fsd/273399.wav",
+"fsd/273402.wav",
+"ia/Red_Library_Footsteps_4__R19-07-Footsteps_on_wood_with_Leather.wav"
+],
+"step_soft_metal": [
+"fsd/273116.wav",
+"ia/Red_Library_Footsteps_2__R10-56-Footsteps_on_Metal_Staircase.wav",
+"ia/Red_Library_Footsteps_4__R11-41-Walking_Up_Metal_Stairs.wav"
+],
+"step_soft_stone": [
+"fsd/273109.wav",
+"ia/Red_Library_Footsteps_4__R27-45-Footsteps_on_Hard_Surface.wav"
+],
+"step_soft_gravel": [
+"fsd/278930.wav",
+"fsd/364702.wav",
+"fsd/401346.wav"
+],
+"step_soft_water": [
+"fsd/249911.wav",
+"ia/Red_Library_Footsteps_2__R10-31-Walking_in_Water.wav"
+],
+"step_soft_snow": [
+"fsd/422630.wav",
+"ia/Red_Library_Footsteps_2__R10-35-Footsteps_in_Deep_Snow.wav"
+],
+"step_soft_snow_deep": [
+"fsd/379212.wav",
+"ia/Red_Library_Footsteps_2__R10-35-Footsteps_in_Deep_Snow.wav"
+],
+"step_soft_carpet": [
+"fsd/271925.wav"
+],
+"step_soft_grass": [
+"fsd/278929.wav",
+"fsd/411148.wav",
+"fsd/48248.wav"
+],
+"step_soft_dirt": [
+"fsd/278929.wav",
+"fsd/278930.wav"
+],
+"crawl_vent": [
+"fsd/340494.wav",
+"fsd/372542.wav",
+"fsd/421147.wav",
+"fsd/97171.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav",
+"ia/Red_Library_Metal__R16-35-Metal_Thump.wav"
+],
+"vent_creak": [
+"fsd/172407.wav",
+"ia/Red_Library_Metal__R16-30-Large_Metal_Squeak.wav"
+],
+"land_soft": [
+"fsd/273116.wav",
+"fsd/273399.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav"
+],
+"land_hard": [
+"fsd/273116.wav",
+"fsd/273399.wav",
+"fsd/400188.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav"
+],
+"cloth": [
+"fsd/97171.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav"
+],
+"breath_calm": [
+"ia/Red_Library_Voices_Mixed__R17-51-Man_Breathing.wav"
+],
+"breath_strain": [
+"ia/Red_Library_Voices_Mixed__R15-47-Heavy_Breathing.wav"
+],
+"heartbeat": [
+"ia/SSE_Library_HUMAN__HMNHart_Human_heartbeat_CS_USC.wav"
+],
+"door_open": [
+"fsd/398749.wav",
+"ia/Red_Library_Doors__R09-23-Door_Open_and_Shut_with_Knob.wav",
+"ia/Red_Library_Doors__R30-22-Wood_Door_Hardware_Variety.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav"
+],
+"door_close": [
+"fsd/164524.wav",
+"fsd/195849.wav",
+"fsd/324508.wav",
+"ia/Red_Library_Doors__R09-41-Opening_Shutting_and_Locking_Door.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"door_locked": [
+"fsd/345312.wav",
+"ia/Red_Library_Doors__R09-44-Unlocking_a_Door.wav"
+],
+"door_metal_open": [
+"fsd/104367.wav",
+"fsd/333035.wav",
+"fsd/369924.wav"
+],
+"door_metal_close": [
+"fsd/334683.wav",
+"fsd/369924.wav",
+"ia/Red_Library_Doors__R09-01-Metal_Door_Slam.wav"
+],
+"vent_grate_off": [
+"fsd/340494.wav",
+"ia/Red_Library_Metal__R16-43-Metal_Rattling_and_Dragging.wav"
+],
+"vent_grate_on": [
+"fsd/340494.wav",
+"ia/Red_Library_Metal__R16-43-Metal_Rattling_and_Dragging.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"light_break": [
+"fsd/126465.wav",
+"fsd/389804.wav",
+"ia/SSE_Library_GLASS__GLASBrk_Small_medium_glass_breaking_many_takes_CS_USC.wav"
+],
+"spark_burst": [
+"ia/SSE_Library_BULLETS__BLLTImpt_Shooting_gallery_hitting_metal_targets_CS_USC.wav"
+],
+"power_arc": [],
+"glass_break": [
+"fsd/203373.wav",
+"fsd/203377.wav",
+"fsd/233606.wav",
+"fsd/245410.wav",
+"fsd/336425.wav",
+"ia/Red_Library_Crashes__R28-11-Glass_Windows_Break.wav",
+"ia/Red_Library_Crashes__R28-12-Glass_Windows_Break.wav"
+],
+"glass_crunch": [
+"fsd/208696.wav",
+"fsd/376463.wav"
+],
+"switch": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHSwtch_Footsteps_turning_off_several_light_switches_CS_US.wav"
+],
+"light_switch": [
+"ia/SSE_Library_MECHANICAL__MECHSwtch_Footsteps_turning_off_several_light_switches_CS_US.wav"
+],
+"breaker_down": [
+"fsd/117556.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"power_down": [
+"fsd/117556.wav",
+"fsd/395881.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"power_up": [
+"fsd/262510.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"keypad_beep": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"keypad_ok": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"keypad_bad": [],
+"safe_dial": [
+"fsd/376195.wav"
+],
+"safe_open": [
+"ia/Red_Library_Creaks__R29-47-Giant_Door_Creaks_and_Rattles.wav",
+"ia/Red_Library_Doors__R09-43-Unlocking_Door_from_Inside.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"camera_shutter": [
+"fsd/409094.wav",
+"fsd/412542.wav",
+"fsd/412545.wav",
+"fsd/412546.wav"
+],
+"paper": [
+"ia/Red_Library_Foley_Props_2__R17-54-Turning_Magazine_Pages.wav"
+],
+"pickup": [
+"ia/Red_Library_Foley_Props_1__R17-20-Rifling_Through_a_Desk.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"key_jingle": [
+"fsd/166007.wav",
+"fsd/321476.wav",
+"fsd/336561.wav",
+"fsd/336563.wav"
+],
+"body_fall": [
+"fsd/346692.wav",
+"fsd/346694.wav",
+"ia/Red_Library_Fights__R09-76-Two_Falls_on_Wooden_Floor.wav",
+"ia/Red_Library_Fights__R15-19-Muffled_Body_Fall.wav",
+"ia/Red_Library_Fights__R15-20-Padded_Hits.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav",
+"ia/SSE_Library_FIGHT__FGHTBf_Body_hit_and_crash_CS_USC.wav",
+"ia/SSE_Library_FIGHT__FGHTBf_Two_body_falls_on_wood_CS_USC.wav"
+],
+"body_drag": [
+"fsd/97171.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav",
+"ia/Red_Library_Foley_Props_2__R18-34-Drag_Body_Across_Floor.wav"
+],
+"takedown": [
+"fsd/97171.wav",
+"ia/Red_Library_Fights__R15-20-Padded_Hits.wav",
+"ia/Red_Library_Fights__R19-03-Movement_for_Fist_Fight.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav",
+"ia/Red_Library_Voices_Men_2__R26-08-Man_Grunts_and_Strains.wav",
+"ia/Red_Library_Voices_Men_2__R27-23-Man_Grunts_and_Strains.wav"
+],
+"blood_drip": [],
+"chain_snap": [
+"ia/SSE_Library_CHAINS__CHAINMvmt_Hitting_chain_with_metal_object_dragging_CS_USC.wav",
+"ia/SSE_Library_CHAINS__CHAINMvmt_Rattling_chains_or_spurs_high_metal_clinks_CS_USC.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"chandelier_crash": [
+"fsd/203374.wav",
+"fsd/233606.wav",
+"fsd/336425.wav",
+"fsd/402465.wav",
+"ia/Red_Library_Crashes__R28-12-Glass_Windows_Break.wav",
+"ia/SSE_Library_CHAINS__CHAINMvmt_Rattling_chains_or_spurs_high_metal_clinks_CS_USC.wav",
+"ia/SSE_Library_GLASS__GLASBrk_Small_medium_glass_breaking_many_takes_CS_USC.wav",
+"ia/SSE_Library_GLASS__GLASCrsh_Small_glass_breaks_CS_USC.wav",
+"ia/SSE_Library_METAL__METLCrsh_Heavy_metal_objets_crashing_on_stone_floor__CS_USC.wav",
+"ia/SSE_Library_METAL__METLMvmt_Moving_large_metal_objects_around_in_building__CS_U.wav"
+],
+"radio_squelch": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"radio_chatter": [
+"fsd/67635.wav",
+"fsd/67647.wav",
+"fsd/67651.wav",
+"fsd/67656.wav",
+"fsd/67660.wav",
+"fsd/67662.wav",
+"fsd/67665.wav"
+],
+"phone_ring": [
+"ia/Red_Library_Communications__R20-21-Telephone_Rings_-_Metal_Bell.wav"
+],
+"phone_pickup": [
+"fsd/269379.wav",
+"ia/Red_Library_Communications__R20-19-Lift_and_Hang_Up_Telephone_Receiver.wav"
+],
+"typewriter": [
+"ia/Red_Library_Communications__R20-01-Manual_Typewriter_in_Office.wav",
+"ia/Red_Library_Communications__R20-02-Manual_Typewriter.wav"
+],
+"elevator_ding": [
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"elevator_doors": [
+"fsd/257900.wav",
+"fsd/341187.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"alarm_siren": [
+"ia/SSE_Library_ALARMS__ALRMSirn_Air_raid_siren_CS_USC.wav",
+"ia/SSE_Library_ALARMS__ALRMSirn_Hand_Cranked_siren_CS_USC.wav"
+],
+"alarm_bell": [
+"fsd/418705.wav",
+"ia/SSE_Library_ALARMS__ALRMBuzr_Bell_and_buzzer_alarm_CS_USC.wav"
+],
+"thunder_near": [
+"fsd/17057.wav",
+"fsd/427417.wav",
+"ia/SSE_Library_WEATHER__THUN_Thunder_claps_variation_edit_of_Universal_s_CS_USC.wav",
+"ia/SSE_Library_WEATHER__THUN_Thunderclap_strong_but_dull_could_be_explo_CS_USC.wav"
+],
+"thunder_far": [
+"fsd/360297.wav",
+"fsd/399326.wav",
+"fsd/414064.wav",
+"fsd/434352.wav"
+],
+"horn_sub": [
+"fsd/316977.wav",
+"fsd/420716.wav"
+],
+"crane": [
+"fsd/340633.wav",
+"fsd/340708.wav",
+"ia/SSE_Library_VEHICLES__VEHCnst_Construction_crane_lifts_large_object_CS_USC.wav"
+],
+"chain_hoist": [
+"fsd/386172.wav",
+"ia/SSE_Library_MACHINES__MACHCnst_Crane_or_other_construction_equipment_idle_CS_USC.wav"
+],
+"metal_groan": [
+"fsd/31006.wav",
+"ia/SSE_Library_METAL__METLMvmt-GIRDERS_Steel_girders_wrench_and_tear_creaking_meta.wav",
+"ia/SSE_Library_METAL__METLMvmt_Metallic_crank_noise_distant_reverberant__CS_USC.wav"
+],
+"bell_church": [
+"ia/Red_Library_Bells_Horns_Whistles__R04-45-Long_Bells.wav"
+],
+"dog_bark_far": [
+"fsd/54545.wav",
+"ia/Red_Library_Animals_Dogs__R29-51-Large_Dog_Barks.wav",
+"ia/Red_Library_Animals_Dogs__R29-56-Large_Dog_Barks_Outdoors.wav"
+],
+"glass_clink": [
+"fsd/203172.wav",
+"fsd/272478.wav",
+"fsd/404477.wav",
+"fsd/406717.wav",
+"fsd/406718.wav"
+],
+"match_strike": [
+"fsd/423809.wav",
+"ia/Red_Library_Foley_Props_1__R16-13-Match_Being_Struck_and_Lit.wav"
+],
+"cough": [
+"fsd/399624.wav",
+"fsd/399627.wav",
+"ia/Red_Library_Voices_Men_1__R15-24-Man_Clearing_Throat_and_Coughing.wav",
+"ia/Red_Library_Voices_Men_1__R15-25-Man_Coughing_Once.wav"
+],
+"lock_pick": [
+"fsd/422262.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"explosion": [
+"ia/Red_Library_Explosions__R09-52-Huge_Explosion_with_Long_Decay.wav",
+"ia/Red_Library_Explosions__R30-06-Big_Crisp_Explosions.wav",
+"ia/SSE_Library_EXPLOSIONS__EXPLReal_Dynamite_explosion_CS_USC.wav",
+"ia/SSE_Library_EXPLOSIONS__EXPLReal_Single_heavy_explosions_1_CS_USC.wav"
+],
+"helicopter": [
+"fsd/184412.wav",
+"ia/Red_Library_Aircraft_Misc__R03-02-Helicopter_Flying_in_Place.wav",
+"ia/SSE_Library_AIRCRAFT__AEROHeli_Helicopter_in_hover_land_take_off_CS_USC.wav"
+],
+"selcall_1": [],
+"selcall_2": [],
+"selcall_3": [],
+"selcall_4": [],
+"selcall_5": [],
+"timer_wind": [
+"fsd/386208.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"telex": [
+"ia/Red_Library_Communications__R19-50-Teletype_Machine_Printing.wav"
+],
+"water_drip": [
+"fsd/166317.wav"
+],
+"steam_burst": [],
+"valve_turn": [
+"ia/Red_Library_Metal__R16-30-Large_Metal_Squeak.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"hoist_release": [
+"fsd/386172.wav",
+"ia/SSE_Library_CHAINS__CHAINMvmt_Rattling_chains_or_spurs_high_metal_clinks_CS_USC.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"torpedo_crash": [
+"fsd/209772.wav",
+"ia/Red_Library_Doors__R09-01-Metal_Door_Slam.wav",
+"ia/SSE_Library_METAL__METLCrsh_Heavy_metal_objets_crashing_on_stone_floor__CS_USC.wav"
+],
+"water_splash": [
+"fsd/236293.wav",
+"fsd/249911.wav"
+],
+"water_wade": [
+"ia/Red_Library_Footsteps_2__R10-31-Walking_in_Water.wav"
+],
+"dog_pant": [],
+"dog_growl": [
+"fsd/270590.wav"
+],
+"pocket_watch": [
+"fsd/376195.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"cork_pop": [],
+"wine_pour": [],
+"stone_grind": [
+"ia/Red_Library_Foley_Props_1__R10-52-Large_Object_Dragged_on_Ground.wav"
+],
+"balustrade_break": [
+"fsd/381155.wav",
+"fsd/386223.wav"
+],
+"rope_slide": [
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav"
+],
+"metal_step_above": [
+"ia/Red_Library_Footsteps_2__R10-56-Footsteps_on_Metal_Staircase.wav",
+"ia/Red_Library_Footsteps_4__R11-41-Walking_Up_Metal_Stairs.wav"
+],
+"car_pass": [
+"ia/SSE_Library_AMBIENCE__AMBTraf_Distant_traffic_rumble_CS_USC.wav"
+],
+"scream_far": [
+"ia/Red_Library_Voices_Men_2__R28-33-Man_Long_and_Short_Yells.wav",
+"ia/SSE_Library_VOICES__VOXScrm_Man_s_death_scream_CS_USC.wav"
+],
+"crowd_gasp": [
+"fsd/271245.wav",
+"fsd/318078.wav",
+"fsd/344407.wav",
+"fsd/344416.wav",
+"fsd/397982.wav",
+"fsd/401333.wav",
+"ia/SSE_Library_AMBIENCE__AMBPubl_Courtroom_murmur_and_mild_surprise_multiple_CS_USC.wav"
+],
+"door_heavy_wood_open": [
+"fsd/345312.wav",
+"ia/Red_Library_Creaks__R26-05-Very_Large_Door_Creaks.wav",
+"ia/Red_Library_Creaks__R29-47-Giant_Door_Creaks_and_Rattles.wav"
+],
+"door_heavy_wood_close": [
+"fsd/345312.wav",
+"fsd/367221.wav",
+"fsd/402464.wav",
+"fsd/402465.wav"
+],
+"clockwork_tick": [
+"fsd/376195.wav"
+],
+"emergency_hum": [],
+"grinder": [
+"fsd/340606.wav"
+],
+"welder": [],
+"crane_travel": [
+"fsd/340633.wav",
+"fsd/340634.wav"
+],
+"gramophone_waltz": [],
+"cable_car": [
+"fsd/172407.wav",
+"ia/Red_Library_Machines_1__R12-51-Steady_Motor_Running.wav",
+"ia/SSE_Library_WIND__WIND_Steady_wind_CS_USC.wav"
+],
+"snowmobile_idle": [
+"fsd/406110.wav"
+],
+"searchlight_hum": [
+"fsd/269744.wav"
+],
+"rain_on_metal": [
+"fsd/398737.wav",
+"fsd/415236.wav"
+],
+"truck_idle": [
+"fsd/328616.wav",
+"ia/SSE_Library_VEHICLES__VEHCnst_Bulldozer_CS_USC.wav"
+],
+"police_crowd_far": [
+"ia/Red_Library_Crowds_Indoor_1__R27-38-Many_People_Talk_in_Large_Room.wav",
+"ia/SSE_Library_AMBIENCE__AMBHome_Busy_vintage_traffic_through_city_window_CS_USC.wav",
+"ia/SSE_Library_AMBIENCE__AMBTraf_Distant_BG_city_traffic_CS_USC.wav"
+],
+"amb_vent": [
+"fsd/241701.wav"
+],
+"amb_office": [
+"fsd/136251.wav",
+"fsd/326986.wav",
+"ia/SSE_Library_AMBIENCE__AMBTraf_Distant_traffic_rumble_CS_USC.wav"
+],
+"amb_rain_window": [
+"fsd/394934.wav",
+"fsd/398741.wav",
+"fsd/427549.wav",
+"ia/Red_Library_Nature_Rain__R23-33-Raining_from_Inside.wav"
+],
+"amb_rain_heavy": [
+"ia/Red_Library_Nature_Rain__R10-04-Heavy_Rain_and_Wind.wav",
+"ia/Red_Library_Nature_Rain__R23-35-Rain_with_Wind.wav",
+"ia/SSE_Library_RAIN__RAINInt_Rain_on_a_flat_roof_CS_USC.wav"
+],
+"amb_wind_snow": [
+"fsd/407013.wav",
+"ia/Red_Library_Nature_Wind__R27-28-Big_Cold_Winter_Wind.wav",
+"ia/SSE_Library_WIND__WINDDsgn_Blizzard_wind_cold_canvas_wind_machine_CS_USC.wav"
+],
+"amb_wind_mountain": [
+"fsd/422863.wav",
+"ia/Red_Library_Nature_Wind__R22-14-Classic_Whistling_Wind.wav",
+"ia/SSE_Library_WIND__WIND_Cold_Arctic_wind_CS_USC.wav",
+"ia/SSE_Library_WIND__WIND_Whistling_wind_good_rumble_CS_USC.wav"
+],
+"amb_castle": [
+"fsd/422866.wav",
+"ia/Red_Library_Creaks__R29-31-Slow_Wood_Floor_Creaks.wav",
+"ia/SSE_Library_WIND__WIND_Steady_wind_CS_USC.wav"
+],
+"amb_banquet": [
+"fsd/203172.wav",
+"fsd/272478.wav",
+"fsd/406429.wav",
+"fsd/406436.wav",
+"fsd/406717.wav",
+"fsd/406718.wav",
+"ia/Red_Library_Crowds_Indoor_1__R08-10-Large_Crowd_Murmur.wav",
+"ia/Red_Library_Crowds_Indoor_1__R08-14-Dinner_Party_or_Restaurant.wav",
+"ia/Red_Library_Crowds_Indoor_2__R08-45-Polite_Party.wav",
+"ia/SSE_Library_AMBIENCE__AMBRest_Banquet_crowd_walla_outdoors_or_large_quiet_CS_USC.wav"
+],
+"amb_pen": [
+"fsd/166317.wav",
+"fsd/419741.wav",
+"ia/Red_Library_Metal__R15-07-Metal_Clangs_and_Hollow_Hits.wav",
+"ia/SSE_Library_AMBIENCE__AMBInd_Factory_interior_with_large_exhaust_fan__CS_USC.wav",
+"ia/SSE_Library_METAL__METLImpt_Metal_hits_against_metal_foley_CS_USC.wav"
+],
+"amb_generator": [
+"fsd/367175.wav",
+"ia/Red_Library_Boats__R05-39-Engine_Room.wav",
+"ia/SSE_Library_MACHINES__MACHInd_Generator_building_CS_USC.wav"
+],
+"amb_server": [
+"fsd/245835.wav",
+"fsd/273620.wav",
+"fsd/372548.wav",
+"fsd/386208.wav"
+],
+"amb_fluorescent": [
+"fsd/434344.wav"
+],
+"amb_city": [
+"fsd/344573.wav",
+"ia/SSE_Library_AMBIENCE__AMBHome_Busy_vintage_traffic_through_city_window_CS_USC.wav",
+"ia/SSE_Library_AMBIENCE__AMBTraf_Distant_BG_city_traffic_CS_USC.wav"
+],
+"amb_fire": [
+"fsd/418274.wav",
+"ia/Red_Library_Fire__R09-65-Kindling_Fire.wav",
+"ia/Red_Library_Fire__R09-66-Close_Up_Burning_Fire.wav",
+"ia/SSE_Library_FIRE__FIREBurn_Fire_burning_with_rumble_without_crackle_CS_USC.wav",
+"ia/SSE_Library_FIRE__FIREBurn_Heavy_fire_crackle_CS_USC.wav"
+],
+"amb_crowd_tense": [
+"ia/Red_Library_Crowds_Men__R16-17-Men_Murmuring.wav",
+"ia/SSE_Library_CROWDS__CRWDMisc-MURMERING_Filtered_auditorium_crowd_atmosphere_stra.wav",
+"ia/SSE_Library_CROWDS__CRWDQuiet_Courtroom_pre_trial_murmuring_CS_USC.wav"
+],
+"amb_garage": [
+"fsd/166317.wav",
+"fsd/319184.wav",
+"fsd/415925.wav"
+],
+"amb_radar_hum": [
+"fsd/328616.wav",
+"ia/SSE_Library_MOTORS__MOTRTurb_Engine_room_high_whine_from_turbines_CS_USC.wav"
+],
+"guard_notice": [
+"fsd/344407.wav",
+"fsd/427972.wav",
+"ia/Red_Library_Fights__R15-29-Man_Grunting_in_Pain.wav",
+"ia/Red_Library_Voices_Men_1__R21-12-Two_Men_Fight_Grunts.wav",
+"ia/Red_Library_Voices_Men_1__R21-14-Man_Grunts_and_Struggles.wav"
+],
+"guard_investigate": [
+"fsd/399618.wav",
+"fsd/399641.wav",
+"fsd/427972.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav",
+"ia/Red_Library_Voices_Men_1__R21-14-Man_Grunts_and_Struggles.wav"
+],
+"guard_lost": [
+"fsd/318087.wav",
+"fsd/399619.wav",
+"fsd/399641.wav",
+"fsd/399642.wav",
+"ia/Red_Library_Voices_Men_1__R15-42-Man_Sighing.wav"
+],
+"guard_idle": [
+"fsd/318083.wav",
+"fsd/399618.wav",
+"fsd/399642.wav",
+"ia/Red_Library_Voices_Men_1__R15-24-Man_Clearing_Throat_and_Coughing.wav",
+"ia/Red_Library_Voices_Men_1__R15-42-Man_Sighing.wav"
+],
+"guard_alert": [
+"ia/Red_Library_Voices_Men_2__R24-03-Several_Men_Shouting_Individually.wav",
+"ia/Red_Library_Voices_Men_2__R28-33-Man_Long_and_Short_Yells.wav"
+],
+"guard_body": [
+"fsd/344407.wav",
+"fsd/397982.wav",
+"fsd/401333.wav",
+"ia/Red_Library_Voices_Men_2__R24-03-Several_Men_Shouting_Individually.wav",
+"ia/Red_Library_Voices_Men_2__R28-33-Man_Long_and_Short_Yells.wav"
+],
+"guard_pain": [
+"fsd/399626.wav",
+"ia/Red_Library_Voices_Men_2__R26-08-Man_Grunts_and_Strains.wav",
+"ia/Red_Library_Voices_Men_2__R27-23-Man_Grunts_and_Strains.wav"
+],
+"guard_death": [
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav",
+"ia/Red_Library_Voices_Men_1__R21-08-Man_Moans.wav",
+"ia/Red_Library_Voices_Men_2__R26-08-Man_Grunts_and_Strains.wav",
+"ia/Red_Library_Voices_Men_2__R27-23-Man_Grunts_and_Strains.wav",
+"ia/SSE_Library_VOICES__VOXMale_Wheezing_of_dying_man_who_s_been_shot_CS_USC.wav"
+],
+"hostage_whimper": [
+"ia/Red_Library_Voices_Women__R21-34-Woman_Whimpers.wav"
+],
+"music_bed_low": [],
+"music_bed_mid": [],
+"music_bed_high": [],
+"music_menu": [],
+"music_spotted": [],
+"music_alarm": [],
+"music_complete": [],
+"music_failed": []
 }

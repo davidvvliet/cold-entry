@@ -1,7 +1,7 @@
 /**
  * People viewer for development.
  *   char-test.html?outfit=soldier&pose=stand&speed=1.3&alert=0&yaw=30&pitch=8&dist=3&h=0.95&weapon=smg&torch=1
- *   char-test.html?lineup=1            all outfits
+ *   char-test.html?lineup=1            all outfits; outfits=soldier:0,soldier:1 for one outfit's faces
  * On window: step(dt, n), state (edit it), man, cam(yaw, pitch, dist, h), draw(),
  *   strip({ n, every, cols, before, events: { frame: 'man.die("head", 0)' } }) film strip on one screen, perf(count).
  */
@@ -23,7 +23,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(num('fov',
 const L = num('light', 1), probe = { amb: new THREE.Color(0.42 * L, 0.45 * L, 0.52 * L), key: new THREE.Color(0.95 * L, 0.88 * L, 0.76 * L), dir: new THREE.Vector3(num('kx', 0.5), 0.75, num('kz', -0.5)).normalize(), flash: 0 };
 const look = (o: Outfit, i = 0): CharacterLook => ({ outfit: o, face: q.has('face') ? num('face', 0) : i, hair: q.has('hair') ? num('hair', 0) : i, build: num('build', 1), hat: q.get('hat') !== '0', weapon: (q.get('weapon') ?? 'smg') as 'smg', torch: q.get('torch') === '1', seed: num('seed', 5) + i });
 const lineup = q.get('lineup') === '1', list = (q.get('outfits')?.split(',') ?? OUTFITS) as Outfit[];
-const people = lineup ? list.map((o, i) => { const m = new CharacterModel({ ...look(o, i), weapon: 'none', torch: false }); m.group.position.x = -(i - (list.length - 1) / 2) * num('gap', 0.85); return m; }) : [new CharacterModel(look((q.get('outfit') ?? 'soldier') as Outfit))];
+const people = lineup ? list.map((o, i) => { const m = new CharacterModel({ ...look(o.split(':')[0] as Outfit, i), ...(o.includes(':') ? { face: +o.split(':')[1] } : {}), weapon: 'none', torch: false }); m.group.position.x = -(i - (list.length - 1) / 2) * num('gap', 0.85); return m; }) : [new CharacterModel(look((q.get('outfit') ?? 'soldier') as Outfit))];
 const man = people[0]; people.forEach((p) => scene.add(p.group));
 const state: CharacterState = { speed: num('speed', 0), strafe: num('strafe', 0), pose: (q.get('pose') ?? 'stand') as Pose, lookYaw: num('ly', 0), lookPitch: num('lp', 0), alert: num('alert', 0), aimPitch: num('ap', 0), searching: q.get('search') === '1', torchOn: q.get('torch') === '1' };
 let turn = num('turn', 0), v = { yaw: num('yaw', 30), pitch: num('pitch', 6), dist: num('dist', lineup ? 17 : 3.2), h: num('h', 0.95) }; const heading = 0, pos = new THREE.Vector3(), drag: { a: THREE.Vector3 | null } = { a: null };

@@ -37,6 +37,10 @@ From the start position and from each duct the player can watch at least one ful
 Three or more ways through every section: e.g. duct (slow, safe, limited view), floor (fast, needs timing), outside or above (needs a skill). Never a mandatory kill unless it is the objective.
 Suppressed shots carry about 9 m, running 9 m, crouched steps 2.4 m, slow walk 1.3 m, a coin 9.5 m. Vents muffle: a grille adds 1.5 m, a wooden door 7 m, a steel door 11 m.
 
+## Weapons people carry (real guns only)
+Set `look.weapon`: 'mp5', 'akms', 'aks74u', 'skorpion', 'uzi', 'p1' ('smg' means 'mp5'). Frankfurt guards: P1, control room MP5. Radar station: AKMS, the officer AKS-74U.
+Embassy: Skorpion, Uzi, one MP5. Submarine pen: AKS-74U. Castle: MP5 and P1. Being added now; until then unknown names fall back to the generic gun. Put a few on racks and tables with the same models.
+
 ## Fairness
 Failure must always be something the player could have seen or heard. `g.fail(reason)` text says exactly what went wrong, in one plain sentence.
 No guard spawns in view. No instant-fail tripwires. One checkpoint (`g.saveCheckpoint()`) at the halfway beat, in a safe place.
@@ -53,3 +57,12 @@ HARD should beat a good player several times before it yields. EXPERT (`g.skill.
   The bot proves the mission can be finished; also use it to try the lazy plan (run in and shoot) and make sure that fails.
 - One headless browser at a time on this machine, one bake at a time (`--workers 2`). Close everything you start. The dev server on 5199 is shared: do not start or stop it.
 - Budget: under ~250k triangles in the level, under 1.6 MB for the bake file, nav build under 1 s, 8-15 people.
+
+## How fast a guard becomes certain (Hard, facing you, you standing still; Expert is 1.45x faster)
+Measured with `node tools/test-rules.mjs`. Standing / crouched:
+
+| Light on you | 1.5 m | 3 m | 5 m | 7 m |
+|---|---|---|---|---|
+| 0.93 bright room | 0.2 / 0.5 s | 0.4 / 0.6 s | 0.6 / 0.8 s | 0.7 / 1.1 s |
+| 0.35 dim | 0.2 / 0.8 s | 0.9 / 1.6 s | 2.3 / 4.1 s | never |
+| 0.13 dark | 0.4 / 2.5 s | 3.6 s / never | never | never |

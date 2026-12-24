@@ -1,0 +1,56 @@
+/**
+ * The realistic gun without the game: gun-test.html?hd   Plain WebGL and three's stock material, only to judge maps, skinning and poses.
+ *   window.pose({ do: 'reload', t: 0.6, ads: true }) as in testpage.ts;  window.study({ yaw, pitch, dist, at: [x,y,z], fov, slide, nocan, hands })  drag to turn, wheel to come closer
+ */
+import * as THREE from 'three';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { Rng } from '../core/rng';
+import { HdWeapon } from './hdWeapon';
+import { Pistol, type PistolInput } from './pistol';
+import { ViewModel, type ViewContext } from './viewmodel';
+
+const q = new URLSearchParams(location.search), canvas = document.getElementById('c') as HTMLCanvasElement, r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); canvas.style.imageRendering = 'auto';
+r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = parseFloat(q.get('exp') ?? '1.15'); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.setPixelRatio(1);
+const size = () => { r.setSize(innerWidth, innerHeight, false); }; size(); addEventListener('resize', () => { size(); draw(); });
+// a room to reflect: dark walls, a long soft box above, a window at the side, a warm lamp behind
+function room(dark: boolean) {
+  const s = new THREE.Scene(), box = (w: number, h: number, d: number, x: number, y: number, z: number, c: THREE.ColorRepresentation, k: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); s.add(m); }; const e = dark ? 0.12 : 1;
+  box(10, 6, 10, 0, 0, 0, 0x6a6864, 0.16 * e); box(10, 0.1, 10, 0, -2.9, 0, 0x5a4c40, 0.12 * e); box(1.4, 0.05, 5, 0.6, 2.8, -1, 0xfff4e4, 9 * (dark ? 0.5 : 1)); box(0.05, 2.6, 1.6, -4.9, 0.6, -1.5, 0xdfe9ff, 7 * e); box(0.05, 2, 0.7, 4.9, 0.8, 1.2, 0xffe2bd, 6 * e); box(1.6, 1.6, 0.05, 1.5, 0.2, -4.9, 0xbfd0ff, 1.4 * e); return s;
+}
+const pm = new THREE.PMREMGenerator(r), dark = q.has('dark'), env = pm.fromScene(room(dark), 0.012).texture;
+const sun = new THREE.DirectionalLight(0xfff0dc, dark ? 0.8 : 2.2); sun.position.set(0.25, 0.8, 0.15); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -0.45, right: 0.45, top: 0.45, bottom: -0.45, near: 0.1, far: 1.8 }); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.0006; sun.shadow.radius = 3;
+const back = new THREE.Color(0x2b2c2e).multiplyScalar(dark ? 0.15 : 1); const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 20);
+let vm = new ViewModel(), gun = new Pistol({ mags: [13, 13, 13], chambered: true, suppressor: 'good', jams: 0 }, new Rng(3)), hd: HdWeapon, own = false;
+const world = new THREE.PerspectiveCamera(72, 16 / 9, 0.05, 120), probe = { amb: new THREE.Color(0.4, 0.4, 0.4), key: new THREE.Color(1, 1, 1), dir: new THREE.Vector3(0.3, 0.9, 0.3).normalize(), flash: 0 };
+const ctx = (): ViewContext => ({ speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, cold: 0, dirt: 0, expert: false, wall: 0 } as ViewContext), inp = (): PistolInput => ({ firePressed: false, fireHeld: false, ads: false, reloadPressed: false, reloadHeld: false, rackPressed: false, checkPressed: false, lockPressed: false });
+function draw() {
+  if (!hd) return; const c = own ? cam : vm.camera; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); hd.sync(vm.scene, vm.right, vm.left); const off: THREE.Object3D[] = [];
+  vm.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.name.startsWith('hd_') && !(o as THREE.SkinnedMesh).isSkinnedMesh && o.visible) { off.push(o); o.visible = false; } });
+  vm.scene.add(hd.group, sun, sun.target); vm.scene.environment = env; vm.scene.background = back; for (const m of hd.right?.meshes ?? []) m.visible &&= show.hands; for (const m of hd.left?.meshes ?? []) m.visible &&= show.hands; hd.group.children.forEach((o) => { if (show.nocan && o.name === 'hd_can') o.visible = false; });
+  r.render(vm.scene, c); for (const o of off) o.visible = true;
+}
+const show = { hands: true, nocan: false };
+interface Pose { do?: string; t?: number; ads?: boolean; first?: string[]; gap?: number }
+function pose(o: Pose = {}) {
+  own = false; Object.assign(show, { hands: true, nocan: false }); vm = new ViewModel(); gun = new Pistol({ mags: [13, 13, 13], chambered: true, suppressor: 'good', jams: 0 }, new Rng(3)); const c = ctx(), i = inp(); i.ads = !!o.ads;
+  const run = (s: number) => { for (let k = 0; k < Math.round(s * 120); k++) { gun.step(1 / 120, i, c); i.firePressed = i.reloadPressed = i.rackPressed = i.checkPressed = false; gun.events.length = 0; vm.camera.aspect = innerWidth / innerHeight; vm.sync(world); vm.update(1 / 120, gun, c, probe); } };
+  const go = (d?: string) => { if (d === 'reload') i.reloadPressed = true; else if (d === 'rack') i.rackPressed = true; else if (d === 'presscheck') i.checkPressed = true; else if (d === 'fire') i.firePressed = true; else if (d) vm.action(d as 'throw'); };
+  run(0.8); for (const d of o.first ?? []) { go(d); run(o.gap ?? 0.35); } go(o.do); run(o.t ?? 0); draw(); return gun.state;
+}
+const S = { yaw: -90, pitch: 12, dist: 0.5, at: [0, -0.045, -0.085] as [number, number, number], fov: 30, slide: 0, hammer: 1, hands: false, nocan: false };
+function study(o: Partial<typeof S> = {}) {
+  Object.assign(S, o); own = true; Object.assign(show, { hands: S.hands, nocan: S.nocan }); let u: THREE.Object3D | null = vm.model.root; while (u) { if (u !== vm.scene) { u.position.set(0, 0, 0); u.quaternion.identity(); u.scale.set(1, 1, 1); u.visible = true; } u = u.parent; }
+  vm.model.setSlide(S.slide); vm.model.setHammer(S.hammer); vm.model.setMag(13); vm.model.setChamber('live'); const a = S.yaw * Math.PI / 180, b = S.pitch * Math.PI / 180; cam.fov = S.fov; cam.position.set(S.at[0] + Math.cos(b) * Math.sin(a) * S.dist, S.at[1] + Math.sin(b) * S.dist, S.at[2] - Math.cos(b) * Math.cos(a) * S.dist); cam.lookAt(...S.at); cam.updateMatrixWorld(); draw();
+}
+/** Where the bullet goes, in pixels of this page: for checking the sights by picture. */
+function impact() { world.aspect = innerWidth / innerHeight; world.updateProjectionMatrix(); const { origin, dir } = vm.boreWorld(world), p = origin.addScaledVector(dir, 25).project(world); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; }
+Object.assign(window as object, { pose, study, impact, redraw: draw, parts: () => hd.group.children, THREE });
+const ktx = new KTX2Loader().setTranscoderPath(import.meta.env.BASE_URL + 'hd/basis/').detectSupport(r);
+void HdWeapon.load(ktx, import.meta.env.BASE_URL + 'hd/weapon/', (k, m, skinned) => {
+  const t = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normal, roughnessMap: m.orm, metalnessMap: m.orm, aoMap: m.orm, metalness: 1, roughness: 1, envMapIntensity: 1 }); if (k === 's') { t.sheen = 0.5; t.sheenColor.set(0.1, 0.1, 0.07); t.sheenRoughness = 0.7; } t.onBeforeCompile = (h) => {
+    if (m.normalXY) h.fragmentShader = h.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0', 'vec3( texture2D( normalMap, vNormalMapUv ).ra * 2. - 1., 0. ); mapN.z = sqrt( max( 1. - dot( mapN.xy, mapN.xy ), 0. ) )')); if (!skinned) return;
+    h.vertexShader = 'attribute float contact; varying float vContact;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvContact = contact;');
+    h.fragmentShader = 'varying float vContact;\n' + h.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= vContact; reflectedLight.indirectSpecular *= vContact; reflectedLight.directDiffuse *= mix(1., vContact, .5); reflectedLight.directSpecular *= mix(1., vContact, .5);');
+  }; return t;
+}).then((w) => { hd = w; for (const o of hd.group.children) { o.castShadow = o.receiveShadow = true; } if (q.has('study')) study(); else pose(); (window as unknown as { ready: boolean }).ready = true; });
+let drag = false; canvas.onpointerdown = () => { drag = true; if (!own) study(); }; addEventListener('pointerup', () => { drag = false; }); addEventListener('pointermove', (e) => { if (drag) study({ yaw: S.yaw - e.movementX * 0.4, pitch: Math.max(-89, Math.min(89, S.pitch + e.movementY * 0.4)) }); }); addEventListener('wheel', (e) => study({ dist: S.dist * Math.exp(e.deltaY * 0.001) }));

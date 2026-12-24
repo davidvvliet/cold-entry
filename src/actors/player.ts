@@ -25,6 +25,7 @@ export class Player {
   head(out = new THREE.Vector3()) { return this.eye(1, out); }
   chest(out = new THREE.Vector3()) { return out.copy(this.pos).setY(this.pos.y + this.height * 0.62); }
 
+  private stepT = 0;
   step(dt: number, m: MoveCmd) {
     const ph = this.level.physics; this.prev.copy(this.pos); this.prevCrouch = this.crouchT; this.prevLean = this.lean; this.prevEyeLag = this.eyeLag;
     if (this.dead) return this.deadStep(dt);
@@ -49,12 +50,15 @@ export class Player {
     this.pos.addScaledVector(this.vel, dt); const h = this.height; let r = ph.resolve(this.pos, R, h, this.vel);
     // step up small ledges
     const wanted = Math.hypot(wx, wz) * dt, got = Math.hypot(this.pos.x - bx, this.pos.z - bz);
-    if (was && wanted > 1e-4 && got < wanted * 0.55) {
-      up.set(bx, oy + 0.36, bz); const dx = wx / (max || 1), dz = wz / (max || 1); up.x += dx * Math.max(wanted, 0.03); up.z += dz * Math.max(wanted, 0.03);
-      if (!ph.overlaps(up, R - 0.01, h, 0) && this.level.b.isAir([up.x, up.y + 0.4, up.z])) { const f = ph.floor(tmp.set(up.x + dx * R * 0.8, up.y, up.z + dz * R * 0.8), 0.02, 0.5); if (f && f.y > oy + 0.03 && f.ny > 0.7) { this.pos.set(up.x, Math.max(f.y, oy), up.z); this.vel.y = 0; r = ph.resolve(this.pos, R, h, this.vel); r.ground = 1; } }
+    // lower lifts are for low openings, where there is no headroom for the full one
+    if (was && wanted > 1e-4 && got < wanted * 0.55) for (const lift of [0.36, 0.22, 0.12]) {
+      up.set(bx, oy + lift, bz); const dx = wx / (max || 1), dz = wz / (max || 1); up.x += dx * Math.max(wanted, 0.03); up.z += dz * Math.max(wanted, 0.03);
+      if (!ph.overlaps(up, R - 0.01, h, 0) && this.level.b.isAir([up.x, up.y + 0.4, up.z])) { const f = ph.floor(tmp.set(up.x + dx * R, up.y, up.z + dz * R), 0.02, 0.5); if (f && f.y > oy + 0.03 && f.ny > 0.7) { this.pos.set(up.x, Math.max(f.y, oy), up.z); this.vel.y = 0; r = ph.resolve(this.pos, R, h, this.vel); r.ground = 1; this.stepT = 0.12; break; } }
     }
     let g = r.ground > 0.6;
-    if (!g && was && vy <= 0) { const f = ph.floor(this.pos, 0.2, 0.32); if (f && f.ny > 0.7) { this.pos.y = f.y; this.vel.y = 0; g = true; } }
+    // half over a ledge: do not get pulled back down to the floor behind it
+    this.stepT -= dt; if (!g && was && this.stepT > 0) g = r.ground > 0.2;
+    if (!g && was && vy <= 0 && this.stepT <= 0) { const f = ph.floor(this.pos, 0.2, 0.32); if (f && f.ny > 0.7) { this.pos.y = f.y; this.vel.y = 0; g = true; } }
     if (g) { const f = ph.floor(this.pos, 0.35, 0.4); if (f) this.surface = f.surface; }
     if (!was && g && this.air > 0.1) { this.events.push({ type: 'land', speed: -vy, surface: this.surface }); this.eyeLag -= Math.min(0.2, -vy * 0.028); }
     this.air = g ? 0 : this.air + dt; this.grounded = g;

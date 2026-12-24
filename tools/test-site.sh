@@ -1,0 +1,16 @@
+#!/bin/sh
+# The robot plays the finished (minified) game as committed: one winning route per mission.   sh tools/test-site.sh <empty folder for the build>
+# The build is the one publish.sh makes, plus the robot as a second entry, so both use the same code.
+set -e
+cd "$(dirname "$0")/.."; root="$PWD"; out="$1/cold-entry"; [ -n "$1" ] && [ ! -e "$out" ] || { echo "give a folder without a cold-entry folder in it"; exit 1; }
+tree="$(mktemp -d)"; srv=""; trap '[ -z "$srv" ] || kill $srv 2>/dev/null; git worktree remove --force "$tree" 2>/dev/null || true' EXIT
+git worktree add --detach --force "$tree" HEAD >/dev/null 2>&1; ln -s "$root/node_modules" "$tree/node_modules"; rm -rf "${tree:?}/public/hd"
+cat > "$tree/vite.site.ts" <<'C'
+import { defineConfig, mergeConfig } from 'vite'; import base from './vite.config';
+export default mergeConfig(base, defineConfig({ build: { rollupOptions: { input: { bot: 'src/bot.ts' }, preserveEntrySignatures: 'exports-only', output: { entryFileNames: (c) => c.name === 'bot' ? 'src/bot.js' : 'assets/[name]-[hash].js' } } } }));
+C
+sed -i '' "s/input: pages.filter((p) => p === 'index.html')/input: { index: 'index.html' }/" "$tree/vite.config.ts"
+(cd "$tree" && npx vite build -c vite.site.ts --outDir "$out" --emptyOutDir > "$1/build.txt" 2>&1) || { tail -20 "$1/build.txt"; exit 1; }
+python3 -I -m http.server 5215 --bind 127.0.0.1 --directory "$1" > "$1/server.txt" 2>&1 & srv=$!; sleep 1
+jobs=""; for a in "m1_checkin --plan careful" "m2_thunder --route ghost" "m3_embassy --plan careful" "m4_pen --route shot" "m5_castle --route wine"; do set -- $a; PORT=5215 BOT=/cold-entry/src/bot.js node tools/play.mjs $a --every 0 --max 1500 > "${out%/cold-entry}/$1.txt" 2>&1 & jobs="$jobs $!"; done
+bad=0; for j in $jobs; do wait $j || bad=$((bad+1)); done; for f in "${out%/cold-entry}"/m*.txt; do echo "$(basename "$f" .txt) $(grep -oE '"(won|time|spotted|noticed)": [^,]*' "$f" | tr '\n' ' ') $(grep -E 'rror' "$f" | head -1 | cut -c1-140)"; done; [ $bad = 0 ] && echo "all won" || { echo "$bad not won"; exit 1; }

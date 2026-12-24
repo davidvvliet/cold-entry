@@ -1,0 +1,66 @@
+/** Baked light on the GPU: one colour and one direction atlas, summed from per-lamp tiles whenever a lamp changes. */
+import * as THREE from 'three/webgpu';
+import type { Level } from '../../world/level';
+import { fingerprint } from '../../world/soup';
+import { url } from '../assets';
+import { hdLayout, layerOf, TILE, type HdHead, type HdLayout } from './layout';
+import type { LevelBuilder } from '../../world/builder';
+import { G } from '../psmaterial';
+import { NotReady } from '../mode';
+import { common } from './wgsl';
+import { T, target, tex } from './gpu';
+
+interface Block { name: string; first: number; n: number; w: [number, number, number] }
+/** classic flash strength is applied after the display curve; light adds up before it */
+export const flashPow = (x: number) => Math.pow(Math.max(0, x), 2.2);
+
+export class BakedLight {
+  layout: HdLayout; rt: THREE.RenderTarget; ok = false; bytes = 0; version = 0;
+  private ind: Block[] = []; private dir: Block[] = []; private meshI: THREE.Mesh | null = null; private meshD: THREE.Mesh | null = null; private wI!: THREE.InstancedBufferAttribute; private wD!: THREE.InstancedBufferAttribute; private scene = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private dirty = true; private tex: THREE.Texture[] = [];
+  constructor(private level: Level, private b: LevelBuilder) { this.layout = hdLayout(b); const { w, h } = this.layout; this.rt = target(w, h, THREE.HalfFloatType, { count: 2, names: ['lit', 'way'] }); }
+  get color() { return this.rt.textures[0]; }
+  get way() { return this.rt.textures[1]; }
+
+  async load() {
+    const { level: L, layout: lay } = this;
+    const r = await fetch(url(`hd/bake/${L.name}.bin`) + `?h=${fingerprint(L.b)}`); if (!r.ok || (r.headers.get('content-type') ?? '').includes('html')) if (new URLSearchParams(location.search).has('nobake')) { this.ok = true; return; /* for authors: look at a mission before its light is made */ } else throw new NotReady('The realistic picture is not ready for this mission yet. Staying in classic.');
+    let raw = new Uint8Array(await r.arrayBuffer()); if (raw[0] === 0x1f && raw[1] === 0x8b) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const hl = new DataView(raw.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + hl))) as HdHead; if (head.w !== lay.w || head.h !== lay.h) throw new NotReady('This mission has changed since its realistic light was made. Staying in classic.'); if (head.hash !== fingerprint(L.b)) console.warn('realistic light is stale for', L.name);
+    const n = head.layers.reduce((s, l) => s + l.n, 0), m = head.lamps.reduce((s, l) => s + l.n, 0), S = TILE * TILE; let o = 4 + hl; const u32 = (c: number) => { const a = new Uint32Array(raw.buffer.slice(o, o + c * 4)); o += c * 4; return a; }, f32 = (c: number) => { const a = new Float32Array(raw.buffer.slice(o, o + c * 4)); o += c * 4; return a; };
+    const t1 = u32(n), s1 = f32(n), pl = raw.subarray(o, o + n * S * 6); o += n * S * 6; const t2 = u32(m), s2 = f32(m), pd = raw.subarray(o, o + m * S); let at = 0; for (const l of head.layers) { this.ind.push({ name: l.name, first: at, n: l.n, w: [0, 0, 0] }); at += l.n; } at = 0; for (const l of head.lamps) { this.dir.push({ name: l.id, first: at, n: l.n, w: [0, 0, 0] }); at += l.n; }
+    // tiles side by side in a texture 2048 wide
+    const W = 2048, per = W / TILE, sheet = (cnt: number, ch: number, f: (d: Uint8Array, tile: number, q: number, at: number) => void) => { const h = Math.max(1, Math.ceil(cnt / per)) * TILE, d = new Uint8Array(W * h * ch); for (let i = 0; i < cnt; i++) { const x = (i % per) * TILE, y = Math.floor(i / per) * TILE; for (let q = 0; q < S; q++) f(d, i, q, ((y + (q >> 3)) * W + x + (q & 7)) * ch); } const t = new THREE.DataTexture(d, W, h, ch === 4 ? THREE.RGBAFormat : THREE.RedFormat); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; this.bytes += d.length; this.tex.push(t); return t; };
+    const P = n * S, A = sheet(n, 4, (d, i, q, a) => { const k = i * S + q; d[a] = pl[k]; d[a + 1] = pl[P + k]; d[a + 2] = pl[P * 2 + k]; d[a + 3] = 255; }), B = sheet(n, 4, (d, i, q, a) => { const k = P * 3 + i * S + q; d[a] = pl[k]; d[a + 1] = pl[P + k]; d[a + 2] = pl[P * 2 + k]; d[a + 3] = 255; }), D = sheet(m, 1, (d, i, q, a) => { d[a] = pd[i * S + q]; });
+    const lampPos = new Map(this.b.lights.map((l) => [l.id, l]));
+    [this.meshI, this.wI] = this.tiles(n, t1, s1, null, [A, B]); if (m) [this.meshD, this.wD] = this.tiles(m, t2, s2, (i) => { const k = this.dir.findIndex((q) => i >= q.first && i < q.first + q.n), l = lampPos.get(this.dir[k].name)!; return l.type === 'sun' ? [-l.dir![0], -l.dir![1], -l.dir![2], 0] : [...l.pos, 1]; }, [D]);
+    this.scene.add(this.meshI); if (this.meshD) this.scene.add(this.meshD); this.ok = true; this.weigh(new Map());
+  }
+  private tiles(n: number, at: Uint32Array, scale: Float32Array, lamp: ((i: number) => number[]) | null, sheets: THREE.Texture[]): [THREE.Mesh, THREE.InstancedBufferAttribute] {
+    const lay = this.layout, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 2, 1, 0, 3, 2]); g.instanceCount = n;
+    const a = new Float32Array(n * 4), w = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), TW = lay.w / TILE; w.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < n; i++) a.set([(at[i] % TW) * TILE, Math.floor(at[i] / TW) * TILE, i, scale[i]], i * 4); g.setAttribute('tile', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('weight', w);
+    if (lamp) { const p = new Float32Array(n * 4); for (let i = 0; i < n; i++) p.set(lamp(i), i * 4); g.setAttribute('lamp', new THREE.InstancedBufferAttribute(p, 4)); }
+    const m = new THREE.NodeMaterial(); m.name = 'light tiles'; m.depthTest = m.depthWrite = false; m.transparent = true; m.blending = THREE.CustomBlending; m.blendSrc = m.blendDst = m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor; m.side = THREE.DoubleSide;
+    const pos = T.attribute('position', 'vec3'), tl = T.attribute('tile', 'vec4'), px = tl.xy.add(pos.xy.mul(TILE)); m.vertexNode = T.vec4(px.x.div(lay.w).mul(2).sub(1), T.float(1).sub(px.y.div(lay.h).mul(2)), 0.5, 1);
+    const q = pos.xy.mul(TILE).toVarying(), i = tl.toFlat ? tl.toVarying().setInterpolation('flat') : tl, wt = T.attribute('weight', 'vec3').toVarying().setInterpolation('flat'), gr = lay.grid, grid = [T.vec4(gr.min[0], gr.min[1], gr.min[2], gr.sx), T.vec4(gr.n[0], gr.n[1], gr.n[2], gr.perRow), T.vec4(gr.sy, lay.chartsH, 0, 0)], decl = T.code('var<private> tileWay: vec4f;');
+    const f = lamp ? T.wgslFn(`fn directTile(A: texture_2d<f32>, q: vec2f, tile: vec4f, w: vec3f, lamp: vec4f, g0: vec4f, g1: vec4f, g2: vec4f) -> vec4f {
+      let k = i32(tile.z + .5); let p = min(vec2i(q), vec2i(7)); let v = textureLoad(A, vec2i((k % 256) * 8, (k / 256) * 8) + p, 0).r; let e = v * v * tile.w; let at = tile.xy + vec2f(p); tileWay = vec4f(0.); var c = e * w;
+      // points of the light grid store the mean over all directions: a lamp seen from one side counts a quarter of what a surface facing it gets, and the baker halved it already
+      if (at.y >= g2.y) { c *= .5; let r = floor((at.y - g2.y) / (g1.z + 1.)); let col = floor(at.x / (g1.x + 1.)); let cell = vec3f(at.x - col * (g1.x + 1.), r * g1.w + col, at.y - g2.y - r * (g1.z + 1.)); let P = g0.xyz + cell * vec3f(g0.w, g2.x, g0.w); let d = select(lamp.xyz, lamp.xyz - P, lamp.w > .5); tileWay = vec4f(normalize(d + vec3f(1e-5)) * lum(c), 0.); }
+      return vec4f(c, 0.); }`, [common, decl]) : T.wgslFn(`fn bounceTile(A: texture_2d<f32>, B: texture_2d<f32>, q: vec2f, tile: vec4f, w: vec3f) -> vec4f {
+      let k = i32(tile.z + .5); let at = vec2i((k % 256) * 8, (k / 256) * 8) + min(vec2i(q), vec2i(7)); let v = textureLoad(A, at, 0).rgb; let c = v * v * tile.w * w; tileWay = vec4f((textureLoad(B, at, 0).rgb * 2. - 1.) * lum(c), 0.); return vec4f(c, 0.); }`, [common, decl]);
+    m.fragmentNode = T.outputStruct((lamp ? f({ A: tex(sheets[0]), q, tile: i, w: wt, lamp: T.attribute('lamp', 'vec4').toVarying().setInterpolation('flat'), g0: grid[0], g1: grid[1], g2: grid[2] }) : f({ A: tex(sheets[0]), B: tex(sheets[1]), q, tile: i, w: wt })), T.expression('tileWay', 'vec4'));
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; return [mesh, w];
+  }
+  /** `live` gives, for lamps drawn in real time, the share (0..1) that is taken over; their baked direct light gives way by as much. */
+  weigh(live: Map<string, number>) {
+    if (!this.ok) return; const x = this.b.exposure, f = G.uFlash.value, fl: [number, number, number] = [flashPow(f.r), flashPow(f.g), flashPow(f.b)]; let ch = false;
+    const set = (k: Block, a: THREE.InstancedBufferAttribute, r: number, g: number, b: number) => { if (Math.abs(k.w[0] - r) + Math.abs(k.w[1] - g) + Math.abs(k.w[2] - b) < 1e-4) return; k.w = [r, g, b]; const q = a.array as Float32Array; for (let i = k.first; i < k.first + k.n; i++) { q[i * 3] = r; q[i * 3 + 1] = g; q[i * 3 + 2] = b; } a.needsUpdate = true; ch = true; };
+    const on = new Map<string, boolean>(); for (const l of this.level.lamps) { const k = layerOf(l.d); on.set(k, on.get(k) || l.on); }
+    for (const k of this.ind) { const flash = k.name[0] === '!', w = k.name === '@ambient' || (flash ? true : on.get(k.name)) ? x : 0; if (flash) set(k, this.wI, fl[0] * w, fl[1] * w, fl[2] * w); else set(k, this.wI, w, w, w); }
+    for (const l of this.level.lamps) { const k = this.dir.find((q) => q.name === l.d.id); if (!k || !k.n) continue; const w = (l.on || l.d.flash ? x : 0) * (1 - (live.get(l.d.id) ?? 0)), c = l.d.flash ? fl : l.d.color; set(k, this.wD, c[0] * w, c[1] * w, c[2] * w); }
+    if (ch) this.dirty = true;
+  }
+  /** Sum the tiles again if anything changed. */
+  update(r: THREE.WebGPURenderer): boolean { if (!this.dirty || !this.ok) return false; this.dirty = false; this.version++; r.setMRT(null); r.setRenderTarget(this.rt); const a = r.autoClear; r.autoClear = false; r.setClearColor(0x000000, 0); r.clear(true, false, false); r.render(this.scene, this.cam); r.autoClear = a; return true; }
+  dispose() { this.rt.dispose(); for (const t of this.tex) t.dispose(); for (const m of [this.meshI, this.meshD]) { m?.geometry.dispose(); (m?.material as THREE.Material | undefined)?.dispose(); } }
+}

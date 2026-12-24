@@ -1,0 +1,145 @@
+/** The realistic twin of each classic material: writes the surface into the G-buffer, or shades it at once if it is see-through. */
+import * as THREE from 'three/webgpu';
+import { G, type PsInfo, type PsMaterial } from '../psmaterial';
+import { matInfo } from '../mesh';
+import { common } from './wgsl';
+import { surfaceLib } from './shade';
+import means from './means.json';
+import { smp, T, tex, type N } from './gpu';
+import { FLAT, guessLook, KIND, type MapSet, type TextureLibrary } from './textures';
+
+export type Way = 'solid' | 'decal' | 'glass' | 'air';
+export interface Twin { mat: THREE.NodeMaterial; way: Way; name: string; sets: MapSet[] }
+/** What every shader reads. Textures are repointed, never rebuilt. */
+export interface Shared { F: THREE.Texture; lit: N; dir: N; shS: N; shD: N; sun: N; torch: N; env: N; /** height of the first thing under the open sky, from the game's own weather */ roof: N; depth: N; /** the same, for things drawn while the depth itself is in use */ depthCopy: N }
+
+export const surface = T.code(/* wgsl */`
+var<private> gN: vec4f; var<private> gM: vec4f; var<private> gL: vec4f; var<private> gV: vec4f;
+// screen y runs down here, and a picture may be mirrored: the sign of the area keeps raised things raised
+fn frame(N: vec3f, p: vec3f, uv: vec2f) -> mat3x3f { let dp1 = dpdx(p); let dp2 = dpdy(p); let d1 = dpdx(uv); let d2 = dpdy(uv); let a = cross(dp2, N); let b = cross(N, dp1); let t = a * d1.x + b * d2.x; let q = a * d1.y + b * d2.y; let m = inverseSqrt(max(max(dot(t, t), dot(q, q)), 1e-20)) * select(-1., 1., dot(dp1, a) > 0.); return mat3x3f(t * m, q * m, N); }
+// breaks up visible repeats: two shifted copies of the picture, chosen by slow noise
+struct Tile { a: vec2f, b: vec2f, k: f32, dx: vec2f, dy: vec2f, on: f32 };
+fn tiler(uv: vec2f, on: f32, bias: f32) -> Tile { var t: Tile; t.dx = dpdx(uv) * bias; t.dy = dpdy(uv) * bias; t.on = on; t.a = uv; t.b = uv; if (on > .5) { let k = vnoise(vec3f(uv * .9, 3.7)) * 7.; let i = floor(k); t.k = smoothstep(.25, .75, fract(k)); t.a = uv + sin(vec2f(3., 7.) * i) * 3.1; t.b = uv + sin(vec2f(3., 7.) * (i + 1.)) * 3.1; } return t; }
+fn pick(m: texture_2d<f32>, s: sampler, t: Tile) -> vec4f { let a = textureSampleGrad(m, s, t.a, t.dx, t.dy); if (t.on < .5) { return a; } return mix(a, textureSampleGrad(m, s, t.b, t.dx, t.dy), t.k); }
+// normal maps come as plain xyz, or (kind 2) with x in red and y in alpha
+fn bumps(q: vec4f, kind: f32) -> vec3f { if (kind < 1.5) { return q.xyz * 2. - 1.; } let xy = vec2f(q.r, q.a) * 2. - 1.; return vec3f(xy, sqrt(max(1. - dot(xy, xy), 0.))); }
+fn gammaIn(c: vec3f) -> vec3f { return pow(max(c, vec3f(0.)), vec3f(2.2)); }
+fn arriving(F: texture_2d<f32>, C: texture_2d<f32>, D: texture_2d<f32>, S: sampler, lit: vec4f, n0: vec3f, n: vec3f) -> vec3f {
+  if (lit.w > .5) { return volIrr(volume(F, C, D, S, lit.xyz), n); }
+  let e = textureSampleLevel(C, S, lit.xy, 0.).rgb; let d = textureSampleLevel(D, S, lit.xy, 0.).rgb / max(lum(e), 1e-5); return e * clamp((1. + 1.7 * dot(n, d)) / max(1. + 1.7 * dot(n0, d), .2), .36, 1.82);
+}
+// how far a place lies open to the rain: 0 under a roof, 1 outside
+fn openSky(R: texture_2d<f32>, F: texture_2d<f32>, p: vec3f) -> f32 {
+  let g = fr(F, ROOF); let sz = vec2f(textureDimensions(R)); let q = (p.xz - g.xy) / g.zw * sz - .5; let i = floor(q); let f = q - i; var s = 0.;
+  for (var k = 0; k < 4; k++) { let o = vec2f(f32(k & 1), f32(k >> 1)); let c = i + o; if (any(c < vec2f(0.)) || any(c >= sz)) { continue; } let w = mix(1. - f, f, o); s += w.x * w.y * step(textureLoad(R, vec2i(c), 0).r, p.y + .12); } return s;
+}
+// rings spreading from drops on standing water
+fn rings(p: vec2f, t: f32) -> vec2f {
+  var s = vec2f(0.); for (var k = 0; k < 3; k++) { let q = p * (3.1 + f32(k) * 1.3) + f32(k) * 17.3; let i = floor(q); let h = hash22(i + f32(k) * 7.); let time = t * 1.35 + h.x * 9.; let j = floor(time); let a = fract(time); let c = .3 + .4 * hash22(i + j * 3.7); let d = q - i - c; let r = length(d); let w = r - a * .32; s += d / max(r, 1e-3) * sin(w * 95.) * exp(-w * w * 900.) * (1. - a) * (1. - a); } return s;
+}
+struct Damp { alb: f32, n: vec3f, rough: f32 };
+fn rained(R: texture_2d<f32>, F: texture_2d<f32>, P: vec3f, n0: vec3f, n: vec3f, rough: f32, metal: f32, low: f32) -> Damp {
+  var o: Damp; o.alb = 1.; o.n = n; o.rough = rough; let on = fr(F, WET).x; if (on < .01) { return o; } let open = openSky(R, F, P + vec3f(n0.x, 0., n0.z) * .5) * on; if (open < .01) { return o; }
+  let up = sat(n0.y); let soak = sat((rough - .35) * 2.5) * (1. - metal); var w = open * smoothstep(-.3, .3, n0.y + .25);
+  if (up < .5) { let run = vnoise(vec3f(P.x * 5.5, P.y * .5, P.z * 5.5)) * .65 + vnoise(vec3f(P.x * 1.3, P.y * .7, P.z * 1.3)) * .5; w *= smoothstep(.42, .75, run); }
+  o.alb = 1. - .38 * soak * w; o.rough = mix(rough, .24 + .3 * rough, w * .85);
+  if (up > .93) { // water stands where the ground dips
+    let dip = fbm3(vec3f(P.xz * .42, 2.3)) + (vnoise(vec3f(P.xz * 2.7, 5.1)) - .5) * .13 - low * .12; let far = length(dpdx(P)) + length(dpdy(P)); let pool = smoothstep(.535, .6, dip) * w; let edge = smoothstep(.47, .56, dip) * w; o.alb *= 1. - .3 * edge * (.4 + .6 * soak); o.rough = mix(mix(o.rough, o.rough * .75, edge), .05, pool);
+    let r = rings(P.xz, fr(F, CAM).w) * .16 * smoothstep(.03, .008, far); o.n = normalize(mix(o.n, normalize(n0 + vec3f(r.x, 0., r.y)), pool)); }
+  return o;
+}
+`, [common]);
+
+const solidFn = T.wgslFn(/* wgsl */`fn solid(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec4f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, cur: vec4f, prv: vec4f, gun: f32, gain: f32) -> vec4f {
+  // a: rough, metal, coat, sheen   b: glow, emission strength, normal map (0 none, 1 xyz, 2 two channels), has ORM   c: kind, tile breaking, detail repeats per uv, bump strength
+  let bias = fr(F, MISC).x; let t = tiler(uv, c.y, bias); var A = pick(mA, s, t); let cutw = abs(col.a);
+  if (col.a < 0.) { if (A.a < .5) { discard; } }
+  var n0 = normalize(Ng) * select(-1., 1., front > .5); let fm = frame(n0, P, uv); var n = n0; var rough = a.x; var metal = a.y; var ao = 1.;
+  if (b.z > .5) { var m = bumps(pick(mN, s, t), b.z); m = vec3f(m.xy * c.w, max(m.z, .1)); if (c.z > 0.) { let q = textureSampleGrad(mD, s, uv * c.z, t.dx * c.z, t.dy * c.z).xyz * 2. - 1.; m = vec3f(m.xy + q.xy * .6, m.z); } n = normalize(fm * m); }
+  if (b.w > .5) { let o = pick(mO, s, t).rgb; ao = o.r; rough = o.g; metal = o.b; }
+  let V = normalize(fr(F, CAM).xyz - P); if (dot(n, V) < .02 && gun < .5) { n = normalize(n + V * (.02 - dot(n, V))); }
+  // slow variation nothing real is without: cloudy dirt in tone, polish and dust in gloss
+  if (lit.w < 1.5 && gun < .5) { let w = fbm3(P * .55) - .5; let w2 = vnoise(P * 3.1) - .5; A = vec4f(A.rgb * (1. + w * .26 + w2 * .08), A.a); rough = rough * (1. + w * .35 + w2 * .12); }
+  var damp = 1.; if (gun < .5 && b.x < .5) { let q = rained(R, F, P, n0, n, rough, metal, select(0., ao, b.w > .5)); damp = select(q.alb, 1., lit.w > 1.5); n = select(q.n, n, lit.w > 1.5); rough = select(q.rough, mix(rough, q.rough, .6), lit.w > 1.5); }
+  // fine bumps that the pixel can no longer show become roughness, or they would glitter
+  let nx = dpdx(n); let ny = dpdy(n); let v = min((dot(nx, nx) + dot(ny, ny)) * .35, .12); rough = clamp(sqrt(rough * rough + v), .045, 1.);
+  let alb = clamp(A.rgb * damp * gain * gammaIn(col.rgb) * pow(max(tint, .02), 2.2), vec3f(0.), vec3f(.92)); let k = b.x;
+  gN = vec4f(n, a.z); gM = vec4f(rough, metal, c.x / 8., a.w);
+  if (k > .98) { gL = vec4f(A.rgb * gammaIn(col.rgb) * b.y, -1.); } else { gL = vec4f(arriving(F, C, D, Ls, lit, n0, n) * (1. - k) + vec3f(k) * b.y, 1.); }
+  let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.);
+  return vec4f(alb, ao * max(cutw, 1.));
+}`, [common, surface]);
+
+const decalFn = T.wgslFn(/* wgsl */`fn stain(mA: texture_2d<f32>, mO: texture_2d<f32>, s: sampler, uv: vec2f, Ng: vec3f, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f) -> vec4f {
+  let A = textureSample(mA, s, uv); let k = A.a * col.a; if (k < .004) { discard; } var rough = a.x; if (b.w > .5) { rough = textureSample(mO, s, uv).g; }
+  gN = vec4f(normalize(Ng) * select(-1., 1., front > .5), k * .35); gM = vec4f(rough, 0., c.x / 8., k); gL = vec4f(0.); gV = vec4f(0.); return vec4f(A.rgb * gammaIn(col.rgb), k);
+}`, [common, surface]);
+
+/** Glass, smoke, sparks: lit where they are, laid over the finished picture. Second output marks pixels whose history cannot be trusted. */
+const clearFn = T.wgslFn(/* wgsl */`fn seeThrough(F: texture_2d<f32>, mA: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, shS: texture_depth_2d_array, shD: texture_depth_2d_array, shT: texture_depth_2d_array, E: texture_2d_array<f32>, dep: texture_depth_2d, px: vec2f, uv: vec2f, P: vec3f, Ng: vec3f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, mode: f32) -> vec4f {
+  let A = textureSample(mA, s, uv); var al = A.a * col.a; let cam = fr(F, CAM).xyz; let V = normalize(cam - P); var n = normalize(Ng) * select(-1., 1., front > .5); let base = A.rgb * gammaIn(col.rgb) * pow(max(tint, .02), 2.2); let noise = ign(px, fr(F, SIZE).w);
+  let fog = fr(F, FOG); let dist = length(cam - P); let q = sat((dist - fog.x) / (fog.y - fog.x)); let clear = 1. - q * (2. - q) * fog.z;
+  if (mode > 1.5) { gM = vec4f(min(al * lum(base) * 4., .9)); return vec4f(base * al * b.y * clear, 1.); }          // adds light
+  if (mode > .5) {                                                                                              // smoke, dust, steam: soft where it meets things
+    let zw = worldAt(F, px / fr(F, SIZE).xy, textureLoad(dep, vec2i(px), 0)); al *= sat((length(cam - zw) - dist) * 5.) * sat((dist - .15) * 3.);
+    let v = volume(F, C, D, Ls, P); var e = v.e * 1.5; let cnt = i32(fr(F, COUNTS).x);
+    for (var i = 0; i < cnt; i++) { var l = lampOf(F, i); let bm = beam(&l, P); if (lum(bm.e) < .004) { continue; } if (lampBlock(&l, shS, shD, P) <= 0.) { e += bm.e * .5; } }
+    for (var i = 0; i < 4; i++) { let t = torch(F, shT, i, P, vec3f(0.), noise, 1); e += fr(F, SPOTS + i * SPOT_STRIDE + 1).rgb * t.w * .6; } let pc = fr(F, PT_COL); let pd = length(fr(F, PT_POS).xyz - P); e += pc.rgb * sq(sat(1. - pd / pc.w)) * .7;
+    gM = vec4f(sat(al * 1.5)); return vec4f(mix(e * base, base * b.y, b.x) * clear * al, 1. - al);
+  }
+  // glass: mostly what it mirrors, plus the dirt on it
+  let nv = sat(dot(n, V)); if (nv < .001) { n = V; } let R = reflect(-V, n); let f = .04 + .96 * pow(1. - nv, 5.); let v = volume(F, C, D, Ls, P + n * .1); let irr = volIrr(v, n); let env = roomEnv(F, E, Ls, P, R, .08); var sp = mix(irr * .6, env.rgb, sat(env.w)) * f; var df = irr;
+  var S: Surf; S.alb = base; S.n = n; S.v = V; S.f0 = vec3f(.04); S.rough = .09; S.nv = max(nv, .02); let cnt = i32(fr(F, COUNTS).x);
+  for (var i = 0; i < cnt; i++) { var l = lampOf(F, i); let bm = beam(&l, P); if (lum(bm.e) < .004 || lampBlock(&l, shS, shD, P + n * .03) > 0.) { continue; } let k = lampLit(&l, P, S, bm); let d = base * bm.e * max(dot(n, bm.l), 0.); sp += max(k - d, vec3f(0.)); df += bm.e * abs(dot(n, bm.l)); }
+  for (var i = 0; i < 4; i++) { let t = torch(F, shT, i, P, n * .5, noise, 1); if (t.w > 0.) { let e = fr(F, SPOTS + i * SPOT_STRIDE + 1).rgb * t.w; df += e; sp += spec(S, t.xyz, e, .0005) * max(dot(n, t.xyz), 0.); } }
+  gM = vec4f(sat(al * .4 + lum(sp))); let cover = sat(al + f); return vec4f((sp + df * base * al) * clear, 1. - cover);
+}`, [common, surface, surfaceLib]);
+
+const GLASS = /glass|water|ice_clear|window/, AIR = /smoke|puff|steam|fog|dust|breath|spark|flame|fire|beam|halo|glow|cone|mist|spray|flash/;
+let frameNo = 0; export const nextFrame = () => { frameNo++; }; export const pass = { gun: 0 };
+const prev = new WeakMap<THREE.Object3D, { f: number; now: THREE.Matrix4; old: THREE.Matrix4 }>();
+const psOf = (o: THREE.Object3D) => (o as { userData: { hdPs?: PsMaterial } }).userData.hdPs;
+
+/** One shader per distinct surface; colour, glow, opacity and the like are read from the object being drawn, so spawning a new one costs nothing. */
+export class Twins {
+  private all = new Map<string, Twin>(); private samplers: N;
+  constructor(private lib: TextureLibrary, private sh: Shared) { this.samplers = null; void this.samplers; }
+  wayOf(p: PsInfo, polyOffset: boolean): Way { if (p.add) return 'air'; if (!p.blend) return 'solid'; const n = typeof p.tex === 'string' ? p.tex : ''; if (AIR.test(n) && !/burn|soot/.test(n)) return 'air'; return !polyOffset && GLASS.test(n) ? 'glass' : 'decal'; }
+  /** `lit` = baked level geometry with its own `lit` attribute; otherwise a movable thing read from the light grid. */
+  get(p: PsInfo, lit: boolean, polyOffset = false, skinned = false): Twin {
+    const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : ''].join('|');
+    let t = this.all.get(id); if (t) return t; const set = own ? null : this.lib.get(name), look = own ? { rough: 0.85, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0, fixed: false } : guessLook(name), e = set?.entry, m = new THREE.NodeMaterial(); m.name = id; m.lights = false; m.fog = false; m.toneMapped = false; m.side = p.double || way === 'glass' ? THREE.DoubleSide : THREE.FrontSide;
+    const F = tex(this.sh.F), mA = tex(own ? this.fix(p.tex as THREE.Texture) : FLAT.map), mN = tex(FLAT.normal), mO = tex(FLAT.orm), mD = tex(FLAT.normal), u = (x: number[]) => T.uniform(new THREE.Vector4(...x)), s = smp(mA), Ls = smp(this.sh.lit);
+    const shine = !set?.hd && (p.spec ?? 0) > 0 && !look.metal && !look.fixed ? Math.min(look.rough, 0.62 - Math.min(0.45, p.spec! * 0.5)) : look.rough;
+    const A = u([shine, look.metal, (e?.coat as number) ?? look.coat, (e?.sheen as number) ?? look.sheen]), B = u([0, 1, 0, 0]), C = u([name.startsWith('snow') ? KIND.snow : look.kind, e?.stochastic ? 1 : 0, 0, set?.hd ? (/plaster|office_wall|military_wall|wallpaper/.test(name) ? 0.45 : 1) : look.bump]);
+    const mean = (means as Record<string, number[]>)[name], want = T.uniform(0); // overall tone of the classic picture, which guards and bake were tuned to
+    const sets = set ? [set] : []; if (set) { const put = () => { mA.value = set.map; want.value = set.hd && mean && !p.cut ? mean[0] * 0.2126 + mean[1] * 0.7152 + mean[2] * 0.0722 : 0; if (set.normal) { mN.value = set.normal; B.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; B.value.w = 1; } }; put(); void set.ready.then(put); if (e?.detail) { const d = this.lib.get(e.detail as string); sets.push(d); void d.ready.then(() => { if (d.normal && d.hd) { mD.value = d.normal; C.value.z = set.size / ((e.detailSize as number) ?? 0.1); } }); } }
+    // per object: colour with opacity (negative = cut out), glow and its strength, scrolling, last frame's place
+    const colr = T.uniform(new THREE.Vector4(1, 1, 1, 1)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); if (q) { const c = q.uniforms.uColor.value as THREE.Color; self.value.set(c.r, c.g, c.b, way === 'solid' ? (p.cut ? -1 : 1) : q.uniforms.uOpacity.value); } else self.value.set(1, 1, 1, way === 'solid' ? (p.cut ? -1 : 1) : p.opacity ?? 1); });
+    const gl = T.uniform(new THREE.Vector4(p.glow ?? 0, 1, 0, 0)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); self.value.x = q ? q.uniforms.uGlow.value : p.glow ?? 0; self.value.y = (object.userData.hdGlow as number) ?? (glow ? 1.6 : 1); });
+    const old = T.uniform(new THREE.Matrix4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { let q = prev.get(object); if (!q) prev.set(object, (q = { f: frameNo, now: object.matrixWorld.clone(), old: object.matrixWorld.clone() })); if (q.f !== frameNo) { if (frameNo - q.f > 1) q.old.copy(object.matrixWorld); else q.old.copy(q.now); q.now.copy(object.matrixWorld); q.f = frameNo; } self.value.copy(q.old); });
+    const gun = T.uniform(0).onObjectUpdate((_: unknown, self: N) => { self.value = pass.gun; }), scroll = G.uTime, sc = p.scroll ?? [0, 0]; const time = T.uniform(0).onObjectUpdate((_: unknown, self: N) => { self.value = scroll.value; });
+    const uv = T.uv().add(T.vec2(sc[0], sc[1]).mul(time)), W = T.positionWorld, Ng = T.normalWorldGeometry ?? T.normalWorld, tint0 = T.attribute('tint', 'float'), tint = T.select(tint0.lessThanEqual(0), T.float(1), tint0).toVarying(), front = T.select(T.frontFacing, T.float(1), T.float(0));
+    if (way === 'solid') {
+      const litN = lit ? T.attribute('lit', 'vec4').toVarying() : T.vec4(W.add(Ng.mul(0.12)), 2);
+      const mats = T.wgslFn('fn clipOf(F: texture_2d<f32>, p: vec3f, i: i32, j: i32, gun: f32) -> vec4f { return frm(F, select(i, j, gun > .5)) * vec4f(p, 1.); }', [common]);
+      const gain = set?.hd !== undefined ? T.wgslFn('fn toneOf(m: texture_2d<f32>, s: sampler, want: f32) -> f32 { if (want <= 0.) { return 1.; } let c = textureSampleLevel(m, s, vec2f(.5), 20.); return clamp(want / max(lum(c.rgb), .003), .55, 1.7); }', [common])({ m: mA, s, want }).toVarying() : T.float(1);
+      const cur = mats({ F, p: T.modelWorldMatrix.mul(T.vec4(T.positionLocal, 1)).xyz, i: T.int(0), j: T.int(16), gun }).toVarying(), prv = mats({ F, p: old.mul(T.vec4(T.positionPrevious, 1)).xyz, i: T.int(4), j: T.int(20), gun }).toVarying();
+      m.fragmentNode = T.outputStruct(solidFn({ F, mA, mN, mO, mD, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, uv, P: W, Ng, lit: litN, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, cur, prv, gun, gain }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending;
+    } else if (way === 'decal') {
+      m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
+      m.fragmentNode = T.outputStruct(decalFn({ mA, mO, s, uv, Ng, front, col: colr, a: A, b: B, c: C }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4'));
+    } else {
+      m.transparent = true; m.depthWrite = false; const mode = p.add ? 2 : way === 'air' ? 1 : 0;
+      m.fragmentNode = T.outputStruct(clearFn({ F, mA, s, C: this.sh.lit, D: this.sh.dir, Ls, shS: this.sh.shS, shD: this.sh.shD, shT: this.sh.torch, E: this.sh.env, dep: this.sh.depthCopy, px: T.screenCoordinate.xy, uv, P: W, Ng, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, mode: T.float(mode) }), T.expression('gM', 'vec4'));
+    }
+    t = { mat: m, way, name, sets }; this.all.set(id, t); return t;
+  }
+  private fix(t: THREE.Texture) { const c = t as THREE.CanvasTexture; const q = new THREE.CanvasTexture(c.image as HTMLCanvasElement); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; q.wrapS = t.wrapS; q.wrapT = t.wrapT; q.repeat.copy(t.repeat); q.flipY = t.flipY; q.generateMipmaps = true; q.minFilter = THREE.LinearMipmapLinearFilter; q.needsUpdate = true; this.copies.push({ from: c, to: q, v: c.version }); return q; }
+  private copies: { from: THREE.Texture; to: THREE.Texture; v: number }[] = [];
+  /** Drawn pictures (notebook, screens) that changed since last frame. */
+  sync() { for (const c of this.copies) if (c.v !== c.from.version) { c.v = c.from.version; c.to.needsUpdate = true; } }
+  async settle(progress: (f: number) => void) { const s = [...new Set([...this.all.values()].flatMap((t) => t.sets))]; let n = 0; await Promise.all(s.map((q) => q.ready.then(() => progress(++n / s.length)))); }
+  get count() { return this.all.size; }
+}
+export { matInfo };

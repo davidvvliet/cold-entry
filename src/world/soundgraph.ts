@@ -21,7 +21,7 @@ export class SoundGraph {
       const k = this.portals.push({ a: i, b: j, p: q, r: Math.max(...d.map((x) => Math.max(0, x))) / 2, gate }) - 1; this.at[i].push(k); this.at[j].push(k);
     }
   }
-  locate(p: { x: number; y: number; z: number }): number { const q: V3 = [p.x, p.y, p.z]; let best = -1, bi = -1; for (let i = 0; i < this.vols.length; i++) if (inside(this.vols[i], q) && this.vols[i].i > bi) { best = i; bi = this.vols[i].i; } return best; }
+  locate(p: { x: number; y: number; z: number }): number { const q: V3 = [p.x, p.y + 0.02, p.z]; /* feet stand exactly on the edge of a volume */ let best = -1, bi = -1; for (let i = 0; i < this.vols.length; i++) if (inside(this.vols[i], q) && this.vols[i].i > bi) { best = i; bi = this.vols[i].i; } return best; }
   private cache = new Map<string, { t: number; d: number }>();
   /** Metres a sound travels from a to b, up to `max`. Infinity if it cannot get there. */
   distance(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }, max = 80): number {

@@ -11,7 +11,7 @@ The pistol is a machine: it jams, it runs dry without telling you, it gets hot, 
 |---|---|
 | W A S D | move |
 | Shift | slow, silent walk |
-| C / Ctrl | crouch |
+| C / Ctrl | crouch (C stays down; in a window use C, since Ctrl+W closes the tab on Windows) |
 | Space | jump, climb |
 | Q E | lean |
 | Mouse | look, fire, sights |
@@ -23,6 +23,7 @@ The pistol is a machine: it jams, it runs dry without telling you, it gets hot, 
 | V | silent takedown from behind |
 | G | throw a coin |
 | Tab | notebook (hold) |
+| Esc / P | pause, settings |
 
 ## Running it
 
@@ -35,4 +36,4 @@ The pistol is a machine: it jams, it runs dry without telling you, it gets hot, 
 ## Sources
 
 Every photo texture and recording is CC0. The full lists with authors and links are in `docs/TEXTURES.md` and `docs/SOUNDS.md`.
-Built with [three.js](https://threejs.org) and [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) (both MIT). All people, places and countries are invented.
+Built with [three.js](https://threejs.org) and [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) (both MIT, notices in `public/licences.txt`). All people, places and countries are invented.

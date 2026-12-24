@@ -1,4 +1,4 @@
 <!doctype html><meta charset="utf-8"><title>range</title>
 <style>html,body{margin:0;background:#111;overflow:hidden;font:12px ui-monospace,monospace;color:#cfc8b8}canvas{width:100vw;height:100vh;display:block;image-rendering:pixelated}
 #ui{position:fixed;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:560px}#ui button{font:inherit;background:#0009;color:inherit;border:1px solid #555;padding:3px 7px}#s{width:100%;white-space:pre}</style>
-<canvas id="c"></canvas><div id="ui"></div><script type="module" src="/src/weapon/testpage.ts"></script>
+<canvas id="c"></canvas><div id="ui"></div><script type="module">location.search.includes('hd') ? import('/src/weapon/hdpage.ts') : import('/src/weapon/testpage.ts');</script>
