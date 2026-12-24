@@ -12,7 +12,9 @@ import { PlayerBody } from './actors/playerBody';
 import { Notebook } from './ui/notebook';
 import type { Input } from './core/input';
 import { settings } from './core/input';
-import { G, setProbe, type Probe } from './core/psmaterial';
+import { G, holdStill, setProbe, type Probe } from './core/psmaterial';
+import { MeshBuilder } from './core/mesh';
+import { toDynamic } from './core/toMesh';
 import { defaultGrade, type Pipeline, type Grade } from './core/pipeline';
 import { rng } from './core/rng';
 import type { Surface, V3 } from './core/mesh';
@@ -93,7 +95,13 @@ export class Game {
   prints: { p: THREE.Vector3; t: number }[] = []; private lastPrint = new THREE.Vector3(0, -99, 0);
   private footprint() { const p = this.player; if (p.dead || !p.grounded || p.surface !== 'snow' || this.lastPrint.distanceTo(p.pos) < 0.62) return; this.lastPrint.copy(p.pos); const s = p.foot ? 0.11 : -0.11, q = new THREE.Vector3(p.pos.x + Math.cos(p.yaw) * s, p.pos.y, p.pos.z - Math.sin(p.yaw) * s), f = this.level.physics.floor(q, 0.4, 0.5); if (!f) return; q.y = f.y; const m = this.fx.decal('shadow_blob', q, UP, 0.3); m.scale.set(0.13, 0.3, 1); m.rotation.set(-Math.PI / 2, 0, p.yaw); this.prints.push({ p: q, t: this.time }); if (this.prints.length > 80) this.prints.shift(); }
   /** Wall switch for a light group. Guards who find the room dark come and switch it back on. */
-  lightSwitch(id: string, pos: V3, group: string, room?: { min: V3; max: V3 }) { const lit = () => this.level.lamps.some((l) => l.d.group === group && l.on); const s = { id, pos: new THREE.Vector3(...pos), group, room, off: false }; this.switches.push(s); this.interact({ id, pos, r: 0.28, once: false, sound: 'light_switch', noise: 1.5, use: () => { const on = !lit(); this.level.setLight(group, on); s.off = !on; if (!on) this.oddity(new THREE.Vector3(...pos), 12, s); else this.odd = this.odd.filter((o) => o.ignore !== s); this.emit('lamp', s); } }); return s; }
+  lightSwitch(id: string, pos: V3, group: string, room?: { min: V3; max: V3 }) { const lit = () => this.level.lamps.some((l) => l.d.group === group && l.on); const s = { id, pos: new THREE.Vector3(...pos), group, room, off: false }; this.switches.push(s); this.switchPlate(s.pos); this.interact({ id, pos, r: 0.28, once: false, sound: 'light_switch', noise: 1.5, use: () => { const on = !lit(); this.level.setLight(group, on); s.off = !on; if (!on) this.oddity(new THREE.Vector3(...pos), 12, s); else this.odd = this.odd.filter((o) => o.ignore !== s); this.emit('lamp', s); } }); return s; }
+  /** The switch itself, on the nearest wall: what can be pressed must be seen. */
+  private switchPlate(p: THREE.Vector3) {
+    let hit: { point: THREE.Vector3; normal: THREE.Vector3; t: number } | null = null; for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const h = this.level.physics.ray('move', p, new THREE.Vector3(x, 0, z), 0.3); if (h && (!hit || h.t < hit.t)) hit = { point: h.point.clone(), normal: h.normal.clone(), t: h.t }; } if (!hit) return;
+    const make = (b: MeshBuilder) => { b.box('office_wall_c', [0.09, 0.09, 0.01], [0, 0, 0.005], { bevel: 0.003, tess: 9, tint: 1.5 }); b.box('hull_black', [0.046, 0.056, 0.002], [0, 0, 0.0105], { tess: 9 }); b.box('office_wall_c', [0.04, 0.05, 0.008], [0, 0, 0.013], { rot: [0.14, 0, 0], tess: 9, tint: 1.6 }); }, b = new MeshBuilder(); make(b);
+    const g = holdStill(toDynamic(b, make)); g.position.copy(hit.point); g.rotation.y = Math.atan2(hit.normal.x, hit.normal.z); this.level.scene.add(g); g.updateMatrixWorld(true); this.level.lightObj(g, hit.point.clone().addScaledVector(hit.normal, 0.25));
+  }
   switches: { id: string; pos: THREE.Vector3; group: string; room?: { min: V3; max: V3 }; off: boolean }[] = [];
   /** Fuse box: open it quietly by hand, or put a bullet in it (sparks, noise, cannot be reset). */
   fuseBox(id: string, pos: V3, group: string | string[], o: { hold?: number; onCut?: (how: 'hand' | 'shot') => void; when?: () => boolean } = {}) {

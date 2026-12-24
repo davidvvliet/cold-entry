@@ -1,16 +1,21 @@
 import * as THREE from 'three';
 import type { Game } from '../../game';
-import { Y1, Y2, Y3 } from './castle';
+import { Y0, Y1, Y2, Y3 } from './castle';
 
 /** The engine cuts the level into 14 m columns, which in a castle means cellar to roof in one piece.
  *  Cut the columns again by storey, and leave out the storeys that solid floors hide. */
 const enum Z { OUT, LOW, HALL, CHAPEL, UP, STAIR }
-const inside = (x: number, z: number) => (x > -1.0 && x < 36.6 && z > -15.4 && z < -0.75) || (x > -0.5 && x < 8.2 && z > -32.4 && z <= -15.4);
+// the drain, the west chimney and the bone crawl run inside the outer walls: they belong to the house, not to the open air
+const drain = (x: number, y: number, z: number) => x > 1.6 && x < 2.8 && y > Y0 - 0.1 && y < Y0 + 1.2 && z <= 0.06 && z > -1.4;
+const crawl = (x: number, y: number, z: number) => (x > -2.3 && x <= -0.5 && y > Y0 && y < Y0 + 2.2 && z > -19.4 && z < -7.2);
+const westFlue = (x: number, y: number, z: number) => x > -2.3 && x < 2 && z > -7 && z < -3.7 && y > Y0 - 0.1 && y < Y2 + 2.4;
+const inside = (x: number, y: number, z: number) => (x > -1.0 && x < 36.6 && z > -15.4 && z < -1.1) || (x > -0.05 && x < 8.2 && z > -32.4 && z <= -15.4) || crawl(x, y, z) || (x > 13.8 && x < 20.2 && z > -17.2 && z <= -15.4 && y < Y0 + 3); // the last: the back of the larder
 function zone(x: number, y: number, z: number): Z {
-  if (!inside(x, z) || y > 18) return Z.OUT;
+  if (westFlue(x, y, z) || drain(x, y, z)) return Z.STAIR;
+  if (!inside(x, y, z) || y > 18) return Z.OUT;
   if ((x < 9 && z > -16.2 && z < -9) || (x > 28 && z < -9)) return Z.STAIR; // both stair towers, all the way up
-  if (x < 2 && z > -7 && z < -4) return Z.STAIR; if (x > 11 && x < 15 && z > -11.4 && z < -9) return Z.STAIR; // the two flues
-  if (y < Y1 - 0.6) return Z.LOW; if (z < -15.4) return Z.CHAPEL;
+  if (x > 11 && x < 15 && z > -11.4 && z < -9) return Z.STAIR; // the two flues
+  if (y < Y1 - 0.15) return Z.LOW; /* the crown of the kitchen vault is at 7.5 */ if (z < -15.4) return Z.CHAPEL;
   if (y < Y2 - 0.6 || (x > 9 && x < 28.4 && z > -11)) return Z.HALL; return Z.UP;
 }
 export function cullStoreys(g: Game) {
@@ -28,13 +33,14 @@ export function cullStoreys(g: Game) {
       }
     }
   }
-  let was = -1;
-  g.every(0.1, () => {
-    const p = g.player.pos, y = p.y + 0.9, k = zone(p.x, y, p.z), low = y < Y1 - 0.4, now = k * 8 + (low ? 1 : 0) + (p.x < 20 ? 2 : 0) + (p.z < -15 ? 4 : 0); if (now === was) return; was = now;
+  let was = '';
+  g.every(1 / 60, () => {
+    const p = g.player.pos, y = p.y + 0.9, k = zone(p.x, y, p.z), low = y < Y1 - 0.4;
+    const east = k === Z.OUT && low && (p.x > 11 || p.z > 20); // from the path only the guard room door can stand open, but from the rocks one looks into the drain
+    const now = [k, east && p.x < 20, p.z < -15 && p.y < Y3 - 2, p.y > Y3 - 2].join(); if (now === was) return; was = now;
     const see: Record<Z, boolean> = { [Z.OUT]: true, [Z.LOW]: true, [Z.HALL]: true, [Z.CHAPEL]: true, [Z.UP]: true, [Z.STAIR]: true };
     if (k === Z.LOW) { see[Z.HALL] = see[Z.CHAPEL] = see[Z.UP] = false; } else if (k === Z.HALL) { see[Z.LOW] = false; } else if (k === Z.CHAPEL) { see[Z.LOW] = see[Z.UP] = false; } else if (k === Z.UP) { see[Z.LOW] = see[Z.CHAPEL] = false; }
     else if (k === Z.OUT) { see[Z.CHAPEL] = p.z < -15 && p.y < Y3 - 2; if (p.y > Y3 - 2) see[Z.LOW] = false; }
-    const east = k === Z.OUT && low; // from the path only the guard room door can stand open
     for (const s of S.storeys!) s.m.visible = see[s.z] && !(east && s.z === Z.LOW && s.lo < 24 && p.x < 20);
   });
 }

@@ -22,7 +22,7 @@ const at = (g: Game, id: string, p: string, near = 0.6) => { const n = g.get(id)
 const farFrom = (g: Game, d: number, ...ids: string[]) => ids.every((id) => { const n = g.get(id)!; return !n.alive || n.pos.distanceTo(g.player.pos) > d; });
 function* sheet(g: Game, b: Bot): G { yield* b.go([29.9, 0, 5.9]); yield* b.use([30, 1.47, 6.64], () => m().v.sheet); }
 function* photos(g: Game, b: Bot): G {
-  yield* b.to([2.4, 0, 5.0]); yield* b.use([3.3, 0.88, 4.98], () => m().v.combo); yield* b.to([1.2, 0, 7]); yield* b.to([1.05, 0, 8.45]); for (let k = 0; k < 3; k++) yield* b.use([1, 0.5, 9.08], () => m().v.dials > k, 2.4, 30); yield* b.wait(1.4); b.say('safe open');
+  yield* b.to([2.4, 0, 5.0]); yield* b.use([3.72, 0.88, 4.42], () => m().v.combo); yield* b.to([1.2, 0, 7]); yield* b.to([1.05, 0, 8.45]); for (let k = 0; k < 3; k++) yield* b.use([1, 0.5, 9.08], () => m().v.dials > k, 2.4, 30); yield* b.wait(1.4); b.say('safe open');
   yield* b.use([1, 0.5, 9.2], () => m().v.ledger === 'hand'); yield* b.to([1.2, 0, 7]); yield* b.to([2.45, 0, 4.4]); yield* b.use([3.3, 0.78, 4.42], () => m().v.ledger === 'desk'); yield* b.use([3.35, 1.05, 3.75], () => g.level.lamps.find((l) => l.d.id === 'desk')!.on);
   for (let k = 0; k < 3; k++) yield* b.use([3.3, 0.78, 4.42], () => m().v.pages > k, 1.2, 30); yield* b.use([3.35, 1.05, 3.75], () => !g.level.lamps.find((l) => l.d.id === 'desk')!.on); yield* b.use([3.3, 0.78, 4.42], () => !g.level.dyn.ledgerC.visible); yield* b.to([1.2, 0, 7]); yield* b.to([1.05, 0, 8.4]); yield* b.use([1, 0.5, 9.08], () => m().v.ledger === 'back'); b.say('ledger back, safe shut');
 }
