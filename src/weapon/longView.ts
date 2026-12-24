@@ -1,0 +1,83 @@
+import * as THREE from 'three';
+import { POSES, pose, type HandPose } from './hands';
+import { GUN, traced, type GunName } from './guns';
+import { HOLDS, type Hold } from './longHolds';
+import { HOLD, type LongGun } from './longgun';
+import { LongModel, TAKE, longMat } from './longModel';
+import { axes, c01, curve, fr, inv, mixN, mixPose, mul, NOPOSE, alongFrames, sm, type Fr, type Key, type V3 } from './motion';
+import { near, type Move } from './moves';
+
+/** How a captured gun is held and worked, as seen by the man who holds it. The guns differ in measurements; the order of the hands comes from `Times` in longgun.ts. */
+const V = THREE.Vector3, Q = THREE.Quaternion, D = Math.PI / 180;
+interface Feel { /** gun's frame at the hip in camera space, metres */ hip: V3; /** degrees: top of the gun to the left at the hip */ roll: number; /** push into the shoulder and upward twitch of a shot, against the pistol */ kick: number; twist: number; flash: number; /** case thrown: right, up, back, m/s */ brass: V3 }
+const FEEL: Record<GunName, Feel> = {
+  mp5: { hip: [0.082, -0.205, -0.235], roll: -4, kick: 0.24, twist: 0.12, flash: 0.75, brass: [2.6, 0.9, -1.0] }, akms: { hip: [0.085, -0.2, -0.235], roll: -4, kick: 0.5, twist: 0.3, flash: 1.15, brass: [2.8, 1.1, -1.8] }, aks74u: { hip: [0.085, -0.2, -0.235], roll: -4, kick: 0.36, twist: 0.2, flash: 1.5, brass: [2.8, 1.1, -1.4] },
+  skorpion: { hip: [0.08, -0.17, -0.27], roll: -4, kick: 0.3, twist: 0.3, flash: 0.6, brass: [0.2, 2.6, 0.3] }, uzi: { hip: [0.082, -0.18, -0.25], roll: -4, kick: 0.26, twist: 0.14, flash: 0.75, brass: [2.4, 1.0, 0.2] }, p1: { hip: [0.079, -0.135, -0.3], roll: -3.5, kick: 1.1, twist: 1.1, flash: 0.9, brass: [-1.6, 1.4, 0.6] },
+};
+const POUCH = fr(-0.15, -0.42, -0.17, -50, 25, 10), REACH = pose([-5, 14, 20, 12], [0, 20, 26, 14], [3, 26, 32, 16], [8, 32, 38, 18], [44, 16, 10, 8]);
+/** the whole hand come down on something from above */
+const CHOP = pose([-3, 8, 10, 6], [0, 8, 10, 6], [3, 9, 12, 7], [8, 12, 14, 8], [30, 12, 8, 6]);
+
+export class LongView {
+  model: LongModel; feel: Feel; hip: THREE.Vector3; private grip: Hold; private fore: Hold; private magHold: Fr; private magPose: HandPose; private bolt: Hold; private straight: HandPose; private T;
+  /** eye to gun: the rear sight at its distance, the front one behind it on the line of the bore */ private aimP = new V(); private aimQ = new Q();
+  constructor(readonly name: GunName) {
+    this.model = new LongModel(name, longMat()); this.feel = FEEL[name]; this.hip = new V(...this.feel.hip); const get = (k: string) => HOLDS[`${name}_${k}`] ?? HOLDS[`mp5_${k}`]; this.grip = get('grip'); this.fore = get('fore'); this.bolt = get('bolt'); const m = get('mag'); this.magHold = mul(inv({ p: this.model.mouth.clone(), q: new Q() }), m.f); this.magPose = m.pose; this.T = null as unknown as LongGun['w']['t'];
+    this.straight = this.grip.pose.slice(); [-17, 24, 6, 6].forEach((a, i) => { this.straight[i] = a * D; });
+    const T = TAKE[name], at = traced(name), r = new V(...at(0, ...T.rear)), f = new V(...at(0, ...T.front)); this.aimQ.setFromUnitVectors(f.clone().sub(r).normalize(), new V(0, 0, -1)); this.aimP.copy(r).applyQuaternion(this.aimQ).negate(); this.aimP.z -= T.eye;
+  }
+  /** On the sights: `q` is where the bore looks. */
+  aimed(q: THREE.Quaternion, back: number): Fr { const p = this.aimP.clone(); p.z += back; return { p: p.applyQuaternion(q), q: q.clone().multiply(this.aimQ) }; }
+  rest(): [Fr, HandPose] { return [this.fore.f, this.fore.pose]; }
+  /** Trigger hand: finger along the side, on the trigger, pulled; the thumb works the selector. */
+  hand(on: number, pull: number, g: LongGun): [Fr, HandPose] {
+    const p = this.grip.pose.slice(); for (let i = 0; i < 4; i++) p[i] = mixN(this.straight[i], p[i] + (i === 2 ? 7 * D * pull : 0), c01(on)); const a = g.action; if (a?.kind === 'slidelock') { const k = Math.exp(-(((a.t - 0.12) / 0.07) ** 2)); p[16] += 0.25 * k; p[17] -= 0.2 * k; p[18] += 0.22 * k; } return [this.grip.f, p];
+  }
+  parts(g: LongGun) { const R = GUN[this.name].rounds, n = g.magIn ?? g.hand, m = this.model, a = g.action, look = a?.kind === 'magcheck' ? sm((a.t - 0.95) / 0.12) * (1 - sm((a.t - 1.22) / 0.12)) : 0; m.setHandle(g.handle, this.name === 'mp5' && g.hung && g.handle > 0.98 ? 1 : 0); m.mag.visible = n !== null; m.setMag(n ? n / R : null, look); }
+
+  /** Gun offsets as in viewmodel.ts: [x, y, z cm, muzzle up, muzzle left, roll (top to the left) degrees]. */
+  track(g: LongGun): number[] {
+    const a = g.action!, t = a.t, T = g.w.t, O = [0, 0, 0, 0, 0, 0], K = (...k: number[][]) => up(curve(t, k));
+    switch (a.kind) {
+      case 'reload': { const q = T.tac; return K([0, ...O], [q.out - 0.16, -1.5, 3.2, 1, 9, 9, -17], [q.out + 0.06, -1.6, 4, 1, 11, 10, -19], [q.stow, -1.4, 3, 1.4, 9, 9, -16], [q.in - 0.14, -1.8, 3.4, 1, 11, 11, -20], [q.in - 0.02, -1.8, 3, 1.1, 10, 11, -20], [q.in + 0.05, -1.7, 4.2, 0.9, 13, 10, -18], [q.ready, -0.6, 1, 0.4, 3, 4, -6], [q.dur, ...O]); }
+      case 'magcheck': { const q = T.tac, k = [[0, ...O], [q.out - 0.16, -1.5, 3.2, 1, 9, 9, -17], [q.out + 0.06, -1.6, 4, 1, 11, 10, -19], [q.out + 0.45, 1.4, -1.5, 2, 3, 12, -9]]; if (a.backAt < Infinity) { const b = Math.max(q.out + 0.46, a.backAt); k.push([b, 1.4, -1.5, 2, 3, 12, -9], [b + T.chk.back - 0.1, -1.8, 3.2, 1.1, 10, 11, -20], [b + T.chk.back + 0.05, -1.7, 4.2, 0.9, 13, 10, -18], [b + T.chk.back + T.chk.tail, ...O]); } return up(curve(t, k)); }
+      case 'reloadEmpty': { const q = T.emp, first = q.back < q.drop; return first ? K([0, ...O], [q.grab, -2.6, 2.6, 0, 7, 9, 7], [q.back, -2.6, 2.8, 1.4, 9, 9, 8], [q.drop - 0.2, -1.6, 3.2, 1, 10, 9, -16], [q.drop + 0.05, -1.7, 3.8, 1, 11, 10, -19], [q.in - 0.14, -1.8, 3.4, 1, 11, 11, -20], [q.in - 0.02, -1.8, 3, 1.1, 10, 11, -20], [q.in + 0.05, -1.7, 4.2, 0.9, 13, 10, -18], [q.close - 0.08, -2.4, 3.2, 0, 8, 8, 5], [q.close + 0.03, -2.4, 2.2, 0, 3, 8, 7], [q.dur, ...O]) : K([0, ...O], [q.drop - 0.12, -1.5, 3.2, 1, 9, 9, -17], [q.drop + 0.06, -1.6, 4, 1, 11, 10, -19], [q.in - 0.14, -1.8, 3.4, 1, 11, 11, -20], [q.in + 0.05, -1.7, 4.2, 0.9, 13, 10, -18], [q.grab, -2.4, 3, 0, 8, 12, 14], [q.back, -2.4, 3.2, 1.6, 10, 12, 16], [q.close + 0.05, -2.2, 2.6, -0.4, 6, 10, 12], [q.dur, ...O]); }
+      case 'rack': case 'release': { const q = T.cock; return K([0, ...O], [q.grab, -2.6, 2.6, 0, 7, 9, 7], [q.back, -2.6, 2.8, 1.6, 9, 9, 8], [q.rel, -2.6, 2.8, 1.4, 8, 9, 8], [q.rel + 0.06, -2.2, 2.3, -0.4, 4, 7, 6], [q.dur, ...O]); }
+      case 'presscheck': { const q = T.press; return K([0, ...O], [q.grab, -4.2, 4.6, 0.5, 2, 20, 30], [q.open, -4.8, 5.4, 1, 1, 23, 36], [q.close, -4.8, 5.4, 1, 1, 23, 37], [q.ready, -3.2, 3.4, 0.4, 1, 15, 22], [q.dur, ...O]); }
+      case 'slidelock': return K([0, ...O], [0.12, -0.2, 0.5, 0.1, 1.2, -1, -4], [0.34, ...O]);
+    }
+  }
+  /** The magazine's own way, camera space. Out along its curve, away to the belt, a new one back. */
+  magazine(g: LongGun, base: Fr, time: number): Fr {
+    const seat = mul(base, { p: this.model.mouth.clone(), q: new Q() }), S = GUN[this.name].mag, ax = new V(S[1][0] - S[0][0], S[1][1] - S[0][1], S[1][2] - S[0][2]).normalize(), out = (d: number, tilt = 0): Fr => { const c = this.name === 'uzi' || this.name === 'p1' ? 0 : d * 1.2; return mul(base, { p: this.model.mouth.clone().addScaledVector(ax, d * 0.4).add(new V(0, -d * 0.6, 0)), q: new Q().setFromEuler(new THREE.Euler(c + tilt * D, 0, tilt * 0.4 * D)) }); };
+    const a = g.action, T = g.w.t; if (!a || (a.kind !== 'reload' && a.kind !== 'magcheck' && a.kind !== 'reloadEmpty')) return seat; const k: [number, Fr][] = [[0, seat]];
+    if (a.kind === 'reloadEmpty') { const q = T.emp; k.push([q.drop, seat], [q.drop + 0.002, POUCH], [q.fresh, POUCH], [q.in - 0.22, out(0.075, 8)], [q.in - 0.08, out(0.025, 3)], [q.in, seat]); }
+    else { const q = T.tac; k.push([q.out - 0.04, seat], [q.out + 0.06, out(0.03, 3)], [q.out + 0.18, out(0.1, 6)]); if (a.kind === 'reload') k.push([q.stow, POUCH], [q.fresh, POUCH], [q.in - 0.22, out(0.075, 8)], [q.in - 0.08, out(0.025, 3)], [q.in, seat]);
+      else { const w = Math.sin(time * 1.4) * 0.0015, look = fr(-0.055, -0.045 + w, -0.27, 38, -22, 12); k.push([q.out + 0.42, look]); if (a.backAt < Infinity) { const b = Math.max(q.out + 0.43, a.backAt); k.push([b, look], [b + T.chk.back - 0.24, out(0.075, 8)], [b + T.chk.back - 0.08, out(0.025, 3)], [b + T.chk.back, seat]); } } }
+    return alongFrames(a.t, k.map(([t, f]) => [t, f, NOPOSE])).f;
+  }
+  /** Where the hand takes the cocking handle, wherever that is now. */
+  private atBolt(back: number, base: Fr): Fr { const f = this.bolt.f; return mul(base, { p: f.p.clone().add(new V(0, 0, back * this.model.travel)), q: f.q.clone() }); }
+  left(g: LongGun, base: Fr, S: [Fr, HandPose], magF: Fr): { t: number; k: Key[] } | null {
+    const a = g.action; if (!a) return null; const T = g.w.t, t = a.t, hold = mul(magF, this.magHold), off = mul(base, mul(fr(-0.035, -0.02, 0.03), mul(inv(base), hold))), released = a.kind === 'reloadEmpty' ? T.emp.close : a.kind === 'rack' || a.kind === 'release' ? T.cock.rel : Infinity, /* once let go the handle flies forward, the hand does not */ bolt = this.atBolt(t < released ? g.handle : 1, base), beside = mul(base, mul(fr(-0.035, 0.005, 0.005), mul(inv(base), bolt)));
+    const M: [Fr, HandPose] = [hold, this.magPose], B: [Fr, HandPose] = [bolt, this.bolt.pose], open = (p: HandPose) => mixPose(p, REACH, 0.6);
+    switch (a.kind) {
+      case 'reload': { const q = T.tac; return { t, k: [[0, ...S], [q.out - 0.26, off, open(this.magPose)], [q.out - 0.1, ...M], [q.in + 0.06, ...M], [q.in + 0.2, off, open(this.magPose)], [q.dur - 0.06, ...S]] }; }
+      case 'magcheck': { const q = T.tac, b = a.backAt + T.chk.back; return { t, k: a.backAt < Infinity ? [[0, ...S], [q.out - 0.26, off, open(this.magPose)], [q.out - 0.1, ...M], [b + 0.06, ...M], [b + 0.18, off, open(this.magPose)], [a.dur, ...S]] : [[0, ...S], [q.out - 0.26, off, open(this.magPose)], [q.out - 0.1, ...M], [1e6, ...M]] }; }
+      case 'reloadEmpty': { const q = T.emp, S0 = mul(mul(base, { p: this.model.mouth.clone(), q: new Q() }), this.magHold), old = (d: number): Fr => ({ p: S0.p.clone().add(new V(0, -d, 0)), q: S0.q }), bag = mul(POUCH, this.magHold), strip: Key[] = [[q.drop - 0.1, old(0), this.magPose], [q.drop + 0.02, old(0.004), this.magPose], [q.drop + 0.16, old(0.07), open(this.magPose)], [q.fresh, bag, this.magPose], [q.fresh + 0.001, ...M]], slap = mul(base, this.over(0)), high = mul(base, this.over(1)); return { t, k: q.back < q.drop ? [[0, ...S], [q.grab - 0.11, beside, open(this.bolt.pose)], [q.grab, ...B], [q.back + 0.06, ...B], [q.back + 0.18, mul(base, mul(fr(-0.05, -0.05, 0), mul(inv(base), bolt))), REACH], ...strip, [q.in + 0.06, ...M], [q.in + 0.2, mul(base, mul(fr(-0.05, 0.03, 0.02), mul(inv(base), hold))), REACH], [q.close - 0.1, high, CHOP], [q.close, slap, CHOP], [q.close + 0.07, mul(base, this.over(-0.35)), CHOP], [q.dur - 0.04, ...S]]
+          : [[0, ...S], [q.drop - 0.26, mul(base, mul(fr(-0.035, -0.02, 0.03), mul(inv(base), old(0)))), open(this.magPose)], ...strip, [q.in + 0.06, ...M], [q.in + 0.16, off, open(this.magPose)], [q.grab - 0.11, beside, open(this.bolt.pose)], [q.grab, ...B], [q.close, ...B], [q.close + 0.1, beside, open(this.bolt.pose)], [q.dur - 0.04, ...S]] }; }
+      case 'rack': case 'release': { const q = T.cock; return { t, k: [[0, ...S], [q.grab - 0.11, beside, open(this.bolt.pose)], [q.grab, ...B], [q.rel, ...B], [q.rel + 0.09, beside, open(this.bolt.pose)], [q.dur, ...S]] }; }
+      case 'presscheck': { const q = T.press; return { t, k: [[0, ...S], [q.grab - 0.11, beside, open(this.bolt.pose)], [q.grab, ...B], [q.close + 0.05, ...B], [q.close + 0.16, beside, open(this.bolt.pose)], [q.dur, ...S]] }; }
+    } return null;
+  }
+  /** Edge of the hand above the hung-up handle; 1 raised, 0 on it. */
+  private over(up: number): Fr { const at = traced(this.name), p = new V(...at(-24, 40, 222)); return axes(p.add(new V(-0.045, 0.02 + 0.038 * up, 0.06)), [0.62, 0.1 + 0.35 * up, -0.78], [-0.2, 0.95, 0.1]); }
+  /** Moves of the whole gun: up from below, and a slow look at both sides. */
+  moves(id: string): Move { return id === 'draw' ? DRAW : LOOK; }
+}
+/** Work on the gun happens up in view, a little further out. */
+const up = (o: number[]) => { const y = Math.max(0, o[1]); o[0] -= y * 0.35; o[1] += y * 0.9; o[2] -= y * 1.1; return o; };
+const W = (t: number, f: Fr): Key => [t, f, NOPOSE];
+const DRAW: Move = { dur: 0.46, gun: [[0, 4, -26, 4, -34, 14, 10], [0.28, -0.4, 0.9, 0.4, 3.5, -1, -2], [0.46, 0, 0, 0, 0, 0, 0]], left: (r) => [[0, near(r[0], -0.07, -0.08, 0.05), REACH], [0.26, near(r[0], -0.04, -0.03, 0.01), REACH], [0.42, ...r], [0.46, ...r]] };
+const LOOK: Move = { dur: 3.4, weapon: (r) => [W(0, r), W(0.5, fr(0.045, -0.14, -0.3, 10, 48, -16)), W(1.2, fr(0.04, -0.138, -0.298, 9, 54, -20)), W(1.75, fr(0.05, -0.16, -0.29, 5, 26, 42)), W(2.5, fr(0.048, -0.156, -0.292, 5, 30, 48)), W(3.2, near(r, 0.001, -0.005, 0, -1.5)), W(3.4, r)] };
+void POSES;

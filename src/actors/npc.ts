@@ -9,7 +9,7 @@ export interface Stop { /** marker name or position */ p: string | V3; wait?: nu
 export interface NpcDef {
   id: string; name?: string; look: CharacterLook; route: Stop[]; loop?: boolean; /** start index in the route */ start?: number;
   armed?: boolean; radio?: boolean; torch?: boolean; /** flees and cowers instead of fighting */ civilian?: boolean; /** ignores everything */ passive?: boolean;
-  speed?: number; sight?: number; hearing?: number; hp?: number; /** cannot be choked from behind */ tough?: boolean; onDeath?: (how: string) => void; tag?: string;
+  speed?: number; sight?: number; hearing?: number; hp?: number; /** cannot be choked from behind */ tough?: boolean; onDeath?: (how: string) => void; tag?: string; /** wears a plate: rounds in the body hurt him a quarter as much */ plate?: boolean;
 }
 export type Mode = 'routine' | 'notice' | 'investigate' | 'alert' | 'search' | 'flee' | 'dead' | 'held';
 const D = Math.PI / 180, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -33,6 +33,7 @@ export class Npc {
     const s = d.route[this.stop], p = g.where(s.p); this.pos.copy(p); this.prev.copy(p); this.yaw = this.prevYaw = s.yaw !== undefined ? s.yaw * D : typeof s.p === 'string' ? g.level.b.marks[s.p]?.yaw ?? 0 : 0; this.wait = (s.wait ?? 0) * (0.4 + rng.next() * 0.6); this.think = rng.next() * 0.1;
     if (s.pose) this.state.pose = s.pose; g.level.scene.add(this.model.group); this.sync(1);
   }
+  /** rounds he has fired; had his weapon ready at some time; somebody has taken it from him */ fired = 0; readied = false; taken = false;
   get weapon() { const w = (this.d.look?.weapon ?? 'mp5') as string; return w === 'smg' ? 'mp5' : w === 'pistol' ? 'p1' : w; }
   private get fire() { return FIRE[this.weapon] ?? FIRE.mp5; }
   get dead() { return this.mode === 'dead'; }
@@ -74,7 +75,7 @@ export class Npc {
   }
   goAlert(saw: boolean) {
     if (this.dead || this.mode === 'alert' || this.d.passive || this.mode === 'held') return; if (this.d.civilian) return this.panic(this.g.player.pos);
-    this.mode = 'alert'; this.modeT = 0; this.sus = 1; this.wary = 1; this.path = []; this.react = (saw ? 0.62 : 0.85) * this.g.skill.trigger; this.shotT = this.react; this.burst = 0; this.stand();
+    this.readied = true; this.mode = 'alert'; this.modeT = 0; this.sus = 1; this.wary = 1; this.path = []; this.react = (saw ? 0.62 : 0.85) * this.g.skill.trigger; this.shotT = this.react; this.burst = 0; this.stand();
     if (saw) { this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.g.spotted(this); }
     this.radioT = this.d.radio === false ? -1 : saw || (!this.g.alarmed && !this.g.skill.easy) ? this.g.skill.radio + rng.next() * 0.35 : -1; if (this.g.alarmed) this.radioT = -1;
   }
@@ -135,7 +136,7 @@ export class Npc {
     for (const o of g.npcs) {
       if (!o.dead || o.hidden || this.seenBodies.has(o.id)) continue; o.model.chestPos(v1); const d = v1.distanceTo(eye); const L = Math.max(g.level.brightness(v2.copy(v1).setY(v1.y + 0.4)), this.state.torchOn ? 0.55 : 0); if (d > 3 + 15 * L) continue;
       v2.subVectors(v1, eye).setY(0).normalize(); if (fwd.dot(v2) < (d < 3 ? 0.1 : 0.42)) continue; v1.y += 0.25; if (!g.level.physics.clear('sight', eye, v1)) continue;
-      this.seenBodies.add(o.id); if (o.d.tag === 'ignore') continue; o.bodyFound = true; g.bodySeen(this, o); if (this.d.civilian) { this.panic(o.pos); return; } this.lastSeen.copy(o.pos); this.wary = 1; this.goAlert(false); this.radioT = g.alarmed ? -1 : g.skill.radio * 1.45; return;
+      this.seenBodies.add(o.id); if (o.d.tag === 'ignore') continue; o.bodyFound = true; g.bodySeen(this, o); if (this.d.civilian) { this.panic(o.pos); return; } this.lastSeen.copy(o.pos); this.wary = 1; this.goAlert(false); this.radioT = g.alarmed ? -1 : g.skill.radio * (o.taken ? 1 : 1.45); /* his weapon is gone: that cannot wait */ return;
     }
     // a shadow that should not be there
     if (!this.seesPlayer && !g.player.dead) for (const q of g.shadowSpots) { const d = q.distanceTo(eye); if (d > 12) continue; v2.subVectors(q, eye).setY(0).normalize(); if (fwd.dot(v2) < 0.62 || !g.level.physics.clear('sight', eye, q)) continue; this.sus = Math.min(0.9, this.sus + (g.player.still > 0.4 ? 0.02 : 0.075) * (1 - d / 14) * g.skill.react); if (this.sus > 0.42 && this.mode === 'routine') { this.investigate(q.clone(), 'odd'); this.lead = g.player.pos.clone(); } break; }
@@ -187,7 +188,7 @@ export class Npc {
   }
   bodyReason: string | null = null; private followed = -1; private lead: THREE.Vector3 | null = null;
   private shoot() {
-    const g = this.g, pl = g.player; this.model.fire(); this.burst++; this.model.muzzle(v1); const d = v1.distanceTo(pl.pos); g.enemyShot(this, v1);
+    const g = this.g, pl = g.player; this.model.fire(); this.burst++; this.fired++; this.model.muzzle(v1); const d = v1.distanceTo(pl.pos); g.enemyShot(this, v1);
     const w = this.fire; if (this.burst >= w.burst[0] + (rng.next() * (w.burst[1] - w.burst[0] + 1) | 0)) { this.burst = 0; this.shotT = rng.range(w.pause[0], w.pause[1]); } else this.shotT = 60 / w.rpm;
     const L = Math.max(0.25, g.playerLight), hit = Math.min(0.85, (0.62 - d * 0.018) * (0.55 + L * 0.6) * (pl.speed > 3 ? 0.55 : pl.speed > 1 ? 0.8 : 1) * (pl.crouchT > 0.5 ? 0.8 : 1) * g.skill.aim * (this.burst > 1 ? 0.75 : 1));
     pl.chest(v2); if (rng.chance(Math.max(0.04, hit)) && g.level.physics.clear('bullet', v1, v2, this.id)) g.hurtPlayer(this); else { v3.subVectors(v2, v1).normalize(); v3.x += rng.range(-0.05, 0.05); v3.y += rng.range(-0.03, 0.05); v3.z += rng.range(-0.05, 0.05); g.missShot(v1, v3.normalize()); }
@@ -202,8 +203,9 @@ export class Npc {
   }
 
   // ---- harm ----------------------------------------------------------------------------------
-  hit(part: 'head' | 'torso' | 'limb', dir: THREE.Vector3, harm?: number): boolean {
-    if (this.dead) return false; const a = wrap(Math.atan2(-dir.x, -dir.z) - this.yaw); this.hp -= harm !== undefined ? harm : part === 'head' ? 9 : part === 'torso' ? (this.mode === 'routine' || this.mode === 'notice' ? 1.6 : 1.1) : 0.6;
+  /** `harm`: hit points; left out, the pistol's. `force`: a cartridge against the pistol's. */
+  hit(part: 'head' | 'torso' | 'limb', dir: THREE.Vector3, harm?: number, force = 1): boolean {
+    if (this.dead) return false; const a = wrap(Math.atan2(-dir.x, -dir.z) - this.yaw); this.hp -= harm !== undefined ? harm : force * (part === 'head' ? 9 : part === 'torso' ? (this.mode === 'routine' || this.mode === 'notice' ? 1.6 : 1.1) * (this.d.plate && force > 1.3 ? 0.25 : 1) : 0.6);
     if (this.hp <= 0) { this.die(part === 'head' ? 'head' : 'chest', a); return true; }
     this.model.flinch(a); this.state.hurt = 1; this.g.say(this, 'guard_pain', 1); this.shotT = Math.max(this.shotT, 0.7); this.g.noise(this.pos, 8, 'shout', this); if (this.d.civilian) this.panic(this.g.player.pos); else { this.goAlert(false); this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.radioT = Math.max(this.radioT, this.g.skill.radio * 1.25); } return false;
   }

@@ -22,6 +22,9 @@ export interface GunSpec {
   /** how he normally carries it */ stock: Stock; /** muzzle to butt, stock out and in, metres */ length: [number, number]; /** kg, loaded */ mass: number; /** calibre, for sound and wounds */ cal: '9x19' | '7.62x39' | '5.45x39' | '7.65x17';
 }
 /** Tracing millimetres to the hand's frame; the same numbers bakeGuns.ts uses. */
+const HAND: Record<GunName, [number, number, number]> = { mp5: [0.97, 84, -92], akms: [1.01, 32, -62], aks74u: [1, 34, -62], skorpion: [1, 24, -66], uzi: [1, 146, -54], p1: [1, 32, -46] };
+/** A place given in the tracing's millimetres (right, up, forward), in the gun's frame. */
+export const traced = (n: GunName) => at(...HAND[n]);
 const at = (s: number, hf: number, hy: number) => (x: number, y: number, f: number): V3 => [x * s / 1000, (y - hy) * s / 1000, -(f - hf) * s / 1000];
 const M = at(0.97, 84, -92), K = at(1.01, 32, -62), S = at(1, 34, -62), C = at(1, 24, -66), U = at(1, 146, -54), W = at(1, 32, -46), D = Math.PI / 180;
 export const GUN: Record<GunName, GunSpec> = {
@@ -71,6 +74,10 @@ export function gunGeometry(name: GunName, o: { stock?: Stock; mag?: boolean } =
   g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
   g.setIndex([...Array(n).keys()]); g.computeBoundingSphere(); geos.set(key, g); return g;
 }
+/** One baked piece as it was packed, for whoever has to take a gun apart (longModel.ts). */
+export const gunPiece = (name: GunName, part: 'body' | 'mag' | 'stock' | 'stockIn') => (data[name + '/' + part] ? raw(name + '/' + part) : null);
+/** The stock alone, put where it belongs. */
+export const stockPiece = (name: GunName, stock: Stock) => pieces(name, stock, false)[1] ?? null;
 /** A gun as a mesh of its own. Pass a material to share one per person; otherwise all such guns share one (`userData.mats`). */
 let shared: PsMaterial | null = null;
 export function gunMesh(name: GunName, o: { stock?: Stock; mag?: boolean; material?: THREE.Material } = {}): THREE.Mesh {

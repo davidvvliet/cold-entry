@@ -12,6 +12,8 @@ import { G, setProbe, type Probe, type PsMaterial } from '../core/psmaterial';
 import { texturesReady } from '../core/assets';
 import { Rng } from '../core/rng';
 import { Pistol, type Jam, type PistolInput, type PistolOptions } from './pistol';
+import { LongGun, WORK, type GunName } from './longgun';
+import { GUN } from './guns';
 import { ViewModel, type ViewContext, type WeaponName } from './viewmodel';
 
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => parseFloat(q.get(k) ?? String(d));
@@ -29,7 +31,8 @@ setProbe(room.userData.mats as PsMaterial[], { ...probe, dir: new THREE.Vector3(
 const holeGeo = new THREE.CircleGeometry(0.02, 6), holeMat = new THREE.MeshBasicMaterial({ color: 0x080808 }), ray = new THREE.Raycaster();
 
 const opts = (): PistolOptions => ({ mags: (q.get('mags') ?? '13,13,13').split(',').map(Number), chambered: q.get('chamber') !== '0', suppressor: (q.get('supp') ?? 'good') as 'good', jams: num('jams', 1) });
-let gun = new Pistol(opts(), new Rng(num('seed', 7))), vm = new ViewModel(); vm.camera.aspect = cam.aspect;
+let gun = new Pistol(opts(), new Rng(num('seed', 7))), pistol = gun, vm = new ViewModel();
+/** a captured gun in the hand: ?long=mp5, or pose({ long: 'mp5' }) */ const capture = (n: GunName, o: { mag?: number; chamber?: boolean } = {}) => new LongGun({ name: n, mag: o.mag ?? GUN[n].rounds, spare: [GUN[n].rounds], chambered: o.chamber ?? true }, 0, new Rng(3)); vm.camera.aspect = cam.aspect;
 const inp: PistolInput = { firePressed: false, fireHeld: false, ads: false, reloadPressed: false, reloadHeld: false, rackPressed: false, checkPressed: false, lockPressed: false };
 const ctx: ViewContext = { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, cold: num('cold', 0), dirt: 0, expert: false, wall: 0 };
 const key = new Set<string>(); let yaw = 0, pitch = 0, slow = 1, frozen = false, px = 0, pz = 1.5, eye = 1.65, vy = 0, h = 0, log = '';
@@ -47,7 +50,7 @@ function sim(dt: number) {
 }
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 function place() { eye += ((ctx.crouched ? 0.95 : 1.65) - eye) * 0.2; const v = gun.viewPunch; const cr = Math.max(low, 0); cam.position.set(px, eye + h - 0.87 * cr * cr * (3 - 2 * cr), pz); cam.rotation.set(pitch + v.pitch, yaw + v.yaw, v.roll, 'YXZ'); cam.fov = 72 * (1 - 0.2 * gun.ads); cam.aspect = pipe.width / pipe.height; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
-function view(dt: number) { place(); vm.camera.aspect = cam.aspect; vm.sync(cam); vm.update(dt, gun, ctx, probe); G.uPointPos.value.copy(vm.muzzle).applyMatrix4(cam.matrixWorld); G.uPointCol.value.setRGB(3 * vm.flash, 2.1 * vm.flash, 1.1 * vm.flash); }
+function view(dt: number) { place(); vm.camera.aspect = cam.aspect; vm.sync(cam); vm.long = gun instanceof LongGun ? gun : vm.long; vm.update(dt, pistol, ctx, probe); G.uPointPos.value.copy(vm.muzzle).applyMatrix4(cam.matrixWorld); G.uPointCol.value.setRGB(3 * vm.flash, 2.1 * vm.flash, 1.1 * vm.flash); }
 const draw = () => pipe.render(scene, cam, vm.scene, vm.camera);
 
 /** the body goes up as in player.ts, a moment after the hands have reached the edge */
@@ -61,12 +64,13 @@ let low = 0; const ledge = (() => { const m = new MeshBuilder(); m.tess = 0.5; m
 const DO: Record<string, () => void> = {
   fire: () => { inp.firePressed = true; }, reload: () => { inp.reloadPressed = true; }, magcheck: () => { inp.reloadPressed = inp.reloadHeld = true; }, rack: () => { inp.rackPressed = true; }, presscheck: () => { inp.checkPressed = true; }, lock: () => { inp.lockPressed = true; },
   stovepipe: () => gun.force('stovepipe' as Jam), dud: () => gun.force('dud'), ftf: () => gun.force('ftf'), takedown: () => vm.action('takedown'), throw: () => vm.action('throw'), interact: () => vm.action('interact'), interactHeld: () => vm.action('interact', { dur: 2 }), interactEnd: () => vm.action('interactEnd'), inspect: () => vm.action('inspect', { trick: false }), trick: () => vm.action('inspect', { trick: true }), inspectEnd: () => vm.action('inspectEnd'), slash: () => vm.action('slash'), stab: () => vm.action('stab'), knifeKill: () => vm.action('knifeKill'), knife: () => { vm.equip('knife'); }, pistol: () => { vm.equip('pistol'); },
+  mode: () => { inp.lockPressed = true; }, burst: () => { inp.firePressed = inp.fireHeld = true; }, stop: () => { inp.fireHeld = false; }, long: () => { vm.equip('long'); }, pick: () => vm.action('pick'),
   climb: () => climb(num('rise', 0.95), num('dur', 0.8), false), over: () => climb(num('rise', 0.95), num('dur', 1.1), true), drag: () => vm.action('drag'), dragEnd: () => vm.action('dragEnd'), holster: () => vm.action('holster'), draw: () => vm.action('draw'),
   book: () => vm.setNotebook((tex0 ??= book())), bookoff: () => vm.setNotebook(null), reach: () => { vm.reach = !vm.reach; }, none: () => {},
 };
 /** Reset, optionally do some things first, then run to `t` seconds after the last one and stop. */
-function setPose(o: { do?: string; first?: string[]; gap?: number; t?: number; ads?: boolean; mags?: number[]; chamber?: boolean; supp?: PistolOptions['suppressor']; ctx?: Partial<ViewContext>; reach?: boolean; pitch?: number; yaw?: number; hold?: boolean; lockOn?: boolean; weapon?: WeaponName; at?: number[]; trace?: boolean } = {}) {
-  frozen = true; gun = new Pistol({ ...opts(), jams: 0, ...(o.mags ? { mags: o.mags } : {}), ...(o.chamber !== undefined ? { chambered: o.chamber } : {}), ...(o.supp ? { suppressor: o.supp } : {}) }, new Rng(3)); vm = new ViewModel(); vm.camera.aspect = cam.aspect; gun.lockOn = !!o.lockOn; vm.equip(o.weapon ?? 'pistol', true); up = null; h = low = 0; ledge.visible = false;
+function setPose(o: { do?: string; first?: string[]; gap?: number; t?: number; ads?: boolean; mags?: number[]; chamber?: boolean; supp?: PistolOptions['suppressor']; ctx?: Partial<ViewContext>; reach?: boolean; pitch?: number; yaw?: number; hold?: boolean; lockOn?: boolean; weapon?: WeaponName; long?: GunName; mag?: number; at?: number[]; trace?: boolean } = {}) {
+  frozen = true; gun = new Pistol({ ...opts(), jams: 0, ...(o.mags ? { mags: o.mags } : {}), ...(o.chamber !== undefined ? { chambered: o.chamber } : {}), ...(o.supp ? { suppressor: o.supp } : {}) }, new Rng(3)); vm = new ViewModel(); vm.camera.aspect = cam.aspect; gun.lockOn = !!o.lockOn; pistol = gun; if (o.long) { gun = vm.long = capture(o.long, { mag: o.mag, chamber: o.chamber }); vm.prepare(o.long); } vm.equip(o.weapon ?? (o.long ? 'long' : 'pistol'), true); up = null; h = low = 0; ledge.visible = false;
   Object.assign(inp, { firePressed: false, fireHeld: false, ads: !!o.ads, reloadHeld: false }); Object.assign(ctx, { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, strafe: 0, wall: 0, cold: num('cold', 0) }, o.ctx ?? {}); yaw = o.yaw ?? 0; pitch = o.pitch ?? 0; px = 0; pz = 1.5;
   vm.reach = !!o.reach; const run = (s: number) => { for (let i = 0; i < Math.round(s * 120); i++) { sim(1 / 120); view(1 / 120); } };
   run(0.8); for (const d of o.first ?? []) { DO[d](); run(o.gap ?? 0.35); inp.reloadHeld = false; } DO[o.do ?? 'none']();
@@ -74,8 +78,8 @@ function setPose(o: { do?: string; first?: string[]; gap?: number; t?: number; a
   run(o.t ?? 0); view(0); draw(); return gun.state;
 }
 /** Steps through an action at 120 Hz (optionally broken off by another after `cut` seconds) and gives, for knife or gun and both hands, the longest way in one frame, the hardest change of it (a jump shows here), and the longest frame in ms. */
-function trace(o: { do: string; weapon?: WeaponName; first?: string[]; gap?: number; cut?: number; then?: string; to?: number; ctx?: Partial<ViewContext> }) {
-  setPose({ first: o.first, gap: o.gap, weapon: o.weapon, ctx: o.ctx }); let held: THREE.Object3D = vm.knife.visible ? vm.knife : vm.model.root; const nodes = () => [(held = vm.knife.visible ? vm.knife : vm.model.root.visible ? vm.model.root : held), vm.right.group, vm.left.group], n = Math.round((o.to ?? 1.2) * 120), was = nodes().map((x) => x.position.clone()), vel = was.map(() => new THREE.Vector3()), wq = nodes().map((x) => x.quaternion.clone()), rows = was.map(() => ({ way: 0, jerk: 0, at: 0, turn: 0 })); let ms = 0, name = nodes()[0];
+function trace(o: { do: string; weapon?: WeaponName; long?: GunName; mag?: number; chamber?: boolean; first?: string[]; gap?: number; cut?: number; then?: string; to?: number; ctx?: Partial<ViewContext> }) {
+  setPose({ first: o.first, gap: o.gap, weapon: o.weapon, long: o.long, mag: o.mag, chamber: o.chamber, ctx: o.ctx }); const up = () => (vm.knife.visible ? vm.knife : vm.model.root.visible ? vm.model.root : vm.long && vm.prepare(vm.long.name).model.root.visible ? vm.prepare(vm.long.name).model.root : null); let held: THREE.Object3D = up() ?? vm.model.root; const nodes = () => [(held = up() ?? held), vm.right.group, vm.left.group], n = Math.round((o.to ?? 1.2) * 120), was = nodes().map((x) => x.position.clone()), vel = was.map(() => new THREE.Vector3()), wq = nodes().map((x) => x.quaternion.clone()), rows = was.map(() => ({ way: 0, jerk: 0, at: 0, turn: 0 })); let ms = 0, name = nodes()[0];
   /** how far each wrist is bent against its forearm, degrees: toward the thumb (below 0) and the little finger, in (below 0) and back */ const bend = [[0, 0, 0, 0], [0, 0, 0, 0]];
   for (let i = 0; i < n; i++) {
     if (i === 0) DO[o.do](); if (o.then && i === Math.round((o.cut ?? 0) * 120)) DO[o.then](); const t0 = performance.now(); sim(1 / 120); view(1 / 120); ms = Math.max(ms, performance.now() - t0); [vm.right, vm.left].forEach((h, k) => { if (!h.group.visible || h.group.position.y < -0.24) return; const f = h.fore, d = Math.atan2(h.left ? -f.x : f.x, f.z) / Math.PI * 180, e = Math.atan2(f.y, Math.hypot(f.x, f.z)) / Math.PI * 180, w = bend[k]; w[0] = Math.min(w[0], d); w[1] = Math.max(w[1], d); w[2] = Math.min(w[2], e); w[3] = Math.max(w[3], e); });
@@ -86,6 +90,7 @@ function trace(o: { do: string; weapon?: WeaponName; first?: string[]; gap?: num
 const w = window as unknown as Record<string, unknown>; Object.assign(w, { pose: setPose, trace, pipe, vmRef: () => vm, gunRef: () => gun, THREE, cam, redraw: () => { view(0); draw(); } });
 
 const ui = document.getElementById('ui')!, status = document.createElement('div'); status.id = 's';
+if (q.get('long') && q.get('long')! in WORK) { gun = capture(q.get('long') as GunName); vm.prepare(q.get('long') as GunName); vm.long = gun as LongGun; vm.equip('long', true); }
 if (q.has('bare')) ui.remove(); else { for (const k of ['stovepipe', 'dud', 'ftf', 'lock', 'takedown', 'throw', 'interact', 'knife', 'pistol', 'slash', 'stab', 'knifeKill', 'inspect', 'trick', 'inspectEnd', 'interactHeld', 'interactEnd', 'climb', 'over', 'reach', 'holster', 'draw', 'drag', 'dragEnd']) { const e = document.createElement('button'); e.textContent = k; e.onclick = DO[k]; ui.append(e); } const s = document.createElement('button'); s.textContent = 'slow motion'; s.onclick = () => { slow = slow === 1 ? 0.15 : 1; }; const r = document.createElement('button'); r.textContent = 'reset'; r.onclick = () => gun.reset(opts()); ui.append(s, r, status); }
 const canvas = pipe.renderer.domElement; canvas.onclick = () => { void canvas.requestPointerLock(); }; addEventListener('resize', () => pipe.resize()); addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => { if (document.pointerLockElement !== canvas) return; const k = 0.0012 * (1 - gun.ads * 0.35), dx = -e.movementX * k, dy = -e.movementY * k; yaw += dx; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy)); ctx.lookDX += dx; ctx.lookDY += dy; });

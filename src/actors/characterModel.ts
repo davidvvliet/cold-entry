@@ -87,6 +87,8 @@ export class CharacterModel {
   eyeForward(out = V()) { return out.set(0, 0, -1).applyQuaternion(this.O[B.head]).applyQuaternion(this.group.quaternion); }
   chestPos(out = V()) { return this.toWorld(out.set(0, 0.16, -0.02).applyQuaternion(this.O[B.chest]).add(this.P[B.chest])); }
   handPos(out = V()) { return this.toWorld(out.copy(this.rig.handR.fwd).multiplyScalar(0.08).applyQuaternion(this.O[B.handR]).add(this.P[B.handR])); }
+  /** his gun once he is dead: on the floor, on his chest or at his belt */ get loose() { return this.dead ? this.gun : null; }
+  /** Somebody has taken it. */ takeGun() { this.gun?.removeFromParent(); this.gun = null; }
   muzzle(out = V()) { if (!this.gun) return this.handPos(out); return this.toWorld(out.fromArray(this.spec!.muzzle).applyQuaternion(this.gun.quaternion).add(this.gun.position)); }
   torchPose(p: THREE.Vector3, d: THREE.Vector3) {
     if (!this.torch) { this.chestPos(p); this.eyeForward(d); return; }

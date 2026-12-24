@@ -1,6 +1,6 @@
-// Steps every movement of the hands at 120 Hz, alone and broken off at five points, and fails when knife, gun or a hand jumps. PORT=5201 node tools/test-hands.mjs [-v]
+// Steps every movement of the hands at 120 Hz, alone and broken off at five points, and fails when knife, gun or a hand jumps. PORT=5201 node tools/test-hands.mjs [-v] [mp5 akms ... for the captured guns instead]
 import { chromium } from 'playwright'; import { slot } from './slot.mjs';
-await slot('browser', 2); const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] }), v = process.argv.includes('-v'); let bad = 0, n = 0;
+await slot('browser', 2); const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] }), v = process.argv.includes('-v'), guns = process.argv.slice(2).filter((a) => a !== '-v'); let bad = 0, n = 0;
 try {
   const pg = await br.newPage({ viewport: { width: 320, height: 180 } }); await pg.goto(`http://localhost:${process.env.PORT ?? 5173}/cold-entry/gun-test.html?bare`); await pg.waitForFunction('window.ready', null, { timeout: 60000 });
   // the most one frame may add to or take from the way of the frame before, in mm: a hard stop of a fast hand stays below it. Climbing may take more: the first hand has to be on the edge after 0.1 s, wherever it was; so may a change of weapon that is itself broken off, which the game never does
@@ -8,7 +8,11 @@ try {
   const len = { slash: 0.42, stab: 0.85, knifeKill: 0.95, inspect: 3.5, trick: 2.75, interact: 0.5, climb: 1.1, over: 1.4, takedown: 0.95, throw: 0.45, knife: 0.45, pistol: 0.55, reload: 1.9, presscheck: 1.2, interactHeld: 2.1, drag: 0.5, holster: 0.4 };
   const sets = { knife: ['slash', 'stab', 'knifeKill', 'inspect', 'trick', 'interact', 'climb', 'over', 'takedown', 'throw', 'pistol', 'drag', 'holster'], pistol: ['inspect', 'interact', 'interactHeld', 'climb', 'over', 'takedown', 'throw', 'knife', 'drag', 'holster', 'reload', 'presscheck'] };
   const next = { slash: ['slash', 'stab'], stab: ['slash'], knifeKill: ['stab'], trick: ['inspectEnd', 'slash', 'pistol'], inspect: ['inspectEnd', 'interact', 'climb'], interact: ['climb', 'inspect'], interactHeld: ['interactEnd'], climb: ['interact'], over: ['inspect'], takedown: ['interact'], throw: ['inspect'], knife: ['pistol', 'slash'], pistol: ['knife', 'interact'], drag: ['dragEnd'], holster: ['draw'], reload: ['interact'], presscheck: ['climb'] };
-  for (const [weapon, list] of Object.entries(sets)) for (const d of list) {
+  // name, seconds, what is asked for, what is in the gun, and what may break it off
+  for (const long of guns) for (const [name, len, o, then] of [['reload', 2.7, { do: 'reload', mag: 9 }, ['fire', 'takedown', 'climb', 'pistol']], ['empty reload', 3.2, { do: 'reload', mag: 0, chamber: false }, ['climb', 'pistol']], ['magazine check', 3, { do: 'magcheck' }, ['fire', 'climb']], ['cocking', 1, { do: 'rack', chamber: false }, ['climb']], ['press check', 1.45, { do: 'presscheck' }, ['fire']], ['selector', 0.34, { do: 'mode' }, ['fire']], ['look', 3.4, { do: 'inspect' }, ['inspectEnd', 'fire', 'climb', 'reload']], ['hand out', 0.5, { do: 'interact' }, ['climb', 'inspect']], ['pick', 0.5, { do: 'pick' }, ['pistol']], ['climb', 1.1, { do: 'climb' }, ['interact']], ['takedown', 0.95, { do: 'takedown' }, ['interact']], ['throw', 0.45, { do: 'throw' }, ['inspect']], ['to the pistol', 0.6, { do: 'pistol' }, ['long']], ['drag', 0.5, { do: 'drag' }, ['dragEnd']], ['holster', 0.4, { do: 'holster' }, ['draw']]]) {
+    await run(`${long}: ${name}`, { ...o, long, weapon: 'long', to: len + 0.6 }); for (const t of then) for (const k of [0.1, 0.3, 0.5, 0.7, 0.9]) await run(`${long}: ${name}, ${Math.round(k * 100)}% ${t}`, { ...o, long, weapon: 'long', cut: len * k, then: t, to: len * k + 1 });
+  }
+  if (!guns.length) for (const [weapon, list] of Object.entries(sets)) for (const d of list) {
     await run(`${weapon}: ${d}`, { do: d, weapon, to: len[d] + 0.6 });
     for (const then of [...next[d], ...(d === 'inspect' && weapon === 'pistol' ? ['fire', 'reload'] : [])]) for (const k of [0.1, 0.3, 0.5, 0.7, 0.9]) await run(`${weapon}: ${d}, ${Math.round(k * 100)}% ${then}`, { do: d, weapon, cut: len[d] * k, then, to: len[d] * k + 1 });
   }

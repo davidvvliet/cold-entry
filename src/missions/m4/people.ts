@@ -25,7 +25,7 @@ export function people(g: Game, m: Machines) {
   /** He keeps his hours, but once he has come to the chapel he stays a while, however late the bell made him. */
   const leave = (i: number) => clock() >= tab[i].until && (tab[i].at !== 'chapel' || (v.prayed !== undefined && clock() >= Math.min((v.prayed as number) + 48, 632)));
   const vr: Stop[] = tab.map((q, i) => S('v_' + q.at, W, { pose: POSE[q.at], until: () => leave(i), on: () => { if (q.at === 'chapel') v.prayed ??= clock(); } })); vr.push(S('v_brow', W, { until: () => browT > 0 && clock() > browT + 21, on: () => { browT = clock(); } }), S('v_deck', W, { on: () => { if (!v.aboard) v.aboard = clock(); } })); let browT = 0;
-  const varga = guard('varga', 'Commodore Varga', 31, vr, { look: { outfit: 'officer', seed: 31, face: 5, hair: 3, build: 1.06, hat: true, weapon: 'none' }, civilian: true, armed: false, tough: true, loop: false, hp: 6, hearing: 0.7, speed: 1.3 });
+  const varga = guard('varga', 'Commodore Varga', 31, vr, { look: { outfit: 'officer', seed: 31, face: 5, hair: 3, build: 1.06, hat: true, weapon: 'none' }, civilian: true, armed: false, tough: true, loop: false, hp: 6, plate: true, hearing: 0.7, speed: 1.3 });
   const sr: Stop[] = tab.map((q, i) => S('s_' + q.at, W, { until: () => leave(i) || (v.scare !== undefined) })); sr.push(S('s_brow', W));
   const sorin = guard('sorin', 'Lieutenant Sorin', 17, sr, { look: { outfit: 'officer', seed: 17, face: 2, hair: 1, hat: true, weapon: 'skorpion' }, loop: false, speed: 1.36 });
 

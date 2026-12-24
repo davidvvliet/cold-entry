@@ -1,6 +1,6 @@
 // ONE ROUND. The paper plan (levels, routes, the Commodore's timetable, light, tools) is the comment at the top of ./m4/plan.ts
 import type { LevelBuilder } from '../world/builder';
-import type { Game, MissionInfo } from '../game';
+import type { Game, MissionInfo, Shot } from '../game';
 import type { Bot } from '../bot';
 import { build as pen } from './m4/build';
 import { machines } from './m4/machines';
@@ -21,7 +21,7 @@ export const info: MissionInfo = {
   notes: [
     'ONE ROUND. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells at 4, 8 and 11. Sails at 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early: cabin, gantry, chapel. The divers have a push for it in their store, by the crawlway to the chapel. There is another in the cable loft.',
     'The cabin glass is 20 mm. A pistol will not go through it. They only open it when they are too hot: their heating comes from the plant room.',
-    'Hoist release: upper catwalk, on the spur over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 'Hold the slide shut (B) and the shot is quieter still. There is no second round to feed.',
+    'Hoist release: upper catwalk, on the spur over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 'Hold the slide shut (B) and the shot is quieter still. There is no second round to feed.', 'Their weapons are counted by radio. One that is taken is missed within half a minute, and it is loud. Varga wears a plate against those too.',
   ],
   tip: 'Do not fire at anybody but Varga. Take the others from behind, or go round them. The best place for the shot is the chapel corner: he goes there after the bell at 8 and stands still for a while. Be there first, in the dark. When the lamp on the crane turns red, aim at his head and fire as the horn begins.',
   expertNote: 'He changes his tour every night: find the watch bill. The horn sounds only twice.',
@@ -34,7 +34,8 @@ export function start(g: Game) {
   const v = g.vars, X = g.skill.expert; v.clock ??= 0;
   g.objective('kill', 'Kill Commodore Varga before the boat sails at 12:00. You have one round.');
   // one round: say plainly where it went
-  g.on('shot', () => {
+  g.on('shot', (x) => {
+    if (!(x as Shot).own) return; // his own round, not a rifle he took
     const t = g.get('varga'); if (!t || t.dead) return; const o = g.cam.position.clone(), d = g.view.boreWorld(g.cam).dir.clone(), hp = new Map(g.npcs.map((n) => [n, n.hp])), hit = g.level.physics.ray('bullet', o, d, 140), away = t.pos.distanceTo(o);
     g.after(0.1, () => {
       if (t.dead) return; const other = g.npcs.find((n) => n !== t && (n.dead || n.hp < hp.get(n)!) && hp.get(n)! > 0);
@@ -72,7 +73,10 @@ export function start(g: Game) {
   // ---- checkpoints: the first quiet corners, and only while the round is still yours ----------------------------------
   const safe = (min: [number, number, number], max: [number, number, number]) => g.zone(min, max, () => g.after(0.4, () => { if (!v.spent && !g.alarmed) g.saveCheckpoint(); }), { when: () => clock() > 40 && !v.spent });
   safe([-12.9, -1.2, -38], [-11.4, 2, -31]); safe([-18.6, L2, -25], [-12.9, 9, -20.6]); safe([-19, 0, 3.4], [-12.9, 2.6, 10.6]); safe([9.4, -3, -12], [11, 0.4, -5.6]); safe([12.9, 2.8, -8.8], [16, 4.2, 5]);
-  g.on('shot', () => { v.spent = true; });
+  g.on('shot', (x) => { if ((x as Shot).own) v.spent = true; else if (!v.rifle) { v.rifle = true; g.after(1.1, () => g.alarm('Rifle fire in the pen. No horn covers that.', g.player.pos.clone(), true)); } });
+  // every rifle here is on the count: one that is taken is missed before long, and then nobody lets Varga near a corner any more
+  g.on('armed', (x) => { const n = (x as { from: { d: { name?: string } } | null }).from; if (!n || v.missed !== undefined) return; v.missed = clock() + 25; g.note(`Their weapons are counted by radio. ${n.d.name ?? 'He'} will not answer, and they will miss this one within half a minute. It also has no silencer, and the horn will not cover it.`); });
+  g.every(0.5, () => { if (v.missed !== undefined && clock() > (v.missed as number) && !v.counted) { v.counted = true; if (!v.killed) g.alarm('A weapon was missing at the count.', undefined, true); } });
   // bodies go under water
   for (const z of [-16.6, -14.5, -12.4]) g.hides.push({ p: g.where([-18.9, -1.1, z]), r: 1.35, fn: () => g.sound('water_splash', [-18.9, -0.4, z], 0.6) });
   g.on('kill', (x) => { const n = x as (typeof pp)['varga']; g.every(0.5, () => { if (!n.hidden && inDock(n.pos.x, n.pos.z) && (v.level as number) > n.pos.y + 0.7) n.hidden = true; }); });

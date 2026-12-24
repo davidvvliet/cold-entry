@@ -1,0 +1,83 @@
+import * as THREE from 'three';
+import { MeshBuilder, type V3 } from '../core/mesh';
+import { materialFromKey, type PsMaterial } from '../core/psmaterial';
+import { block, button, plate, turned } from './gunKit';
+import { GUN, GUN_MAT, gunPiece, stockPiece, traced, type GunName, type Stock } from './guns';
+import { partMesh } from './pistolModel';
+
+/**
+ * A guard's gun taken apart for the hands that hold it: body, what moves with the cocking handle, magazine. Sights that were closed at a distance get their
+ * holes and notches here. All regions in the tracing's millimetres (x right, y up, f forward), everything built in the gun's frame of guns.ts.
+ */
+type Box = [x0: number, x1: number, y0: number, y1: number, f0: number, f1: number];
+interface Take {
+  stock: Stock; /** what travels, and how far back, mm */ moves: Box[]; travel: number;
+  /** solid sights cut away, and open ones put there */ cut: Box[]; sights: (b: MeshBuilder) => void;
+  /** line of sight: height and place of rear and front, mm */ rear: [y: number, f: number]; front: [y: number, f: number]; /** metres from the eye to the rear sight */ eye: number;
+  /** a place on the sheet with plain dark steel: the triangle nearest to it lends its colour */ steel: V3;
+  /** the part of the magazine that stands in the grip, built here */ mag?: (b: MeshBuilder) => void; /** how it slides out: degrees its foot goes back */ rake?: number;
+  /** cartridge against the pistol's: length and thickness */ round: [number, number];
+}
+export const TAKE: Record<GunName, Take> = {
+  mp5: { stock: 'out', moves: [[-40, -6.5, 18, 38, 308, 338]], travel: 104, cut: [[-14, 14, 33.5, 60, 48, 92]], rear: [49, 72], front: [49, 416], eye: 0.165, steel: [7, 10, 416], round: [1, 1],
+    sights: (b) => { turned(b, 's', [[4.3, 62], [9, 62], [10.2, 63.4], [10.2, 80.6], [9, 82], [4.3, 82], [4.3, 62]], 14, { y: 49 }); plate(b, 's', [[54, 34], [88, 34], [86, 43], [58, 43]], -7.5, 7.5, 1.2); button(b, 's', 72, 45, 7, -9, -13, 10); button(b, 's', 72, 45, 7, 9, 13, 10); } },
+  akms: { stock: 'out', moves: [[11.9, 40, 5, 24, 149, 233]], travel: 108, cut: [[-7, 7, 43.5, 50, 217, 227]], rear: [47.6, 222], front: [43, 586], eye: 0.3, steel: [9, 0, 415], round: [1.75, 1.15],
+    sights: (b) => { block(b, 's', 219, 225, 43.5, 45.4, -7, 7); for (const s of [-1, 1]) block(b, 's', 219, 225, 45.2, 48.6, s * 1.5, s * 7); } },
+  aks74u: { stock: 'out', moves: [[11.9, 40, 5, 26, 159, 250]], travel: 110, cut: [[-5.2, 5.2, 44, 62, 241, 252]], rear: [58, 247], front: [57, 411], eye: 0.3, steel: [9, 0, 415], round: [1.7, 1],
+    sights: (b) => { block(b, 's', 244, 248, 45, 55.6, -5, 5); for (const s of [-1, 1]) block(b, 's', 244, 248, 55.4, 59, s * 1.4, s * 5); } },
+  skorpion: { stock: 'in', moves: [[-22, -12.9, -4, 14, 172, 190], [12.9, 22, -4, 14, 172, 190]], travel: 52, cut: [[-9, 9, 13.9, 20, 38, 53]], rear: [21, 45], front: [21, 188.5], eye: 0.3, steel: [13, -7.5, 200], round: [0.88, 0.9],
+    sights: (b) => { block(b, 's', 39, 52, 14, 18.4, -8, 8, 0.6); for (const s of [-1, 1]) block(b, 's', 41, 46, 18.2, 22, s * 1.3, s * 7); } },
+  uzi: { stock: 'in', moves: [[-11, 11, 33.9, 48, 254, 282]], travel: 70, cut: [[-6.2, 6.2, 28.9, 56, 12, 36]], rear: [48.6, 24], front: [48.6, 350], eye: 0.16, steel: [14, -0.5, 372], round: [1, 1], mag: (b) => block(b, 's', 139, 171, -121, -12, -10.6, 10.6, 1), rake: 0,
+    sights: (b) => { plate(b, 's', [[14, 29], [34, 29], [30, 40], [18, 40]], -6, 6); turned(b, 's', [[3.2, 21], [7.4, 21], [7.4, 27], [3.2, 27], [3.2, 21]], 12, { y: 48.6 }); block(b, 's', 21, 27, 38, 42.4, -5, 5); } },
+  p1: { stock: 'in', moves: [[-19, 19, -18.2, 15, 7.5, 142]], travel: 42, cut: [[-5.2, 5.2, 8.9, 15, 13.5, 24], [-12, 12, -123, -114.6, -5, 54]], rear: [14.4, 19], front: [14.4, 197], eye: 0.31, steel: [0, 7.6, 200], round: [1, 1], rake: 13,
+    mag: (b) => { plate(b, 's', [[1, -116], [40, -116], [57.5, -34], [55, -28], [23, -24], [20.5, -30]], -8, 8, 1.4); plate(b, 's', [[-3, -114], [-3, -120], [4, -122.5], [12, -122], [13, -119.8], [53, -119.4], [53, -117.2], [30, -115]], -11.5, 11.5, 1); },
+    sights: (b) => { for (const s of [-1, 1]) plate(b, 's', [[14, 9], [23.5, 9.6], [20.5, 14.8], [14, 14.8]], s * 1.4, s * 5.2); block(b, 's', 14, 23, 9, 11.6, -5, 5); } },
+};
+
+const inside = (p: V3, b: Box) => p[0] >= b[0] && p[0] <= b[1] && p[1] >= b[2] && p[1] <= b[3] && p[2] >= b[4] && p[2] <= b[5];
+interface Soup { pos: number[]; nor: number[]; uv: number[] }
+const soup = (): Soup => ({ pos: [], nor: [], uv: [] });
+export function geometry(s: { pos: ArrayLike<number>; nor: ArrayLike<number>; uv: ArrayLike<number> }) {
+  const g = new THREE.BufferGeometry(), n = s.pos.length / 3; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(s.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(s.nor), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(s.uv), 2)); g.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); g.setIndex([...Array(n).keys()]); return g;
+}
+/** Body, moving part and magazine of one gun, as loose triangles. */
+export function takeApart(name: GunName): { body: Soup; moving: Soup; mag: Soup | null } {
+  const T = TAKE[name], at = traced(name), o = at(0, 0, 0), k = 1000 / (at(1000, 0, 0)[0]), back = (x: number, y: number, z: number): V3 => [x * k, (y - o[1]) * k, -(z - o[2]) * k], body = soup(), moving = soup(), r = gunPiece(name, 'body')!, steel = at(...T.steel); let near = 9, su = 0, sv = 0;
+  for (let i = 0; i < r.n; i += 3) {
+    const p = [0, 1, 2].map((j) => back(r.pos[(i + j) * 3], r.pos[(i + j) * 3 + 1], r.pos[(i + j) * 3 + 2])), mid = [0, 1, 2].map((c) => (r.pos[i * 3 + c] + r.pos[i * 3 + 3 + c] + r.pos[i * 3 + 6 + c]) / 3), d = Math.hypot(mid[0] - steel[0], mid[1] - steel[1], mid[2] - steel[2]);
+    if (d < near) { near = d; su = (r.uv[i * 2] + r.uv[i * 2 + 2] + r.uv[i * 2 + 4]) / 3; sv = (r.uv[i * 2 + 1] + r.uv[i * 2 + 3] + r.uv[i * 2 + 5]) / 3; }
+    if (T.cut.some((b) => p.every((q) => inside(q, b)))) continue; const moves = T.moves.some((b) => p.every((q) => inside(q, b))) && (name !== 'p1' || slideOnly(p)), to = moves ? moving : body;
+    for (let c = i * 3; c < i * 3 + 9; c++) { to.pos.push(r.pos[c]); to.nor.push(r.nor[c]); } for (let c = i * 2; c < i * 2 + 6; c++) to.uv.push(r.uv[c]);
+  }
+  const add = (to: Soup, q: { r: { pos: Float32Array; nor: Float32Array; uv: Float32Array; n: number }; m?: THREE.Matrix4 } | null) => { if (!q) return; const v = new THREE.Vector3(); for (let i = 0; i < q.r.n; i++) { v.fromArray(q.r.pos, i * 3); if (q.m) v.applyMatrix4(q.m); to.pos.push(v.x, v.y, v.z); v.fromArray(q.r.nor, i * 3); if (q.m) v.transformDirection(q.m); to.nor.push(v.x, v.y, v.z); to.uv.push(q.r.uv[i * 2], q.r.uv[i * 2 + 1]); } };
+  add(body, stockPiece(name, T.stock));
+  // the open sights, in one plain colour
+  const b = new MeshBuilder(); b.tess = 9; T.sights(b); const own = (b: MeshBuilder, to: Soup) => { for (const q of b.parts.values()) for (const i of q.idx) { to.pos.push(...at(q.pos[i * 3] * 1000, q.pos[i * 3 + 1] * 1000, -q.pos[i * 3 + 2] * 1000)); to.nor.push(q.nor[i * 3], q.nor[i * 3 + 1], q.nor[i * 3 + 2]); to.uv.push(su, sv); } }; own(b, name === 'p1' ? moving : body);
+  const m = gunPiece(name, 'mag'), mag = m || T.mag ? soup() : null; if (m) add(mag!, { r: m }); if (T.mag) { const b = new MeshBuilder(); b.tess = 9; T.mag(b); own(b, mag!); } return { body, moving, mag };
+}
+/** The slide of the P1 without barrel, hammer and the frame's upper edge. */
+const slideOnly = (p: V3[]) => { const y = (p[0][1] + p[1][1] + p[2][1]) / 3, f = (p[0][2] + p[1][2] + p[2][2]) / 3; return y > -17.6 && !(f < 9 && p.every((q) => Math.abs(q[0]) < 3.6)) && !p.every((q) => Math.hypot(q[0], q[1] + 0.5) < 7.3 && q[2] > 79); };
+
+const cache = new Map<GunName, { body: THREE.BufferGeometry; moving: THREE.BufferGeometry; mag: THREE.BufferGeometry | null }>();
+export class LongModel {
+  root = new THREE.Group(); body: THREE.Mesh; moving: THREE.Mesh; mag = new THREE.Group(); /** cartridge on top of the magazine */ top = partMesh('round');
+  /** mouth of the magazine, muzzle, port, where the handle is held */ readonly mouth: THREE.Vector3; readonly muzzle: THREE.Vector3; readonly port: THREE.Vector3; readonly travel: number; private lean: number; private nose: number;
+  constructor(readonly name: GunName, mat: PsMaterial) {
+    let g = cache.get(name); if (!g) { const t = takeApart(name); cache.set(name, (g = { body: geometry(t.body), moving: geometry(t.moving), mag: t.mag ? geometry(t.mag) : null })); }
+    const mesh = (q: THREE.BufferGeometry, n: string) => { const m = new THREE.Mesh(q, mat); m.frustumCulled = false; m.name = n; return m; }, S = GUN[name], T = TAKE[name]; this.root.name = 'long:' + name; this.travel = T.travel / 1000;
+    this.body = mesh(g.body, 'body'); this.moving = mesh(g.moving, 'moving'); this.root.add(this.body, this.moving, this.mag); this.mouth = new THREE.Vector3(...S.mag[0]); this.muzzle = new THREE.Vector3(...S.muzzle); this.port = new THREE.Vector3(...S.port);
+    if (g.mag) { const m = mesh(g.mag, 'mag'); m.position.copy(this.mouth).negate(); this.mag.add(m); } this.mag.position.copy(this.mouth);
+    const [a, b] = S.mag; this.lean = Math.atan2(b[2] - a[2], a[1] - b[1]); this.nose = name === 'uzi' || name === 'p1' ? 0 : 1; this.top.scale.set(T.round[1], T.round[1], T.round[0]); this.mag.add(this.top); void this.nose; this.setMag(1);
+  }
+  /** 0 forward .. 1 back; the Kalashnikov's carrier goes in under the cover */
+  setHandle(h: number, up = 0) { this.moving.position.set(this.name[0] === 'a' && h > 0.02 ? -0.0011 : 0, 0, h * this.travel); this.moving.rotation.z = 0; if (up) { this.moving.rotation.z = -up * 0.55; const y = traced(this.name)(0, 22, 0)[1]; this.moving.position.x += Math.sin(-up * 0.55) * y; this.moving.position.y += (1 - Math.cos(up * 0.55)) * y; } }
+  /** fill 0..1 of what it holds: the top cartridge gives way the more, the less is under it. null: empty */
+  setMag(fill: number | null, pressed = 0) { this.top.visible = fill !== null; const h = TOP[this.name], r = (TAKE[this.name].rake ?? 0) * Math.PI / 180; this.top.position.set(0, h - pressed * 0.012 * (1 - (fill ?? 0)), 0.004 - Math.tan(r) * h); this.top.rotation.x = this.lean * 0.35; }
+}
+/** height of the top cartridge over the magazine's recorded mouth, metres */
+const TOP: Record<GunName, number> = { mp5: 0.018, akms: 0.004, aks74u: 0.004, skorpion: 0.008, uzi: 0.128, p1: 0.095 };
+let MAT: PsMaterial | null = null;
+/** One sheet for all captured guns in the hand: its light is the hand's light. */
+export const longMat = () => (MAT ??= materialFromKey(GUN_MAT, 'dynamic'));
+/** Rounds and cases thrown out: the pistol's, a little longer or shorter. */
+export const roundScale = (n: GunName) => TAKE[n].round;

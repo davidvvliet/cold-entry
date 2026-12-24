@@ -14,7 +14,7 @@ export interface PistolContext {
 }
 export interface PistolOptions { /** first entry is the magazine in the gun, the rest are in the pouch */ mags: number[]; chambered: boolean; suppressor: 'good' | 'worn' | 'ruined' | 'none'; /** multiplier, 0 disables */ jams: number }
 export type PistolEvent =
-  | { type: 'sound'; name: string; gain?: number; delay?: number }
+  | { type: 'sound'; name: string; gain?: number; delay?: number; rate?: number }
   | { type: 'fire'; loudness: number }
   | { type: 'eject'; live: boolean }
   | { type: 'state'; state: string };
@@ -82,12 +82,14 @@ export class Pistol {
   /** magazine that was last let fall, for the view */ dropped = 0;
   clock = 0;
 
-  private o!: PistolOptions; private rng: Rng;
-  private adsV = 0; private cycle = -1; private cycleEnd: 'close' | 'lock' | 'stovepipe' | 'ftf' = 'close';
-  private fireBuf = 0; private actBuf: { k: 'reload' | 'rack' | 'check' | 'lock'; t: number } | null = null;
-  private slow = 1; private since = 99; private string = 0; private strain = 0; private clean = 0; private holdOver = 0; private hot = 0;
-  private rp = 0; private rpv = 0; private ry = 0; private ryv = 0; private climb = 0; private climbY = 0;
-  private vp = [0, 0, 0]; private vv = [0, 0, 0]; /** muzzle lag from turning, radians */ lagX = 0; lagY = 0; /** 0..1 off the ground */ air = 0; private aimTime = 0; private lastState = '';
+  protected o!: PistolOptions; protected rng: Rng;
+  protected adsV = 0; protected cycle = -1; protected cycleEnd: 'close' | 'lock' | 'stovepipe' | 'ftf' = 'close';
+  protected fireBuf = 0; protected actBuf: { k: 'reload' | 'rack' | 'check' | 'lock'; t: number } | null = null;
+  protected slow = 1; protected since = 99; protected string = 0; protected strain = 0; protected clean = 0; protected holdOver = 0; protected hot = 0;
+  protected rp = 0; protected rpv = 0; protected ry = 0; protected ryv = 0; protected climb = 0; protected climbY = 0;
+  protected vp = [0, 0, 0]; protected vv = [0, 0, 0]; /** muzzle lag from turning, radians */ lagX = 0; lagY = 0; /** 0..1 off the ground */ air = 0; protected aimTime = 0; protected lastState = '';
+
+  /** how the thing handles: seconds up to the sights and down again; drag of the muzzle in a turn; unsteadiness */ readonly feel = { up: 0.18, down: 0.16, lag: 1, sway: 1 };
 
   constructor(o: PistolOptions, rng: Rng = sharedRng) { this.rng = rng; this.reset(o); }
 
@@ -123,11 +125,11 @@ export class Pistol {
   get roundsTotal() {
     return (this.chamber === 'live' || this.chamber === 'dud' ? 1 : 0) + (this.magIn ?? 0) + (this.hand ?? 0) + this.pouch.reduce((a, b) => a + b, 0);
   }
-  get suppressed() { return this.o.suppressor === 'good' || this.o.suppressor === 'worn'; }
-  get suppressor() { return this.o.suppressor; }
+  get suppressed(): boolean { return this.o.suppressor === 'good' || this.o.suppressor === 'worn'; }
+  get suppressor(): PistolOptions['suppressor'] { return this.o.suppressor; }
   /** 0..1 warmth of the barrel after recent fire, for smoke */ get heat() { return this.hot; }
   /** true when a trigger press would fire this instant */
-  get canFire() { return this.chamber === 'live' && !this.jam && !this.locked && this.cycle < 0 && this.since >= MIN_SHOT && this.lower < 0.2 && (!this.action || this.action.t >= this.action.readyAt); }
+  get canFire(): boolean { return this.chamber === 'live' && !this.jam && !this.locked && this.cycle < 0 && this.since >= MIN_SHOT && this.lower < 0.2 && (!this.action || this.action.t >= this.action.readyAt); }
 
   /** Force a malfunction (test page, scripted moments). */
   force(j: Jam) {
@@ -140,7 +142,7 @@ export class Pistol {
     this.jam = j; this.clean = 0;
   }
 
-  private snd(name: string, gain?: number, delay?: number) { this.events.push({ type: 'sound', name, ...(gain !== undefined ? { gain } : {}), ...(delay !== undefined ? { delay } : {}) }); }
+  protected snd(name: string, gain?: number, delay?: number) { this.events.push({ type: 'sound', name, ...(gain !== undefined ? { gain } : {}), ...(delay !== undefined ? { delay } : {}) }); }
 
   step(dt: number, i: PistolInput, c: PistolContext) {
     this.clock += dt; this.since += dt;
@@ -174,7 +176,7 @@ export class Pistol {
     if (s !== this.lastState) { this.lastState = s; this.events.push({ type: 'state', state: s }); }
   }
 
-  private press() {
+  protected press() {
     const a = this.action;
     if (a) {
       // second thoughts before the magazine has moved: come straight back up
@@ -191,7 +193,7 @@ export class Pistol {
     this.fireBuf = this.lower >= 0.2 ? 0.2 : FIRE_BUFFER;
   }
 
-  private fire(c: PistolContext) {
+  protected fire(c: PistolContext) {
     this.fireBuf = 0;
     if (this.action) this.action = null;
     const r = this.rng, gap = this.since;
@@ -233,7 +235,7 @@ export class Pistol {
     this.vv[0] += (0.85 + 0.06 * k) * brace * D * 17 * Math.E; this.vv[1] += side * 0.35 * 17 * Math.E; this.vv[2] += (n3 * 0.45 + (this.string & 1 ? 0.3 : -0.3)) * D * 17 * Math.E;
   }
 
-  private stepCycle(dt: number) {
+  protected stepCycle(dt: number) {
     if (this.cycle < 0) return;
     const p = this.cycle; this.cycle += dt / this.slow; const t = this.cycle;
     if (p < CYC_BACK && t >= CYC_BACK) {
@@ -252,11 +254,11 @@ export class Pistol {
     }
   }
 
-  private start(kind: ActionKind, readyAt: number, dur: number) { this.action = { kind, t: 0, dur, readyAt, backAt: Infinity, done: 0 }; }
+  protected start(kind: ActionKind, readyAt: number, dur: number) { this.action = { kind, t: 0, dur, readyAt, backAt: Infinity, done: 0 }; }
 
-  private bestSpare() { let b = -1; this.pouch.forEach((n, k) => { if (n > 0 && (b < 0 || n > this.pouch[b])) b = k; }); return b; }
+  protected bestSpare() { let b = -1; this.pouch.forEach((n, k) => { if (n > 0 && (b < 0 || n > this.pouch[b])) b = k; }); return b; }
 
-  private begin(k: 'reload' | 'rack' | 'check' | 'lock') {
+  protected begin(k: 'reload' | 'rack' | 'check' | 'lock') {
     if (k === 'lock') { if (this.locked || this.jam) { this.snd('gun_dry', 0.2); return; } this.start('slidelock', T.lock.ready, T.lock.dur); return; }
     if (k === 'rack') { this.locked ? this.start('release', T.rel.ready, T.rel.dur) : this.start('rack', T.rack.ready, T.rack.dur); this.snd('cloth', 0.35); return; }
     if (k === 'check') { this.start('presscheck', T.press.ready, T.press.dur); this.snd('cloth', 0.3); return; }
@@ -267,7 +269,7 @@ export class Pistol {
     this.start('reload', T.tac.ready, T.tac.dur); this.snd('cloth', 0.6);
   }
 
-  private stepAction(dt: number, i: PistolInput) {
+  protected stepAction(dt: number, i: PistolInput) {
     const a = this.action; if (!a) return;
     const p = a.t; a.t += dt; const t = a.t, at = (x: number) => p < x && t >= x;
     switch (a.kind) {
@@ -312,8 +314,8 @@ export class Pistol {
     }
   }
 
-  private restSlide() { return this.locked ? REST.locked : this.jam === 'stovepipe' ? REST.stovepipe : this.jam === 'ftf' ? REST.ftf - this.ftfStage * 0.08 : 0; }
-  private actionSlide(a: Action) {
+  protected restSlide() { return this.locked ? REST.locked : this.jam === 'stovepipe' ? REST.stovepipe : this.jam === 'ftf' ? REST.ftf - this.ftfStage * 0.08 : 0; }
+  protected actionSlide(a: Action) {
     const t = a.t, r = this.restSlide();
     if (a.kind === 'rack') {
       if (t < T.rack.grab) return r;
@@ -326,28 +328,28 @@ export class Pistol {
     return r;
   }
 
-  private takeSpare() { const b = this.bestSpare(); if (b >= 0) { this.hand = this.pouch.splice(b, 1)[0]; } }
-  private seat() { if (this.hand !== null) { this.magIn = this.hand; this.hand = null; this.snd('gun_mag_in'); } this.pouch = this.pouch.filter((n) => n > 0); }
+  protected takeSpare() { const b = this.bestSpare(); if (b >= 0) { this.hand = this.pouch.splice(b, 1)[0]; } }
+  protected seat() { if (this.hand !== null) { this.magIn = this.hand; this.hand = null; this.snd('gun_mag_in'); } this.pouch = this.pouch.filter((n) => n > 0); }
 
   /** Slide pulled fully to the rear by hand: whatever is in the chamber comes out. */
-  private slideBack() {
+  protected slideBack() {
     this.hammer = 1; this.locked = false;
     if (this.jam === 'ftf' && this.ftfStage === 0) { this.ftfStage = 1; return; } // still hung up; again
     if (this.chamber === 'case' && !this.jam) { this.chamber = null; this.caught++; this.snd('cloth', 0.3); } // drawn out into the palm
     else if (this.chamber) { const live = this.chamber !== 'case'; this.chamber = null; this.ejects++; this.lastEjectLive = live; this.events.push({ type: 'eject', live }); }
     this.jam = null; this.ftfStage = 0;
   }
-  private closeSlide() {
+  protected closeSlide() {
     if (this.jam) { this.snd('gun_jam', 0.8); return; }
     if (this.magIn === 0) { if (!this.locked) this.snd('gun_slide_back', 0.4); else this.snd('gun_dry', 0.3); this.locked = true; return; } // the follower holds it open
     this.locked = false; this.snd('gun_slide_fwd');
     if (this.magIn) { this.magIn--; this.chamber = 'live'; }
   }
 
-  private stepAim(dt: number, i: PistolInput, c: PistolContext) {
+  protected stepAim(dt: number, i: PistolInput, c: PistolContext) {
     const want = i.ads && !c.busy && (!this.action || this.action.t > this.action.readyAt) ? 1 : 0;
     { // speed up, then brake to arrive exactly on the sights; changing his mind half way costs no jerk
-      const A = 4 / (want ? 0.18 : 0.16) ** 2, d = want - this.ads, dir = Math.sign(d) || -Math.sign(this.adsV);
+      const A = 4 / (want ? this.feel.up : this.feel.down) ** 2, d = want - this.ads, dir = Math.sign(d) || -Math.sign(this.adsV);
       if (Math.abs(d) < 0.004 && Math.abs(this.adsV) < 1.6) { this.ads = want; this.adsV = 0; } else {
         this.adsV += (this.adsV * dir > 0 && this.adsV ** 2 >= 2 * A * Math.abs(d) ? -dir : dir) * A * dt; this.ads = clamp01(this.ads + this.adsV * dt);
       }
@@ -361,14 +363,14 @@ export class Pistol {
     this.air += ((c.grounded ? 0 : 1) - this.air) * (1 - Math.exp(-dt / (c.grounded ? 0.16 : 0.05)));
 
     // fast turns drag the muzzle behind
-    const lim = (1.7 - 1.25 * a) * D;
-    this.lagX = clampAbs((this.lagX - c.lookDX * (0.11 - 0.08 * a)) * Math.exp(-dt / 0.06), lim);
-    this.lagY = clampAbs((this.lagY - c.lookDY * (0.09 - 0.065 * a)) * Math.exp(-dt / 0.06), lim * 0.8);
+    const lim = (1.7 - 1.25 * a) * this.feel.lag * D;
+    this.lagX = clampAbs((this.lagX - c.lookDX * (0.11 - 0.08 * a) * this.feel.lag) * Math.exp(-dt / 0.06), lim);
+    this.lagY = clampAbs((this.lagY - c.lookDY * (0.09 - 0.065 * a) * this.feel.lag) * Math.exp(-dt / 0.06), lim * 0.8);
 
     // breath and hands
     this.aimTime = want ? this.aimTime + dt : 0;
     const still = (1 - this.motion) * (1 - this.air), t = this.clock, tired = 1 + 0.6 * clamp01((this.aimTime - 5) / 6);
-    const calm = (c.crouched ? 0.62 : 1) * (1 + 0.15 * +c.expert) * tired;
+    const calm = (c.crouched ? 0.62 : 1) * (1 + 0.15 * +c.expert) * tired * this.feel.sway;
     const amp = (0.34 * (1 - a) + 0.045 * a) * calm * D;
     let p = amp * (0.75 * Math.sin(t * 1.55) + 0.3 * Math.sin(t * 2.93 + 1.1)), y = amp * (0.6 * Math.sin(t * 0.83 + 0.6) + 0.35 * Math.sin(t * 2.21 + 2.4));
     const shiver = c.cold * (0.035 + 0.03 * (1 - a)) * D * (0.6 + 0.4 * Math.sin(t * 0.7));
@@ -391,10 +393,10 @@ export class Pistol {
   }
 }
 
-function spring(x: number, v: number, w: number, dt: number): [number, number] {
+export function spring(x: number, v: number, w: number, dt: number): [number, number] {
   const e = Math.exp(-w * dt), k = v + w * x; return [(x + k * dt) * e, (v - k * w * dt) * e];
 }
-const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const clampAbs = (x: number, m: number) => Math.max(-m, Math.min(m, x));
-const smooth = (x: number) => x * x * (3 - 2 * x);
-const toward = (x: number, to: number, d: number) => (x < to ? Math.min(to, x + d) : Math.max(to, x - d));
+export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+export const clampAbs = (x: number, m: number) => Math.max(-m, Math.min(m, x));
+export const smooth = (x: number) => x * x * (3 - 2 * x);
+export const toward = (x: number, to: number, d: number) => (x < to ? Math.min(to, x + d) : Math.max(to, x - d));
