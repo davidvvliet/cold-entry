@@ -60,15 +60,17 @@ const slideOnly = (p: V3[]) => { const y = (p[0][1] + p[1][1] + p[2][1]) / 3, f 
 
 const cache = new Map<GunName, { body: THREE.BufferGeometry; moving: THREE.BufferGeometry; mag: THREE.BufferGeometry | null }>();
 export class LongModel {
-  root = new THREE.Group(); body: THREE.Mesh; moving: THREE.Mesh; mag = new THREE.Group(); /** cartridge on top of the magazine */ top = partMesh('round');
+  root = new THREE.Group(); body: THREE.Mesh; moving: THREE.Mesh; mag = new THREE.Group(); /** cartridge on top of the magazine */ top = partMesh('round'); /** the one drawn out of the chamber, seen through the port */ inPort = partMesh('round');
   /** mouth of the magazine, muzzle, port, where the handle is held */ readonly mouth: THREE.Vector3; readonly muzzle: THREE.Vector3; readonly port: THREE.Vector3; readonly travel: number; private lean: number; private nose: number;
   constructor(readonly name: GunName, mat: PsMaterial) {
     let g = cache.get(name); if (!g) { const t = takeApart(name); cache.set(name, (g = { body: geometry(t.body), moving: geometry(t.moving), mag: t.mag ? geometry(t.mag) : null })); }
     const mesh = (q: THREE.BufferGeometry, n: string) => { const m = new THREE.Mesh(q, mat); m.frustumCulled = false; m.name = n; return m; }, S = GUN[name], T = TAKE[name]; this.root.name = 'long:' + name; this.travel = T.travel / 1000;
     this.body = mesh(g.body, 'body'); this.moving = mesh(g.moving, 'moving'); this.root.add(this.body, this.moving, this.mag); this.mouth = new THREE.Vector3(...S.mag[0]); this.muzzle = new THREE.Vector3(...S.muzzle); this.port = new THREE.Vector3(...S.port);
     if (g.mag) { const m = mesh(g.mag, 'mag'); m.position.copy(this.mouth).negate(); this.mag.add(m); } this.mag.position.copy(this.mouth);
-    const [a, b] = S.mag; this.lean = Math.atan2(b[2] - a[2], a[1] - b[1]); this.nose = name === 'uzi' || name === 'p1' ? 0 : 1; this.top.scale.set(T.round[1], T.round[1], T.round[0]); this.mag.add(this.top); void this.nose; this.setMag(1);
+    const [a, b] = S.mag; this.lean = Math.atan2(b[2] - a[2], a[1] - b[1]); this.nose = name === 'uzi' || name === 'p1' ? 0 : 1; this.top.scale.set(T.round[1], T.round[1], T.round[0]); this.mag.add(this.top); this.inPort.scale.copy(this.top.scale); this.inPort.visible = false; this.root.add(this.inPort); void this.nose; this.setMag(1);
   }
+  /** What the bolt draws after it. The rim is at the bolt's face; the port's front edge is the mouth of the chamber. */
+  setPort(h: number, live: boolean) { /* open bolt: what the magazine offers */ if (this.name === 'uzi') h = 0.04; const v = (this.inPort.visible = live && h > 0.03 && h < 0.9); if (v) { const f = PORT[this.name]; this.inPort.position.set(this.port.x * f[0], this.port.y + f[1], this.port.z + f[2] + (this.name === 'uzi' ? 0 : h * this.travel)); } }
   /** 0 forward .. 1 back; the Kalashnikov's carrier goes in under the cover */
   setHandle(h: number, up = 0) { this.moving.position.set(this.name[0] === 'a' && h > 0.02 ? -0.0011 : 0, 0, h * this.travel); this.moving.rotation.z = 0; if (up) { this.moving.rotation.z = -up * 0.55; const y = traced(this.name)(0, 22, 0)[1]; this.moving.position.x += Math.sin(-up * 0.55) * y; this.moving.position.y += (1 - Math.cos(up * 0.55)) * y; } }
   /** fill 0..1 of what it holds: the top cartridge gives way the more, the less is under it. null: empty */
@@ -76,6 +78,8 @@ export class LongModel {
 }
 /** height of the top cartridge over the magazine's recorded mouth, metres */
 const TOP: Record<GunName, number> = { mp5: 0.018, akms: 0.004, aks74u: 0.004, skorpion: 0.008, uzi: 0.128, p1: 0.095 };
+/** cartridge in the chamber, from the middle of the port: share of the port's distance to the side, metres up and back */
+export const PORT: Record<GunName, [number, number, number]> = { mp5: [0.45, 0, -0.03], akms: [0.72, 0, -0.045], aks74u: [0.72, 0, -0.045], skorpion: [0, -0.003, -0.03], uzi: [0.78, -0.002, 0], p1: [0, 0, 0.012] };
 let MAT: PsMaterial | null = null;
 /** One sheet for all captured guns in the hand: its light is the hand's light. */
 export const longMat = () => (MAT ??= materialFromKey(GUN_MAT, 'dynamic'));
