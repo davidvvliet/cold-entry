@@ -29,6 +29,7 @@ export function machines(g: Game) {
   const early = () => { const n = BELLS.find((b) => b > clock()); return n !== undefined && n - clock() > 12; }, ring = () => { const n = BELLS.find((b) => b > clock()); if (n === undefined) return; v.clock = n - 0.01; v.rang = true; v.rung = ((v.rung as number) ?? 0) + 1; const b = g.get('belov'); if (b && !b.dead) g.after(1.2, () => b.investigate(BELL.clone().setY(0), 'hear', true)); };
   g.interact({ id: 'bell', pos: BELL, r: 0.4, once: false, when: early, use: ring });
   // the divers have a push for it by their crawlway: the watch comes to look at the bell, not at the push
+  g.interact({ id: 'loftpush', pos: V(-14.1, 5.7 + 1.45, -20.72), r: 0.34, once: false, sound: 'switch', noise: 1, when: early, use: ring });
   g.interact({ id: 'push', pos: V(-15.9, 1.45, 10.48), r: 0.34, once: false, sound: 'switch', noise: 1, when: early, use: ring });
   const spot = { pos: LAMP.clone(), dir: V(1, -0.4, 0), color: new THREE.Color(0, 0, 0), angle: 0.42, range: 34 }; let horn = -1, warn = -1, ang = 0;
   const lampG = toDynamic((() => { const m = new MeshBuilder(); m.cyl('painted_metal_grey', 0.13, 0.13, 0.07, [0, -0.1, 0], { seg: 10 }); m.cyl('painted_metal_red#glow1', 0.1, 0.09, 0.2, [0, 0.03, 0], { seg: 10 }); return m; })()); L.scene.add(lampG); lampG.position.copy(LAMP);

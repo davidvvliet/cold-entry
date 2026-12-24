@@ -1,5 +1,6 @@
 /** What each room looks like from its middle, for reflections. Taken by the engine itself: at loading for the rooms near the player, then a side a frame when lamps change. */
 import * as THREE from 'three/webgpu';
+import type { Lamp } from '../../world/level';
 import type { HdLevel } from './hdlevel';
 import { FR, MAX_PROBES } from './wgsl';
 import { Pass, smp, T, target, tex, type N } from './gpu';
@@ -7,7 +8,7 @@ import { surfaceLib } from './shade';
 import { AXES } from './lamps';
 
 export const ENV_LODS = 5; const FACE = 64, ENV = 96, KEEP = 32, TAN = 1 / 0.9004;
-interface Room { min: number[]; max: number[]; at: THREE.Vector3; out: boolean; layer: number; seen: number; used: number; size: number }
+interface Room { min: number[]; max: number[]; at: THREE.Vector3; out: boolean; layer: number; /** the lamps it was taken with, '' = never */ seen: string; /** lamps that reach it */ lamps: Lamp[]; used: number; size: number }
 export interface Shooter { r: THREE.WebGPURenderer; data: Float32Array; touch(): void; solid: THREE.Object3D[]; mrt: N; repoint(g: THREE.RenderTarget, d: THREE.DepthTexture): void; back(): void; light: Pass }
 
 const gatherFn = /* wgsl */`fn gather(A: texture_2d_array<f32>, s: sampler, uv: vec2f, rough: f32) -> vec4f {
@@ -18,14 +19,14 @@ const gatherFn = /* wgsl */`fn gather(A: texture_2d_array<f32>, s: sampler, uv: 
 
 export class Probes {
   env = target(ENV, ENV, THREE.HalfFloatType, { name: 'env', layers: KEEP * ENV_LODS }); private faces = target(FACE, FACE, THREE.HalfFloatType, { name: 'faces', layers: 6 }); private g: THREE.RenderTarget; private gd = new THREE.DepthTexture(FACE, FACE, THREE.FloatType); private cam = new THREE.PerspectiveCamera(); private scene = new THREE.Scene(); private gather: Pass; private rough = T.uniform(0);
-  private rooms: Room[] = []; private job: { room: Room; face: number } | null = null; private stamp = 0; private frame = 0; shots = 0;
+  private rooms: Room[] = []; private job: { room: Room; face: number; key: string } | null = null; private stamp = 0; private frame = 0; shots = 0;
   constructor() {
     this.gd.compareFunction = null as never; this.gd.magFilter = this.gd.minFilter = THREE.NearestFilter; this.g = target(FACE, FACE, THREE.HalfFloatType, { count: 5, depth: this.gd, filter: THREE.NearestFilter, names: ['albedo', 'normal', 'surface', 'light', 'velocity'] }); this.g.textures[0].type = this.g.textures[2].type = THREE.UnsignedByteType; this.g.textures[4].format = THREE.RGFormat;
     this.cam.coordinateSystem = THREE.WebGPUCoordinateSystem; this.cam.matrixAutoUpdate = false; this.scene.matrixWorldAutoUpdate = false; const A = tex(this.faces.texture); this.gather = new Pass('room picture', gatherFn, { A, s: smp(A), uv: T.uv(), rough: this.rough }, { includes: [surfaceLib] });
   }
   setLevel(l: HdLevel) {
     this.job = null; this.stamp++; const v = l.b.vols.filter((q) => q.air && q.max[0] - q.min[0] > 1.6 && q.max[2] - q.min[2] > 1.6 && q.max[1] - q.min[1] > 1.7);
-    this.rooms = v.map((q) => { const top = q.o.sky ? Math.min(q.max[1], q.min[1] + 12) : q.max[1], min = [...q.min], max = [q.max[0], top, q.max[2]], at = new THREE.Vector3((min[0] + max[0]) / 2, min[1] + Math.min(1.7, (top - min[1]) * 0.6), (min[2] + max[2]) / 2); return { min, max, at: this.clear(l, at, min, max), out: !!q.o.sky, layer: -1, seen: -1, used: 0, size: (max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]) }; });
+    this.rooms = v.map((q) => { const top = q.o.sky ? Math.min(q.max[1], q.min[1] + 12) : q.max[1], min = [...q.min], max = [q.max[0], top, q.max[2]], at = new THREE.Vector3((min[0] + max[0]) / 2, min[1] + Math.min(1.7, (top - min[1]) * 0.6), (min[2] + max[2]) / 2); return { min, max, at: this.clear(l, at, min, max), out: !!q.o.sky, layer: -1, seen: '', lamps: l.level.lamps.filter((k) => !k.d.flash && k.d.type !== 'sun' && k.d.pos.every((x, i) => x > min[i] - 9 && x < max[i] + 9)), used: 0, size: (max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]) }; });
   }
   /** not inside a pillar or a cupboard */
   private clear(l: HdLevel, at: THREE.Vector3, min: number[], max: number[]) {
@@ -33,16 +34,16 @@ export class Probes {
     for (let i = 0; i < 24; i++) { const p = new THREE.Vector3(min[0] + (max[0] - min[0]) * (0.15 + 0.7 * ((i * 0.618) % 1)), at.y, min[2] + (max[2] - min[2]) * (0.15 + 0.7 * ((i * 0.381) % 1))), q = open(p); if (q > s + 0.1) { s = q; best = p; if (s > 1) break; } } return best;
   }
   /** Rooms that matter from here go into the frame data; one side of one stale room is taken again. `all` takes every near room at once. */
-  update(s: Shooter, eye: THREE.Vector3, version: number, bake: () => void, all: boolean) {
-    this.frame++; const near = this.rooms.map((r) => { let d = 0; for (let k = 0; k < 3; k++) { const x = eye.getComponent(k); d += Math.max(0, r.min[k] - x, x - r.max[k]) ** 2; } return { r, d: Math.sqrt(d) }; }).filter((q) => q.d < 30).sort((a, b) => a.d - b.d || a.r.size - b.r.size).slice(0, 12), key = version;
-    for (const q of near) q.r.used = this.frame; let n = all ? 72 : 1; const todo = near.filter((q) => q.r.seen !== key); let baked = false;
+  update(s: Shooter, eye: THREE.Vector3, bake: () => void, all: boolean) {
+    this.frame++; const near = this.rooms.map((r) => { let d = 0; for (let k = 0; k < 3; k++) { const x = eye.getComponent(k); d += Math.max(0, r.min[k] - x, x - r.max[k]) ** 2; } return { r, d: Math.sqrt(d) }; }).filter((q) => q.d < 30).sort((a, b) => a.d - b.d || a.r.size - b.r.size).slice(0, 12), key = (r: Room) => '=' + r.lamps.map((l) => +l.on).join('');
+    for (const q of near) q.r.used = this.frame; let n = all ? 72 : this.frame % 3 ? 0 : 1; const todo = near.filter((q) => q.r.seen !== key(q.r)); let baked = false;
     while (n-- > 0) {
-      if (!this.job) { const t = todo.shift(); if (!t) break; if (t.r.layer < 0) t.r.layer = this.slot(); this.job = { room: t.r, face: 0 }; } if (!baked) { bake(); baked = true; }
-      const j = this.job; this.shoot(s, j.room.at, j.face, j.room.out); if (++j.face === 6) { for (let i = 0; i < ENV_LODS; i++) { this.rough.value = i / (ENV_LODS - 1) * 0.9; this.gather.render(s.r, this.env, j.room.layer * ENV_LODS + i); } j.room.seen = key; this.job = null; }
+      if (!this.job) { const t = todo.shift(); if (!t) break; if (t.r.layer < 0) t.r.layer = this.slot(); this.job = { room: t.r, face: 0, key: key(t.r) }; } if (!baked) { bake(); baked = true; }
+      const j = this.job; this.shoot(s, j.room.at, j.face, j.room.out); if (++j.face === 6) { for (let i = 0; i < ENV_LODS; i++) { this.rough.value = i / (ENV_LODS - 1) * 0.9; this.gather.render(s.r, this.env, j.room.layer * ENV_LODS + i); } j.room.seen = j.key; this.job = null; }
     }
-    const d = s.data, ok = near.filter((q) => q.r.seen >= 0).slice(0, MAX_PROBES).sort((a, b) => a.r.size - b.r.size); d[FR.COUNTS * 4 + 2] = ok.length; ok.forEach(({ r }, i) => { d.set([...r.min, 1, ...r.max, r.out ? 1 : 0, r.at.x, r.at.y, r.at.z, r.layer], (FR.PROBES + i * FR.PROBE_STRIDE) * 4); }); return baked;
+    const d = s.data, ok = near.filter((q) => q.r.seen).slice(0, MAX_PROBES).sort((a, b) => a.r.size - b.r.size); d[FR.COUNTS * 4 + 2] = ok.length; ok.forEach(({ r }, i) => { d.set([...r.min, 1, ...r.max, r.out ? 1 : 0, r.at.x, r.at.y, r.at.z, r.layer], (FR.PROBES + i * FR.PROBE_STRIDE) * 4); }); return baked;
   }
-  private slot() { const used = new Set(this.rooms.map((r) => r.layer)); for (let i = 0; i < KEEP; i++) if (!used.has(i)) return i; const old = this.rooms.filter((r) => r.layer >= 0 && r.used < this.frame).sort((a, b) => a.used - b.used)[0] ?? this.rooms.find((r) => r.layer >= 0)!; const l = old.layer; old.layer = -1; old.seen = -1; return l; }
+  private slot() { const used = new Set(this.rooms.map((r) => r.layer)); for (let i = 0; i < KEEP; i++) if (!used.has(i)) return i; const old = this.rooms.filter((r) => r.layer >= 0 && r.used < this.frame).sort((a, b) => a.used - b.used)[0] ?? this.rooms.find((r) => r.layer >= 0)!; const l = old.layer; old.layer = -1; old.seen = ''; return l; }
   private shoot(s: Shooter, p: THREE.Vector3, f: number, out: boolean) {
     const { r, data: d } = s, keep = d.slice(), c = this.cam, [z, u] = AXES[f], near = 0.05, far = out ? 160 : 60, t = TAN * near; c.near = near; c.far = far; c.projectionMatrix.makePerspective(-t, t, t, -t, near, far, THREE.WebGPUCoordinateSystem); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); const x = new THREE.Vector3().crossVectors(z, u).normalize(), y = new THREE.Vector3().crossVectors(x, z); c.matrixWorld.makeBasis(x, y, z.clone().negate()).setPosition(p); c.matrixWorldInverse.copy(c.matrixWorld).invert();
     const vp = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), inv = vp.clone().invert(); for (const k of [FR.VP, FR.PREV_VP, FR.VP_J, FR.GVP, FR.GPREV_VP, FR.GVP_J]) vp.toArray(d, k * 4); inv.toArray(d, FR.INV_VP * 4); inv.toArray(d, FR.GINV_VP * 4);

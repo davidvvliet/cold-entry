@@ -6,7 +6,7 @@ import { url } from '../assets';
 /** One entry of public/hd/materials.json, written by tools/hd-textures. Files are KTX2 in public/hd/tex. */
 export interface HdEntry {
   map?: string; normal?: string; orm?: string; height?: string; heightM?: number; /** metres one tile covers, when it differs from the classic size */ size?: number;
-  coat?: number; sheen?: number; trans?: number; /** the normal map holds X in red and Y in alpha, Z is worked out; without it, plain xyz */ normalXY?: boolean; metal?: number; rough?: number; tile?: boolean; stochastic?: boolean; [k: string]: unknown;
+  coat?: number; sheen?: number; trans?: number; /** the normal map holds X in red and Y in alpha, Z is worked out; without it, plain xyz */ normalXY?: boolean; /** strength of the normal map, 1 if left out */ bump?: number; /** fine relief repeated over the set, and how strong (0.6 if left out) */ detail?: string; detailSize?: number; detailStrength?: number; metal?: number; rough?: number; tile?: boolean; stochastic?: boolean; /** mission -> other entry whose pictures are used there, for writing in the language of the place */ by?: Record<string, string>; [k: string]: unknown;
 }
 export interface Look { rough: number; metal: number; coat: number; sheen: number; kind: number; bump: number; /** roughness already right: the classic shine flag does not change it */ fixed?: boolean }
 /** Kinds of surface the lighting treats differently. */
@@ -33,24 +33,34 @@ export const FLAT = { map: white(128, 128, 128, true), normal: white(128, 128, 2
 
 export interface MapSet { name: string; map: THREE.Texture; normal: THREE.Texture | null; orm: THREE.Texture | null; height: THREE.Texture | null; heightM: number; size: number; hd: boolean; entry: HdEntry | null; /** normal map with two channels, see HdEntry.normalXY */ normalXY: boolean; ready: Promise<void> }
 
+/** Strength of a set's normal map. Sets made before relief was true to scale and not yet given a `bump` of their own are softened; this list goes once they have one. */
+const OLD = /plaster|office_wall|military_wall|wallpaper/, REBUILT = /^(military_wall_two_tone(_b)?|plaster_cracked_c|concrete_wall)$/;
+export const bumpOf = (s: MapSet) => s.entry?.bump ?? (OLD.test(s.name) && !REBUILT.test(s.name) ? 0.45 : 1);
+
 /** Loads realistic surface sets by classic name; names without one use the classic picture with proper filtering. */
 export class TextureLibrary {
-  private table: Record<string, HdEntry> = {}; private sets = new Map<string, MapSet>(); private ktx: KTX2Loader; missing = new Set<string>(); pending = 0; loaded = 0; bytes = 0; aniso = 8;
+  private table: Record<string, HdEntry> = {}; private sets = new Map<string, MapSet>(); ktx: KTX2Loader; missing = new Set<string>(); pending = 0; loaded = 0; bytes = 0; aniso = 8;
   constructor(private r: THREE.WebGPURenderer) { this.ktx = new KTX2Loader().setTranscoderPath(url('hd/basis/')).setWorkerLimit(3).detectSupport(r as never); }
   async open() { try { const q = await fetch(url('hd/materials.json')); if (q.ok && (q.headers.get('content-type') ?? '').includes('json')) this.table = await q.json(); } catch { /* nothing there yet */ } }
+  /** Mission being drawn, which decides the language of signs. */ mission = '';
+  /** The entry whose pictures this name has in this mission: itself, or the one its `by` names if that one exists. */
+  real(name: string): string { const o = this.table[name]?.by?.[this.mission]; return o && this.table[o]?.map ? o : name; }
   entry(name: string) { return this.table[name] ?? null; }
   private setup(t: THREE.Texture) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; }
   private file(f: string, srgb: boolean) { return this.load('hd/tex/' + f, srgb); }
   /** One KTX2 picture by its path under public/. */
-  async load(f: string, srgb: boolean): Promise<THREE.Texture> { const t = await this.ktx.loadAsync(url(f)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.setup(t); this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((s, m) => s + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); return t; }
+  async load(f: string, srgb: boolean): Promise<THREE.Texture> { const t = await this.ktx.loadAsync(url(f)), { width: w, height: h } = t.image as { width: number; height: number }; if (w % 4 || h % 4) { t.dispose(); throw new Error(`${f} is ${w} x ${h}: sides must be multiples of 4`); /* the card would refuse it and with it everything drawn in the same pass */ } t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.setup(t); this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((s, m) => s + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); return t; }
+  /** Count a picture someone else loaded. */
+  weigh(t: THREE.Texture) { this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((q, m) => q + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); }
   get(name: string): MapSet {
-    let s = this.sets.get(name); if (s) return s; const e = this.table[name] ?? null, big = !!e?.map;
-    s = { name, map: FLAT.map, normal: null, orm: null, height: null, heightM: e?.heightM ?? 0, size: e?.size ?? matInfo(name).size, hd: big, entry: e, normalXY: big && !!e?.normalXY, ready: Promise.resolve() }; this.sets.set(name, s); const q = s;
+    const own = this.real(name), key = own === name ? name : name + '>' + own; let s = this.sets.get(key); if (s) return s; const e = this.table[name] ?? null, big = !!(e?.map || own !== name); let f = own === name ? e : this.table[own];
+    s = { name, map: FLAT.map, normal: null, orm: null, height: null, heightM: e?.heightM ?? 0, size: e?.size ?? matInfo(name).size, hd: big, entry: e, normalXY: big && !!f?.normalXY, ready: Promise.resolve() }; this.sets.set(key, s); const q = s;
     this.pending++;
     q.ready = (async () => {
       if (big) {
+        const read = async () => { const [m, n, o, h] = await Promise.all([this.file(f!.map!, true), f!.normal ? this.file(f!.normal, false) : null, f!.orm ? this.file(f!.orm, false) : null, f!.height ? this.file(f!.height, false) : null]); q.map = m; q.normal = n; q.orm = o; q.height = h; };
         try {
-          const [m, n, o, h] = await Promise.all([this.file(e!.map!, true), e!.normal ? this.file(e!.normal, false) : null, e!.orm ? this.file(e!.orm, false) : null, e!.height ? this.file(e!.height, false) : null]); q.map = m; q.normal = n; q.orm = o; q.height = h;
+          try { await read(); } catch (x) { if (f === e || !e?.map) throw x; console.warn('realistic set failed, the usual one is used', own, x); f = e; q.normalXY = !!e.normalXY; await read(); }
         } catch (x) { console.warn('realistic set failed', name, x); q.hd = q.normalXY = false; await this.classic(q); }
       } else { this.missing.add(name); await this.classic(q); }
     })().finally(() => { this.loaded++; });

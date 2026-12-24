@@ -118,6 +118,7 @@ export class ViewModel {
   private aoL: Float32Array[] = []; private near = -1; private mats: PsMaterial[];
 
   constructor() {
+    this.scene.userData.vm = this; // the realistic picture follows gun and hands from here
     this.scene.add(this.rig); this.rig.add(this.gun, this.left.group); this.gun.add(this.right.group);
     // close both hands on the real shape, once
     const R = RIGHT, L = LEFT, tmp = new V(), at = (f: Fr, fn: (x: number, y: number, z: number) => number) => (x: number, y: number, z: number) => { tmp.set(x, y, z).applyQuaternion(f.q).add(f.p); return fn(tmp.x, tmp.y, tmp.z); };

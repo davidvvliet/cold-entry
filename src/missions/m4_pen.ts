@@ -19,7 +19,7 @@ export const info: MissionInfo = {
     'If you miss, they hide him, but he still has to walk up that brow, and there is a torpedo hanging over it. That is your second chance, and there is no third.',
   ],
   notes: [
-    'ONE ROUND. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells at 4, 8 and 11. Sails at 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early: cabin, gantry, chapel. The divers have a push for it in their store, by the crawlway to the chapel.',
+    'ONE ROUND. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells at 4, 8 and 11. Sails at 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early: cabin, gantry, chapel. The divers have a push for it in their store, by the crawlway to the chapel. There is another in the cable loft.',
     'The cabin glass is 20 mm. A pistol will not go through it. They only open it when they are too hot: their heating comes from the plant room.',
     'Hoist release: upper catwalk, on the spur over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 'Hold the slide shut (B) and the shot is quieter still. There is no second round to feed.',
   ],

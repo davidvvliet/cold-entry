@@ -1,12 +1,12 @@
 /** Bodies of the full-screen passes. */
 export const aoFn = /* wgsl */`fn ao(F: texture_2d<f32>, dep: texture_depth_2d, nor: texture_2d<f32>, px: vec2f) -> vec4f {
-  let size = fr(F, SIZE).xy; let full = vec2i(floor(px) * 2.); let uv = (vec2f(full) + .5) / size; let d = textureLoad(dep, full, 0); if (d >= 1. || d < .01) { return vec4f(1.); }
+  let size = fr(F, SIZE).xy; let full = vec2i(floor(px) * 2.); let uv = (vec2f(full) + .5) / size; let d = textureLoad(dep, full, 0); if (d >= 1.) { return vec4f(1.); } let gun = d < .01; // the gun and the hands only darken each other
   let P = worldAt(F, uv, d); let N = normalize(textureLoad(nor, full, 0).xyz); let cam = fr(F, CAM).xyz; let toC = cam - P; let dist = length(toC); let V = toC / dist; let noise = ign(floor(px), fr(F, SIZE).w); let noise2 = fract(noise * 7.13 + .5);
-  let radius = .9; let pxr = min(radius / dist * fr(F, NEARFAR).z * size.y * .5, size.y * .28); if (pxr < 2.) { return vec4f(1.); } var vis = 0.;
+  let radius = select(.9, .045, gun); let pxr = min(radius / dist * fr(F, NEARFAR).z * size.y * .5, size.y * .28); if (pxr < 2.) { return vec4f(1.); } var vis = 0.;
   for (var s = 0; s < 2; s++) {
     let a = (f32(s) + noise) * PI * .5; let dir = vec2f(cos(a), sin(a)); let duv = dir / size; let pt = worldAt(F, uv + duv * 4., d); let sd0 = pt - P; let sd = normalize(sd0 - V * dot(sd0, V)); let ax = normalize(cross(sd, V)); let pn = N - ax * dot(N, ax); let pl = max(length(pn), 1e-4); let cn = clamp(dot(pn, V) / pl, -1., 1.); let g = select(-1., 1., dot(sd, pn) >= 0.) * acos(cn);
     var h = vec2f(-1.);
-    for (var side = 0; side < 2; side++) { let sg = select(-1., 1., side == 1); for (var i = 0; i < 5; i++) { let r = (f32(i) + noise2) / 5.; let o = (r * r * pxr + 1.5) * sg; let q = uv + duv * o; if (any(q < vec2f(0.)) || any(q > vec2f(1.))) { continue; } let zd = textureLoad(dep, vec2i(q * size), 0); if (zd >= 1. || zd < .01) { continue; } let S = worldAt(F, q, zd) - P; let l = length(S); let c = dot(S / max(l, 1e-4), V); let w = sat(1.6 - l / radius * 1.6); h[side] = max(h[side], mix(-1., c, w)); } }
+    for (var side = 0; side < 2; side++) { let sg = select(-1., 1., side == 1); for (var i = 0; i < 5; i++) { let r = (f32(i) + noise2) / 5.; let o = (r * r * pxr + 1.5) * sg; let q = uv + duv * o; if (any(q < vec2f(0.)) || any(q > vec2f(1.))) { continue; } let zd = textureLoad(dep, vec2i(q * size), 0); if (zd >= 1. || (zd < .01) != gun) { continue; } let S = worldAt(F, q, zd) - P; let l = length(S); let c = dot(S / max(l, 1e-4), V); let w = sat(1.6 - l / radius * 1.6); h[side] = max(h[side], mix(-1., c, w)); } }
     let h0 = g + clamp(-acos(h.x) - g, -PI * .5, PI * .5); let h1 = g + clamp(acos(h.y) - g, -PI * .5, PI * .5); let sg = sin(g);
     vis += pl * ((cn + 2. * h0 * sg - cos(2. * h0 - g)) + (cn + 2. * h1 * sg - cos(2. * h1 - g))) * .25;
   }
@@ -20,12 +20,12 @@ export const aoBlurFn = /* wgsl */`fn aoBlur(F: texture_2d<f32>, A: texture_2d<f
 export const lightFn = /* wgsl */`fn lightAll(F: texture_2d<f32>, gA: texture_2d<f32>, gN: texture_2d<f32>, gM: texture_2d<f32>, gL: texture_2d<f32>, dep: texture_depth_2d, shS: texture_depth_2d_array, shD: texture_depth_2d_array, shT: texture_depth_2d_array, shU: texture_depth_2d_array, aoT: texture_2d<f32>, ssT: texture_2d<f32>, E: texture_2d_array<f32>, Ls: sampler, px: vec2f) -> vec4f {
   let size = fr(F, SIZE).xy; let uv = px / size; let ip = vec2i(px); let d = textureLoad(dep, ip, 0); let cam = fr(F, CAM).xyz;
   if (d >= 1.) { return vec4f(skyAt(F, normalize(viewRay(F, uv)), 1.), 1.); }
-  let P = worldAt(F, uv, d); let A = textureLoad(gA, ip, 0); let L = textureLoad(gL, ip, 0); if (L.a < 0.) { return vec4f(L.rgb, 1.); }
+  let P = worldAt(F, uv, d); var A = textureLoad(gA, ip, 0); A = vec4f(A.rgb * A.rgb, A.a); let L = textureLoad(gL, ip, 0); if (L.a < 0.) { return vec4f(L.rgb, 1.); }
   let N = textureLoad(gN, ip, 0); let M = textureLoad(gM, ip, 0); let noise = ign(px, fr(F, SIZE).w); let gun = d < .01;
-  var s: Surf; s.n = normalize(N.xyz); s.v = normalize(cam - P); s.alb = A.rgb; s.rough = M.r; s.metal = M.g; s.kind = i32(M.b * 8. + .5); s.coat = N.a; s.sheen = M.a; s.f0 = mix(vec3f(.04 * (.3 + .7 * sat(lum(A.rgb) * 20.))), A.rgb, s.metal); /* nearly black means cracks and soot, which do not shine */ s.nv = max(dot(s.n, s.v), .02);
-  let ssao = select(textureSampleLevel(aoT, Ls, uv, 0.).r, 1., gun); var under = 1.; let nf = i32(fr(F, COUNTS).w);   // boots, knees and backs on the ground: too thin for the screen to find, so counted as balls
+  var s: Surf; s.n = normalize(N.xyz); s.v = normalize(cam - P); s.alb = A.rgb; s.rough = M.r; s.metal = M.g; s.kind = i32(M.b * 8. + .5); s.coat = max(N.a, 0.); s.sheen = M.a; s.f0 = mix(vec3f(.04 * (.3 + .7 * sat(lum(A.rgb) * 20.))), A.rgb, s.metal) * (1. + .5 * clamp(N.a, -1., 0.)); /* negative = under a film of water, which mirrors half as much as paint; nearly black means cracks and soot, which do not shine */ s.nv = max(dot(s.n, s.v), .02);
+  let ssao = textureSampleLevel(aoT, Ls, uv, 0.).r; var under = 1.; let nf = i32(fr(F, COUNTS).w);   // boots, knees and backs on the ground: too thin for the screen to find, so counted as balls
   for (var i = 0; i < nf; i++) { let q = fr(F, FEET + i); let t = q.xyz - P; let d2 = dot(t, t); if (d2 < .5) { under *= 1. - sat(max(dot(s.n, t) / sqrt(d2 + 1e-4) + .15, 0.) * q.w * q.w / max(d2, q.w * q.w * .7)) * .8; } }
-  if (gun) { under = 1.; } let ao = pow(ssao, 1.35) * mix(1., A.a, .6) * under; let aoD = mix(1., ssao, .4) * mix(1., under, .75); var o = vec3f(0.); var best = vec3f(0.); var to = vec3f(0.);
+  if (gun) { under = 1.; } let ao = pow(ssao, 1.35) * mix(1., A.a, select(.6, 1., gun)) * under; let aoD = mix(1., ssao, .4) * mix(1., under, .75) * select(1., mix(1., A.a, .5), gun); var o = vec3f(0.); var best = vec3f(0.); var to = vec3f(0.);
   let cnt = i32(fr(F, COUNTS).x);
   var sum = lum(L.rgb) + .001; for (var i = 0; i < cnt; i++) { let k = LAMPS + i * LAMP_STRIDE; let a = fr(F, k).xyz - P; sum += lum(fr(F, k + 1).rgb) / (dot(a, a) + .12) * max(dot(s.n, normalize(a)), .05) * .6; }
   for (var i = 0; i < cnt; i++) { var l = lampOf(F, i); let b = beam(&l, P); if (max(b.e.r, max(b.e.g, b.e.b)) < .0025 || (dot(s.n, b.l) < -.3 && s.kind != 3)) { continue; } let sh = lampShadow(&l, shS, shD, P, s.n, fract(noise + f32(i) * .618), lum(b.e) * max(dot(s.n, b.l), .08) / sum); if (sh <= 0.) { continue; } let q = lampLit(&l, P, s, b) * sh * aoD; o += q; if (lum(q) > lum(best)) { best = q; to = b.l * min(b.d - .1, .16 + .04 * length(P - cam)); } }
@@ -47,11 +47,15 @@ export const lightFn = /* wgsl */`fn lightAll(F: texture_2d<f32>, gA: texture_2d
 export const airFn = /* wgsl */`fn air(F: texture_2d<f32>, C: texture_2d<f32>, D: texture_2d<f32>, dep: texture_depth_2d, shS: texture_depth_2d_array, shD: texture_depth_2d_array, shT: texture_depth_2d_array, shU: texture_depth_2d_array, Ls: sampler, px: vec2f) -> vec4f {
   let size = fr(F, SIZE).xy; let uv = px * 4. / size; let d = textureLoad(dep, min(vec2i(px * 4.), vec2i(size) - 1), 0); let cam = fr(F, CAM).xyz; let ray0 = viewRay(F, uv); let ray = normalize(ray0); var far = fr(F, NEARFAR).y; if (d < 1.) { far = length(worldAt(F, uv, d) - cam); } if (d < .01) { return vec4f(0., 0., 0., 1.); }
   let fog = fr(F, FOG); let q = sat((far - fog.x) / (fog.y - fog.x)); let T = select(1. - q * (2. - q) * fog.z, 1. - fog.z * .35, d >= 1.); var o = fr(F, FOG_COL).rgb * (1. - T);
-  let thick = max(fog.w, fr(F, MISC).y); let dusty = fog.w > 0.; if (thick <= 0.) { return vec4f(o, T); } let reach = min(far, 26.); let noise = ign(floor(px), fr(F, SIZE).w); let cnt = i32(fr(F, COUNTS).x); let sun = fr(F, SUN_COL).rgb; let t0 = fr(F, CAM).w; const N = 14;
-  var ls: array<Lamp, 12>; for (var k = 0; k < cnt; k++) { ls[k] = lampOf(F, k); }
+  let thick = max(fog.w, fr(F, MISC).y); let dusty = fog.w > 0.; if (thick <= 0.) { return vec4f(o, T); } let reach = min(far, 26.); let noise = ign(floor(px), fr(F, SIZE).w); let cnt = i32(fr(F, COUNTS).x); let sun = fr(F, SUN_COL).rgb; let t0 = fr(F, CAM).w; const N = 8;
+  // only lamps whose light this ray really passes through
+  // (kept as a set of bits: a list of lamps here costs more than everything else in this pass)
+  var hit = 0u; if (dusty) { for (var k = 0; k < cnt; k++) { let l = lampOf(F, k); let a = clamp(dot(l.pos - cam, ray), 0., reach); if (through(l.pos - cam - ray * a, l.col, l.range) > .001) { hit |= 1u << u32(k); } } }
+  // the even light of the room or night is already in the fog colour; the air only adds a trace of it, looked up once a ray
+  var even = vec3f(0.); if (dusty) { even = volume(F, C, D, Ls, cam + ray * reach * (.15 + .6 * noise)).e * .05; }
   for (var i = 0; i < N; i++) {
-    let a = (f32(i) + noise) / f32(N); let t = reach * a * a; let dt = reach * 2. * a / f32(N); let P = cam + ray * t; let den = thick * (.55 + .9 * vnoise(P * 1.3 + vec3f(t0 * .11, -t0 * .05, t0 * .07))) * exp(-t * thick * .5); var e = vec3f(0.); if (dusty) { e = volume(F, C, D, Ls, P).e * .3; }
-    for (var k = 0; k < cnt && dusty; k++) { var l = ls[k]; let b = beam(&l, P); if (max(b.e.r, max(b.e.g, b.e.b)) < .02) { continue; } if (lampBlock(&l, shS, shD, P) <= 0.) { let c = dot(-b.l, -ray); e += min(b.e, vec3f(6.)) * (.08 + .22 * pow(sat(c * .5 + .5), 4.)); } }
+    let a = (f32(i) + noise) / f32(N); let t = reach * a * a; let dt = reach * 2. * a / f32(N); let P = cam + ray * t; let den = thick * (.55 + .9 * vnoise(P * 1.3 + vec3f(t0 * .11, -t0 * .05, t0 * .07))) * exp(-t * thick * .5); var e = even;
+    for (var h = hit; h != 0u; h &= h - 1u) { var l = lampOf(F, i32(countTrailingZeros(h))); let b = beam(&l, P); if (max(b.e.r, max(b.e.g, b.e.b)) < .02) { continue; } if (lampBlock(&l, shS, shD, P) <= 0.) { let c = dot(-b.l, -ray); let s = l.pos - cam; e += min(b.e, vec3f(6.)) * (.015 + .1 * pow(sat(c * .5 + .5), 5.)) * through(s - ray * clamp(dot(s, ray), 0., reach), l.col, l.range); } }
     for (var k = 0; k < 4; k++) { let b = torch(F, shT, k, P, vec3f(0.), noise, 1); if (b.w > 0.) { let c = dot(-b.xyz, -ray); e += fr(F, SPOTS + k * SPOT_STRIDE + 1).rgb * b.w * (.12 + .5 * pow(sat(c * .5 + .5), 6.)); } }
     if (dusty && sun.r + sun.g + sun.b > 0.) { e += sun * sunShadow(F, shU, P, vec3f(0.), noise, 1) * .12; }
     o += e * den * dt;
@@ -89,7 +93,7 @@ fn rgbOf(c: vec3f) -> vec3f { let t = c.x - c.z; return max(vec3f(t + c.y, c.x +
 /** the first shrink reads the squeezed picture */
 export const meterFn = /* wgsl */`fn meter(F: texture_2d<f32>, H: texture_2d<f32>, last: texture_2d<f32>, Ls: sampler, dt: f32, reset: f32) -> vec4f {
   var s = 0.; var w = 0.; for (var y = 0; y < 12; y++) { for (var x = 0; x < 20; x++) { let u = (vec2f(f32(x), f32(y)) + .5) / vec2f(20., 12.); let c = textureSampleLevel(H, Ls, u, 0.).rgb; let l = lum(min(max(c, vec3f(0.)), vec3f(8.))); let k = 1. - .6 * length(u - .5); s += log2(l + .004) * k; w += k; } }
-  let avg = exp2(s / w); let want = clamp(pow(.05 / max(avg, 1e-4), .22), .8, 1.15); let was = textureLoad(last, vec2i(0), 0).r; if (reset > .5 || !(was > 0.)) { return vec4f(want); } let sp = select(1.6, 4., want < was); return vec4f(was + (want - was) * (1. - exp(-dt * sp)));
+  let avg = exp2(s / w); let want = clamp(pow(.05 / max(avg, 1e-4), .22), .8, 1.); let was = textureLoad(last, vec2i(0), 0).r; if (reset > .5 || !(was > 0.)) { return vec4f(want); } let sp = select(1.6, 4., want < was); return vec4f(was + (want - was) * (1. - exp(-dt * sp)));
 }`;
 export const downFn = /* wgsl */`fn shrink(A: texture_2d<f32>, s: sampler, px: vec2f, first: f32, ex: texture_2d<f32>) -> vec4f {
   let r = 1. / vec2f(textureDimensions(A)); let u = px * 2. * r; var c = vec3f(0.); var w = 0.; for (var i = 0; i < 4; i++) { let o = vec2f(select(-1., 1., (i & 1) == 1), select(-1., 1., i > 1)); var v = textureSampleLevel(A, s, u + o * r, 0.).rgb; if (first > .5) { v = min(v, vec3f(.985)); v = v / (1. - max(v.r, max(v.g, v.b))); } v = clamp(v, vec3f(0.), vec3f(64.)); if (first > .5) { v *= textureLoad(ex, vec2i(0), 0).r; } let k = select(1., 1. / (1. + lum(v)), first > .5); c += v * k; w += k; } return vec4f(c / w, 1.);

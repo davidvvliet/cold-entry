@@ -1,0 +1,10 @@
+// node tools/test-missing.mjs <mission> [picture.png]   Files of the realistic picture that do not arrive must only cost the thing they belong to: gun, a person's clothes, a prop, a surface.
+import { gpuErrors, refused } from './gpu-errors.mjs'; import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2); const id = process.argv[2] ?? 'm2_thunder'; let bad = 0;
+const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--mute-audio'] });
+try {
+  const pg = await br.newPage({ viewport: { width: 1280, height: 720 } }), cut = []; const errs = gpuErrors(pg); for (const p of ['**/hd/weapon/a_map.ktx2', '**/hd/people/*.glb', '**/hd/props/radiator*.glb', '**/hd/props/m*.glb', '**/hd/tex/concrete_wall*.ktx2']) await pg.route(p, (r) => { cut.push(r.request().url().split('/hd/')[1]); return r.abort(); });
+  pg.on('pageerror', (e) => { bad++; console.log('ERROR', e.message); }); await pg.goto(`http://localhost:${process.env.PORT ?? 5200}/cold-entry/?auto=${id}&manual=1&classic=1`); await pg.waitForFunction('window.ready', null, { timeout: 120000 });
+  const s = await pg.evaluate(async () => { const { picture, setPicture, pipe, game: g } = window.ce; picture.instant = true; await setPicture('real'); for (let i = 0; i < 30; i++) { window.ce.advance(1 / 60); g.draw(1 / 60, 1); await pipe.real?.r.backend.device.queue.onSubmittedWorkDone(); } return { mode: pipe.mode, error: picture.error, calls: pipe.real?.stats.calls }; });
+  if (process.argv[3]) await pg.screenshot({ path: process.argv[3] }); const kinds = ['weapon', 'people', 'props', 'tex'].filter((k) => !cut.some((c) => c.startsWith(k + '/'))); if (kinds.length) console.log('nothing of this kind was asked for:', kinds.join(', ')); if (s.mode !== 'real' || s.error || !cut.length) bad++; console.log(cut.length, 'files kept back:', [...new Set(cut)].join(' ')); console.log(bad ? 'FAILED' : 'ok', JSON.stringify(s));
+  if (refused(errs)) bad++;
+} finally { await br.close(); } process.exit(bad ? 1 : 0);

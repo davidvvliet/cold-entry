@@ -7,7 +7,7 @@ import { matInfo } from '../mesh';
 import { surface, type Shared, type Twin, type Twins, type Way } from './materials';
 import { common } from './wgsl';
 import { smp, T, tex, type N } from './gpu';
-import { FLAT, guessLook, KIND, type TextureLibrary } from './textures';
+import { bumpOf, FLAT, guessLook, KIND, type TextureLibrary } from './textures';
 
 interface Variant { opts: Record<string, unknown>; /** versions that look the same share a file */ file: string; bytes: number; node: string; lo: number[]; hi: number[]; tris: number[] }
 interface Entry { on: string; variants: Variant[] }
@@ -32,13 +32,13 @@ const propFn = T.wgslFn(/* wgsl */`fn prop(F: texture_2d<f32>, mA: texture_2d<f3
   var n = normalize(fm * m); n = normalize(n - clamp(gr * .5, vec3f(-.5), vec3f(.5))); let V = normalize(fr(F, CAM).xyz - P); if (dot(n, V) < .02) { n = normalize(n + V * (.02 - dot(n, V))); }
   let q = rained(R, F, P, n0, n, rough, metal, 0.); base *= q.alb; rough = q.rough;
   let nx = dpdx(n); let ny = dpdy(n); rough = clamp(sqrt(rough * rough + min((dot(nx, nx) + dot(ny, ny)) * .35, .12)), .045, 1.);
-  gN = vec4f(n, d.z); gM = vec4f(rough, metal, d.w / 8., d.y); let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.);
+  gN = vec4f(n, select(d.z, -q.film, q.film > .01)); gM = vec4f(rough, metal, d.w / 8., d.y); let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.);
   if (e.x > .5) { gL = vec4f(tc * e.x, -1.); } else { gL = vec4f(volIrr(volume(F, C, D, Ls, lit), n), 1.); }
-  return vec4f(clamp(base, vec3f(0.), vec3f(.92)), ao);
+  return vec4f(sqrt(clamp(base, vec3f(0.), vec3f(.92))), ao);
 }`, [common, surface]);
 const labelFn = T.wgslFn(/* wgsl */`fn label(mA: texture_2d<f32>, mG: texture_2d<f32>, s: sampler, uv: vec2f, Ng: vec3f, front: f32, tint: vec4f) -> vec4f {
   let A = textureSample(mA, s, uv); let g = textureSample(mG, s, uv * 3.); let k = A.a; if (k < .004) { discard; } gN = vec4f(normalize(Ng) * select(-1., 1., front > .5), k * .6); gM = vec4f(clamp(tint.a + .08 * (g.b - .5), .05, 1.), 0., 0., k); gL = vec4f(0.); gV = vec4f(0.);
-  return vec4f(A.rgb * gammaIn(tint.rgb) * (.95 + .1 * g.r), k);
+  return vec4f(sqrt(A.rgb * gammaIn(tint.rgb) * (.95 + .1 * g.r)), k);
 }`, [common, surface]);
 
 const FAR = 1e6;
@@ -51,15 +51,17 @@ export class HdProps {
     if (noise.grunge) this.wait(noise.grunge, false, (t) => { this.grunge.value = t; }); if (noise.grain) this.wait(noise.grain, false, (t) => { this.grain.value = t; });
   }
   private wait(f: string, srgb: boolean, put: (t: THREE.Texture) => void) { this.waiting.push(this.lib.load('hd/props/' + f, srgb).then(put, (e) => console.warn('realistic prop picture missing', f, e))); }
+  /** files that would not load; what needs them is drawn as in classic */ private failed = new Set<string>();
   has(name: string) { return name in this.props; }
   /** The version whose options agree most with what the level asked for. */
   pick(name: string, o: Record<string, unknown> | undefined): Variant { const v = this.best(name, o); let a = this.asked.get(name); if (!a) this.asked.set(name, (a = { n: 0, files: new Set() })); a.n++; a.files.add(v.file); return v; }
   private best(name: string, o: Record<string, unknown> | undefined): Variant { const v = this.props[name].variants; let best = v[0], bs = -1e9; for (const q of v) { let s = 0; for (const [k, x] of Object.entries(q.opts)) s += o && k in o ? (JSON.stringify(o[k]) === JSON.stringify(x) ? 1 : -1) : 0; if (s > bs) { bs = s; best = q; } } return best; }
-  /** Fetch the shapes a level needs: the versions picked since the last call. A name that comes more often than it was picked also stands somewhere as a loose thing whose version is not known yet, so all its versions are loaded. */
-  async fetch(names: Iterable<string>) {
+  /** Fetch the shapes a level needs: the versions picked since the last call. A name that comes more often than it was picked also stands somewhere as a loose thing whose version is not known yet, so all its versions are loaded. False if one of them is missing: those names are forgotten, and the level has to be put together again without them. */
+  async fetch(names: Iterable<string>): Promise<boolean> {
     const count = new Map<string, number>(), want = new Map<string, number>(); for (const n of names) if (this.has(n)) count.set(n, (count.get(n) ?? 0) + 1);
     for (const [n, k] of count) { const a = this.asked.get(n), all = !a || k > a.n; for (const v of this.props[n].variants) if (all || a.files.has(v.file)) want.set(v.file, v.bytes); } this.asked.clear();
-    await Promise.all([...want].map(([f, bytes]) => { let q = this.files.get(f); if (!q) this.files.set(f, (q = this.file(f, bytes))); return q; }));
+    await Promise.all([...want].map(([f, bytes]) => { let q = this.files.get(f); if (!q) this.files.set(f, (q = this.file(f, bytes).catch((e) => { console.warn('realistic prop missing, drawn as in classic', f, e); this.failed.add(f); }))); return q; }));
+    let whole = true; for (const f of want.keys()) if (this.failed.has(f)) for (const [n, p] of Object.entries(this.props)) if (p.variants.some((v) => v.file === f)) { delete this.props[n]; whole = false; } return whole;
   }
   private async file(file: string, bytes: number) {
     const out = this.ready, shared = new Map<unknown, THREE.BufferGeometry>(), g = await this.gltf.loadAsync(url('hd/props/' + file)); this.bytes += bytes; g.scene.updateMatrixWorld(true);
@@ -88,13 +90,13 @@ export class HdProps {
   /** Something the mission can move or switch: the same shapes, one instance, following the classic object. */
   loose(name: string, o: Record<string, unknown> | undefined): PropGroup | null { if (!this.has(name)) return null; const variant = this.best(name, o); if (!this.ready.has(`${variant.node}.lod0`)) return null; return this.group([{ name, variant, on: o?.on !== false, m: new THREE.Matrix4(), lo: [-FAR, -FAR, -FAR], hi: [FAR, FAR, FAR], shadow: true }]); }
   private twin(mat: string, on: boolean): Twin {
-    const c = this.mats[mat] as Cls | undefined, map = c?.by?.[this.mission] ?? c?.map, id = mat + (mat === 'glow' ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : ''); let t = this.twins.get(id); if (t) return t;
+    const c = this.mats[mat] as Cls | undefined, map = c?.by?.[this.mission] ?? c?.map, id = mat + (mat === 'glow' ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)); let t = this.twins.get(id); if (t) return t;
     if (mat === 'glass') { t = this.base.get({ tex: 'glass', blend: true, opacity: 0.22, double: true, key: 'glass#blend', cut: false }, false); this.twins.set(id, t); return t; }
     const cls = c?.class ?? 'tex', scan = cls === 'scan', set = c ? null : this.lib.get(mat), look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = new THREE.NodeMaterial(); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
     const mA = tex(FLAT.white), mN = tex(FLAT.normal), mO = tex(FLAT.orm), s = smp(mA), Ls = smp(this.sh.lit), u = (...x: number[]) => T.uniform(new THREE.Vector4(...x)), F = tex(this.sh.F), uv = T.uv(), W = T.positionWorld, Ng = T.normalWorldGeometry ?? T.normalWorld, front = T.select(T.frontFacing, T.float(1), T.float(0)), mask = T.attribute('mask', 'vec4').toVarying(), tint = T.attribute('ptint', 'vec4').toVarying();
     const wear = c?.wear ?? (metalSet ? { color: [0.32, 0.31, 0.3], metal: 1, rough: 0.4 } : { mix: 0.32, color: [0.55, 0.5, 0.43], metal: 0, rough: 0.55 });
     const A = u(c?.metal ?? 0, c?.amt ?? (scan ? 0 : 0.16), c?.k ?? 0.08, scan ? 0 : c?.grain ?? 0.08), B = u(wear.color[0], wear.color[1], wear.color[2], wear.mix ?? 1), Cc = u(wear.metal, wear.rough, 0, 0), D = u(set ? set.size : 1, c?.sheen ?? look?.sheen ?? 0, /^(desk_wood|parquet|bone_china|enamel_white)/.test(mat) ? 0.35 : 0, look?.kind ?? KIND.plain), E = u(cls === 'glow' && on ? 6 : 0, scan ? 2 : 1 / 0.45, scan ? 0 : 1, 1), sets = set ? [set] : [];
-    if (set) { const put = () => { mA.value = set.map; if (set.normal) { mN.value = set.normal; Cc.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; Cc.value.w = 1; } E.value.w = set.hd ? 1 : look!.bump; }; put(); this.waiting.push(set.ready.then(put)); }
+    if (set) { const put = () => { mA.value = set.map; if (set.normal) { mN.value = set.normal; Cc.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; Cc.value.w = 1; } E.value.w = set.hd ? bumpOf(set) : look!.bump; }; put(); this.waiting.push(set.ready.then(put)); }
     if (map) this.wait(map, true, (x) => { mA.value = x; }); if (c?.normal) this.wait(c.normal, false, (x) => { mN.value = x; Cc.value.z = c.normalXY ? 2 : 1; }); if (c?.orm) this.wait(c.orm, false, (x) => { mO.value = x; Cc.value.w = 1; });
     const out = ['gN', 'gM', 'gL', 'gV'].map((k) => T.expression(k, 'vec4'));
     if (cls === 'decal') {

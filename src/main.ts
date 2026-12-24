@@ -7,6 +7,7 @@ import { missions } from './missions/index';
 import { audio } from './audio/audio';
 import { music } from './audio/music';
 import { texturesReady } from './core/assets';
+import { charactersReady } from './actors/charGeo';
 import { Backdrop } from './ui/backdrop';
 import { debrief } from './ui/debrief';
 import { G } from './core/psmaterial';
@@ -30,7 +31,7 @@ async function startAudio() { if (audioOn) return; try { await audio.init(); aud
 async function launch(m: Mission, snap: Snapshot | null) {
   const my = ++gen; go('load'); loadF = 0; loadW = ''; game?.dispose(); game = null; backdrop?.stop(); music.menu(false);
   try {
-    const g = new Game(pipe, input, m, expert ? EXPERT : HARD); await g.load((f, w) => { loadF = f; loadW = w; }); if (my !== gen) return; await Promise.all([texturesReady(), audioOn ? audio.load() : null]); music.reset(); g.begin(snap); g.checkpoint = snap; input.clear(); if (!snap) input.crouchOn = false; if (audioOn) { audio.unload(); await audio.preload(g.beds); if (my !== gen) { g.dispose(); return; } } g.warm(); if (pipe.mode === 'real') { await picture.ready(g.level.scene, g.view.scene, (f, w) => { loadF = 0.5 + f * 0.5; loadW = w; }); if (picture.error) noticeT = performance.now(); if (my !== gen) { g.dispose(); return; } } g.onOver = () => finish(g); game = g; pipe.fade = 0; void enter();
+    const g = new Game(pipe, input, m, expert ? EXPERT : HARD); await g.load((f, w) => { loadF = f; loadW = w; }); if (my !== gen) return; await Promise.all([texturesReady(), audioOn ? audio.load() : null]); music.reset(); g.begin(snap); g.checkpoint = snap; input.clear(); if (!snap) input.crouchOn = false; await charactersReady(); await texturesReady(); /* begin() puts the people there, and only then are their clothes asked for */ if (my !== gen) { g.dispose(); return; } if (audioOn) { audio.unload(); await audio.preload(g.beds); if (my !== gen) { g.dispose(); return; } } g.warm(); if (pipe.mode === 'real') { await picture.ready(g.level.scene, g.view.scene, (f, w) => { loadF = 0.5 + f * 0.5; loadW = w; }); if (picture.error) noticeT = performance.now(); if (my !== gen) { g.dispose(); return; } } g.onOver = () => finish(g); game = g; pipe.fade = 0; void enter();
   } catch (e) { console.error(e); err = String((e as Error)?.stack ?? e); go('error'); }
 }
 function finish(g: Game) { cp = g.checkpoint; if (g.over?.won) { const d = debrief(g), k = g.mission.info.id, p = (prog[k] ??= {}); p[expert ? 'expert' : 'hard'] = d.title; p.time = Math.min(p.time ?? 1e9, g.stats.time); try { localStorage.setItem('ce.progress', JSON.stringify(prog)); } catch { /* private */ } music.complete(); } else music.failed(); if (document.pointerLockElement) document.exitPointerLock(); go('over'); }

@@ -6,7 +6,7 @@ import { common } from './wgsl';
 import { surfaceLib } from './shade';
 import means from './means.json';
 import { smp, T, tex, type N } from './gpu';
-import { FLAT, guessLook, KIND, type MapSet, type TextureLibrary } from './textures';
+import { bumpOf, FLAT, guessLook, KIND, type MapSet, type TextureLibrary } from './textures';
 
 export type Way = 'solid' | 'decal' | 'glass' | 'air';
 export interface Twin { mat: THREE.NodeMaterial; way: Way; name: string; sets: MapSet[] }
@@ -37,42 +37,48 @@ fn openSky(R: texture_2d<f32>, F: texture_2d<f32>, p: vec3f) -> f32 {
 fn rings(p: vec2f, t: f32) -> vec2f {
   var s = vec2f(0.); for (var k = 0; k < 3; k++) { let q = p * (3.1 + f32(k) * 1.3) + f32(k) * 17.3; let i = floor(q); let h = hash22(i + f32(k) * 7.); let time = t * 1.35 + h.x * 9.; let j = floor(time); let a = fract(time); let c = .3 + .4 * hash22(i + j * 3.7); let d = q - i - c; let r = length(d); let w = r - a * .32; s += d / max(r, 1e-3) * sin(w * 95.) * exp(-w * w * 900.) * (1. - a) * (1. - a); } return s;
 }
-struct Damp { alb: f32, n: vec3f, rough: f32 };
+// people are never much darker than the game itself reckons they are lit by, which is also what classic shows and what the player must be able to see
+fn asPlayed(e: vec3f, n: vec3f, pa: vec4f, pk: vec4f, pd: vec4f) -> vec3f { if (pa.w < .5) { return e; } return max(e, pow(max(pa.rgb * (.72 + .28 * n.y) + pk.rgb * pow(dot(n, pd.xyz) * .5 + .5, 1.8), vec3f(0.)), vec3f(2.2)) * .8); }
+struct Damp { alb: f32, n: vec3f, rough: f32, film: f32 };
 fn rained(R: texture_2d<f32>, F: texture_2d<f32>, P: vec3f, n0: vec3f, n: vec3f, rough: f32, metal: f32, low: f32) -> Damp {
-  var o: Damp; o.alb = 1.; o.n = n; o.rough = rough; let on = fr(F, WET).x; if (on < .01) { return o; } let open = openSky(R, F, P + vec3f(n0.x, 0., n0.z) * .5) * on; if (open < .01) { return o; }
+  var o: Damp; o.alb = 1.; o.film = 0.; o.n = n; o.rough = rough; let on = fr(F, WET).x; if (on < .01) { return o; } let open = openSky(R, F, P + vec3f(n0.x, 0., n0.z) * .5) * on; if (open < .01) { return o; }
   let up = sat(n0.y); let soak = sat((rough - .35) * 2.5) * (1. - metal); var w = open * smoothstep(-.3, .3, n0.y + .25);
   if (up < .5) { let run = vnoise(vec3f(P.x * 5.5, P.y * .5, P.z * 5.5)) * .65 + vnoise(vec3f(P.x * 1.3, P.y * .7, P.z * 1.3)) * .5; w *= smoothstep(.42, .75, run); }
-  o.alb = 1. - .38 * soak * w; o.rough = mix(rough, .24 + .3 * rough, w * .85);
+  o.film = w * (1. - metal); o.alb = 1. - .38 * soak * w; o.rough = mix(rough, .34 + .3 * rough, w * .85);
   if (up > .93) { // water stands where the ground dips
     let dip = fbm3(vec3f(P.xz * .42, 2.3)) + (vnoise(vec3f(P.xz * 2.7, 5.1)) - .5) * .13 - low * .12; let far = length(dpdx(P)) + length(dpdy(P)); let pool = smoothstep(.535, .6, dip) * w; let edge = smoothstep(.47, .56, dip) * w; o.alb *= 1. - .3 * edge * (.4 + .6 * soak); o.rough = mix(mix(o.rough, o.rough * .75, edge), .05, pool);
-    let r = rings(P.xz, fr(F, CAM).w) * .16 * smoothstep(.03, .008, far); o.n = normalize(mix(o.n, normalize(n0 + vec3f(r.x, 0., r.y)), pool)); }
+    let r = rings(P.xz, fr(F, CAM).w) * .085 * smoothstep(.03, .008, far); o.n = normalize(mix(o.n, normalize(n0 + vec3f(r.x, 0., r.y)), pool)); }
   return o;
 }
 `, [common]);
 
-const solidFn = T.wgslFn(/* wgsl */`fn solid(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec4f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, cur: vec4f, prv: vec4f, gun: f32, gain: f32) -> vec4f {
+const solidSrc = /* wgsl */`fn solid(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec4f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, cur: vec4f, prv: vec4f, gun: f32, gain: f32, fine: f32, pa: vec4f, pk: vec4f, pd: vec4f, Pl: vec3f, hot: vec4f) -> vec4f {
   // a: rough, metal, coat, sheen   b: glow, emission strength, normal map (0 none, 1 xyz, 2 two channels), has ORM   c: kind, tile breaking, detail repeats per uv, bump strength
   let bias = fr(F, MISC).x; let t = tiler(uv, c.y, bias); var A = pick(mA, s, t); let cutw = abs(col.a);
   if (col.a < 0.) { if (A.a < .5) { discard; } }
   var n0 = normalize(Ng) * select(-1., 1., front > .5); let fm = frame(n0, P, uv); var n = n0; var rough = a.x; var metal = a.y; var ao = 1.;
-  if (b.z > .5) { var m = bumps(pick(mN, s, t), b.z); m = vec3f(m.xy * c.w, max(m.z, .1)); if (c.z > 0.) { let q = textureSampleGrad(mD, s, uv * c.z, t.dx * c.z, t.dy * c.z).xyz * 2. - 1.; m = vec3f(m.xy + q.xy * .6, m.z); } n = normalize(fm * m); }
+  if (b.z > .5) { var m = bumps(pick(mN, s, t), b.z); m = vec3f(m.xy * c.w, max(m.z, .1)); if (c.z > 0.) { let q = textureSampleGrad(mD, s, uv * c.z, t.dx * c.z, t.dy * c.z).xyz * 2. - 1.; m = vec3f(m.xy + q.xy * fine, m.z); } n = normalize(fm * m); }
   if (b.w > .5) { let o = pick(mO, s, t).rgb; ao = o.r; rough = o.g; metal = o.b; }
   let V = normalize(fr(F, CAM).xyz - P); if (dot(n, V) < .02 && gun < .5) { n = normalize(n + V * (.02 - dot(n, V))); }
   // slow variation nothing real is without: cloudy dirt in tone, polish and dust in gloss
   if (lit.w < 1.5 && gun < .5) { let w = fbm3(P * .55) - .5; let w2 = vnoise(P * 3.1) - .5; A = vec4f(A.rgb * (1. + w * .26 + w2 * .08), A.a); rough = rough * (1. + w * .35 + w2 * .12); }
-  var damp = 1.; if (gun < .5 && b.x < .5) { let q = rained(R, F, P, n0, n, rough, metal, select(0., ao, b.w > .5)); damp = select(q.alb, 1., lit.w > 1.5); n = select(q.n, n, lit.w > 1.5); rough = select(q.rough, mix(rough, q.rough, .6), lit.w > 1.5); }
+  var damp = 1.; var film = 0.; if (gun < .5 && b.x < .5) { let q = rained(R, F, P, n0, n, rough, metal, select(0., ao, b.w > .5)); damp = select(q.alb, 1., lit.w > 1.5); film = q.film; n = select(q.n, n, lit.w > 1.5); rough = select(q.rough, mix(rough, q.rough, .6), lit.w > 1.5); }
   // fine bumps that the pixel can no longer show become roughness, or they would glitter
   let nx = dpdx(n); let ny = dpdy(n); let v = min((dot(nx, nx) + dot(ny, ny)) * .35, .12); rough = clamp(sqrt(rough * rough + v), .045, 1.);
   let alb = clamp(A.rgb * damp * gain * gammaIn(col.rgb) * pow(max(tint, .02), 2.2), vec3f(0.), vec3f(.92)); let k = b.x;
-  gN = vec4f(n, a.z); gM = vec4f(rough, metal, c.x / 8., a.w);
-  if (k > .98) { gL = vec4f(A.rgb * gammaIn(col.rgb) * b.y, -1.); } else { gL = vec4f(arriving(F, C, D, Ls, lit, n0, n) * (1. - k) + vec3f(k) * b.y, 1.); }
+  gN = vec4f(n, select(a.z, -film, film > .01)); gM = vec4f(rough, metal, c.x / 8., a.w);
+  // the glass of a floodlight is brightest where the bulb is
+  if (k > .98) { var e = b.y; if (hot.w > 0.) { let q = length(Pl - hot.xyz) / hot.w; e *= .05 + 2.2 * exp(-q * q * 9.) + .22 * exp(-q * q * 2.); } gL = vec4f(A.rgb * gammaIn(col.rgb) * e, -1.); } else { gL = vec4f(arriving(F, C, D, Ls, lit, n0, n) * (1. - k) + vec3f(k) * b.y, 1.); }
+  gL = vec4f(asPlayed(gL.rgb, n, pa, pk, pd), gL.a);
   let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.);
-  return vec4f(alb, ao * max(cutw, 1.));
-}`, [common, surface]);
+  return vec4f(sqrt(alb), ao * max(cutw, 1.)); // colour goes in as its square root: 8 bits are too few for dark paint otherwise
+}`;
+/** Only cut-out surfaces may contain a `discard`: its mere presence stops the GPU from skipping whatever is hidden behind something else. */
+const CUT = '  if (col.a < 0.) { if (A.a < .5) { discard; } }\n', cutFn = T.wgslFn(solidSrc, [common, surface]), solidFn = T.wgslFn(solidSrc.replace(CUT, ''), [common, surface]);
 
 const decalFn = T.wgslFn(/* wgsl */`fn stain(mA: texture_2d<f32>, mO: texture_2d<f32>, s: sampler, uv: vec2f, Ng: vec3f, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f) -> vec4f {
   let A = textureSample(mA, s, uv); let k = A.a * col.a; if (k < .004) { discard; } var rough = a.x; if (b.w > .5) { rough = textureSample(mO, s, uv).g; }
-  gN = vec4f(normalize(Ng) * select(-1., 1., front > .5), k * .35); gM = vec4f(rough, 0., c.x / 8., k); gL = vec4f(0.); gV = vec4f(0.); return vec4f(A.rgb * gammaIn(col.rgb), k);
+  gN = vec4f(normalize(Ng) * select(-1., 1., front > .5), k * .35); gM = vec4f(rough, 0., c.x / 8., k); gL = vec4f(0.); gV = vec4f(0.); return vec4f(sqrt(A.rgb * gammaIn(col.rgb)), k);
 }`, [common, surface]);
 
 /** Glass, smoke, sparks: lit where they are, laid over the finished picture. Second output marks pixels whose history cannot be trusted. */
@@ -92,12 +98,16 @@ const clearFn = T.wgslFn(/* wgsl */`fn seeThrough(F: texture_2d<f32>, mA: textur
   var S: Surf; S.alb = base; S.n = n; S.v = V; S.f0 = vec3f(.04); S.rough = .09; S.nv = max(nv, .02); let cnt = i32(fr(F, COUNTS).x);
   for (var i = 0; i < cnt; i++) { var l = lampOf(F, i); let bm = beam(&l, P); if (lum(bm.e) < .004 || lampBlock(&l, shS, shD, P + n * .03) > 0.) { continue; } let k = lampLit(&l, P, S, bm); let d = base * bm.e * max(dot(n, bm.l), 0.); sp += max(k - d, vec3f(0.)); df += bm.e * abs(dot(n, bm.l)); }
   for (var i = 0; i < 4; i++) { let t = torch(F, shT, i, P, n * .5, noise, 1); if (t.w > 0.) { let e = fr(F, SPOTS + i * SPOT_STRIDE + 1).rgb * t.w; df += e; sp += spec(S, t.xyz, e, .0005) * max(dot(n, t.xyz), 0.); } }
-  gM = vec4f(sat(al * .4 + lum(sp))); let cover = sat(al + f); return vec4f((sp + df * base * al) * clear, 1. - cover);
+  gM = vec4f(sat(al * .4 + lum(sp))); let cover = sat(al + f); return vec4f((sp + df * base * al * .3) * clear, 1. - cover); // a thin film of dirt catches far less light than a painted wall
 }`, [common, surface, surfaceLib]);
 
 const GLASS = /glass|water|ice_clear|window/, AIR = /smoke|puff|steam|fog|dust|breath|spark|flame|fire|beam|halo|glow|cone|mist|spray|flash/;
 let frameNo = 0; export const nextFrame = () => { frameNo++; }; export const pass = { gun: 0 };
 const prev = new WeakMap<THREE.Object3D, { f: number; now: THREE.Matrix4; old: THREE.Matrix4 }>();
+/** What the game reckons this person is lit by: uAmb, uKeyCol or uKeyDir of the classic material left in `userData.hdPs`. */
+export const gameLight = (k: string): N => T.uniform(new THREE.Vector4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object)?.uniforms[k]?.value as { r?: number; g?: number; b?: number; x?: number; y?: number; z?: number } | undefined; if (q) self.value.set(q.r ?? q.x, q.g ?? q.y, q.b ?? q.z, 1); });
+/** Where the object being drawn stood in the last frame. */
+export const lastPlace = (): N => T.uniform(new THREE.Matrix4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { let q = prev.get(object); if (!q) prev.set(object, (q = { f: frameNo, now: object.matrixWorld.clone(), old: object.matrixWorld.clone() })); if (q.f !== frameNo) { if (frameNo - q.f > 1) q.old.copy(object.matrixWorld); else q.old.copy(q.now); q.now.copy(object.matrixWorld); q.f = frameNo; } self.value.copy(q.old); });
 const psOf = (o: THREE.Object3D) => (o as { userData: { hdPs?: PsMaterial } }).userData.hdPs;
 
 /** One shader per distinct surface; colour, glow, opacity and the like are read from the object being drawn, so spawning a new one costs nothing. */
@@ -107,25 +117,26 @@ export class Twins {
   wayOf(p: PsInfo, polyOffset: boolean): Way { if (p.add) return 'air'; if (!p.blend) return 'solid'; const n = typeof p.tex === 'string' ? p.tex : ''; if (AIR.test(n) && !/burn|soot/.test(n)) return 'air'; return !polyOffset && GLASS.test(n) ? 'glass' : 'decal'; }
   /** `lit` = baked level geometry with its own `lit` attribute; otherwise a movable thing read from the light grid. */
   get(p: PsInfo, lit: boolean, polyOffset = false, skinned = false): Twin {
-    const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : ''].join('|');
+    const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : '', own || this.lib.real(name) === name ? '' : this.lib.real(name)].join('|');
     let t = this.all.get(id); if (t) return t; const set = own ? null : this.lib.get(name), look = own ? { rough: 0.85, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0, fixed: false } : guessLook(name), e = set?.entry, m = new THREE.NodeMaterial(); m.name = id; m.lights = false; m.fog = false; m.toneMapped = false; m.side = p.double || way === 'glass' ? THREE.DoubleSide : THREE.FrontSide;
     const F = tex(this.sh.F), mA = tex(own ? this.fix(p.tex as THREE.Texture) : FLAT.map), mN = tex(FLAT.normal), mO = tex(FLAT.orm), mD = tex(FLAT.normal), u = (x: number[]) => T.uniform(new THREE.Vector4(...x)), s = smp(mA), Ls = smp(this.sh.lit);
     const shine = !set?.hd && (p.spec ?? 0) > 0 && !look.metal && !look.fixed ? Math.min(look.rough, 0.62 - Math.min(0.45, p.spec! * 0.5)) : look.rough;
-    const A = u([shine, look.metal, (e?.coat as number) ?? look.coat, (e?.sheen as number) ?? look.sheen]), B = u([0, 1, 0, 0]), C = u([name.startsWith('snow') ? KIND.snow : look.kind, e?.stochastic ? 1 : 0, 0, set?.hd ? (/plaster|office_wall|military_wall|wallpaper/.test(name) ? 0.45 : 1) : look.bump]);
+    const A = u([shine, look.metal, (e?.coat as number) ?? look.coat, (e?.sheen as number) ?? look.sheen]), B = u([0, 1, 0, 0]), C = u([name.startsWith('snow') ? KIND.snow : look.kind, e?.stochastic ? 1 : 0, 0, set?.hd ? bumpOf(set) : look.bump]);
     const mean = (means as Record<string, number[]>)[name], want = T.uniform(0); // overall tone of the classic picture, which guards and bake were tuned to
     const sets = set ? [set] : []; if (set) { const put = () => { mA.value = set.map; want.value = set.hd && mean && !p.cut ? mean[0] * 0.2126 + mean[1] * 0.7152 + mean[2] * 0.0722 : 0; if (set.normal) { mN.value = set.normal; B.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; B.value.w = 1; } }; put(); void set.ready.then(put); if (e?.detail) { const d = this.lib.get(e.detail as string); sets.push(d); void d.ready.then(() => { if (d.normal && d.hd) { mD.value = d.normal; C.value.z = set.size / ((e.detailSize as number) ?? 0.1); } }); } }
     // per object: colour with opacity (negative = cut out), glow and its strength, scrolling, last frame's place
     const colr = T.uniform(new THREE.Vector4(1, 1, 1, 1)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); if (q) { const c = q.uniforms.uColor.value as THREE.Color; self.value.set(c.r, c.g, c.b, way === 'solid' ? (p.cut ? -1 : 1) : q.uniforms.uOpacity.value); } else self.value.set(1, 1, 1, way === 'solid' ? (p.cut ? -1 : 1) : p.opacity ?? 1); });
     const gl = T.uniform(new THREE.Vector4(p.glow ?? 0, 1, 0, 0)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); self.value.x = q ? q.uniforms.uGlow.value : p.glow ?? 0; self.value.y = (object.userData.hdGlow as number) ?? (glow ? 1.6 : 1); });
-    const old = T.uniform(new THREE.Matrix4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { let q = prev.get(object); if (!q) prev.set(object, (q = { f: frameNo, now: object.matrixWorld.clone(), old: object.matrixWorld.clone() })); if (q.f !== frameNo) { if (frameNo - q.f > 1) q.old.copy(object.matrixWorld); else q.old.copy(q.now); q.now.copy(object.matrixWorld); q.f = frameNo; } self.value.copy(q.old); });
+    const old = lastPlace();
     const gun = T.uniform(0).onObjectUpdate((_: unknown, self: N) => { self.value = pass.gun; }), scroll = G.uTime, sc = p.scroll ?? [0, 0]; const time = T.uniform(0).onObjectUpdate((_: unknown, self: N) => { self.value = scroll.value; });
+    const game = (k: string) => skinned ? gameLight(k) : T.vec4(0);
     const uv = T.uv().add(T.vec2(sc[0], sc[1]).mul(time)), W = T.positionWorld, Ng = T.normalWorldGeometry ?? T.normalWorld, tint0 = T.attribute('tint', 'float'), tint = T.select(tint0.lessThanEqual(0), T.float(1), tint0).toVarying(), front = T.select(T.frontFacing, T.float(1), T.float(0));
     if (way === 'solid') {
       const litN = lit ? T.attribute('lit', 'vec4').toVarying() : T.vec4(W.add(Ng.mul(0.12)), 2);
       const mats = T.wgslFn('fn clipOf(F: texture_2d<f32>, p: vec3f, i: i32, j: i32, gun: f32) -> vec4f { return frm(F, select(i, j, gun > .5)) * vec4f(p, 1.); }', [common]);
       const gain = set?.hd !== undefined ? T.wgslFn('fn toneOf(m: texture_2d<f32>, s: sampler, want: f32) -> f32 { if (want <= 0.) { return 1.; } let c = textureSampleLevel(m, s, vec2f(.5), 20.); return clamp(want / max(lum(c.rgb), .003), .55, 1.7); }', [common])({ m: mA, s, want }).toVarying() : T.float(1);
       const cur = mats({ F, p: T.modelWorldMatrix.mul(T.vec4(T.positionLocal, 1)).xyz, i: T.int(0), j: T.int(16), gun }).toVarying(), prv = mats({ F, p: old.mul(T.vec4(T.positionPrevious, 1)).xyz, i: T.int(4), j: T.int(20), gun }).toVarying();
-      m.fragmentNode = T.outputStruct(solidFn({ F, mA, mN, mO, mD, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, uv, P: W, Ng, lit: litN, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, cur, prv, gun, gain }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending;
+      m.fragmentNode = T.outputStruct((p.cut ? cutFn : solidFn)({ F, mA, mN, mO, mD, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, uv, P: W, Ng, lit: litN, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, cur, prv, gun, gain, fine: T.uniform((e?.detailStrength as number) ?? 0.6), pa: game('uAmb'), pk: game('uKeyCol'), pd: game('uKeyDir'), Pl: T.positionLocal.toVarying(), hot: T.uniform(new THREE.Vector4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const l = object.userData.hdHot as THREE.Sphere | undefined; if (l) self.value.set(l.center.x, l.center.y, l.center.z, l.radius); else self.value.w = 0; }) }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending;
     } else if (way === 'decal') {
       m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
       m.fragmentNode = T.outputStruct(decalFn({ mA, mO, s, uv, Ng, front, col: colr, a: A, b: B, c: C }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4'));

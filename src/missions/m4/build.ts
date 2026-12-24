@@ -125,6 +125,9 @@ function dock(b: LevelBuilder) {
 function below(b: LevelBuilder) {
   const wet = { wall: 'algae_concrete', floor: 'concrete_stained_b', ceil: 'pen_concrete_b' };
   b.air(1.8, F, -62, 4.2, -2.9, -26.9, wet, { space: 'stonehall', name: 'outfall' });
+  // lamp niches behind bars: the only light the yard spends down here. They throw a barred patch across the water, and leave the rest to you
+  const niche = (x: number, s: 1 | -1, z: number) => { b.air(Math.min(x, x + s * 0.85), F + 0.75, z - 0.65, Math.max(x, x + s * 0.85), F + 1.85, z + 0.65, { wall: 'brick_c', floor: 'brick_c', ceil: 'brick_c' }, { space: 'stonehall' }); for (let k = -2; k <= 2; k++) b.detail.box('rust_metal', [0.035, 1.12, 0.035], [x + s * 0.06, F + 1.3, z + k * 0.24]); for (const y of [0.92, 1.68]) b.detail.box('rust_metal', [0.03, 0.05, 1.3], [x + s * 0.06, F + y, z]); b.clipBox([0.08, 1.14, 1.32], [x + s * 0.07, F + 1.3, z], 0, { surface: 'metal', sight: false }); };
+  niche(1.8, -1, -53.2); niche(8, 1, -14.2);
   // arched crown
   b.shape((m) => { for (const [z, zEnd, gap] of [[-62, -56, -1], [-56, -50, -1], [-50, -44, -1], [-44, -38, -1], [-38, -36.6, 0], [-36.6, -33, -1], [-33, -31.4, 4], [-31.4, -27, -1]]) for (const [i, [x0, y0, x1, y1]] of [[1.8, -3.75, 2.05, -3.3], [2.05, -3.3, 2.5, -3.0], [2.5, -3.0, 3.5, -3.0], [3.5, -3.0, 3.95, -3.3], [3.95, -3.3, 4.2, -3.75]].entries()) { if (i === gap) continue; const z1 = zEnd; m.quad('brick_c', [x0, y0, z], [x1, y1, z], [x1, y1, z1], [x0, y0, z1]); } });
   // culvert
@@ -231,7 +234,7 @@ function lights(b: LevelBuilder) {
   bay(b, 'v1', -8.6, 6.2, -23.5, 18, { angle: 54 }); bay(b, 'v2', -8.6, 6.0, -4.2, 24, { angle: 58 }); bay(b, 'v3', 9, 6.2, -23, 19, { angle: 54 }); bay(b, 'v4', 8.4, 6.4, 2.4, 28);
   bay(b, 'v5', 0, 8.6, -13.2, 20, { angle: 50 }); bay(b, 'v6', 0, 9.6, 1.4, 26, { angle: 54 });
   const fl = (id: string, x: number, y: number, z: number, yaw: number, dir: V3, power: number, o: object = {}) => b.lamp('flood', x, y, z, { id, yaw, dir, color: SOD, power, angle: 52, range: 28, group: 'vault', ...o });
-  fl('f1', -12.3, 6.9, 15.5, 90, [1.05, -1, -0.3], 44, { angle: 42 }); fl('f2', 12.3, 6.9, 19, -90, [-0.7, -1, -0.1], 42); fl('f3', -4.2, 6.6, 29.4, 180, [0.25, -0.62, -1], 60, { range: 34 }); fl('f4', 4.2, 6.6, 29.4, 180, [-0.2, -0.75, -1], 40, { range: 30 });
+  fl('f1', -12.3, 6.9, 15.5, 90, [1.05, -1, 0.05], 34, { angle: 40 }); fl('f2', 12.3, 6.9, 19, -90, [-0.7, -1, -0.1], 42); fl('f3', -4.2, 6.6, 29.4, 180, [0.25, -0.62, -1], 60, { range: 34 }); fl('f4', 4.2, 6.6, 29.4, 180, [-0.2, -0.75, -1], 40, { range: 30 });
   // work lamps under the hull, until the water takes them
   const wk = (id: string, x: number, z: number, yaw: number, dir: V3, power: number, angle = 58) => b.light({ id, type: 'spot', dir, angle, color: COLD, power, radius: 0.12, range: 24, group: 'dockwork', pos: [x + Math.sin(yaw * Math.PI / 180) * 0.25, F + 1.72, z + Math.cos(yaw * Math.PI / 180) * 0.25], fixture: { prop: 'work_lamp', pos: [x, F, z], yaw } });
   wk('w1', 3.5, -25.2, -35, [-0.55, 0.62, 0.78], 34, 40); wk('w2', -3.9, -9, 60, [0.75, 0.5, 0.45], 13, 44); wk('w3', 3.9, 8.5, -60, [-0.75, 0.5, 0.45], 13, 44);
@@ -239,11 +242,11 @@ function lights(b: LevelBuilder) {
   const rk = (id: string, x: number, z: number, yaw: number, dir: V3, power: number, angle: number) => b.lamp('flood', x, 8.7, z, { id, yaw, dir, color: SOD, power, angle, range: 30, group: 'vault' });
   rk('r1', 12.3, 13, -90, [-0.86, -0.52, -0.42], 230, 20); rk('r2', -12.3, -2.5, 90, [0.86, -0.52, 0.42], 230, 20); rk('r3', 12.3, -10, -90, [-0.8, -0.56, -0.5], 150, 28);
   // dock wall bulkheads
-  for (const [i, x, z] of [[1, -1, -18], [2, 1, -3.5], [3, -1, 6], [4, 1, 17.5], [5, 1, 25]]) b.lamp('cage', x * 5.5, -0.62, z, { id: 'b' + i, yaw: -x * 90, pos: [x * 5.34, -0.62, z], color: WARM, power: 2.2, range: 12, group: 'dockwall' });
+  for (const [i, x, z] of [[1, 1, -13.5], [2, 1, -3.5], [3, -1, 6], [4, 1, 17.5], [5, 1, 25]]) b.lamp('cage', x * 5.5, -0.62, z, { id: 'b' + i, yaw: -x * 90, pos: [x * 5.34, -0.62, z], color: WARM, power: 2.2, range: 12, group: 'dockwall' });
   const cage = (id: string, x: number, y: number, z: number, yaw: number, power = 3.6, o: object = {}) => { const a = yaw * Math.PI / 180; b.lamp('cage', x, y, z, { id, yaw, color: WARM, power, range: 13, pos: [x + Math.sin(a) * 0.2, y, z + Math.cos(a) * 0.2], ...o }); };
   cage('c1', -12.5, 2.2, -2.9, 90); cage('c3', 12.5, 2.4, 4.9, -90, 3.2); cage('c4', 12.5, 2.5, 21, -90); cage('c5', -10.4, 2.5, -30, 0, 3.4); cage('c6', 9.6, 2.5, -30, 0, 2.6); cage('c7', -12.5, 7.9, -20.4, 90, 1.5); cage('c8', 12.5, 7.7, -16, -90, 2.6);
   // below
-  cage('o1', 1.8, -3.55, -46.5, 90, 3.2); cage('o2', 1.8, -2.0, -36.4, 90, 1.6); cage('k1', 8, -3.3, -30, -90, 1.6);
+  cage('o0', 0.95, F + 1.45, -53.2, 90, 8); cage('o1', 1.8, -3.55, -44.5, 90, 5); cage('o2', 1.8, -2.0, -36.4, 90, 3); cage('k1', 8, -3.3, -30, -90, 2.8); cage('k2', 8.85, F + 1.45, -14.2, -90, 7); cage('o3', 1.8, -3.5, -32.4, 90, 2.4);
   b.lamp('batten', -5, -0.4, -36, { id: 'p1', color: TUBE, power: 7, range: 14 }); b.lamp('batten', -8.6, -0.4, -40.6, { id: 'p2', color: TUBE, power: 4, range: 12 }); cage('p3', -12.9, 1.9, -34.6, 90, 2.4);
   // workshop
   b.lamp('batten', -16.4, 4.4, -17.2, { id: 's1', color: TUBE, power: 9, range: 15, po: { drop: 0.9, shade: true }, pos: [-16.4, 3.35, -17.2] }); b.lamp('batten', -15.6, 4.4, -10.4, { id: 's2', color: TUBE, power: 7, range: 14, po: { drop: 0.9, shade: true }, pos: [-15.6, 3.35, -10.4] });
@@ -253,9 +256,9 @@ function lights(b: LevelBuilder) {
   b.lamp('emergency', -15.9, 2.35, 4.3, { id: 'd1', yaw: 0, power: 0.7, range: 8 });
   b.prop('candle_stand', -17.3, 0, 14.6, 0, { on: false }); b.lamp('candle', -17.3, 0, 17.4, { id: 'h2', power: 2.6, range: 9 }); // the stand by the crawlway has burnt out b.light({ id: 'h3', pos: [-17.6, 1.9, 16], color: [1, 0.5, 0.22], power: 1.0, range: 7, radius: 0.05, fixture: { prop: 'lantern', pos: [-17.6, 2.12, 16], yaw: 0, o: { hang: true } } });
   // east rooms
-  cage('t1', 19.6, 3.2, -18, -90, 3.4); cage('t2', 16.2, 3.0, -11, 180, 2.4);
+  cage('t1', 19.6, 3.2, -18, -90, 3.8); cage('t2', 16.2, 3.0, -11, 180, 3); cage('t3', 19.6, 2.9, -12.3, -90, 3.4);
   b.lamp('fluoro', 16.4, 2.7, 1, { id: 'u1', power: 6, range: 10 }); b.lamp('desk', 14, 0.74, -2.4, { id: 'u2', yaw: 90 });
-  cage('g1', 15.4, 3.4, 20, 180, 4.2); cage('g2', 21, 3.2, 10.5, -90, 3.6); b.light({ id: 'fire', pos: [18.1, 0.6, 15.6], color: [1, 0.42, 0.12], power: 3.2, range: 9, breakable: false, radius: 0.15 });
+  cage('g1', 15.4, 3.4, 20, 180, 4.2); cage('g2', 21, 3.2, 10.5, -90, 3.6); b.light({ id: 'fire', type: 'spot', dir: [-1, -0.5, 0], angle: 44, pos: [18.3, 0.62, 15.6], color: [1, 0.42, 0.12], power: 4.5, range: 9, breakable: false, radius: 0.15 });
   b.light({ id: 'brazier', pos: [-11.05, 1.12, -5.4], color: [1, 0.45, 0.13], power: 2.6, range: 10, breakable: false, radius: 0.15 }); b.light({ id: 'rangefire', pos: [-20.1, 0.6, -0.1], color: [1, 0.45, 0.14], power: 0.7, range: 6, breakable: false, radius: 0.1 });
   cage('l1', -18.6, 7.4, -21.4, 90, 1.5);
   b.lamp('batten', 9.6, 5.35, -4.9, { id: 'n1', color: TUBE, power: 5.5, range: 13 });

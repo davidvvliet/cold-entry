@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { common } from '../core/hd/wgsl';
 import { smp, T, tex, type N } from '../core/hd/gpu';
 import { surfaceLib } from '../core/hd/shade';
-import { surface, type Shared } from '../core/hd/materials';
+import { gameLight, surface, type Shared } from '../core/hd/materials';
 import type { PersonMaps } from './hdPeople';
 
 /** Fine relief no 2K sheet can hold, 256 texels each, drawn here so nothing has to be downloaded: 0 twill, 1 heavy nylon, 2 leather grain, 3 ribbed knit. Slopes in xy. */
@@ -21,9 +21,9 @@ function weaves() {
   const t = new THREE.DataArrayTexture(d, n, n, 4); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return (weave = t);
 }
 
-const personFn = T.wgslFn(/* wgsl */`fn person(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mW: texture_2d_array<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, cls: f32, front: f32, size: f32, cur: vec4f, prv: vec4f) -> vec4f {
+const personFn = T.wgslFn(/* wgsl */`fn person(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mB: texture_2d<f32>, mW: texture_2d_array<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, cls: vec2f, dye: vec4f, bend: f32, front: f32, size: f32, cur: vec4f, prv: vec4f, pa: vec4f, pk: vec4f, pd: vec4f) -> vec4f {
   // stuffs: 0 cotton 1 nylon 2 leather 3 rubber 4 paint 5 metal 6 knit 7 skin 8 eye 9 wool 10 fur
-  let k = i32(cls + .5); let bias = fr(F, MISC).x; let dx = dpdx(uv) * bias; let dy = dpdy(uv) * bias;
+  let k = i32(cls.x + .5); let bias = fr(F, MISC).x; let dx = dpdx(uv) * bias; let dy = dpdy(uv) * bias;
   var sheen = 0.; var coat = 0.; var kind = 0.; var layer = 0; var tile = .02; var deep = 0.; var tone = 0.;
   if (k == 0) { sheen = .09; kind = 1.; layer = 0; tile = .021; deep = .55; tone = .22; }
   else if (k == 1) { sheen = .05; kind = 1.; layer = 1; tile = .016; deep = .50; tone = .20; }
@@ -35,14 +35,16 @@ const personFn = T.wgslFn(/* wgsl */`fn person(F: texture_2d<f32>, mA: texture_2
   else if (k == 8) { coat = 1.; }
   else if (k == 9) { sheen = .22; kind = 1.; layer = 0; tile = .034; deep = .40; tone = .18; }
   else if (k == 10) { sheen = .5; kind = 1.; }
-  let A = textureSampleGrad(mA, s, uv, dx, dy).rgb; let o = textureSampleGrad(mO, s, uv, dx, dy).rgb; var m = bumps(textureSampleGrad(mN, s, uv, dx, dy), 2.); let q = size / tile; let w = textureSampleGrad(mW, s, uv * q, layer, dx * q, dy * q).rgb;
+  var A = textureSampleGrad(mA, s, uv, dx, dy).rgb; var o = textureSampleGrad(mO, s, uv, dx, dy).rgb; o.r *= .25 + .75 * cls.y; var m = bumps(textureSampleGrad(mN, s, uv, dx, dy), 2.);
+  if (bend > .01) { m = normalize(mix(m, bumps(textureSampleGrad(mB, s, uv, dx, dy), 2.), bend)); }                      // folds gather behind a bent knee and across the lap
+  if (dye.w > .5) { A *= mix(dye.rgb, vec3f(1.), o.b); o.b = 0.; } let q = size / tile; let w = textureSampleGrad(mW, s, uv * q, layer, dx * q, dy * q).rgb;
   let see = 1. - smoothstep(.25, .9, max(length(dx), length(dy)) * q * 256. / 14.);                                   // threads that the pixel can no longer hold fade out
   m = vec3f(m.xy + (w.xy * 2. - 1.) * deep * see, max(m.z, .12)); let n0 = normalize(Ng) * select(-1., 1., front > .5); var n = normalize(frame(n0, P, uv) * m);
   let V = normalize(fr(F, CAM).xyz - P); if (dot(n, V) < .02) { n = normalize(n + V * (.02 - dot(n, V))); }
   var rough = o.g; let metal = o.b; if (deep > 0.) { rough = rough + (.5 - w.b) * .12 * see * (1. - metal); }
   let damp = rained(R, F, P, n0, n, rough, metal, o.r); n = damp.n; rough = damp.rough; let nx = dpdx(n); let ny = dpdy(n); rough = clamp(sqrt(rough * rough + min((dot(nx, nx) + dot(ny, ny)) * .35, .14) + deep * (1. - see) * .02), .05, 1.);
-  let alb = clamp(A * damp.alb * (1. + (w.b - .55) * tone * see), vec3f(0.), vec3f(.9)); gN = vec4f(n, coat * (1. - metal)); gM = vec4f(rough, metal, kind / 8., sheen * (1. - metal)); gL = vec4f(arriving(F, C, D, Ls, vec4f(P + n0 * .12, 2.), n0, n), 1.);
-  let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.); return vec4f(alb, o.r);
+  let alb = clamp(A * damp.alb * (1. + (w.b - .55) * tone * see), vec3f(0.), vec3f(.9)); gN = vec4f(n, coat * (1. - metal)); gM = vec4f(rough, metal, kind / 8., sheen * (1. - metal)); gL = vec4f(asPlayed(arriving(F, C, D, Ls, vec4f(P + n0 * .12, 2.), n0, n), n, pa, pk, pd), 1.);
+  let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.); return vec4f(sqrt(alb), o.r); // the G-buffer keeps colour as its square root
 }`, [common, surface]);
 const clipFn = T.wgslFn('fn clipAt(F: texture_2d<f32>, p: vec3f, i: i32) -> vec4f { return frm(F, i) * vec4f(p, 1.); }', [common]);
 
@@ -62,11 +64,14 @@ export function visorMaterial(sh: Shared): THREE.NodeMaterial {
   m.fragmentNode = T.outputStruct(visorFn({ F: tex(sh.F), C: sh.lit, D: sh.dir, Ls: smp(sh.lit), shS: sh.shS, E: sh.env, uv: T.uv(), P: T.positionWorld, Ng: T.normalWorldGeometry ?? T.normalWorld, front: T.select(T.frontFacing, T.float(1), T.float(0)) }), T.expression('gM', 'vec4')); return m;
 }
 
+/** which joint's folds a point follows, from where it sits on the resting body */
+const bendFn = T.wgslFn(/* wgsl */`fn bend(p: vec3f, a: vec4f, b: vec4f) -> f32 { let r = smoothstep(-.02, .02, p.x); let arm = smoothstep(.19, .25, abs(p.x)); let low = smoothstep(.80, .62, p.y); let leg = mix(mix(a.z, a.w, r), mix(a.x, a.y, r), low) * smoothstep(1.06, .96, p.y); return mix(leg, mix(b.x, b.y, r), arm); }`);
 const last = new WeakMap<THREE.Object3D, { f: number; now: THREE.Matrix4; old: THREE.Matrix4 }>();
 /** `frame` counts drawn frames. */
 export function personMaterial(sh: Shared, maps: PersonMaps, frame: () => number): THREE.NodeMaterial {
-  const m = new THREE.NodeMaterial(); m.lights = m.fog = m.toneMapped = false; m.side = THREE.FrontSide; const F: N = tex(sh.F), mA: N = tex(maps.map); for (const t of [maps.map, maps.normal, maps.orm]) { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
+  const m = new THREE.NodeMaterial(); m.lights = m.fog = m.toneMapped = false; m.side = THREE.FrontSide; const F: N = tex(sh.F), mA: N = tex(maps.map); for (const t of [maps.map, maps.normal, maps.orm, ...(maps.bent ? [maps.bent] : [])]) { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
   const old = T.uniform(new THREE.Matrix4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { let q = last.get(object); const f = frame(); if (!q) last.set(object, (q = { f, now: object.matrixWorld.clone(), old: object.matrixWorld.clone() })); if (q.f !== f) { if (f - q.f > 1) q.old.copy(object.matrixWorld); else q.old.copy(q.now); q.now.copy(object.matrixWorld); q.f = f; } self.value.copy(q.old); });
+  const flex = (i: number) => T.uniform(new THREE.Vector4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { self.value.copy(object.userData.flex[i]); });
   const cur = clipFn({ F, p: T.modelWorldMatrix.mul(T.vec4(T.positionLocal, 1)).xyz, i: T.int(0) }).toVarying(), prv = clipFn({ F, p: old.mul(T.vec4(T.positionPrevious, 1)).xyz, i: T.int(4) }).toVarying(), rep: N = tex(weaves());
-  m.fragmentNode = T.outputStruct(personFn({ F, mA, mN: tex(maps.normal), mO: tex(maps.orm), mW: rep, s: smp(rep), C: sh.lit, D: sh.dir, Ls: smp(sh.lit), R: sh.roof, uv: T.uv(), P: T.positionWorld, Ng: T.normalWorldGeometry ?? T.normalWorld, cls: T.attribute('cls', 'float').toVarying(), front: T.select(T.frontFacing, T.float(1), T.float(0)), size: T.float(2048 / maps.ppm), cur, prv }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending; return m;
+  m.fragmentNode = T.outputStruct(personFn({ F, mA, mN: tex(maps.normal), mO: tex(maps.orm), mB: tex(maps.bent ?? maps.normal), mW: rep, s: smp(rep), C: sh.lit, D: sh.dir, Ls: smp(sh.lit), R: sh.roof, uv: T.uv(), P: T.positionWorld, Ng: T.normalWorldGeometry ?? T.normalWorld, cls: T.attribute('cls', 'vec2').toVarying(), dye: T.vec4(...(maps.dye ?? [1, 1, 1]), maps.dye ? 1 : 0), bend: maps.bent ? bendFn({ p: T.positionGeometry, a: flex(0), b: flex(1) }).toVarying() : T.float(0), front: T.select(T.frontFacing, T.float(1), T.float(0)), size: T.float(maps.size / maps.ppm), cur, prv, pa: gameLight('uAmb'), pk: gameLight('uKeyCol'), pd: gameLight('uKeyDir') }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending; return m;
 }

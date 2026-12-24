@@ -1,8 +1,8 @@
 // node tools/test-people.mjs <mission>   Every person the eye has a clear line to must be handed to the realistic renderer, not left out as hidden. It checks the draw list, not the pixels.
-import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2); const id = process.argv[2] ?? 'm2_thunder';
+import { gpuErrors, refused } from './gpu-errors.mjs'; import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2); const id = process.argv[2] ?? 'm2_thunder';
 const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--mute-audio'] }); let bad = 0;
 try {
-  const pg = await br.newPage({ viewport: { width: 960, height: 540 } }); await pg.goto(`http://localhost:${process.env.PORT ?? 5200}/cold-entry/?auto=${id}&manual=1&classic=1${process.env.Q ?? ''}`); await pg.waitForFunction('window.ready', null, { timeout: 120000 });
+  const pg = await br.newPage({ viewport: { width: 960, height: 540 } }); const errs = gpuErrors(pg); await pg.goto(`http://localhost:${process.env.PORT ?? 5200}/cold-entry/?auto=${id}&manual=1&classic=1${process.env.Q ?? ''}`); await pg.waitForFunction('window.ready', null, { timeout: 120000 });
   const r = await pg.evaluate(async () => {
     const { game: g, pipe, picture, setPicture, THREE } = window.ce; picture.instant = true; await setPicture('real'); const c = g.cam, R = pipe.real, out = [], wait = async () => { await R.r.backend.device.queue.onSubmittedWorkDone(); await new Promise((r) => setTimeout(r, 6)); };
     const one = async () => { c.updateProjectionMatrix(); c.updateMatrixWorld(); for (const n of g.npcs) { n.sync(1); n.model.update(1 / 60, n.state); } g.level.frame(); pipe.render(g.level.scene, c); await wait(); };
@@ -13,4 +13,5 @@ try {
     return out;
   });
   bad = r.filter((q) => !q.drawn).length; console.log(`${r.length} clear lines to people, ${bad} not drawn`); for (const q of r.filter((q) => !q.drawn).slice(0, 10)) console.log('  FAIL', JSON.stringify(q));
+  if (refused(errs)) bad++;
 } finally { await br.close(); } process.exit(bad ? 1 : 0);

@@ -25,7 +25,8 @@ export class HdLevel {
       };
     })); this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined; if (q) { if (lib.has(q.name)) lib.pick(q.name, q.o); this.wants.push(q.name); } }); this.light = new BakedLight(level, this.b);
   }
-  async build(breath: () => Promise<unknown>) {
+  /** False if a prop could not be loaded: start again, it will then be left to classic. */
+  async build(breath: () => Promise<unknown>): Promise<boolean> {
     const { b } = this, lay = this.light.layout;
     const cells = new Map<string, { key: string; pos: number[]; nor: number[]; uv: number[]; lit: number[]; tint: number[]; idx: number[] }>(), cast = new Map<string, number[]>();
     const where = (v: ReturnType<LevelBuilder['volAt']>, x: number, z: number) => (v && !v.o.sky && (v.max[0] - v.min[0]) * (v.max[2] - v.min[2]) > 5 ? 'v' + b.vols.indexOf(v) + (v.max[0] - v.min[0] > 24 || v.max[2] - v.min[2] > 24 ? `|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}` : '') : `${v?.o.sky ? 'o' : 's'}|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`); // one piece per room, so that rooms behind walls can be left out
@@ -49,7 +50,7 @@ export class HdLevel {
       }
       if ((done += n) > 60000) { done = 0; await breath(); }
     }
-    await this.lib.fetch(this.wants); const near = new Map<string, Placed[]>(), mid = new THREE.Vector3(), room = [g.sx * 0.75, g.sy * 0.75, g.sx * 0.75];
+    if (!await this.lib.fetch(this.wants)) return false; const near = new Map<string, Placed[]>(), mid = new THREE.Vector3(), room = [g.sx * 0.75, g.sy * 0.75, g.sx * 0.75];
     for (const p of this.placed) {
       for (let k = 0; k < 3; k++) mid.setComponent(k, (p.variant.lo[k] + p.variant.hi[k]) / 2); mid.applyMatrix4(p.m); const v = b.volAt([mid.x, mid.y, mid.z]);
       for (let k = 0; k < 3; k++) { const s = v ? Math.min((v.max[k] - v.min[k]) / 2, room[k]) : 0; p.lo.push(v ? v.min[k] + s : -1e6); p.hi.push(v ? v.max[k] - s : 1e6); }
@@ -61,7 +62,7 @@ export class HdLevel {
       const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; m.name = c.key; this.meshes.push({ key: c.key, mesh: m }); this.tris += c.idx.length / 3; if (isAlphaName(c.key) && !/#blend|#add/.test(c.key)) this.cutCasters.push({ key: c.key, mesh: m });
     }
     for (const c of cast.values()) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c), 3)); q.computeBoundingSphere(); const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; this.casters.push(m); }
-    await this.light.load();
+    await this.light.load(); return true;
   }
   /** Finer shape for one mesh of a movable object, or null if nobody knows how to draw it finer. */
   fineOf(mesh: THREE.Object3D, key: string | undefined): THREE.BufferGeometry | null {

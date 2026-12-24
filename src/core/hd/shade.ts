@@ -13,17 +13,21 @@ fn lampBlock(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_depth
   return select(0., q.z - b, b < q.z - .006 - q.z * .002);   // how far behind the blocker we are, 0 = lit
 }
 fn onLamp(l: ptr<function, Lamp>, u: vec2f) -> vec3f { if ((*l).kind > 1.5) { return (*l).u * u.x + (*l).v * u.y; } return vec3f(u.x, u.y, (u.x * 7.3 + u.y * 3.1) % 1.) * (*l).rad; }
+// a lamp mounted flush with a wall is partly inside it: look only from the part that is in front of the surface
+fn outOf(o: vec3f, c: vec3f, p: vec3f, N: vec3f) -> vec3f { return o + N * max(0., .012 - dot(c + o - p, N)); }
+fn spread(B: mat3x3f, i: i32, n: f32, noise: f32, r: f32) -> vec3f { let q = vogel(i, n, fract(noise * 5.3 + .21)) * r; return B[0] * q.x + B[1] * q.y; }
 fn vogel(i: i32, n: f32, a: f32) -> vec2f { let r = sqrt((f32(i) + .5) / n); let t = f32(i) * 2.399963 + a * 6.2831853; return vec2f(cos(t), sin(t)) * r; }
 // Each sample asks whether one point of the lamp sees this place. The map only knows the view from the lamp's middle, so the ray is followed: any depth it dips behind blocks it.
 fn lampShadow(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_depth_2d_array, P: vec3f, N: vec3f, noise: f32, share: f32) -> f32 {
-  let c = (*l).pos; let dist = length(c - P); let p = P + N * (.004 + dist * .0055); var zb = 1e3; var nb = 0.; 
+  let c = (*l).pos; let dist = length(c - P); let p = P + N * (.004 + dist * .0078); var zb = 1e3; var nb = 0.; let B = basis((c - P) / max(dist, 1e-3)); // looks are also spread over a cell of the map, or its squares would show as teeth where the shadow is sharp
+  let cell = dist * .0065;
   // a lamp that adds little here gets one look from its middle. Never sample far along the ray without knowing where the blocker is: past a thin wall everything looks lit
-  if (share < .1) { return select(0., 1., lampBlock(l, S, D, p) <= 0.); }
+  if (share < .1) { return select(0., 1., lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.); }
   let m = select(3, 4, share > .35);
-  for (var i = 0; i < m + 1; i++) { let k = (f32(i) + fract(noise * 7.7 + f32(i) * .618)) / f32(m + 1); let o = onLamp(l, vogel((i * 2 + 1) % (m + 1), f32(m + 1), noise)); let s = k * k * .8 + .015; let g = lampBlock(l, S, D, mix(p, c + o, s)); if (g > 0.) { zb = min(zb, s * dist + g); nb += 1.; } }
-  if (nb < .5) { return select(0., 1., lampBlock(l, S, D, p) <= 0.); }
+  for (var i = 0; i < m + 1; i++) { let k = (f32(i) + fract(noise * 7.7 + f32(i) * .618)) / f32(m + 1); let o = outOf(onLamp(l, vogel((i * 2 + 1) % (m + 1), f32(m + 1), noise)), c, p, N); let s = k * k * .8 + .015; let g = lampBlock(l, S, D, mix(p, c + o, s)); if (g > 0.) { zb = min(zb, s * dist + g); nb += 1.; } }
+  if (nb < .5) { return select(0., 1., lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.); }
   let s = clamp(zb / max(dist, .01) * .94, .004, .9); var lit = 0.;
-  for (var i = 0; i < m; i++) { let o = onLamp(l, vogel(i, f32(m), fract(noise + .37))); if (lampBlock(l, S, D, mix(p, c + o, s)) <= 0.) { lit += 1.; } }
+  for (var i = 0; i < m; i++) { let o = outOf(onLamp(l, vogel(i, f32(m), fract(noise + .37))), c, p, N); if (lampBlock(l, S, D, mix(p + spread(B, i, f32(m), noise, cell), c + o, s)) <= 0.) { lit += 1.; } }
   return lit / f32(m);
 }
 fn touch(F: texture_2d<f32>, dep: texture_depth_2d, P: vec3f, to: vec3f, noise: f32) -> f32 {
@@ -36,6 +40,8 @@ fn sunShadow(F: texture_2d<f32>, U: texture_depth_2d_array, P: vec3f, N: vec3f, 
   for (var i = 0; i < n; i++) { let u = vec2i(clamp(uv + vogel(i, f32(n), noise) * .0011, vec2f(0.), vec2f(.9999)) * sz); let z = min(textureLoad(U, u, 0, 0), textureLoad(U, u, 1, 0)); if (z > q.z - .0006) { lit += 1.; } } return lit / f32(n);
 }
 // ---- lamp light: same fall-off as the classic bake
+// how much a lamp counts for a ray that misses it by q: fades out, so that no edge shows in the air
+fn through(q: vec3f, col: vec3f, range: f32) -> f32 { let d2 = dot(q, q); return smoothstep(.05, .35, max(col.r, max(col.g, col.b)) / (d2 + .12)) * sat(2. - 2. * sqrt(d2) / range); }
 struct Beam { e: vec3f, l: vec3f, q: f32, d: f32 };
 fn beam(l: ptr<function, Lamp>, P: vec3f) -> Beam {
   var b: Beam; let t = (*l).pos - P; let d2 = dot(t, t); b.d = sqrt(d2); b.l = t / max(b.d, 1e-4); b.q = -dot(b.l, (*l).dir); var f = 1. / (d2 + .12);

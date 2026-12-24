@@ -171,7 +171,7 @@ export class CharacterModel {
     q3.identity().slerp(q2, 0.42); if (pw > 0.01 && (s.pose === 'cower' || s.pose === 'cuffed' || s.pose === 'pray' || s.pose === 'sleep_chair')) { eq(p[C.hPitch] * pw * 0.45, p[C.hYaw] * 0.5, p[C.hRoll] * 0.5, q4); q3.slerp(q4, pw); }
     this.child(B.neck, q3); O[B.head].copy(O[B.chest]).multiply(q3).multiply(q3); if (q3.w < 1) { q4.copy(O[B.chest]).multiply(q2); if (pw < 0.5 || !captive) O[B.head].slerp(q4, 1 - pw * (s.pose === 'pray' || s.pose === 'sleep_chair' ? 1 : 0)); } this.joint(B.head);
     // ---- arms
-    const lift = breath * 1.4 - 0.13 + x[M.aim] * 0.12 + run * 0.04; this.child(B.clavL, eq(0, x[M.blade] * -0.16, -lift, q1)); this.child(B.clavR, eq(0, x[M.aim] * 0.12, lift, q1)); this.joint(B.uarmL); this.joint(B.uarmR);
+    const lift = breath * 1.4 - 0.07 + x[M.aim] * 0.12 + run * 0.04; this.child(B.clavL, eq(0, x[M.blade] * -0.16, -lift, q1)); this.child(B.clavR, eq(0, x[M.aim] * 0.12, lift, q1)); this.joint(B.uarmL); this.joint(B.uarmR);
     this.placeWeapon(x, shoulder, wpn, wb, ph, run, fl);
     this.arm(0, x, p, pw, ph, wb, run, fl, fwd, wpn); this.arm(1, x, p, pw, ph, wb, run, fl, fwd, wpn);
     // ---- legs
@@ -250,7 +250,7 @@ export class CharacterModel {
       if (side) { a4.set(-0.05, -0.22, -1).normalize(); a5.set(-1, 0.05, 0); a6.set(0.003, -0.018, 0); } else if (pist) { a4.set(0.45, -0.1, -0.9).normalize(); a5.set(0.9, 0.12, 0.4); a6.fromArray(this.spec!.fore); } else { a4.set(0.42, 0.12, -0.9).normalize(); a5.set(0.35, 1, 0.1); a6.fromArray(this.spec!.fore); if (this.gun_ === 'skorpion') { a4.set(0.55, 0.05, -0.8).normalize(); a5.set(0.9, 0.1, 0.45); } }
       a5.addScaledVector(a4, -a5.dot(a4)).normalize(); basisQ(a4, a5, q).multiply(hand.q); q.premultiply(this.WQ);
       a6.addScaledVector(a4, -0.078).addScaledVector(a5, side ? -0.028 : -0.017); a6.applyQuaternion(this.WQ).add(this.W);
-      if (side) a5.set(0.75, -0.75, 0.25 - 0.1 * x[M.aim]); else a5.set(-0.35, -1, 0.1); a5.applyQuaternion(ch); a1.lerp(a6, gw); pole.lerp(a5, gw); curl = mix(curl, side ? 0.85 : pist ? 0.8 : 0.72, gw);
+      if (side) { const up = pist ? 1 : Math.min(1, x[M.alert] * 2.5); a5.set(mix(0.4, 0.75, up), mix(-0.4, -0.75, up), mix(1, 0.25, up) - 0.1 * x[M.aim]); /* at ease the elbow rests against the ribs */ } else a5.set(-0.35, -1, 0.1); a5.applyQuaternion(ch); a1.lerp(a6, gw); pole.lerp(a5, gw); curl = mix(curl, side ? 0.85 : pist ? 0.8 : 0.72, gw);
     }
     reach(l, S, a1, pole, O[l.a], O[l.b], P[l.b], P[l.c]);
     // hand: follows the forearm, turned by the wrist
@@ -285,10 +285,10 @@ export class CharacterModel {
       if (moving) {
         if (ph >= duty) { const s = (ph - duty) / (1 - duty); if (!f.sw) this.liftOff(f); f.auto = false; f.s = Math.max(f.s, s); f.dur = (1 - duty) / rate; }
         else if (f.sw) { if (f.auto && f.s < 0.9) f.s = Math.min(1, f.s + dt / 0.24); else this.land(f); }
-        else if (ph < duty) { const q = ph / duty; f.pitch = mix(f.pitch, q < 0.14 ? -0.3 * (1 - run * 0.8) * (1 - q / 0.14) * Math.min(1, sp / 1.2) : Math.pow(clamp((q - 0.46) / 0.54, 0, 1), 1.55) * mix(0.84, 0.95, run) * Math.min(1, sp / 1.1), 1 - Math.exp(-dt * 40)); f.lift = 0; }
+        else if (ph < duty) { const q = ph / duty; f.pitch = mix(f.pitch, q < 0.14 ? -0.3 * (1 - run * 0.8) * (1 - q / 0.14) * Math.min(1, sp / 1.2) : Math.pow(clamp((q - mix(0.55, 0.46, run)) / mix(0.45, 0.54, run), 0, 1), mix(2.8, 1.55, run)) * mix(1, 0.95, run) * Math.min(1, sp / 1.1), 1 - Math.exp(-dt * 40)); f.lift = 0; }
         if (f.sw) { // aim for where the body will be, half a stance ahead
           const left = Math.max(0, 1 - f.s) * f.dur, ahead = sp * (duty / rate) * mix(0.405, 0.36, run) * (sp < 0.6 ? 0.8 : 1); this.rest(i, yaw + turned / Math.max(dt, 1e-3) * left * 0.6, 0, crouch * 0.4 - 0.35 - run * 0.7 + side * side * 2.5, a1); { const jk = (1 - run) * (1 - side); a1.x += (-dz * f.jx + dx * f.jz) * jk; a1.z += (dx * f.jx + dz * f.jz) * jk; }
-          a1.x += dx * (sp * left + ahead); a1.z += dz * (sp * left + ahead); this.swing(f, a1, this.footYaw(i, yaw, 0) + (i ? 0.05 : -0.05) + f.ja * (1 - run), mix(0.062, 0.16, run) * Math.min(1, 0.5 + sp * 0.5), mix(0.6, 1.1, run) * Math.min(1, sp / 1.2), mix(-0.3, -0.1, run) * Math.min(1, sp / 1.2));
+          a1.x += dx * (sp * left + ahead); a1.z += dz * (sp * left + ahead); this.swing(f, a1, this.footYaw(i, yaw, 0) + (i ? 0.05 : -0.05) + f.ja * (1 - run), mix(0.05, 0.16, run) * Math.min(1, 0.5 + sp * 0.5), mix(0.6, 1.1, run) * Math.min(1, sp / 1.2), mix(-0.3, -0.1, run) * Math.min(1, sp / 1.2));
         }
       } else {
         this.rest(i, yaw, blade, crouch * 0.5, a1); const ty = this.footYaw(i, yaw, blade);

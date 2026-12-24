@@ -42,11 +42,13 @@ export function water(g: Game) {
   const lid = dynBox([6.4, 3, 45], 'water', { bullet: false, move: false, tag: 'water' }); L.physics.boxes.push(lid);
   const st = { level: -5, depth: 0, swimming: false, ring };
   let deep = false, step = 0, choke = 0, pruned = false, was = 0; const probe = new THREE.Vector3();
-  v.level ??= waterAt(0);
+  v.level ??= waterAt(0); const DROWN: Record<string, number> = { w2: 0.02, w3: 0.1, w1: 0.2 };
   g.every(DT, () => {
     // the sluices follow the bells: if the bell is struck early the water hurries after it
     const goal = waterAt(v.sluice ? Math.max(0, (v.clock as number) - 70) : (v.clock as number)), now = v.level as number; const y = (v.level = now + Math.max(-1, Math.min(DT * 0.09, goal - now)));
     const pd = g.door('pump'); if (y > -3.55 && !pd.locked) { if (pd.target > 0.5) g.closeDoor(pd); else if (pd.angle < 0.02) pd.locked = true; } // the dock leans on that door now
+    // the work lamps under the hull stand on the dock floor: the water takes them one by one
+    for (const l of L.lamps) if (l.on && l.d.group === 'dockwork' && y > l.d.pos[1] + DROWN[l.d.id]) { L.setLight(l.d.id, false, true); const q = new THREE.Vector3(...l.d.pos); g.sound('spark_burst', q, 0.8); ring(q.x, q.z, 0.7); for (let i = 0; i < 7; i++) g.fx.puff('spark', q.clone().setY(y + 0.03), new THREE.Vector3((Math.random() - 0.5) * 2, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 2), 0.04, 0.4, { add: true, glow: 1, op: 1, g: 9, grow: 0 }); }
     st.level = y; w.position.y = y; lid.m.makeTranslation(0, y - 3.06, -17.5); lid.inv.copy(lid.m).invert(); m.uniforms.uDepth.value = Math.max(0, y - F);
     if (y > -4.3 && !pruned && !inDock(p.pos.x, p.pos.z)) { pruned = true; const n = L.nav; for (let i = 0; i < n.x.length; i++) if (n.y[i] < -0.5 && !(n.x[i] < -1.7 && n.z[i] < -32)) { for (const q of n.links[i]) n.links[q] = n.links[q].filter((k) => k !== i); n.links[i] = []; } }
     // off the gantry you drop into the water, you do not leap on to the boat's stern planes

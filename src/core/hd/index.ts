@@ -1,4 +1,5 @@
 /** The realistic picture. See docs/HD.md. Only ever loaded when the player asks for it. */
+import { HdGun } from './gun';
 import * as THREE from 'three/webgpu';
 import type { Pipeline } from '../pipeline';
 import { Unsupported, type Quality, type RealView } from '../mode';
@@ -51,7 +52,7 @@ class Real implements RealView {
     this.probes = new Probes(); const lit = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); lit.magFilter = lit.minFilter = THREE.LinearFilter; lit.needsUpdate = true;
     this.gd = new THREE.DepthTexture(16, 16, THREE.FloatType); this.gd.compareFunction = null as never; this.gd.magFilter = this.gd.minFilter = THREE.NearestFilter;
     this.gd2 = this.gd.clone();
-    this.sh = { roof: tex(NOROOF), F: this.F, lit: tex(lit), dir: tex(lit), shS: tex(this.lamps.still.depthTexture!), shD: tex(this.lamps.live.depthTexture!), torch: tex(this.lamps.torch.depthTexture!), sun: tex(this.lamps.sun.depthTexture!), env: tex(this.probes.env.texture), depth: tex(this.gd), depthCopy: tex(this.gd2) }; this.twins = new Twins(this.lib, this.sh); this.weather = new HdWeather(this.sh); this.people = new HdPeople((f, c) => this.lib.load(f, c), (n, m) => m ? personMaterial(this.sh, m, () => this.frame) : visorMaterial(this.sh)); await this.people.open(); this.props = new HdProps(this.lib, this.sh, this.twins); await this.props.open();
+    this.sh = { roof: tex(NOROOF), F: this.F, lit: tex(lit), dir: tex(lit), shS: tex(this.lamps.still.depthTexture!), shD: tex(this.lamps.live.depthTexture!), torch: tex(this.lamps.torch.depthTexture!), sun: tex(this.lamps.sun.depthTexture!), env: tex(this.probes.env.texture), depth: tex(this.gd), depthCopy: tex(this.gd2) }; this.twins = new Twins(this.lib, this.sh); this.gun = new HdGun(this.lib, this.sh); this.weather = new HdWeather(this.sh); this.people = new HdPeople((f, c) => this.lib.load(f, c), (n, m) => m ? personMaterial(this.sh, m, () => this.frame) : visorMaterial(this.sh)); await this.people.open(); this.props = new HdProps(this.lib, this.sh, this.twins); await this.props.open();
     this.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); this.make();
   }
   private build() {
@@ -99,8 +100,8 @@ class Real implements RealView {
 
   async prepare(world: THREE.Scene, view: THREE.Scene | undefined, progress: (f: number, what: string) => void) {
     const lv = world.userData.level as Level | undefined, breath = () => new Promise((r) => setTimeout(r, 0)); progress(0, 'finer geometry'); await breath();
-    if (lv?.source) { let h = this.levels.get(lv); if (!h) { this.props.mission = lv.name; h = new HdLevel(lv, this.props); await h.build(breath); for (const [k, q] of this.levels) if (k !== lv) { q.dispose(); this.levels.delete(k); } this.levels.set(lv, h); for (const m of h.meshes) { const t = this.twins.get(parse(m.key), true); m.mesh.material = t.mat; m.mesh.userData.hdWay = t.way; } } this.hl = h; this.lamps.setLevel(h); this.probes.setLevel(h); this.sh.lit.value = h.light.color; this.sh.dir.value = h.light.way; } else this.hl = null;
-    this.collect(world, view, undefined); this.restore(); progress(0.3, 'surfaces'); await this.twins.settle((f) => progress(0.3 + f * 0.5, 'surfaces')); await this.props.settle(); const who: CharacterModel['look']['outfit'][] = []; world.traverse((o) => { const m = o.userData.person as CharacterModel | undefined; if (m) who.push(m.look.outfit); }); await this.people.fetch(who); progress(0.85, 'shaders'); await breath(); this.warm(world, view); progress(0.95, 'shaders'); await (this.r.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); this.jump = true;
+    if (lv) this.lib.mission = this.props.mission = lv.name; if (lv?.source) { let h = this.levels.get(lv); if (!h) { do h = new HdLevel(lv, this.props); while (!await h.build(breath)); for (const [k, q] of this.levels) if (k !== lv) { q.dispose(); this.levels.delete(k); } this.levels.set(lv, h); for (const m of h.meshes) { const t = this.twins.get(parse(m.key), true); m.mesh.material = t.mat; m.mesh.userData.hdWay = t.way; } } this.hl = h; this.lamps.setLevel(h); this.probes.setLevel(h); this.sh.lit.value = h.light.color; this.sh.dir.value = h.light.way; } else this.hl = null;
+    this.collect(world, view, undefined); this.restore(); progress(0.3, 'surfaces'); await this.twins.settle((f) => progress(0.3 + f * 0.5, 'surfaces')); await this.props.settle(); if (view) await this.gun.load(); const who: CharacterModel['look']['outfit'][] = []; world.traverse((o) => { const m = o.userData.person as CharacterModel | undefined; if (m) who.push(m.look.outfit); }); await this.people.fetch(who); progress(0.85, 'shaders'); await breath(); this.warm(world, view); progress(0.95, 'shaders'); await (this.r.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); this.jump = true;
   }
   /** One frame with everything in it, seen or not, plus the things that only appear in a fight, so that nothing is compiled in the middle of play. Drawn black. */
   private warmed = new WeakSet<THREE.Scene>(); private extras: THREE.Group | null = null;
@@ -122,8 +123,8 @@ class Real implements RealView {
       if (!o.visible || o.userData.classicOnly) return; if ((o as THREE.Points).isPoints && ((o as THREE.Points).material as THREE.ShaderMaterial).uniforms?.hm) { this.sky0 = o; return; } lamp ??= lampOf.get(o); const pr = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined;
       const man = o.userData.person as CharacterModel | undefined, dressed: HdPerson | null = man ? this.people.dress(man) : null;
       if (dressed) {
-        const d = o.matrixWorld.elements; dressed.pick(Math.hypot(d[12] - E.x, d[13] + 1 - E.y, d[14] - E.z)); const [body, gear, glass] = dressed.meshes; solid.children.push(body, gear); clear.children.push(glass);
-        if (movers) { const c = new THREE.Vector3().copy(man!.bounds.center).applyMatrix4(o.matrixWorld), r = man!.bounds.radius; movers.push({ mesh: body, c, r }, { mesh: gear, c, r }); }
+        const d = o.matrixWorld.elements; dressed.pick(Math.hypot(d[12] - E.x, d[13] + 1 - E.y, d[14] - E.z)); const old = o.children.find((k) => (k as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh | undefined; if (old) for (const m of [...dressed.solid, ...dressed.clear]) m.userData.hdPs = old.material; /* the light the game gives him */ solid.children.push(...dressed.solid); clear.children.push(...dressed.clear);
+        if (movers) { const c = new THREE.Vector3().copy(man!.bounds.center).applyMatrix4(o.matrixWorld), r = man!.bounds.radius; for (const mesh of dressed.solid) movers.push({ mesh, c, r }); }
         for (const k of o.children) if (!(k as THREE.SkinnedMesh).isSkinnedMesh) walk(k, solid, decal, clear, lamp); return;
       }
       if (pr && hl) {
@@ -136,12 +137,12 @@ class Real implements RealView {
       }
       const m = o as THREE.Mesh, mt = m.material as PsMaterial | undefined, ps = mt?.userData?.ps as PsInfo | undefined, kids = o.children;
       if (m.isMesh && ps) {
-        const skin = !!(m as unknown as THREE.SkinnedMesh).isSkinnedMesh, tw: Twin = this.twins.get(ps, false, mt!.polygonOffset, skin); this.swaps.push({ m, mat: mt!, geo: m.geometry, kids }); m.userData.hdPs = mt; m.userData.hdLampOf = lamp; if (lamp && (ps.glow ?? 0) > 0.98) m.userData.hdGlow = 9; const fine = !skin && hl ? (m.userData.hdFine ??= hl.fineOf(m, ps.key) ?? 0) : 0; m.geometry = own(fine || m.geometry); m.material = tw.mat; const seen = !hl || solid !== S.solid || C.sees(boxOf(m, skin)); if (seen) (tw.way === 'solid' ? solid : tw.way === 'decal' && decal ? decal : clear).children.push(m);
+        const skin = !!(m as unknown as THREE.SkinnedMesh).isSkinnedMesh, tw: Twin = this.twins.get(ps, false, mt!.polygonOffset, skin); this.swaps.push({ m, mat: mt!, geo: m.geometry, kids }); m.userData.hdPs = mt; m.userData.hdLampOf = lamp; if (lamp && (ps.glow ?? 0) > 0.98) { m.userData.hdGlow = 9; if ((lamp as { d: { type: string } }).d.type === 'spot') { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); m.userData.hdHot = m.geometry.boundingSphere; } } const fine = !skin && hl ? (m.userData.hdFine ??= hl.fineOf(m, ps.key) ?? 0) : 0; m.geometry = own(fine || m.geometry); m.material = tw.mat; const seen = !hl || solid !== S.solid || C.sees(boxOf(m, skin)); if (seen) (tw.way === 'solid' ? solid : tw.way === 'decal' && decal ? decal : clear).children.push(m);
         if (movers && tw.way === 'solid' && !ps.cut && solid === S.solid && !lamp) { const c = new THREE.Vector3(); let r = 1.25; if (skin) { const q = (m as unknown as THREE.SkinnedMesh).boundingSphere!; c.copy(q.center).applyMatrix4(m.matrixWorld); r = q.radius; } else { m.geometry.boundingSphere ?? m.geometry.computeBoundingSphere(); c.copy(m.geometry.boundingSphere!.center).applyMatrix4(m.matrixWorld); r = m.geometry.boundingSphere!.radius * m.matrixWorld.getMaxScaleOnAxis(); } movers.push({ mesh: m, c, r }); }
       }
       for (const k of kids) walk(k, solid, decal, clear, lamp); if (m.isMesh && ps && kids.length) o.children = NONE;
     };
-    for (const o of world.children) walk(o, S.solid, S.decal, S.clear, null); if (view) for (const o of view.children) walk(o, S.gun, null, S.gunClear, null);
+    for (const o of world.children) walk(o, S.solid, S.decal, S.clear, null); if (view) { S.gun.children.push(...this.gun.follow(view)); for (const o of view.children) walk(o, S.gun, null, S.gunClear, null); }
   }
   private restore() { for (const s of this.swaps) { s.m.material = s.mat; s.m.geometry = s.geo; s.m.children = s.kids; } this.swaps.length = 0; }
 
@@ -170,19 +171,18 @@ class Real implements RealView {
     this.mark('upscale'); this.hist.reverse(); t.last.value = this.hist[1].texture; p.resolve.render(r, this.hist[0]); let out = this.hist[0].texture; t.out.value = out;
     const ads = view0 ? Math.min(1, Math.max(0, (50 - (view0 as THREE.PerspectiveCamera).fov) / 20)) : 0; if (ads > 0.04 && st.ssr) { u.foc.value.set(ads * ads * 8.5 * this.dh / 1440, 0.4, 9, this.frame % 7); u.foc2.value.set(gc.near, gc.far, c.near, c.far); p.focus.render(r, this.soft); out = this.soft.texture; t.out.value = out; } this.mark('film'); (t.dn as N[])[0].value = out; this.downs.forEach((q, i) => q.render(r, this.bl[i])); for (let i = this.ups.length - 1; i >= 0; i--) this.ups[i].render(r, this.bl[i]);
     const q = pipe.grade; u.p0.value.set(q.sat, q.contrast, q.vignette, q.grain); u.tint.value.set(...q.tint, pipe.brightness); u.lift.value.set(...q.lift, 0); u.p1.value.set(pipe.hurt, pipe.dim, pipe.fade * pipe.modeFade, q.gamma); u.time.value = (now * 0.001) % 97; p.film.render(r, null); this.mark(''); this.prevVP.copy(VP); this.prevGVP.copy(GVP); r.autoClear = true;
-    this.stats.cpu = performance.now() - T0; this.stats.calls = r.info.render.drawCalls; this.stats.tris = r.info.render.triangles; this.stats.lamps = d[FR.COUNTS * 4]; this.stats.shadowDraws = this.lamps.shadowDraws; this.stats.hidden = this.cull.hidden; this.pace();
+    this.stats.cpu = performance.now() - T0; this.stats.calls = r.info.render.drawCalls; this.stats.tris = r.info.render.triangles; this.stats.lamps = d[FR.COUNTS * 4]; this.stats.shadowDraws = this.lamps.shadowDraws; this.stats.noShadow = this.lamps.dropped; this.stats.hidden = this.cull.hidden; this.pace();
   }
   /** GPU milliseconds per part of the frame, last few frames; filled while `measure` is on. */
   /** look at one part: 1 baked light, 2 occlusion, 3 without reflections, 4 normals, 5 roughness metal coat, 6 colour, 7 reflections only */
   debug = 0; measure = false; gpuMs: Record<string, number[]> = {}; private tm: Record<string, THREE.GPUTimer> = {}; private at = '';
   private mark(k: string) { if (!this.measure) return; if (this.at) { const a = this.at; void this.tm[a].end().then((q: { delta: number } | null) => { if (q) { const l = (this.gpuMs[a] ??= []); l.push(q.delta); if (l.length > 60) l.shift(); } }); } this.at = k; if (k) (this.tm[k] ??= new THREE.GPUTimer(this.r)).begin(); }
-  private lightRT!: THREE.RenderTarget; private reactRT!: THREE.RenderTarget;
-  private lampKey = ''; private lampN = 0;
+  private gun!: HdGun; private lightRT!: THREE.RenderTarget; private reactRT!: THREE.RenderTarget;
   /** Pictures of the rooms: taken with every lamp's light read from the bake, so they do not depend on where the player stands. */
   private reflect(hl: HdLevel, eye: THREE.Vector3, all: boolean) {
-    if (!hl.light.ok) { this.data[FR.COUNTS * 4 + 2] = 0; return; } const key = hl.level.name + hl.level.lamps.map((l) => +l.on).join(''); if (key !== this.lampKey) { this.lampKey = key; this.lampN++; } const { t, sh } = this;
+    if (!hl.light.ok) { this.data[FR.COUNTS * 4 + 2] = 0; return; } const { t, sh } = this;
     const s: Shooter = { r: this.r, data: this.data, touch: () => { this.F.needsUpdate = true; }, solid: hl.meshes.filter((m) => m.mesh.userData.hdWay === 'solid').map((m) => m.mesh), mrt: this.gmrt, light: this.p.light, repoint: (g, d) => { t.gA.value = g.textures[0]; t.gN.value = g.textures[1]; t.gM.value = g.textures[2]; t.gL.value = g.textures[3]; sh.depth.value = d; t.aoB.value = this.white; t.ssr.value = this.blank; }, back: () => { this.aim(); sh.depth.value = this.gd; } };
-    this.probes.update(s, eye, this.lampN, () => { hl.light.weigh(NOBODY); hl.light.update(this.r); }, all);
+    this.probes.update(s, eye, () => { hl.light.weigh(NOBODY); hl.light.update(this.r); }, all);
   }
   private white = (() => { const q = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); q.needsUpdate = true; return q; })();
   private sky(l: Level) { const s = l.skyDef, d = this.data, c = (h?: string) => { const q = new THREE.Color(h ?? '#000'); return [q.r, q.g, q.b]; }, n = (a: number[]) => { const k = Math.hypot(...a) || 1; return a.map((x) => x / k); }; if (!s) { d.fill(0, FR.SKY * 4, (FR.SKY + 6) * 4); return; } d.set([...c(s.top), s.clouds ?? 0, ...c(s.horizon), s.stars ?? 0, ...c(s.ground ?? s.horizon), 0, ...n(s.moon ?? [0, -1, 0]), 0, ...c(s.glow), 0, ...n(s.glowDir ?? [0, 0, -1]), 0], FR.SKY * 4); if (!s.clouds) d[FR.SKY * 4 + 3] = 0.02; }
