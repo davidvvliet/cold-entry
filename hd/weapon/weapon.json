@@ -1,0 +1,159 @@
+{
+ "$about": [
+  "Realistic pistol, gloves and sleeves. Built by tools/hd-weapon (see README there). Metres.",
+  "weapon.glb: one node per part, named and placed as in src/weapon/pistolDim.ts (PART_NAMES), so the classic animation drives it. glove and sleeve are skinned: bones in the order of hands.bones, bind pose = identity, i.e. a bone matrix is the movement away from the bind pose in the hand frame of src/weapon/hands.ts. A name ending in h is the helper of that joint: same place, half the turn.",
+  "Maps: map = sRGB colour, normal = tangent space, +Y up, in two channels (normalXY, as in public/hd/materials.json): X in red, Y in ALPHA, z = sqrt(1 - x*x - y*y). orm = R occlusion, G roughness, B metalness. UVs have v up, KTX2 stored bottom row first, as in public/hd/tex.",
+  "cloth: give sheet s a soft sheen (colour .10,.10,.07, roughness .7)."
+ ],
+ "sheets": {
+  "a": {
+   "about": "pistol: slide, barrel, frame, small parts",
+   "px": 4096,
+   "map": "a_map.ktx2",
+   "normal": "a_normal.ktx2",
+   "normalXY": true,
+   "orm": "a_orm.ktx2"
+  },
+  "b": {
+   "about": "suppressor, magazine, rounds",
+   "px": 2048,
+   "map": "b_map.ktx2",
+   "normal": "b_normal.ktx2",
+   "normalXY": true,
+   "orm": "b_orm.ktx2"
+  },
+  "g": {
+   "about": "glove, right (mirror x for the left)",
+   "px": 2048,
+   "map": "g_map.ktx2",
+   "normal": "g_normal.ktx2",
+   "normalXY": true,
+   "orm": "g_orm.ktx2"
+  },
+  "s": {
+   "about": "sleeve",
+   "px": 1024,
+   "map": "s_map.ktx2",
+   "normal": "s_normal.ktx2",
+   "normalXY": true,
+   "orm": "s_orm.ktx2"
+  }
+ },
+ "parts": {
+  "slide": {
+   "sheet": "a",
+   "tris": 7520
+  },
+  "barrel": {
+   "sheet": "a",
+   "tris": 11738
+  },
+  "can": {
+   "sheet": "b",
+   "tris": 7976
+  },
+  "frame": {
+   "sheet": "a",
+   "tris": 19468
+  },
+  "trigger": {
+   "sheet": "a",
+   "tris": 2900
+  },
+  "hammer": {
+   "sheet": "a",
+   "tris": 1436
+  },
+  "slidestop": {
+   "sheet": "a",
+   "tris": 1389
+  },
+  "safety": {
+   "sheet": "a",
+   "tris": 1406
+  },
+  "lock": {
+   "sheet": "a",
+   "tris": 1344
+  },
+  "mag": {
+   "sheet": "b",
+   "tris": 3098
+  },
+  "round": {
+   "sheet": "b",
+   "tris": 2576
+  },
+  "case": {
+   "sheet": "b",
+   "tris": 2016
+  },
+  "glove": {
+   "sheet": "g",
+   "tris": 14710
+  },
+  "sleeve": {
+   "sheet": "s",
+   "tris": 5200
+  }
+ },
+ "hands": {
+  "bind": [
+   -9,
+   20,
+   28,
+   16,
+   -2,
+   20,
+   30,
+   16,
+   6,
+   22,
+   30,
+   16,
+   14,
+   26,
+   32,
+   18,
+   44,
+   22,
+   16,
+   12
+  ],
+  "bones": [
+   "hand",
+   "wrist",
+   "fore",
+   "index0h",
+   "index0",
+   "index1h",
+   "index1",
+   "index2h",
+   "index2",
+   "middle0h",
+   "middle0",
+   "middle1h",
+   "middle1",
+   "middle2h",
+   "middle2",
+   "ring0h",
+   "ring0",
+   "ring1h",
+   "ring1",
+   "ring2h",
+   "ring2",
+   "little0h",
+   "little0",
+   "little1h",
+   "little1",
+   "little2h",
+   "little2",
+   "thumb0h",
+   "thumb0",
+   "thumb1h",
+   "thumb1",
+   "thumb2h",
+   "thumb2"
+  ]
+ }
+}
