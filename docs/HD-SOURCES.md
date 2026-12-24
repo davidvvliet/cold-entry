@@ -213,24 +213,22 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | [Poly Haven: barrel_stove](https://polyhaven.com/a/barrel_stove) | model with its maps | barrel, barrel_group, oil_drum |
 | [Poly Haven: boombox](https://polyhaven.com/a/boombox) | model with its maps | radio_transistor |
 | [Poly Haven: brass_candleholders](https://polyhaven.com/a/brass_candleholders) | model with its maps | banquet_table, candelabra, candle, fireplace_marble, fireplace_stone |
-| [Poly Haven: brass_vase_01](https://polyhaven.com/a/brass_vase_01) | model with its maps | console_table |
 | [Poly Haven: cardboard_box_01](https://polyhaven.com/a/cardboard_box_01) | model with its maps | cardboard_box, projector |
 | [Poly Haven: chess_set](https://polyhaven.com/a/chess_set) | model with its maps | chess_table |
 | [Poly Haven: ClassicConsole_01](https://polyhaven.com/a/ClassicConsole_01) | model with its maps | console_table |
 | [Poly Haven: clipboard](https://polyhaven.com/a/clipboard) | model with its maps | clipboard, control_desk |
 | [Poly Haven: combination_wrench](https://polyhaven.com/a/combination_wrench) | model with its maps | tool_board, workbench_set |
 | [Poly Haven: concrete_road_barrier_02](https://polyhaven.com/a/concrete_road_barrier_02) | model with its maps | jersey_barrier |
-| [Poly Haven: covered_car](https://polyhaven.com/a/covered_car) | model with its maps | parked_car |
 | [Poly Haven: cross_pein_hammer](https://polyhaven.com/a/cross_pein_hammer) | model with its maps | tool_board, workbench_set |
 | [Poly Haven: GothicBed_01](https://polyhaven.com/a/GothicBed_01) | model with its maps | four_poster_bed |
 | [Poly Haven: handsaw_wood](https://polyhaven.com/a/handsaw_wood) | model with its maps | tool_board, workbench_set |
 | [Poly Haven: kite_shield](https://polyhaven.com/a/kite_shield) | model with its maps | fireplace_stone, weapon_display |
 | [Poly Haven: Lantern_01](https://polyhaven.com/a/Lantern_01) | model with its maps | lantern |
 | [Poly Haven: lifebuoy](https://polyhaven.com/a/lifebuoy) | model with its maps | life_ring |
-| [Poly Haven: mantel_clock_01](https://polyhaven.com/a/mantel_clock_01) | model with its maps | console_table, fireplace_marble |
+| [Poly Haven: mantel_clock_01](https://polyhaven.com/a/mantel_clock_01) | model with its maps | fireplace_marble |
 | [Poly Haven: marble_bust_01](https://polyhaven.com/a/marble_bust_01) | model with its maps | bust |
 | [Poly Haven: metal_jerrycan_green](https://polyhaven.com/a/metal_jerrycan_green) | model with its maps | jeep, jerry_can, workbench_set |
-| [Poly Haven: metal_office_desk](https://polyhaven.com/a/metal_office_desk) | model with its maps | desk, m1_pooldesk |
+| [Poly Haven: metal_office_desk](https://polyhaven.com/a/metal_office_desk) | model with its maps | desk |
 | [Poly Haven: metal_tool_chest](https://polyhaven.com/a/metal_tool_chest) | model with its maps | tool_chest |
 | [Poly Haven: metal_toolbox](https://polyhaven.com/a/metal_toolbox) | model with its maps | toolbox, workbench_set |
 | [Poly Haven: old_bed_frame](https://polyhaven.com/a/old_bed_frame) | model with its maps | barrack_bed |

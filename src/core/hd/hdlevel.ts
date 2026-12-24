@@ -16,12 +16,12 @@ export function withFine<X>(fn: () => X): X { const old = LevelBuilder.newMesh; 
 
 const CELL = 14;
 export class HdLevel {
-  b: LevelBuilder; light: BakedLight; meshes: StaticMesh[] = []; /** things that block light, positions only */ casters: THREE.Mesh[] = []; cutCasters: StaticMesh[] = []; tris = 0; props: PropGroup[] = []; private placed: Placed[] = []; private wants: string[] = []; private fineCache = new WeakMap<object, Map<string, THREE.BufferGeometry> | null>();
+  b: LevelBuilder; light: BakedLight; meshes: StaticMesh[] = []; /** things that block light, positions only */ casters: THREE.Mesh[] = []; cutCasters: StaticMesh[] = []; tris = 0; props: PropGroup[] = []; private placed: Placed[] = []; private wants: string[] = []; private ones = 0; private fineCache = new WeakMap<object, Map<string, THREE.BufferGeometry> | null>();
   constructor(public level: Level, private lib: HdProps) {
     this.b = withFine(() => hdBuilder(level.source!, (b) => {
       const plain = b.prop.bind(b); b.prop = (name, x, y, z, yaw = 0, o) => {
         const c = b as unknown as { seed: number }, ps = lib.place(name, { seed: c.seed, ...o }); if (!ps) return plain(name, x, y, z, yaw, o); const t = o?.noshadow ? b.noshadow : b.detail; t.push([x, y, z], [0, yaw * Math.PI / 180, 0]); const m = t.m.clone() as unknown as THREE.Matrix4; t.pop(); c.seed++;
-        for (const p of ps) this.placed.push({ name: p.name, variant: p.variant, on: (p.o.on ?? o?.on) !== false, m: m.clone().multiply(p.m), lo: [], hi: [], shadow: !o?.noshadow }); return b;
+        const one = ps.some((p) => p.variant.far) ? ++this.ones : 0; for (const p of ps) this.placed.push({ one, name: p.name, variant: p.variant, on: (p.o.on ?? o?.on) !== false, m: m.clone().multiply(p.m), lo: [], hi: [], shadow: !o?.noshadow }); return b;
       };
       const door = b.door.bind(b); b.door = (id, x, y, z, axis, o = {}) => { // a built frame, one half for each room, instead of the three boxes round the opening
         const wall = o.wall ?? 0.2, two = o.frame === null ? [] : [1, -1].map((s) => lib.frame(o.frame ?? 'painted_door', o.mat ?? 'door_office', o.w ?? 0.95, o.h ?? 2.1, wall, s)); if (!two[0] || !two[1]) return door(id, x, y, z, axis, o);
@@ -60,7 +60,7 @@ export class HdLevel {
     for (const p of this.placed) {
       for (let k = 0; k < 3; k++) mid.setComponent(k, (p.variant.lo[k] + p.variant.hi[k]) / 2); mid.applyMatrix4(p.m); if (p.from) mid.copy(p.from); const v = b.volAt([mid.x, mid.y, mid.z]);
       for (let k = 0; k < 3; k++) { const s = v ? Math.min((v.max[k] - v.min[k]) / 2, room[k]) : 0; p.lo.push(v ? v.min[k] + s : -1e6); p.hi.push(v ? v.max[k] - s : 1e6); }
-      const k = `${p.variant.node}|${p.on}|${where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) this.lib.block(p, caster(mid.x, mid.z));
+      const k = `${p.variant.node}|${p.variant.paint ?? ''}|${p.variant.shift ?? ''}|${p.on}|${p.one || where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) this.lib.block(p, caster(mid.x, mid.z));
     }
     for (const l of near.values()) this.props.push(this.lib.group(l));
     for (const c of cells.values()) {
@@ -78,5 +78,5 @@ export class HdLevel {
   }
   dispose() { this.light.dispose(); for (const m of this.meshes) m.mesh.geometry.dispose(); for (const m of this.casters) m.geometry.dispose(); for (const g of this.props) for (const l of g.lods) for (const q of l) { q.mesh.geometry.dispose(); q.mesh.dispose(); } }
   /** Which of the three sizes to draw from `d` metres away. */
-  static lod(g: PropGroup, d: number) { const k = Math.max(0, d - g.r) / Math.max(0.5, g.size); return g.lods[Math.min(g.lods.length - 1, k < 3.5 ? 0 : k < 9 ? 1 : 2)] ?? []; }
+  static lod(g: PropGroup, d: number) { const e = Math.max(0, d - g.r), k = e / Math.max(0.5, g.size), [a, b] = g.far ?? [3.5, 9], x = g.far ? e : k; return g.lods[Math.min(g.lods.length - 1, x < a ? 0 : x < b ? 1 : 2)] ?? []; }
 }

@@ -37,7 +37,8 @@ const RULES: Record<string, Rule> = {
 const hung = (name: string, drop: number, low = 0): Rule => (o) => { const L = ((o.drop as number) ?? drop) + low, on = o.on !== false, lamp = { part: 'lamp', on, ...(o.shade ? { shade: true } : {}) }; return [{ name, o: { part: 'rose' }, m: new Matrix4() }, { name, o: { part: 'cord' }, m: at(0, 0, 0, 1, L) }, { name, o: lamp, m: at(0, -L, 0) }]; };
 RULES.bulb_bare = hung('bulb_bare', 0.5); RULES.pendant_industrial = hung('pendant_industrial', 0.8, 0.13);
 /** whole pieces whose loose things come from the classic list */
-RULES.console_table = (o, l) => [{ name: 'console_table', o: {}, m: new Matrix4() }, ...l.kids, ...(o.dressed !== false ? [{ name: 'desk_set', o: { part: 'sheets' }, m: at(0.02, 0.84, 0.03) }] : [])];
+const leafy = (o: Opts) => { const b = new MeshBuilder(); classic.vase(b, o); return [...b.parts.keys()].some((k) => /leaf/.test(k)); };
+RULES.console_table = (o, l) => [{ name: 'console_table', o: {}, m: new Matrix4() }, ...l.kids.map((k) => (k.name === 'vase' && leafy(k.o) ? { ...k, o: { ...k.o, flowers: true } } : k)), ...(o.dressed !== false ? [{ name: 'desk_set', o: { part: 'sheets' }, m: at(0.02, 0.84, 0.03) }] : [])];
 RULES.grand_piano = (o) => [{ name: 'grand_piano', o: {}, m: new Matrix4() }, ...(o.stool !== false ? [{ name: 'grand_piano', o: { part: 'stool' }, m: at(0.05, 0, 1.36) }] : [])];
 RULES.vase = (_, l) => [{ name: 'vase', o: [...l.parts.keys()].some((k) => /leaf/.test(k)) ? { flowers: true } : {}, m: new Matrix4() }];
 /** Slats of one length, stretched along; as many as the height needs, turned as asked, the drawn-up ones flat on each other above the bottom rail. */
@@ -53,6 +54,24 @@ RULES.m1_pooldesk = (o, l) => {
   return [{ name: 'desk', o: { style: 'metal' }, m: i }, o.cover === false ? { name: 'typewriter', o: { paper: false }, m: at(f * 0.36, y, 0.02) } : { name: 'm1_pooldesk', o: ((o.seed as number) ?? 1) % 3 === 1 ? { part: 'cover', look: 1 } : { part: 'cover' }, m: at(f * 0.36, y, 0) }, { name: 'desk_set', o: { part: 'sheets' }, m: at(-f * 0.25, y, 0.1) },
     ...Array.from({ length: n }, (_, k) => ({ name: 'm1_pooldesk', o: { part: 'stack' }, m: new Matrix4().makeRotationY(k * 0.11 - 0.05).setPosition(-f * 0.58, y + k * 0.0262, -0.12) })), ...(mug ? [{ name: 'mug', o: {}, m: mug }] : []), { name: 'visitor_chair', o: {}, m: l.spots[l.spots.length - 1] }];
 };
+/** Cars: body, four wheels, two plates, and the light in the lamps where they are on. x, hub height, front and back axle; then plates as [x, y, z]. The bodies are built for these places: PLACES in tools/hd-props/sets/cars.py. */
+const CARS: Record<string, { w: number[]; f: V3; b: V3; trim?: string }> = {
+  saloon: { w: [0.779, 0.315, 1.5, -1.28], f: [0, 0.44, 2.4555], b: [0, 0.44, -2.4555] }, hatch: { w: [0.719, 0.29, 1.2, -1.2], f: [0, 0.44, 2.0955], b: [0, 0.44, -2.0955], trim: 'black' },
+  limo: { w: [0.823, 0.325, 1.72, -1.5], f: [0, 0.44, 2.7205], b: [0, 0.44, -2.7205], trim: 'chrome' }, van: { w: [0.833, 0.33, 1.45, -1.15], f: [0, 0.475, 2.391], b: [0.4, 0.62, -2.306] },
+};
+/** Which of the 16 plates of the country a car carries; 11 to 15 are for a second car of the same look, see HdProps.place. */
+const PLATE = ['green', 'black limo', 'red hatch', 'blue', 'grey hatch', 'grey', 'white', 'black', 'white van', 'white van windows', 'blue van'];
+const car = (name: string, o: Opts, kind: string): ReturnType<Rule> => {
+  const c = CARS[kind], [x, y, f, b] = c.w, color = (o.color as string) ?? (kind === 'van' ? 'white' : 'grey'), n = Math.max(0, PLATE.indexOf(color + (kind === 'saloon' ? '' : ' ' + kind) + (o.windows ? ' windows' : ''))), flip = (p: V3) => new Matrix4().makeRotationY(Math.PI).setPosition(...p);
+  const wheel = (s: number, z: number, i: number) => ({ name: 'car_wheel', o: c.trim ? { trim: c.trim } : {}, m: new Matrix4().makeRotationY(s > 0 ? 0 : Math.PI).multiply(new Matrix4().makeRotationX(((i * 3 + n) % 4) * Math.PI / 2)).scale(new Vector3(1, 1, 1).multiplyScalar(y / 0.315)).setPosition(s * x, y, z) });
+  return [{ name, o: { ...o, lights: undefined, ...(kind === 'van' ? {} : { color }) }, m: new Matrix4() }, wheel(1, f, 0), wheel(-1, f, 1), wheel(1, b, 2), wheel(-1, b, 3), { name: 'number_plate', o: { look: n * 2 }, m: at(...c.f) }, { name: 'number_plate', o: { look: n * 2 + 1 }, m: flip(c.b) }, ...(o.lights && kind === 'saloon' ? ['left', 'right', 'tail'].map((part) => ({ name: 'car_lamps', o: { part }, m: new Matrix4() })) : [])];
+};
+RULES.parked_car = (o) => car('parked_car', o, (o.kind as string) ?? 'saloon'); RULES.van = (o) => car('van', o, 'van');
+/** Army vehicles: [piece, x, hub height, z] of the wheels, mirrored for the other side; wheels() in tools/hd-props/sets/vehicles.py has the same places. */
+const ARMY: Record<string, [string, Opts, number, number, number][]> = {
+  truck_military: [...[2.35, -1.35, -2.6].map((z) => ['truck_wheel', {}, 0.98, 0.55, z] as [string, Opts, number, number, number]), ...[-1.35, -2.6].map((z) => ['truck_wheel', { inner: true }, 0.66, 0.55, z] as [string, Opts, number, number, number])], jeep: [1.08, -1.05].map((z) => ['jeep_wheel', {}, 0.68, 0.368, z]),
+};
+for (const n of Object.keys(ARMY)) RULES[n] = (o) => [{ name: n, o, m: new Matrix4() }, ...ARMY[n].flatMap(([name, q, x, y, z], i) => [1, -1].map((s) => ({ name, o: q, m: new Matrix4().makeRotationY(s > 0 ? 0 : Math.PI).multiply(new Matrix4().makeRotationX(((i * 3 + (s > 0 ? 0 : 1)) % 4) * Math.PI / 2)).setPosition(s * x, y, z) })))];
 for (const n of ['control_desk', 'radar_console', 'coffee_table']) RULES[n] = (o, l) => [{ name: n, o, m: new Matrix4() }, ...l.kids];
 
 export type Box = [number[], number[]];
