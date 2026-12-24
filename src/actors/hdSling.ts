@@ -6,7 +6,7 @@ import type { CharacterModel } from './characterModel';
 
 export interface SlingData { /** first bone, how many hang in front of the body, lie on it, and hang behind */ first: number; n: [number, number, number]; length: number; /** points and outward normals on the clothes at rest: gun in front, gun on the back */ worn: [number[], number[]][]; }
 const V = () => new THREE.Vector3(), a = V(), b = V(), c = V(), d = V(), n0 = V(), t = V(), X = V(), Z = V(), m = new THREE.Matrix4();
-const G = 9.8;
+const G = 9.8, /** how far in front of the left hand's place the front hook sits */ HOOK: Record<string, number> = { mp5: 0.078, akms: 0.068, aks74u: 0.076, uzi: 0.057 };
 export class Sling {
   private p: THREE.Vector3[]; private n: THREE.Vector3[]; private sag = [V(), V()]; private vel = [V(), V()]; private from = [V(), V()]; private fresh = true;
   constructor(private s: SlingData) { const k = s.n[0] + s.n[1] + s.n[2]; this.p = Array.from({ length: k }, V); this.n = Array.from({ length: k }, V); }
@@ -17,9 +17,10 @@ export class Sling {
     a.copy(g.position).sub(C).applyQuaternion(Q.clone().invert()); const back = THREE.MathUtils.smoothstep(a.z, 0.02, 0.14);
     for (let i = 0; i < nw; i++) { const at = (o: THREE.Vector3, k: 0 | 1) => { const f = s.worn[0][k], q = s.worn[1][k]; o.set(f[i * 3] + (q[i * 3] - f[i * 3]) * back, f[i * 3 + 1] + (q[i * 3 + 1] - f[i * 3 + 1]) * back, f[i * 3 + 2] + (q[i * 3 + 2] - f[i * 3 + 2]) * back); }; at(p[nf + i], 0); at(n[nf + i], 1); p[nf + i].multiply(j.scale).sub(rest).applyQuaternion(Q).add(C); n[nf + i].normalize().applyQuaternion(Q); }
     // where it is hooked to the gun
-    const F = c.set(-0.02, spec.sight[1] - 0.046, spec.fore[2] - 0.045).applyQuaternion(g.quaternion).add(g.position), R = d.set(-0.014, spec.sight[1] - 0.055, 0.075).applyQuaternion(g.quaternion).add(g.position), side = n0.set(-1, 0, 0).applyQuaternion(g.quaternion);
+    const F = c.set(-0.02, spec.sight[1] - 0.046, spec.fore[2] - (HOOK[j.gun ?? ''] ?? 0.045)).applyQuaternion(g.quaternion).add(g.position), R = d.set(-0.014, spec.sight[1] - 0.055, 0.075).applyQuaternion(g.quaternion).add(g.position), side = n0.set(-1, 0, 0).applyQuaternion(g.quaternion);
+    if (j.gun === 'skorpion') { R.set(-0.004, spec.sight[1] - 0.031, 0.041).applyQuaternion(g.quaternion).add(g.position); F.copy(R); F.y -= 0.004; } // too short for two hooks: one ring at the back of the receiver
     if (j.dropped) { F.copy(p[nf]).addScaledVector(n[nf], 0.12); F.y -= 0.16; R.copy(p[nf + nw - 1]).addScaledVector(n[nf + nw - 1], 0.1); R.y -= 0.14; side.copy(n[nf]); } // let go: the ends lie by the body
-    const d0 = F.distanceTo(p[nf]), d1 = R.distanceTo(p[nf + nw - 1]);
+    const side0 = side.clone(), d0 = F.distanceTo(p[nf]), d1 = R.distanceTo(p[nf + nw - 1]);
     let worn = 0; for (let i = 1; i < nw; i++) worn += p[nf + i].distanceTo(p[nf + i - 1]); const slack = Math.max(0.004, s.length - worn - d0 - d1);
     for (let e = 0; e < 2; e++) {
       const A = e ? p[nf + nw - 1] : F, Bq = e ? R : p[nf], D = e ? d1 : d0, w = slack * D / Math.max(0.05, d0 + d1), deep = Math.min(0.17, Math.sqrt(0.375 * w * D)), o = this.sag[e], v = this.vel[e]; a.copy(A).add(Bq).multiplyScalar(0.5);
@@ -28,6 +29,9 @@ export class Sling {
       this.from[e].copy(a); const k = e ? nr : nf, base = e ? nf + nw : 0;
       for (let i = 0; i < k; i++) { const u = e ? (i + 1) / k : i / k; p[base + i].copy(A).lerp(Bq, u).addScaledVector(o, 4 * u * (1 - u)); const q = e ? n[nf + nw - 1] : n[nf], gunward = e ? u : 1 - u; n[base + i].copy(q).lerp(side, gunward * gunward).normalize(); }
     }
+    // a strap under a hand that holds the fore-end passes below the knuckles and the wrist, not through them
+    const hold = j.dropped || j.gun === 'skorpion' ? 0 : THREE.MathUtils.smoothstep(j.grip[0], 0.3, 0.9) * (1 - back); if (hold > 0) for (const [i, u, v, h, w] of [[1, B.handL, B.fingL, 0.8, 0.084], [2, B.handL, B.farmL, 0.42, 0.078]] as const) {
+      a.copy(P[u]).lerp(P[v], h).addScaledVector(side0, 0.030); a.y -= w; p[i].lerp(a, hold); b.set(0, -1, 0).addScaledVector(side0, 0.35).normalize(); n[i].lerp(b, hold * 0.8).normalize(); }
     this.fresh = false;
     for (let i = 0; i < p.length; i++) { t.copy(p[Math.min(p.length - 1, i + 1)]).sub(p[Math.max(0, i - 1)]).normalize(); Z.copy(n[i]).negate(); Z.addScaledVector(t, -Z.dot(t)); if (Z.lengthSq() < 1e-6) Z.set(t.z, 0, -t.x); Z.normalize(); X.crossVectors(t, Z); m.makeBasis(X, t, Z); O[s.first + i].setFromRotationMatrix(m); P[s.first + i].copy(p[i]); }
   }

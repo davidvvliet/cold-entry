@@ -248,9 +248,9 @@ export class CharacterModel {
     const gw = side ? x[M.gripR] : x[M.gripL], q = q4;
     if (gw > 0.001 && wpn !== 'none') {
       const pist = wpn === 'pistol';
-      if (side) { a4.set(-0.05, -0.22, -1).normalize(); a5.set(-1, 0.05, 0); a6.set(0.003, -0.018, 0); } else if (pist) { a4.set(0.45, -0.1, -0.9).normalize(); a5.set(0.9, 0.12, 0.4); a6.fromArray(this.spec!.fore); } else { a4.set(0.42, 0.12, -0.9).normalize(); a5.set(0.35, 1, 0.1); a6.fromArray(this.spec!.fore); if (this.gun_ === 'skorpion') { a4.set(0.55, 0.05, -0.8).normalize(); a5.set(0.9, 0.1, 0.45); } }
+      if (side) { /* the wrist right behind the grip, so the thumb reaches round it */ a4.set(0.08, -0.22, -1).normalize(); a5.set(-1, 0.05, -0.08); a6.set(0, -0.018, this.gun_ === 'uzi' ? 0.027 : 0.016); } else if (pist) { a4.set(0.45, -0.1, -0.9).normalize(); a5.set(0.9, 0.12, 0.4); a6.fromArray(this.spec!.fore); } else { a4.set(0.42, 0.12, -0.9).normalize(); a5.set(0.35, 1, 0.1); a6.fromArray(this.spec!.fore); if (this.gun_ === 'skorpion') { a4.set(0.55, 0.05, -0.8).normalize(); a5.set(0.9, 0.1, 0.45); } }
       a5.addScaledVector(a4, -a5.dot(a4)).normalize(); basisQ(a4, a5, q).multiply(hand.q); q.premultiply(this.WQ);
-      a6.addScaledVector(a4, -0.078).addScaledVector(a5, side ? -0.028 : -0.017); a6.applyQuaternion(this.WQ).add(this.W);
+      a6.addScaledVector(a4, -0.078).addScaledVector(a5, side ? -0.034 : -0.017); a6.applyQuaternion(this.WQ).add(this.W);
       if (side) { const up = pist ? 1 : Math.min(1, x[M.alert] * 2.5); a5.set(mix(0.4, 0.75, up), mix(-0.4, -0.75, up), mix(1, 0.25, up) - 0.1 * x[M.aim]); /* at ease the elbow rests against the ribs */ } else a5.set(-0.35, -1, 0.1); a5.applyQuaternion(ch); a1.lerp(a6, gw); pole.lerp(a5, gw); curl = mix(curl, side ? 0.85 : pist ? 0.8 : 0.72, gw);
     }
     reach(l, S, a1, pole, O[l.a], O[l.b], P[l.b], P[l.c]);
