@@ -34,3 +34,11 @@ export function woundAt(man: CharacterModel, w: Wound, out: THREE.Vector3) { for
 /** What lies under a point: height, stuff, and the moving thing it belongs to, if any. */
 const down = new THREE.Vector3(0, -1, 0);
 export function floorUnder(ph: Physics, p: THREE.Vector3, max: number) { const h = ph.ray('bullet', q.set(p.x, p.y + 0.25, p.z), down, max + 0.25); return h && h.normal.y > 0.8 ? { y: h.point.y, surface: h.surface, box: h.box } : null; }
+
+/** `wounded` of the classic shader (core/psmaterial.ts) once more for the realistic one: x how soaked, y the hole. Eight wounds in two matrices. */
+export const woundWgsl = /* wgsl */`fn wounded(p: vec3f, a: mat4x4f, b: mat4x4f) -> vec2f {
+  var s = vec2f(0.); if (a[0].w <= 0.) { return s; } let g = (vnoise(p * 46.) - .5) * .9 + (vnoise(p * 150.) - .5) * .45 + (vnoise(p * vec3f(420., 520., 420.)) - .5) * .2;
+  for (var i = 0; i < 8; i++) { var w = b[i & 3]; if (i < 4) { w = a[i]; } if (w.w <= 0.) { break; } let k = floor(w.w); let r = w.w - k; let t = (k % 32.) * .19635; let u = (floor(k / 32.) / 7. - .5) * 3.14159; var d = p - w.xyz; if (dot(d, d) > .09) { continue; }
+    let n = vec3f(sin(t) * cos(u), sin(u), cos(t) * cos(u)); d -= n * dot(d, n) * .6; if (d.y < 0.) { d.y *= .62; } else { d.y *= 1.12; } let l = length(d); s = max(s, vec2f(1. - smoothstep(r * .80, r * 1.08, l + g * r * .55), 1. - smoothstep(.0055, .0085, l + g * .003))); }
+  return s;
+}`;

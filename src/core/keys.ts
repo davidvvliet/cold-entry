@@ -3,13 +3,13 @@ export type Action = 'forward' | 'back' | 'left' | 'right' | 'walk' | 'crouch' |
 /** Keys by their place on the board (KeyboardEvent.code), mouse buttons as Mouse0 to Mouse4: Mouse3 and Mouse4 are the two at the side, printed 4 and 5. */
 export const DEFAULTS: Record<Action, string[]> = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], walk: ['ShiftLeft', 'ShiftRight'], crouch: ['KeyC'], duck: ['ControlLeft'], jump: ['Space'], leanL: ['Mouse4'], leanR: ['Mouse3'],
-  fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], rack: ['KeyX'], lock: ['KeyB'], check: ['KeyT'], inspect: ['KeyF'], pistol: ['Digit2', 'Digit1'], knife: ['Digit3'], swap: ['KeyQ'],
+  fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], rack: ['KeyX'], lock: ['KeyB'], check: ['KeyT'], inspect: ['KeyF'], pistol: ['Digit2', 'Digit1'], knife: ['Digit3'], swap: ['KeyQ', 'WheelUp', 'WheelDown'],
   use: ['KeyE'], takedown: ['KeyV'], throw: ['KeyG'], notebook: ['Tab'], picture: ['KeyH'], pause: ['KeyP'],
 };
 /** As listed on the controls page, in two columns. */
 export const LIST: [Action, string][] = [
   ['forward', 'forward'], ['back', 'back'], ['left', 'left'], ['right', 'right'], ['walk', 'slow, silent walk (hold)'], ['crouch', 'crouch, stand up'], ['duck', 'crouch (hold)'], ['jump', 'jump, climb'], ['leanL', 'lean left'], ['leanR', 'lean right'], ['use', 'use, open, drag a body'], ['takedown', 'takedown from behind'], ['throw', 'throw a coin'],
-  ['fire', 'fire, cut'], ['ads', 'sights, stab'], ['pistol', 'pistol'], ['knife', 'knife'], ['swap', 'the other weapon'], ['inspect', 'look at the weapon'], ['reload', 'reload (hold: check magazine)'], ['rack', 'rack the slide, clears a jam'], ['lock', 'lock the slide: quieter, one shot'], ['check', 'press check: one chambered?'], ['notebook', 'notebook (hold)'], ['picture', 'realistic or classic'], ['pause', 'pause (and ESC)'],
+  ['fire', 'fire, cut'], ['ads', 'sights, stab'], ['pistol', 'pistol'], ['knife', 'knife'], ['swap', 'the other weapon (or wheel)'], ['inspect', 'look at the weapon'], ['reload', 'reload (hold: check magazine)'], ['rack', 'rack the slide, clears a jam'], ['lock', 'lock the slide: quieter, one shot'], ['check', 'press check: one chambered?'], ['notebook', 'notebook (hold)'], ['picture', 'realistic or classic'], ['pause', 'pause (and ESC)'],
 ];
 let own: Partial<Record<Action, string[]>> = {}; let byCode = new Map<string, Action>();
 const build = () => { byCode = new Map(); for (const a of Object.keys(DEFAULTS) as Action[]) for (const c of keysOf(a)) byCode.set(c, a); };
@@ -21,7 +21,7 @@ export function loadKeys(o: unknown) { own = {}; if (o && typeof o === 'object')
 /** This key does this from now on, and nothing else any more. */
 export function bind(a: Action, code: string) { for (const b of Object.keys(DEFAULTS) as Action[]) if (b !== a && keysOf(b).includes(code)) own[b] = keysOf(b).filter((c) => c !== code); own[a] = [code]; build(); }
 export function resetKeys() { own = {}; build(); }
-const NAMES: Record<string, string> = { Space: 'SPACE', Tab: 'TAB', Enter: 'ENTER', Backspace: 'BACKSPACE', CapsLock: 'CAPS', ShiftLeft: 'SHIFT', ShiftRight: 'RIGHT SHIFT', ControlLeft: 'CTRL', ControlRight: 'RIGHT CTRL', AltLeft: 'ALT', AltRight: 'RIGHT ALT', ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', Mouse0: 'LEFT MOUSE', Mouse1: 'MIDDLE MOUSE', Mouse2: 'RIGHT MOUSE', Mouse3: 'MOUSE 4', Mouse4: 'MOUSE 5', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' };
+const NAMES: Record<string, string> = { Space: 'SPACE', Tab: 'TAB', Enter: 'ENTER', Backspace: 'BACKSPACE', CapsLock: 'CAPS', ShiftLeft: 'SHIFT', ShiftRight: 'RIGHT SHIFT', ControlLeft: 'CTRL', ControlRight: 'RIGHT CTRL', AltLeft: 'ALT', AltRight: 'RIGHT ALT', ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', Mouse0: 'LEFT MOUSE', Mouse1: 'MIDDLE MOUSE', Mouse2: 'RIGHT MOUSE', Mouse3: 'MOUSE 4', Mouse4: 'MOUSE 5', WheelUp: 'WHEEL UP', WheelDown: 'WHEEL DOWN', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' };
 let layout: { get(c: string): string | undefined } | null = null;
 /** On other keyboards the same place carries another letter: ask the browser where it can tell. */
 void (navigator as Navigator & { keyboard?: { getLayoutMap?(): Promise<{ get(c: string): string | undefined }> } }).keyboard?.getLayoutMap?.().then((m) => { layout = m; }, () => {});

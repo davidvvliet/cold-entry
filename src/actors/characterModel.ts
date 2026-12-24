@@ -33,7 +33,7 @@ interface Kick { x: number; v: number }
 const flipP = (p: THREE.Vector3) => { p.x = -p.x; }, flipQ = (q: THREE.Quaternion) => { q.set(q.x, -q.y, -q.z, q.w); };
 
 export class CharacterModel {
-  group = new THREE.Group(); mats: PsMaterial[] = []; footstep = false; /** stains on his clothes, on the resting body: kept by src/blood.ts, read by both pictures */ readonly wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4());
+  group = new THREE.Group(); mats: PsMaterial[] = []; footstep = false; /** stains on his clothes, on the resting body: kept by src/blood.ts, read by both pictures */ readonly wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4(0, 0, 0, 0));
   /** Optional: keep a falling or dragged body out of walls. Move `p` (world, radius `r`) to a free place. */
   collide?: (p: THREE.Vector3, r: number) => void;
   private rig: Rig; private body: Body; private sk: THREE.Skeleton; private meshes: THREE.SkinnedMesh[] = []; private bs = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);

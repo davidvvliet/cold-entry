@@ -24,6 +24,7 @@ export class Input {
     addEventListener('mousedown', (e) => { if (e.button > 2) e.preventDefault(); if (this.locked) on('Mouse' + e.button, true); });
     addEventListener('mouseup', (e) => { if (e.button > 2) e.preventDefault(); on('Mouse' + e.button, false); });
     /* the buttons at the side would turn the browser's pages */ for (const t of ['auxclick', 'pointerdown', 'pointerup']) addEventListener(t, (e) => { if ((e as MouseEvent).button > 2) e.preventDefault(); });
+    /* one turn of the wheel or one stroke on a touchpad is one press, however long it runs on */ let rolled = -1e9; addEventListener('wheel', (e) => { if (!this.locked) return; e.preventDefault(); const t = performance.now(), fresh = t - rolled > 140; rolled = t; if (!fresh || Math.abs(e.deltaY) < 1) return; const c = e.deltaY < 0 ? 'WheelUp' : 'WheelDown'; on(c, true); on(c, false); }, { passive: false });
     addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('mousemove', (e) => { if (!this.locked) return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; this.dx += e.movementX; this.dy += e.movementY; });
     document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === this.el; if (was && !this.locked) { this.clear(); this.onUnlock(); } });
