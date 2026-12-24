@@ -58,16 +58,21 @@ void main(){
   vec4 w = modelMatrix * vec4(transformed,1.);
   vW = w.xyz; vN = normalize(mat3(modelMatrix) * objectNormal);
   vec4 c = projectionMatrix * viewMatrix * w;
-  #ifdef LM
+  #ifdef STILL
+    // lies on something and is looked at closely: no snapping, and its depth 2 cm nearer, because the furniture under it does snap and would come through
+    vec4 nearer = projectionMatrix * (viewMatrix * w + vec4(0., 0., .02, 0.)); if (nearer.w > .05) c.z = nearer.z / nearer.w * c.w;
+  #elif defined(LM)
   if (uSnapWorld > .5 && uSnap.x > 0. && c.w > 0.) {
   #else
   if (uSnap.x > 0. && c.w > 0.) {
   #endif
+  #ifndef STILL
     // snap to the internal pixel grid; relax with distance to the near plane so close walls do not swim
     vec2 g = uSnap * .5; vec2 n = c.xy / c.w;
     vec2 s = floor(n * g + .5) / g;
     c.xy = mix(n, s, clamp(c.w * .8, 0., 1.)) * c.w;
   }
+  #endif
   gl_Position = c;
   vec2 u = uv + uScroll * uTime;
   vUvP = u; vAff = vec3(u * c.w, c.w);
@@ -204,6 +209,9 @@ export function psMaterial(o: PsOpts): PsMaterial {
   // ShaderMaterial clones nothing here, so shared uniforms stay shared
   return m;
 }
+
+/** For small things lying on furniture that the player looks at closely or picks up: they do not take part in the vertex snapping of the classic picture. */
+export function holdStill<T extends THREE.Object3D>(g: T): T { g.traverse((o) => { const m = (o as THREE.Mesh).material as PsMaterial | undefined; if (m?.defines) { m.defines.STILL = ''; m.needsUpdate = true; } }); return g; }
 
 /** 'tex#glow#two' style key to material. */
 export function materialFromKey(key: string, light: PsOpts['light'], lightmap?: THREE.Texture): PsMaterial {

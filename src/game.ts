@@ -69,7 +69,10 @@ export class Game {
   objective(id: string, text: string, o: { hidden?: boolean; optional?: boolean } = {}) { const e = this.objectives.find((q) => q.id === id); if (e) { e.text = text; e.hidden = o.hidden; } else this.objectives.push({ id, text, done: false, ...o }); this.notebook.dirty = true; }
   complete(id: string) { const o = this.objectives.find((q) => q.id === id); if (o && !o.done) { o.done = true; o.hidden = false; this.notebook.dirty = true; if (!this.restoring) { this.sound('paper', undefined, 0.5); this.emit('objective', id); } } }
   isDone(id: string) { return !!this.objectives.find((q) => q.id === id)?.done; }
-  note(text: string) { this.notebook.addNote(text); if (!this.restoring) this.sound('paper', undefined, 0.6); }
+  note(text: string) { this.notebook.addNote(text); if (!this.restoring) { this.sound('paper', undefined, 0.6); this.lastNote = { text, at: this.time }; } }
+  /** Normal shows on the screen for a moment what has just been written down. */ lastNote: { text: string; at: number } | null = null;
+  /** What the use key would do now, in a word; for Normal. */
+  get reachWord(): string | null { const t = this.canReach; if (this.drag) return 'let go'; if (!t) return null; return t instanceof Npc ? 'drag' : t instanceof Door ? (t.target < 0.5 ? 'open' : 'close') : t instanceof Grate ? 'open' : t.hold > 0 ? 'hold' : 'use'; }
   interact(o: Omit<Partial<Interact>, 'pos'> & { id: string; pos: V3 | THREE.Vector3; use: () => void }) { const p = Array.isArray(o.pos) ? new THREE.Vector3(...o.pos) : o.pos; const i: Interact = { r: 0.45, hold: 0, once: true, done: false, los: true, ...o, pos: p }; this.interacts.push(i); return i; }
   zone(min: V3, max: V3, fn: () => void, o: { once?: boolean; leave?: () => void; when?: () => boolean } = {}) { this.zones.push({ min, max, fn, leave: o.leave, in: false, once: o.once ?? true, done: false, when: o.when }); }
   after(sec: number, fn: () => void) { const t = { t: this.time + sec, fn, every: 0, id: this.timers.length, dead: false }; this.timers.push(t); return t; }

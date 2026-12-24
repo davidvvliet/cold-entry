@@ -48,13 +48,15 @@ export function alongFrames(t: number, k: Key[]): { f: Fr; pose: HandPose } {
 /** Jump-free switching: whatever was shown keeps going and melts into the new motion. */
 export class Blend {
   private off: number[] = []; private vel: number[] = []; private last: number[] = []; private v: number[] = [];
-  constructor(private w: number) {}
-  cut(target: number[]) { this.off = this.last.length ? this.last.map((x, i) => x - target[i]) : target.map(() => 0); this.vel = this.last.map((_, i) => Math.max(-60, Math.min(60, this.v[i] ?? 0))); }
+  constructor(private w: number, private top = 60) {}
+  cut(target: number[]) { this.off = this.last.length ? this.last.map((x, i) => x - target[i]) : target.map(() => 0); this.vel = this.last.map((_, i) => Math.max(-this.top, Math.min(this.top, this.v[i] ?? 0))); }
   run(target: number[], dt: number): number[] {
     const w = this.w, e = Math.exp(-w * dt), was = this.last;
     const now = target.map((x, i) => { const o = this.off[i] ?? 0, v = this.vel[i] ?? 0, k = v + w * o; this.off[i] = (o + k * dt) * e; this.vel[i] = (v - k * w * dt) * e; return x + this.off[i]; });
     if (dt > 0) this.v = was.length ? now.map((x, i) => (x - was[i]) / dt) : now.map(() => 0); this.last = now; return now;
   }
+  /** An angle in degrees that went right round is the same as none. */
+  unwind() { this.last = this.last.map((x) => x - 360 * Math.round(x / 360)); return this; }
   forget() { this.last = []; this.off = []; this.vel = []; this.v = []; }
 }
 const ID = new Q();

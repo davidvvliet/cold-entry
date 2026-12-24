@@ -7,10 +7,11 @@ import { MeshBuilder } from '../../core/mesh';
 import { toDynamic } from '../../core/toMesh';
 import { G, setProbe, psMaterial } from '../../core/psmaterial';
 import { dynBox } from '../../world/physics';
-import { chain, book } from '../../props/kit';
-import { Rng, rng } from '../../core/rng';
+import { chain } from '../../props/kit';
+import { rng } from '../../core/rng';
 import { BINS, CHAND, Y0, Y1, Y2, Y3, land } from './castle';
 import { cullStoreys } from './cull';
+import { openDiary } from './diary';
 import { Hound } from './dog';
 
 /** One evening round, seconds. The bell strikes the half hour at 165 and the hour at 15. */
@@ -185,7 +186,8 @@ export function start(g: Game): void {
   const k1 = key('key', [-8.6, 1.55, 12.0], 'Key from the boathouse wall. POSTERN on the tag.', () => { v.key = true; g.door('postern').locked = false; }), k2 = key('snowkey', [31.6, Y1 + 1.5, -8.9], 'Key to the red snowmobile in the court.', () => { v.snowKey = true; }); if (v.key) { k1.visible = false; } if (v.snowKey) k2.visible = false; if (v.key) g.door('postern').locked = false;
   g.door('crypt').locked = true;
   // the diary, in one of three places
-  const spot = ([[33.9, Y2 + 0.76, -8.45], [33.7, Y0 + 0.82, -4.75], [13.75, Y2 + 0.78, -13.55]] as V3[])[v.diary!]; mesh((b) => book(b, new Rng(3), 'book_old', 0, 0, 0, 0.17, 0.03, 0.23, 0.3), spot);
+  // lying on: his desk (top at 0.740), the guards' table below (0.820), the king's writing desk (0.771)
+  const [spot, turn] = ([[[33.62, Y2 + 0.74, -8.42], 4], [[34.15, Y0 + 0.82, -4.5], 93], [[13.42, Y2 + 0.771, -13.52], -86]] as [V3, number][])[v.diary!]; { const o = openDiary(spot, turn); L.scene.add(o); L.lightObj(o, ph3([spot[0], spot[1] + 0.25, spot[2]])); }
   const said = () => { const t = tells.map((q) => TELL_TEXT[q]); return X ? `Tobias's diary: "All autumn he has drilled the other man, and the mask does the rest. Only two things give H.M. away to me: ${t[0]} and ${t[1]}. He does not know it."` : 'Tobias\'s diary: "Same mask, same sash, and I tie both. H.M. takes fork and pen in the left hand, prays at the half hour, winds his father\'s watch, and will not have a man behind him. The dog knows. The other one coughs, and empties the decanter."'; };
   g.interact({ id: 'diary', pos: [spot[0], spot[1] + 0.03, spot[2]], r: 0.35, sound: 'paper', use: () => { v.read = true; g.note(said()); g.objective('who', 'Two men wear the king\'s mask. You have read what gives Aurel away.'); } });
   // mains board in the servants' passage. Brandl comes to put it right

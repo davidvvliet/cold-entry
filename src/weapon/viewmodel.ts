@@ -4,7 +4,7 @@ import { DIM, PistolModel, gunMaterials, partMesh } from './pistolModel';
 import { HandMesh, POSES, closeOn, wrapOn, gloveMat, handCapsules, pose, sleeveMat, type HandPose } from './hands';
 import { T, type Pistol, type PistolContext } from './pistol';
 import { Blend, FrameBlend, NOPOSE, Spring, alongFrames, axes, c01, curve, fr, inv, mixFr, mixN, mixPose, mul, sm, type Fr, type Key } from './motion';
-import { FREEPOSE, KFREE, KGRIP, KIDLE, KNIFE, KNIFE_MOVES, KPOSE, PISTOL_MOVES, type Move } from './moves';
+import { FREEPOSE, KFREE, KGRIP, KIDLE, KNIFE, KNIFE_MOVES, KPOSE, PISTOL_MOVES, near, type Move } from './moves';
 import { knifeMaterials, knifeMesh } from './knifeModel';
 import { knifeSdf } from './knifeDim';
 
@@ -71,7 +71,7 @@ export class ViewModel {
   private p: Pistol | null = null; private world: THREE.PerspectiveCamera | null = null; private worldLit = false;
   private time = 0; private act: Act | null = null; private hand: WeaponName = 'pistol'; private want: WeaponName = 'pistol'; private away = new Spring(23); private backhand = false; private slashT = 9; private from = { x: 0, y: 0, z: 0, yaw: 0, eye: 1.65 }; private press = { l: new Spring(15), r: new Spring(15) }; private armed = true; private dragging = false;
   private down = new Spring(13); private hide = new Spring(11); private wall = new Spring(16); private reachK = new Spring(9); private nb = new Spring(12); private crouch = new Spring(10); private lean = new Spring(12); private strafe = new Spring(9); private kick = new Spring(24); private roll = new Spring(20); private land = new Spring(13); private jolt = new Spring(26); private ix = new Spring(14); private iy = new Spring(14); private trig = new Spring(28); private cant = new Spring(11);
-  private gunB = new Blend(17); private leftB = new FrameBlend(15); private weaponB = new FrameBlend(17); private rightB = new FrameBlend(17); private gripB = new Blend(20); private carried = true; private poseB = new Blend(17); private magB = new FrameBlend(24);
+  private gunB = new Blend(17); private rollB = new Blend(16, 900); private peekB = new Blend(40); private slide = 0; private leftB = new FrameBlend(15); private weaponB = new FrameBlend(17); private rightB = new FrameBlend(17); private gripB = new Blend(20); private carried = true; private poseB = new Blend(17); private magB = new FrameBlend(24);
   private mode = ''; private shots = 0; private ejects = 0; private drops = 0; private wasAir = 0; private lastPos = new V(); private vel = new V(); private hasPos = false;
   private cases: Case[] = []; private freeCases: THREE.Group[] = []; private freeLive: THREE.Group[] = []; private fallMag = partMesh('mag'); private fall: { p: Fr; v: THREE.Vector3; t: number } | null = null;
   private puffs: Puff[] = []; readonly smokeMat: PsMaterial; private smokeT = 0; private breathT = 0; private flashMat: PsMaterial; private flashMesh: THREE.Mesh; private flashT = 9; private flashPow = 0;
@@ -211,13 +211,15 @@ export class ViewModel {
     }
     if (away > 0) { base.p.y -= away * 0.3; base.p.z += away * 0.05; base.p.x += away * 0.03; base.q.premultiply(E.setFromEuler(eul.set(-away * 34 * D, away * 10 * D, 0, 'YXZ'))); }
     const weapon = this.weaponB, wt = va?.m?.weapon ? alongFrames(vt, va.m.weapon(base)).f : base; if (cut) weapon.cut(wt); const hold: Fr = weapon.run(wt, dt); base.p.copy(hold.p); base.q.copy(hold.q);
+    const rollT = [va?.m?.roll ? curve(vt, va.m.roll)[0] : 0], still = !p.locked && !p.jam && !p.lockOn && !a && p.slide === 0, peekT = [va?.m?.peek && still ? curve(vt, va.m.peek)[0] : 0]; if (cut) { this.rollB.unwind().cut(rollT); this.peekB.cut(peekT); }
+    const turn = this.rollB.run(rollT, dt)[0] * D, peek = this.peekB.run(peekT, dt)[0]; this.slide = Math.max(p.slide, still ? c01(peek) : 0); if (turn) base.q.multiply(E.setFromAxisAngle(AHEAD, turn));
     const node = knife ? this.knife : this.gun; node.position.copy(base.p); node.quaternion.copy(base.q);
     const seen = this.hide.x < 0.97 || this.armed; this.gun.visible = seen && !knife; this.knife.visible = seen && knife;
 
     // -------- moving parts
-    const m = this.model; m.setSlide(p.slide); m.setHammer(p.hammer); m.setTrigger(p.trigger); m.setLock(p.lockOn ? 1 : 0); m.setSlideStop(p.locked ? 1 : 0); m.parts.can.visible = p.suppressor !== 'none';
+    const m = this.model; m.setSlide(this.slide); m.setHammer(p.hammer); m.setTrigger(p.trigger); m.setLock(p.lockOn ? 1 : 0); m.setSlideStop(p.locked ? 1 : 0); m.parts.can.visible = p.suppressor !== 'none';
     m.setMag(p.magIn ?? p.hand); m.setChamber(p.chamber === 'live' || p.chamber === 'dud' ? 'live' : p.chamber === 'case' ? 'case' : null);
-    const br = m.parts.round, bc = m.parts.case, sz = p.slide * DIM.slideTravel;
+    const br = m.parts.round, bc = m.parts.case, sz = this.slide * DIM.slideTravel;
     if (p.jam === 'ftf') { const s = p.ftfStage; br.position.set(0.0014, -0.0085, -0.0655 + sz - 0.001); br.rotation.set((50 - s * 7) * D, 0.06, 0); }
     else { br.position.set(0, 0, -0.0668 + sz); br.rotation.set(0, 0, 0); }
     if (p.jam === 'stovepipe') { bc.position.set(0.0035, 0.0045, -0.0815); bc.rotation.set(1.22, 0.1, -0.42); } else { bc.position.set(0, 0, -0.066 + sz); bc.rotation.set(0, 0, 0); }
@@ -248,7 +250,7 @@ export class ViewModel {
     for (let i = 0; i < 4; i++) rp[i] = mixN(R_STRAIGHT[i], mixN(R_TRIGGER[i], R_PULL[i], p.trigger), c01(onT));
     if (a?.kind === 'release' || a?.kind === 'reloadEmpty') { const k = Math.exp(-(((a.t - (a.kind === 'release' ? T.rel.hit : T.emp.slide)) / 0.07) ** 2)); rp[17] += 0.25 * k; rp[18] += 0.35 * k; }
     const own: [Fr, HandPose] = knife ? [KGRIP, KPOSE] : [RIGHT, rp], gk = va?.m?.grip ? alongFrames(va.t, va.m.grip(own)) : null, free = va?.k === 'climb' ? this.climbRight(va) : null;
-    if (cut) this.gripB.cut(gk?.pose ?? free?.pose ?? own[1]); const rq = this.gripB.run(gk?.pose ?? free?.pose ?? own[1], dt), rt = free?.f ?? mul(base, gk?.f ?? own[0]);
+    if (cut) this.gripB.cut(gk?.pose ?? free?.pose ?? own[1]); const rq = this.gripB.run(gk?.pose ?? free?.pose ?? own[1], dt), held0 = gk?.f ?? own[0], rt = free?.f ?? mul(base, turn ? mul({ p: new V(), q: new Q().setFromAxisAngle(AHEAD, -turn) }, held0) : held0);
     if (!!free === this.carried) { if (this.away.x > 0.75 || va?.k === 'climb') this.rightB.forget(); else this.rightB.cut(rt); this.carried = !free; } else if (cut) this.rightB.cut(rt); const Rf = this.rightB.run(rt, dt);
     this.right.group.position.copy(Rf.p); this.right.group.quaternion.copy(Rf.q); this.right.pose = rq; this.arm(this.right, Rf, new V(0.215 + 0.11 * er, -0.37 + 0.11 * er, 0.03 * er), er); this.right.update(); this.right.group.visible = seen;
     if (this.aoOn !== this.hand) { this.aoOn = this.hand; [this.right.mesh, this.right.sleeve].forEach((h, i) => { const t = h.geometry.getAttribute('tint') as THREE.BufferAttribute; (t.array as Float32Array).set(this.aoR[this.hand][i]); t.needsUpdate = true; }); }
@@ -317,12 +319,12 @@ export class ViewModel {
   private leftKeys(p: Pistol, base: Fr, sup: Fr, supP: HandPose, magF: Fr, knife: boolean): { t: number; k: Key[] } | null {
     const P = this.poses, a = knife ? null : p.action, S: [Fr, HandPose] = [sup, supP], seatD = magF.p.distanceTo(new V(...DIM.magTop).applyQuaternion(base.q).add(base.p)), gone = sm((seatD - 0.012) / 0.075), hold = mul(magF, { p: MAGPUSH.p.clone().lerp(MAGHOLD.p, gone), q: MAGPUSH.q.clone().slerp(MAGHOLD.q, gone) }), held = mixPose(P.slap, P.mag, sm((seatD - 0.04) / 0.05)), over = mul(base, mul(fr(0, 0, p.slide * DIM.slideTravel), OVER));
     if (this.act) {
-      const t = this.act.t, k = this.act.k; if (k === 'climb') return { t, k: this.climbLeft(this.act, S) }; if (this.act.m) return this.act.m.left ? { t, k: this.act.m.left(S, base) } : null;
+      const t = this.act.t, k = this.act.k; if (k === 'climb') return { t, k: this.climbLeft(this.act, S) }; if (this.act.m) return this.act.m.left ? { t, k: this.act.m.left(S, base, { nose: mul(base, mul(fr(0, 0, this.slide * DIM.slideTravel), NOSE)), nosePose: P.nose, reach: P.reach }) } : null;
       if (k === 'takedown') return { t, k: [[0, ...S], [0.09, axes(new V(-0.15, -0.09, -0.26), [0.3, 0.3, -0.9], [-0.6, 0.6, 0.5]), P.push], [0.2, axes(new V(-0.07, 0.0, -0.42), [0.45, 0.35, -0.8], [-0.6, 0.35, -0.7]), P.push], [0.3, axes(new V(-0.05, 0.01, -0.36), [0.6, 0.3, -0.7], [-0.6, 0.35, -0.7]), POSES.relaxed], [0.62, axes(new V(-0.06, -0.03, -0.3), [0.7, 0.25, -0.65], [-0.6, 0.35, -0.7]), POSES.fist], [0.95, ...S]] };
       if (k === 'throw') return { t, k: [[0, ...S], [0.08, axes(new V(-0.15, -0.1, -0.24), [0.1, 0.8, -0.4], [-0.3, 0.3, 0.9]), POSES.fist], [0.17, axes(new V(-0.11, -0.03, -0.4), [0.1, 0.25, -0.95], [-0.5, 0.85, 0.1]), P.push], [0.25, axes(new V(-0.1, -0.08, -0.42), [0.1, -0.2, -0.95], [-0.5, 0.85, 0.1]), POSES.relaxed], [0.45, ...S]] };
       // reach out ahead, close on it, turn it, let go
-      const w = this.act.held > 0 ? this.time * 7 : 0, turn = Math.sin(w) * 0.16, q: Fr = { p: new V(-0.045 + Math.sin(w * 0.5) * 0.004, -0.055, -0.475 + Math.sin(w) * 0.004), q: axes(new V(), [0.22 + turn, 0.1, -0.97], [-0.5 + turn, 0.85, 0.05]).q }, r: Fr = { p: q.p.clone().add(new V(0.004, -0.008, 0.012)), q: q.q.clone().multiply(E.setFromAxisAngle(new V(0, 0, 1), -0.55)) };
-      return { t, k: [[0, ...S], [0.13, axes(new V(-0.09, -0.085, -0.4), [0.2, 0.3, -0.93], [-0.5, 0.82, 0.2]), POSES.open], [0.2, q, HOLDIT], [REACHED + 0.08, r, HOLDIT], [REACHED + 0.13, r, POSES.open], [0.5, ...S]] };
+      const w = this.act.held > 0 ? this.time * 7 : 0, turn = Math.sin(w) * 0.16, q: Fr = { p: new V(-0.062 + Math.sin(w * 0.5) * 0.004, -0.05, -0.475 + Math.sin(w) * 0.004), q: axes(new V(), [0.22 + turn, 0.1, -0.97], [-0.5 + turn, 0.85, 0.05]).q }, r: Fr = { p: q.p.clone().add(new V(0.004, -0.008, 0.012)), q: q.q.clone().multiply(E.setFromAxisAngle(new V(0, 0, 1), -0.55)) };
+      return { t, k: [[0, ...S], [0.05, near(sup, -0.04, -0.012, 0), P.reach], [0.13, axes(new V(-0.1, -0.085, -0.4), [0.2, 0.3, -0.93], [-0.5, 0.82, 0.2]), POSES.open], [0.2, q, HOLDIT], [REACHED + 0.08, r, HOLDIT], [REACHED + 0.13, r, POSES.open], [0.41, axes(new V(-0.125, -0.125, -0.34), [0.2, 0.3, -0.93], [-0.6, 0.75, 0.1]), P.reach], [0.5, ...S]] };
     }
     if (a) {
       const t = a.t, wait: Fr = mul(base, axes(new V(-0.118, -0.15, 0.035), [0.3, 0.45, -0.85], [-0.8, 0.3, -0.3]));
@@ -385,7 +387,7 @@ export class ViewModel {
 interface Act { k: ViewAction | 'drawn'; id: string; m: Move | null; t: number; dur: number; /** seconds the hand still stays at work */ held: number; o: ActionOptions }
 /** Climbing, in seconds: left hand down, right hand down (it puts the weapon away first), both let go, the weapon starts up again, all done. */
 const climbTimes = (o: ActionOptions) => { const d = Math.max(0.6, o.dur ?? 0.8), r = Math.max(0.21, 0.25 * d), letR = Math.max(r + 0.16, (o.over ? 0.55 : 0.6) * d), back = Math.max(letR + 0.1, d - 0.26); return { l: 0.1, r, letR, letL: (o.over ? 0.8 : 0.64) * d, back, end: back + 0.34 }; };
-const UP = new V(0, 1, 0), E2 = new Q(), e2 = new THREE.Euler();
+const UP = new V(0, 1, 0), AHEAD = new V(0, 0, 1), E2 = new Q(), e2 = new THREE.Euler();
 const STILL = [0, 0, 0, 0, 0, 0], E = new Q(), eul = new THREE.Euler(), REACHED = 0.21, DRAW: Record<WeaponName, number> = { knife: 0.3, pistol: 0.4 };
 /** palm down on a ledge, fingers over the far side; fingers round a handle */
 const EDGE = pose([-9, 8, 34, 26], [-1, 9, 38, 28], [6, 9, 36, 26], [14, 8, 32, 22], [50, 10, 8, 4]), EDGEOPEN = pose([-10, 2, 14, 8], [-1, 2, 14, 8], [7, 4, 14, 8], [16, 6, 14, 8], [54, 8, 6, 4]), HOLDIT = pose([-4, 42, 52, 26], [0, 46, 54, 28], [3, 50, 56, 28], [6, 52, 56, 28], [34, 40, 22, 18]);
@@ -409,7 +411,7 @@ function gunTrack(p: Pistol): number[] {
 const ACT = {
   takedown: { dur: 0.95, gun: [[0, 0, 0, 0, 0, 0, 0], [0.09, 1.5, -1, 5, 12, 6, 6], [0.2, -3, 3, -9, 20, 22, 14], [0.32, -3.4, 2, -6, 14, 26, 18], [0.6, -2, -1, -2, 4, 22, 12], [0.95, 0, 0, 0, 0, 0, 0]] },
   throw: { dur: 0.45, gun: [[0, 0, 0, 0, 0, 0, 0], [0.15, 0.8, -1.2, 1, -2, 3, 3], [0.45, 0, 0, 0, 0, 0, 0]] },
-  interact: { dur: 0.5, gun: [[0, 0, 0, 0, 0, 0, 0], [0.18, 0.9, -1.4, 1.6, -3, 4, 3], [0.3, 0.9, -1.4, 1.6, -3, 4, 3], [0.5, 0, 0, 0, 0, 0, 0]] },
+  interact: { dur: 0.5, gun: [[0, 0, 0, 0, 0, 0, 0], [0.17, 2.2, -2.6, 2.6, -9, -9, -8], [0.32, 2.2, -2.6, 2.6, -9, -9, -8], [0.5, 0, 0, 0, 0, 0, 0]] },
 };
 
 function quad() { const g = new THREE.PlaneGeometry(1, 1); g.setAttribute('tint', new THREE.Float32BufferAttribute([1, 1, 1, 1], 1)); return g; }
