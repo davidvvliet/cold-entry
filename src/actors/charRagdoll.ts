@@ -8,6 +8,8 @@ export const RN = 17;
 const RAD = [0.092, 0.05, 0.075, 0.085, 0.085, 0.045, 0.045, 0.035, 0.035, 0.10, 0.10, 0.06, 0.06, 0.05, 0.05, 0.03, 0.03];
 const MASS = [1.3, 0.6, 2, 2.2, 2.2, 1, 1, 0.6, 0.6, 3, 3, 1.6, 1.6, 1, 1, 0.5, 0.5];
 
+/** what hangs on what, from the trunk outwards */ const LIMB = [[R.neck, R.head], [R.shL, R.elL], [R.shR, R.elR], [R.elL, R.wrL], [R.elR, R.wrR], [R.hipL, R.knL], [R.hipR, R.knR], [R.knL, R.anL], [R.knR, R.anR], [R.anL, R.toeL], [R.anR, R.toeR]];
+
 export class Ragdoll {
   p = new Float64Array(RN * 3); q = new Float64Array(RN * 3); // now, before
   private inv = MASS.map((m) => 1 / m); private c: number[][] = []; // a, b, min, max, stiffness, min once settled
@@ -54,9 +56,18 @@ export class Ragdoll {
       for (let i = 0; i < RN; i++) { const y = this.floor + RAD[i]; if (p[i * 3 + 1] < y) p[i * 3 + 1] = y; }
     }
     if (this.collide) for (let i = 0; i < RN; i++) { this.get(i, this.v); this.collide(this.v, RAD[i] * 0.8); p[i * 3] = this.v.x; p[i * 3 + 1] = Math.max(this.v.y, this.floor + RAD[i]); p[i * 3 + 2] = this.v.z; }
+    if (this.collide && ++this.beat % 6 === 0) this.fence();
     // floor friction, and no bounce
     for (let i = 0; i < RN; i++) { const j = i * 3; if (p[j + 1] < this.floor + RAD[i] + 0.004) { const heel = i >= R.anL && !this.pin ? 0.75 : 1, f = this.pin ? 0.12 : (0.24 + late * 0.35) * heel; q[j] += (p[j] - q[j]) * f; q[j + 2] += (p[j + 2] - q[j + 2]) * f; if (q[j + 1] > p[j + 1]) q[j + 1] = p[j + 1] + (q[j + 1] - p[j + 1]) * 0; } }
     if (!this.pin) { this.still = e < 0.05 * STEP * 1.6 ? this.still + STEP : 0; const down = Math.max(sh, (p[R.hipL * 3 + 1] + p[R.hipR * 3 + 1]) / 2 - this.floor) < 0.34, foot = Math.max(p[R.anL * 3 + 1], p[R.anR * 3 + 1]) - this.floor; /* a foot still in the air has not finished falling */ if ((this.t > 0.6 && this.still > 0.12 && down) || (this.t > 1.55 && down && foot < 0.16) || this.t > 3) { this.asleep = true; this.q.set(this.p); } }
+  }
+  private beat = 0; private w = new THREE.Vector3();
+  /** Pushing a point out of a wall fails once it is past the middle: it comes out on the far side. So feel along each limb from the trunk, and where a wall is in the way bring its end back to the near side. */
+  private fence() {
+    const { p, q, v, w } = this; for (const [a, b] of LIMB) {
+      const A = a * 3, B = b * 3, dx = p[B] - p[A], dy = p[B + 1] - p[A + 1], dz = p[B + 2] - p[A + 2], n = Math.ceil(Math.hypot(dx, dz) / 0.05);
+      for (let i = 1; i < n; i++) { const f = i / n; w.set(p[A] + dx * f, p[A + 1] + dy * f, p[A + 2] + dz * f); v.copy(w); this.collide!(v, 0.02); if (Math.hypot(v.x - w.x, v.z - w.z) < 0.012) continue; p[B] = q[B] = v.x; p[B + 2] = q[B + 2] = v.z; break; }
+    }
   }
   /** Knees fold back, elbows fold forward. */
   private hinges() {

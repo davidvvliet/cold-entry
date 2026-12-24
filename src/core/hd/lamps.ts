@@ -11,7 +11,7 @@ import { depthTarget, T } from './gpu';
 export const AXES: [THREE.Vector3, THREE.Vector3][] = [[[1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, -1]], [[0, -1, 0], [0, 0, 1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]].map((q) => q.map((v) => new THREE.Vector3(...v as [number, number, number])) as [THREE.Vector3, THREE.Vector3]);
 const side = AXES.map(([d, u]) => new THREE.Vector3().crossVectors(d, u));
 const TAN = 1 / 0.9004, DYN = 64, SLOTS = 14;
-export interface Mover { mesh: THREE.Mesh; c: THREE.Vector3; r: number; /** the person it is or hangs on */ man?: THREE.Object3D; /** the thing it is a part of */ o?: THREE.Object3D; sig?: string }
+export interface Mover { mesh: THREE.Mesh; c: THREE.Vector3; r: number; /** the person it is or hangs on */ man?: THREE.Object3D; /** the thing it is a part of */ o?: THREE.Object3D; sig?: string; /** a person: another word as soon as he has moved enough for his shadow to be drawn again; without it he is drawn all the time */ rev?: string }
 interface Thing { ms: Mover[]; sig: string; c: THREE.Vector3; r: number; rest: boolean }
 interface Slot { lamp: Lamp | null; drawn: boolean; mask: number; w: number; used: number; /** things at rest that are part of its still picture */ rest: Map<THREE.Object3D, { sig: string; c: THREE.Vector3; r: number }> }
 const col = new THREE.Color(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), quat = new THREE.Quaternion();
@@ -22,7 +22,7 @@ export class Lamps {
   private slots: Slot[] = Array.from({ length: SLOTS }, () => ({ lamp: null, drawn: false, mask: 63, w: 0, used: 0, rest: new Map() })); private cam = new THREE.PerspectiveCamera(); private ortho = new THREE.OrthographicCamera(-28, 28, 28, -28, 0.1, 160); private scene = new THREE.Scene(); private solo = new THREE.Scene(); max = 10; shadowDraws = 0;
   private level: HdLevel | null = null; private clear = new Map<Lamp, number>(); private tick = 0; live_ = new Map<string, number>(); private sunAt = new THREE.Vector3(1e9, 0, 0); private sunId = '';
   constructor() { this.cam.coordinateSystem = this.ortho.coordinateSystem = THREE.WebGPUCoordinateSystem; this.cam.matrixAutoUpdate = this.ortho.matrixAutoUpdate = false; for (const s of [this.scene, this.solo]) { s.matrixWorldAutoUpdate = false; s.overrideMaterial = depthMat; } }
-  setLevel(l: HdLevel) { this.level = l; for (const s of this.slots) { s.lamp = null; s.drawn = false; s.w = 0; s.rest.clear(); } this.seen.clear(); this.clear.clear(); this.live_.clear(); this.sunId = ''; this.views.clear(); this.scene.children = l.casters; }
+  setLevel(l: HdLevel) { this.level = l; for (const s of this.slots) { s.lamp = null; s.drawn = false; s.w = 0; s.rest.clear(); } this.seen.clear(); this.clear.clear(); this.live_.clear(); this.sunId = ''; this.sunMen.clear(); this.sunRest.clear(); this.views.clear(); this.scene.children = l.casters; }
 
   private face(p: THREE.Vector3, f: number, far: number) { const c = this.cam, [d, u] = AXES[f]; c.near = 0.04; c.far = far; const t = TAN * c.near; c.projectionMatrix.makePerspective(-t, t, t, -t, c.near, far, THREE.WebGPUCoordinateSystem); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.position.copy(p); const x = v.crossVectors(d, u).normalize(), y = v2.crossVectors(x, d); c.matrixWorld.makeBasis(x, y, d.clone().negate()).setPosition(p); c.matrixWorldInverse.copy(c.matrixWorld).invert(); return c; }
   private draw(r: THREE.WebGPURenderer, rt: THREE.RenderTarget, layer: number, scene: THREE.Scene, cam: THREE.Camera) { r.setRenderTarget(rt, layer); r.render(scene, cam); this.shadowDraws++; }
@@ -58,14 +58,14 @@ export class Lamps {
    * Shadows of what can move. Doors and things that have come to rest are part of a lamp's still picture and are taken out of it the moment they stir.
    * The live pictures hold people and what is moving right now. A man a lamp cannot see throws no shadow in its light. His shadow from his strongest lamp is drawn every frame, those from much weaker lamps every second or fourth, in turns.
    */
-  private at = new THREE.Vector3(); private views = new Map<string, { layer: number; sig: string; used: number }>(); /** views that found no layer; must stay 0, or light shines through shut doors */ dropped = 0;
+  private at = new THREE.Vector3(); private views = new Map<string, { layer: number; sig: string; used: number; /** who threw a shadow here: in which turn he was last asked, and how he stood */ men: Map<number, [number, string]> }>(); private sunSig = '?'; private sunRest = new Map<THREE.Object3D, string>(); private sunMen = new Map<number, [number, string]>(); /** views that found no layer; must stay 0, or light shines through shut doors */ dropped = 0;
   /** false = everything that can move is drawn for every lamp whenever it is near; only to compare with */ thrift = true;
-  private things = new Map<THREE.Object3D, Thing>(); private quiet = new WeakMap<THREE.Object3D, { sig: string; since: number }>(); private best = new Map<THREE.Object3D, number>(); private seen = new Map<string, { t: number; ok: boolean }>();
+  private things = new Map<THREE.Object3D, Thing>(); private quiet = new WeakMap<THREE.Object3D, { sig: string; since: number; /** began to move */ from: number }>(); private best = new Map<THREE.Object3D, number>(); private seen = new Map<string, { t: number; ok: boolean; at: THREE.Vector3 }>();
   private look(movers: Mover[]) {
     this.things.clear(); if (this.seen.size > 900) this.seen.clear();
     for (const m of movers) {
       if (m.man) continue; const o = m.o ?? m.mesh, e = m.mesh.matrixWorld.elements, sig = `${e[0].toFixed(4)},${e[2].toFixed(4)},${e[5].toFixed(4)},${e[12].toFixed(4)},${e[13].toFixed(4)},${e[14].toFixed(4)}`; m.sig = sig; const t = this.things.get(o); if (t) { t.ms.push(m); t.r = Math.max(t.r, m.r + t.c.distanceTo(m.c)); continue; }
-      let q = this.quiet.get(o); if (!q) this.quiet.set(o, (q = { sig, since: -1000 })); else if (q.sig !== sig) { q.sig = sig; q.since = this.tick; } this.things.set(o, { ms: [m], sig, c: m.c, r: m.r, rest: this.thrift && this.tick - q.since > 90 && !(m.mesh as unknown as THREE.SkinnedMesh).isSkinnedMesh });
+      let q = this.quiet.get(o); if (!q) this.quiet.set(o, (q = { sig, since: -1000, from: 0 })); else if (q.sig !== sig) { q.sig = sig; if (this.tick - q.since > 30) q.from = this.tick; q.since = this.tick; if (m.r > 0.5 && this.tick - q.from < 150) for (const w of this.seen.values()) if (w.at.distanceToSquared(m.c) < 100) w.t = Math.min(w.t, this.tick - 18); /* a door on the move: ask at once which lamps see the men around it; not for what never stops, like a fan */ } this.things.set(o, { ms: [m], sig, c: m.c, r: m.r, rest: this.thrift && this.tick - q.since > 90 && !(m.mesh as unknown as THREE.SkinnedMesh).isSkinnedMesh });
     }
   }
   /** Which of a lamp's six views a ball touches. */
@@ -78,9 +78,9 @@ export class Lamps {
     if (faces) this.still_(r, s, i, faces); return more && !all;
   }
   private onto(l: Lamp, c: THREE.Vector3) { const p = l.d.pos, d2 = (p[0] - c.x) ** 2 + (p[1] - c.y) ** 2 + (p[2] - c.z) ** 2; return l.d.power * Math.max(...l.d.color) / (d2 + 0.3); }
-  /** Can this lamp see any of him? Asked again every eighth frame. */
+  /** Can this lamp see any of him? Asked again every eighth frame, every twentieth while he keeps his place. */
   private meets(l: Lamp, man: THREE.Object3D, c: THREE.Vector3): boolean {
-    const key = l.index + ':' + man.id; let q = this.seen.get(key); if (q && this.tick - q.t < 8) return q.ok; if (!q) this.seen.set(key, (q = { t: 0, ok: true })); q.t = this.tick - (q.t ? 0 : man.id % 8); const n = l.d.dir && l.d.type !== 'point' ? new THREE.Vector3(...l.d.dir).normalize().multiplyScalar(0.25) : new THREE.Vector3(0, -0.2, 0), a = n.add(new THREE.Vector3(...l.d.pos)), x = new THREE.Vector3(a.z - c.z, 0, c.x - a.x).normalize(), P = this.level!.level.physics;
+    const key = l.index + ':' + man.id; let q = this.seen.get(key); if (q && this.tick - q.t < (q.at.distanceToSquared(c) < 0.0025 ? 20 : 8)) return q.ok; if (!q) this.seen.set(key, (q = { t: 0, ok: true, at: new THREE.Vector3() })); q.t = this.tick - (q.t ? 0 : man.id % 8); q.at.copy(c); const n = l.d.dir && l.d.type !== 'point' ? new THREE.Vector3(...l.d.dir).normalize().multiplyScalar(0.25) : new THREE.Vector3(0, -0.2, 0), a = n.add(new THREE.Vector3(...l.d.pos)), x = new THREE.Vector3(a.z - c.z, 0, c.x - a.x).normalize(), P = this.level!.level.physics;
     q.ok = a.distanceToSquared(c) < 2.5 || [[0, 0], [0, 0.75], [0, -0.7], [0.5, 0.2], [-0.5, 0.2]].some(([k, y]) => P.clear('sight', a, c.clone().addScaledVector(x, k).setY(c.y + y))); return q.ok;
   }
   private moving(r: THREE.WebGPURenderer, p: THREE.Vector3, far: number, s: Slot, movers: Mover[], out: number[]) {
@@ -91,20 +91,22 @@ export class Lamps {
       if (!w) {
         let layer = -1; if (this.views.size < DYN) { const taken = new Set([...this.views.values()].map((q) => q.layer)); for (let i = 0; i < DYN && layer < 0; i++) if (!taken.has(i)) layer = i; }
         else { let old = '', when = this.tick; for (const [k, q] of this.views) if (q.used < when) { when = q.used; old = k; } if (old) { layer = this.views.get(old)!.layer; this.views.delete(old); } }
-        if (layer < 0) { this.dropped++; continue; } this.views.set(key, (w = { layer, sig: '', used: 0 }));
+        if (layer < 0) { this.dropped++; continue; } this.views.set(key, (w = { layer, sig: '', used: 0, men: new Map() }));
       }
       let sig = ''; for (const m of hit) {
         if (!m.man && !(m.mesh as unknown as THREE.SkinnedMesh).isSkinnedMesh) { sig += `${(m.o ?? m.mesh).id},${m.sig};`; continue; }
-        const d = m.c.distanceToSquared(this.at), k = this.thrift && m.man ? this.onto(lamp, m.c) / Math.max(1e-6, this.best.get(m.man) ?? 0) : 1; sig += `${(m.man ?? m.mesh).id}t${(this.tick + lamp.index * 3 + f) >> Math.max(d > 200 ? 2 : d > 40 ? 1 : 0, k < 0.15 ? 2 : k < 0.5 ? 1 : 0)};`;
+        const d = m.c.distanceToSquared(this.at), k = this.thrift && m.man ? this.onto(lamp, m.c) / Math.max(1e-6, this.best.get(m.man) ?? 0) : 1; const turn = (this.tick + lamp.index * 3 + f) >> Math.max(d > 200 ? 2 : d > 40 ? 1 : 0, k < 0.15 ? 2 : k < 0.5 ? 1 : 0); if (m.rev === undefined || !this.thrift) { sig += `${(m.man ?? m.mesh).id}t${turn};`; continue; }
+        let q = w.men.get(m.mesh.id); if (!q) w.men.set(m.mesh.id, (q = [turn, m.rev])); else if (q[0] !== turn) { q[0] = turn; q[1] = m.rev; } sig += `${m.mesh.id}r${q[1]};`; // stands as he stood: the picture is still true
       }
       w.used = this.tick; out[f] = w.layer; if (w.sig === sig) continue; w.sig = sig; this.solo.children = hit.map((m) => m.mesh); this.draw(r, this.live, w.layer, this.solo, this.face(p, f, far));
     }
   }
   private doSun(r: THREE.WebGPURenderer, data: Float32Array, E: THREE.Vector3, movers: Mover[], flash: boolean) {
     const L = this.level!, suns = L.level.lamps.filter((l) => l.d.type === 'sun' && (l.d.flash ? flash : l.on)), s = suns.sort((a, b) => (b.d.flash ? 9 : b.d.power) - (a.d.flash ? 9 : a.d.power))[0]; data.fill(0, FR.SUN_DIR * 4, (FR.SUN_COL + 1) * 4); if (!s) return; this.live_.set(s.d.id, 1);
-    const dir = new THREE.Vector3(...s.d.dir!).normalize(), c = this.ortho, move = this.sunId !== s.d.id || this.sunAt.distanceToSquared(E) > 36, fl = G.uFlash.value, k = s.d.power * L.b.exposure * L.light.power(layerOf(s.d)), q = s.d.flash ? [flashPow(fl.r), flashPow(fl.g), flashPow(fl.b)] : s.d.color; data.set([-dir.x, -dir.y, -dir.z, 0, q[0] * k, q[1] * k, q[2] * k, 0], FR.SUN_DIR * 4);
-    if (move) { this.sunId = s.d.id; this.sunAt.copy(E); c.updateProjectionMatrix(); const z = dir.clone().negate(), x = new THREE.Vector3().crossVectors(Math.abs(z.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), z).normalize(), y = new THREE.Vector3().crossVectors(z, x); c.matrixWorld.makeBasis(x, y, z).setPosition(E.clone().addScaledVector(z, 80)); c.matrixWorldInverse.copy(c.matrixWorld).invert(); this.draw(r, this.sun, 0, this.scene, c); }
-    const near = movers.filter((m) => m.c.distanceToSquared(E) < 700); this.solo.children = near.map((m) => m.mesh); this.draw(r, this.sun, 1, this.solo, c); new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).toArray(data, FR.SUN_M0 * 4);
+    const dir = new THREE.Vector3(...s.d.dir!).normalize(), c = this.ortho, rest = this.sunRest, stirs = [...rest].some(([o, q]) => { const t = this.things.get(o); return !t || !t.rest || t.sig !== q; }), move = this.sunId !== s.d.id || this.sunAt.distanceToSquared(E) > 36 || stirs, fl = G.uFlash.value, k = s.d.power * L.b.exposure * L.light.power(layerOf(s.d)), q = s.d.flash ? [flashPow(fl.r), flashPow(fl.g), flashPow(fl.b)] : s.d.color; data.set([-dir.x, -dir.y, -dir.z, 0, q[0] * k, q[1] * k, q[2] * k, 0], FR.SUN_DIR * 4);
+    if (move) { rest.clear(); for (const [o, t] of this.things) if (t.rest && t.c.distanceToSquared(E) < 1100) rest.set(o, t.sig); /* what lies still is part of the still picture until it stirs */ this.sunId = s.d.id; this.sunAt.copy(E); c.updateProjectionMatrix(); const z = dir.clone().negate(), x = new THREE.Vector3().crossVectors(Math.abs(z.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), z).normalize(), y = new THREE.Vector3().crossVectors(z, x); c.matrixWorld.makeBasis(x, y, z).setPosition(E.clone().addScaledVector(z, 80)); c.matrixWorldInverse.copy(c.matrixWorld).invert(); this.scene.children = [...this.level!.casters, ...[...rest.keys()].flatMap((o) => this.things.get(o)!.ms.map((m) => m.mesh))]; this.draw(r, this.sun, 0, this.scene, c); this.scene.children = this.level!.casters; }
+    const near = movers.filter((m) => m.c.distanceToSquared(E) < 700 && !(!m.man && rest.has(m.o ?? m.mesh))); let sig = ''; if (this.thrift) for (const m of near) { const how = m.rev ?? (m.man || (m.mesh as unknown as THREE.SkinnedMesh).isSkinnedMesh ? `${this.tick}` : m.sig!); /* further off, he is asked every fourth frame, or every twelfth */ let q = this.sunMen.get(m.mesh.id); if (!q) this.sunMen.set(m.mesh.id, (q = [this.tick, how])); else if (m.rev === undefined || this.tick % (m.c.distanceToSquared(E) > 144 ? 12 : 4) === 0 || m.c.distanceToSquared(E) < 40) q[1] = how; sig += `${m.mesh.id}:${q[1]};`; }
+    if (move || !this.thrift || sig !== this.sunSig) { this.sunSig = sig; this.solo.children = near.map((m) => m.mesh); this.draw(r, this.sun, 1, this.solo, c); } new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).toArray(data, FR.SUN_M0 * 4);
   }
   /** Torches: shadow maps drawn every frame, walls and people alike. */
   private torchM = [0, 1, 2, 3].map(() => ({ m: new THREE.Matrix4(), tick: -9 }));

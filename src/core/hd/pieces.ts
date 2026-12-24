@@ -30,11 +30,29 @@ const RULES: Record<string, Rule> = {
   crate_stack: (_, l) => [{ name: 'pallet', o: { n: 1 }, m: new Matrix4() }, ...l.kids.map((k) => (k.o.w === 0.42 ? { ...k, o: { ...k.o, w: 0.5, h: 0.42, d: 0.45 }, m: k.m.multiply(at(0, 0, 0, 0.83)) } : k))], // the smallest crate is the next one, a little smaller
   pallet: (o, l) => l.spots.slice(0, (o.n as number) ?? 1).map((m) => ({ name: 'pallet', o: { n: 1 }, m })),
   filing_cabinet: (o, l) => { const n = (o.n as number) ?? 1, d = (o.drawers as number) ?? 4, open = o.open as number | undefined; return [...Array.from({ length: n }, (_, i) => ({ name: 'filing_cabinet', o: { drawers: d, n: 1, ...(open !== undefined && Math.floor(open / d) === i ? { open: open % d } : {}) }, m: at((i - (n - 1) / 2) * 0.464, 0, 0) })), ...l.kids]; },
+  lockers: (o) => { const n = (o.n as number) ?? 3; return Array.from({ length: n }, (_, i) => ({ name: 'lockers', o: o.open === i ? { n: 1, open: 0, coat: o.coat !== false, wide: o.angle !== undefined } : { n: 1, look: i % 3 }, m: at((i - (n - 1) / 2) * 0.38, 0, 0) })); },
+  desk_set: (o, l) => { const f = Math.sign(-(l.kids.find((k) => k.name === 'telephone')?.m.elements[12] ?? -1)), y = 0.7405, paper = !l.kids.some((k) => /terminal|computer|typewriter/.test(k.name)); return [{ name: 'desk', o, m: new Matrix4() }, ...l.kids, { name: 'desk_set', o: { part: 'sheets' }, m: at(-f * 0.1, y, 0.14) }, ...(paper ? [{ name: 'desk_set', o: { part: 'mat' }, m: at(0, y, 0.13) }] : [])]; },
 };
 /** A lamp on a cord: rose at the ceiling, a cord as long as needed, and the lamp itself. `low` moves the lamp so that its rim hangs where the classic one does. */
 const hung = (name: string, drop: number, low = 0): Rule => (o) => { const L = ((o.drop as number) ?? drop) + low, on = o.on !== false, lamp = { part: 'lamp', on, ...(o.shade ? { shade: true } : {}) }; return [{ name, o: { part: 'rose' }, m: new Matrix4() }, { name, o: { part: 'cord' }, m: at(0, 0, 0, 1, L) }, { name, o: lamp, m: at(0, -L, 0) }]; };
 RULES.bulb_bare = hung('bulb_bare', 0.5); RULES.pendant_industrial = hung('pendant_industrial', 0.8, 0.13);
 /** whole pieces whose loose things come from the classic list */
+RULES.console_table = (o, l) => [{ name: 'console_table', o: {}, m: new Matrix4() }, ...l.kids, ...(o.dressed !== false ? [{ name: 'desk_set', o: { part: 'sheets' }, m: at(0.02, 0.84, 0.03) }] : [])];
+RULES.grand_piano = (o) => [{ name: 'grand_piano', o: {}, m: new Matrix4() }, ...(o.stool !== false ? [{ name: 'grand_piano', o: { part: 'stool' }, m: at(0.05, 0, 1.36) }] : [])];
+RULES.vase = (_, l) => [{ name: 'vase', o: [...l.parts.keys()].some((k) => /leaf/.test(k)) ? { flowers: true } : {}, m: new Matrix4() }];
+/** Slats of one length, stretched along; as many as the height needs, turned as asked, the drawn-up ones flat on each other above the bottom rail. */
+RULES.venetian_blind = (o) => {
+  const N = 'venetian_blind', w = (o.w as number) ?? 1.2, h = (o.h as number) ?? 1.4, up = (o.up as number) ?? 0, tilt = (o.tilt as number) ?? 0.6, kx = w / 2, z = 0.04, n = Math.round(h / 0.043), top = h - 0.055, drop = (h - 0.06) * (1 - up);
+  const put = (part: string, m: Matrix4, look?: number) => ({ name: N, o: look ? { part, look } : { part }, m }), long = (y: number, a = 0, ky = 1) => new Matrix4().makeRotationX(a).multiply(new Matrix4().makeScale(kx, ky, 1)).setPosition(0, y, z);
+  const out = [put('rail', long(h - 0.017)), put('bottom', long(top - drop)), put('cords', long(h - 0.03, 0, drop - 0.025)), put('wand', at(w / 2 - 0.08, h - 0.034, z + 0.034, 1, h / 1.4))];
+  for (let i = 0; i < n; i++) { const free = top - 0.012 - i * 0.042, pack = top - drop + (n - 1 - i) * 0.003 + 0.012, bent = o.bent === i && free >= pack; out.push(put(bent ? 'bent' : 'slat', long(Math.max(free, pack), free < pack ? 0 : tilt + 0.02 * Math.sin(i * 7.3)), i % 3 === 1 ? 1 : 0)); } return out;
+};
+/** The typing pool: the classic one says on which side the machine stands, how many stacks there are and where chair and mug are. */
+RULES.m1_pooldesk = (o, l) => {
+  const y = 0.7405, p = l.parts.get('paper_stack')?.pos ?? []; let x = 0, hi = y; for (let i = 0; i < p.length; i += 3) { x += p[i]; hi = Math.max(hi, p[i + 1]); } const f = x > 0 ? -1 : 1, i = new Matrix4(), near = (m: Matrix4) => Math.abs(m.elements[13] - y) < 0.01 && Math.abs(m.elements[12] + f * 0.1) < 0.01, mug = l.spots.find(near), n = Math.max(1, Math.round((hi - y + 0.01) / 0.045));
+  return [{ name: 'desk', o: { style: 'metal' }, m: i }, o.cover === false ? { name: 'typewriter', o: { paper: false }, m: at(f * 0.36, y, 0.02) } : { name: 'm1_pooldesk', o: ((o.seed as number) ?? 1) % 3 === 1 ? { part: 'cover', look: 1 } : { part: 'cover' }, m: at(f * 0.36, y, 0) }, { name: 'desk_set', o: { part: 'sheets' }, m: at(-f * 0.25, y, 0.1) },
+    ...Array.from({ length: n }, (_, k) => ({ name: 'm1_pooldesk', o: { part: 'stack' }, m: new Matrix4().makeRotationY(k * 0.11 - 0.05).setPosition(-f * 0.58, y + k * 0.0262, -0.12) })), ...(mug ? [{ name: 'mug', o: {}, m: mug }] : []), { name: 'visitor_chair', o: {}, m: l.spots[l.spots.length - 1] }];
+};
 for (const n of ['control_desk', 'radar_console', 'coffee_table']) RULES[n] = (o, l) => [{ name: n, o, m: new Matrix4() }, ...l.kids];
 
 export type Box = [number[], number[]];
@@ -44,13 +62,21 @@ export function outline(name: string, o: Opts): Box | null { const f = classic[n
 /** Realistic minus classic, in cm, on the sides that are off by more than is accepted; positive: the realistic one reaches further. */
 export function compare(name: string, real: Box, old: Box, all = false): string[] { const ok = (harmless as unknown as Record<string, Record<string, number | string>>)[name] ?? {}; return SIDES.flatMap((s, i) => { const k = i >> 1, d = (i % 2 ? real[1][k] - old[1][k] : old[0][k] - real[0][k]) * 100; return Math.abs(d) > (all ? LIMIT : Math.max(LIMIT, Number(ok[s] ?? 0))) ? [`${s} ${d.toFixed(0)}`] : []; }); }
 
+/** Options that say what the classic prop is anyway, or that it does not know. */
+const PLAIN: Record<string, (o: Opts) => Opts> = { crate: ({ kind, ...o }) => (kind === 'wood' ? o : { kind, ...o }), side_table_lamp: ({ lamp, ...o }) => o };
+/** The version for the options; if its outline is off, the one that comes nearest among those that differ only in size. */
+function pick<V extends Sized>(name: string, vs: V[], o0: Opts, was: Box | null): { variant: V; off: string[] } {
+  const o = PLAIN[name]?.(o0) ?? o0, same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b), variant = best(vs, o); if (!was) return { variant, off: [] }; const off = compare(name, [variant.lo, variant.hi], was); if (!off.length) return { variant, off };
+  const miss = (v: V) => [0, 1, 2].reduce((s, k) => s + Math.abs(v.lo[k] - was[0][k]) + Math.abs(v.hi[k] - was[1][k]), 0), alike = (v: V) => Object.entries(v.opts).every(([k, x]) => typeof x === 'number' || same(o[k], x)) && Object.keys(o).every((k) => typeof o[k] === 'number' || same(v.opts[k], o[k]) || !vs.some((w) => same(w.opts[k], o[k])));
+  const v = vs.filter(alike).sort((a, b) => miss(a) - miss(b))[0]; if (!v || v === variant) return { variant, off }; const d = compare(name, [v.lo, v.hi], was); return d.length < off.length || !d.length ? { variant: v, off: d } : { variant, off };
+}
 /** The pieces for one placed prop, or null if there are none of that name. `o` holds the seed the mission gives. */
 export function choose<V extends Sized>(name: string, o: Opts, have: (n: string) => V[] | undefined): Choice<V> | null {
-  const rule = classic[name] ? RULES[name] : undefined; if (!rule) { const vs = have(name); if (!vs) return null; const variant = best(vs, o), old = outline(name, o); return { pieces: [{ name, o, variant, m: new Matrix4() }], off: old ? compare(name, [variant.lo, variant.hi], old) : [] }; }
+  const rule = classic[name] ? RULES[name] : undefined; if (!rule) { const vs = have(name); if (!vs) return null; const { variant, off } = pick(name, vs, o, outline(name, o)); return { pieces: [{ name, o, variant, m: new Matrix4() }], off }; }
   const l = new Listener((n) => !!have(n)); classic[name](l, o); const pieces: Piece<V>[] = [], off = l.lacks.map((n) => `no ${n}`), old = outline(name, o)!, whole = empty(), v = new Vector3(); let turned = false;
   for (const p of rule(o, l)) {
-    const q = have(p.name); if (!q) { off.push(`no ${p.name}`); continue; } const variant = best(q, p.o), e = p.m.elements; pieces.push({ ...p, variant }); if (Math.abs(e[8]) + Math.abs(e[1]) > 0.02) turned = true;
-    if (p.name !== name) { const was = outline(p.name, p.o), d = was ? compare(p.name, [variant.lo, variant.hi], was) : []; if (d.length) off.push(`${p.name} ${d.join(' ')}`); }
+    const q = have(p.name); if (!q) { off.push(`no ${p.name}`); continue; } const own = p.name !== name && !p.o.part, { variant, off: d } = pick(p.name, q, p.o, own ? outline(p.name, p.o) : null), e = p.m.elements; pieces.push({ ...p, variant }); if (Math.abs(e[8]) + Math.abs(e[1]) > 0.02) turned = true;
+    if (d.length) off.push(`${p.name} ${d.join(' ')}`);
     for (let i = 0; i < 8; i++) grow(whole, v.set(i & 1 ? variant.hi[0] : variant.lo[0], i & 2 ? variant.hi[1] : variant.lo[1], i & 4 ? variant.hi[2] : variant.lo[2]).applyMatrix4(p.m).toArray());
   }
   if (!pieces.length) return null; if (!turned) off.push(...compare(name, whole, old)); return { pieces, off }; // the box round a turned box says nothing: there each piece was compared by itself

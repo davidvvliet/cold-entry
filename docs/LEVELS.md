@@ -70,3 +70,4 @@ Measured with `node tools/test-rules.mjs`. Standing / crouched:
 ## To do with the next bake
 - Thunder: helmet and gas mask on the crate stack in the store (`src/missions/m2/build.ts`): today both are inside the crates (y 1.2; measured crate tops 1.40, so the helmet cannot be seen at all). New places: helmet 46.8, 1.405, 9.65; gas mask 46.8, 1.405, 10.05 (clear of the ammunition box at x 46.2 to 46.45, z 9.6 to 9.85, and of the gap between the crates at x 46.6). Changes the fingerprint, so bake both looks again with it.
 - Thunder: helmet over the upper bunk (`b.prop('helmet', 33.3, 1.75, 5.7, 20)`): it floats 22 cm above the pillow (1.53). Put it on the foot end of that bunk; measure the top of the blanket there first.
+- Submarine pen: the ropes from the casing (`src/missions/m4/dress.ts`, "moorings") end in the air between the two posts of each bollard. Let them go round one post; both looks.

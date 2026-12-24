@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { matInfo, type Surface } from '../mesh';
 import { url } from '../assets';
+import { loadImage } from '../net';
 
 /** One entry of public/hd/materials.json, written by tools/hd-textures. Files are KTX2 in public/hd/tex. */
 export interface HdEntry {
@@ -37,6 +38,8 @@ export interface MapSet { name: string; map: THREE.Texture; normal: THREE.Textur
 const OLD = /plaster|office_wall|military_wall|wallpaper/, REBUILT = /^(military_wall_two_tone(_b)?|plaster_cracked_c|concrete_wall)$/;
 export const bumpOf = (s: MapSet) => s.entry?.bump ?? (OLD.test(s.name) && !REBUILT.test(s.name) ? 0.45 : 1);
 
+/** Names without any picture: the clear panes of props. */
+const PLAIN = new Set(['glass']);
 const NOTHING = new Uint8Array(0);
 /** Loads realistic surface sets by classic name; names without one use the classic picture with proper filtering. */
 export class TextureLibrary {
@@ -53,12 +56,15 @@ export class TextureLibrary {
   private release(t: THREE.Texture) { t.onUpdate = () => { for (const m of (t as THREE.CompressedTexture).mipmaps ?? []) (m as { data: Uint8Array }).data = NOTHING; }; }
   /** One KTX2 picture by its path under public/. */
   async load(f: string, srgb: boolean): Promise<THREE.Texture> { const t = await this.ktx.loadAsync(url(f)), { width: w, height: h } = t.image as { width: number; height: number }; if (w % 4 || h % 4) { t.dispose(); throw new Error(`${f} is ${w} x ${h}: sides must be multiples of 4`); /* the card would refuse it and with it everything drawn in the same pass */ } t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.setup(t); this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((s, m) => s + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); this.release(t); return t; }
+  private fine = new Map<string, Promise<THREE.Texture | null>>();
+  /** Fine relief for looking closely (`detail` of a set): one picture shared by many sets, its entry has only a `file`. */
+  detail(name: string): Promise<THREE.Texture | null> { let p = this.fine.get(name); if (!p) { const f = this.table[name]?.file as string | undefined; this.fine.set(name, p = f ? this.file(f, false).catch((x) => { console.warn('realistic detail failed', name, x); return null; }) : Promise.resolve(null)); if (!f) console.warn('realistic detail missing', name); } return p; }
   /** Count a picture someone else loaded. */
   weigh(t: THREE.Texture) { this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((q, m) => q + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); this.release(t); }
   get(name: string): MapSet {
     const own = this.real(name), key = own === name ? name : name + '>' + own; let s = this.sets.get(key); if (s) return s; const e = this.table[name] ?? null, big = !!(e?.map || own !== name); let f = own === name ? e : this.table[own];
     s = { name, map: FLAT.map, normal: null, orm: null, height: null, heightM: e?.heightM ?? 0, size: e?.size ?? matInfo(name).size, hd: big, entry: e, normalXY: big && !!f?.normalXY, ready: Promise.resolve() }; this.sets.set(key, s); const q = s;
-    this.pending++;
+    if (PLAIN.has(name)) return q; this.pending++;
     q.ready = (async () => {
       if (big) {
         const read = async () => { const [m, n, o, h] = await Promise.all([this.file(f!.map!, true), f!.normal ? this.file(f!.normal, false) : null, f!.orm ? this.file(f!.orm, false) : null, f!.height ? this.file(f!.height, false) : null]); q.map = m; q.normal = n; q.orm = o; q.height = h; };
@@ -69,8 +75,9 @@ export class TextureLibrary {
     })().finally(() => { this.loaded++; });
     return q;
   }
-  private classic(q: MapSet) {
-    return new Promise<void>((res) => { const img = new Image(); img.onload = () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; this.setup(t); t.needsUpdate = true; q.map = t; q.normal = bumpFrom(img); if (q.normal) this.setup(q.normal); res(); }; img.onerror = () => { q.map = FLAT.map; res(); }; img.src = url(`tex/${q.name}.png`); });
+  private async classic(q: MapSet) {
+    const img = await loadImage(url(`tex/${q.name}.png`)); if (!img) { q.map = FLAT.map; console.warn('texture missing', q.name); return; }
+    const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; this.setup(t); t.needsUpdate = true; q.map = t; q.normal = bumpFrom(img); if (q.normal) this.setup(q.normal);
   }
 }
 /** Slopes guessed from brightness: only a stand-in until the scanned set arrives. */
