@@ -130,7 +130,7 @@ export function searchlight(m: MeshBuilder) {
   for (let i = -2; i <= 2; i++) m.box('hull_black', [0.012, 0.56, 0.02], [i * 0.1, 0, -0.27]); for (const s of [-1, 1]) { m.box('painted_metal_green', [0.03, 0.5, 0.07], [s * 0.34, -0.22, 0]); rod(m, 'galvanised', [s * 0.2, 0.05, 0.3], [s * 0.2, -0.05, 0.5], 0.015, { seg: 5 }); }
 }
 /** Army blanket over a sleeping man; head end towards -Z. */
-export function blanket(m: MeshBuilder) { surf(m, 'canvas_olive#two', 12, 14, (u, v) => { const x = (u - 0.5) * 0.9, z = 0.96 - v * 1.42, d = Math.min(1, Math.abs(x) / 0.45), body = 0.3 * Math.sqrt(Math.max(0, 1 - (d / 0.82) ** 2)) * (0.78 + 0.22 * Math.sin(v * 5.2)); return [x, 0.035 + Math.max(body, 0) + 0.025 * (vn(u * 6, v * 9) - 0.5), z]; }, { uv: 'world', crease: 60 }); }
+export function blanket(m: MeshBuilder) { surf(m, 'canvas_olive#two', 12, 14, (u, v) => { const x = (u - 0.5) * 0.9, z = 0.96 - v * 1.42, d = Math.min(1, Math.abs(x) / 0.45), body = 0.52 * Math.pow(Math.max(0, 1 - (d / 0.94) ** 2.6), 0.55) * (0.96 + 0.04 * Math.cos(v * 9)); return [x, 0.035 + Math.max(body, 0) + 0.025 * (vn(u * 6, v * 9) - 0.5), z]; }, { uv: 'world', crease: 60 }); }
 /** Two metres of sandbag breastwork, sagging and wet, 1 m high, facing +Z. */
 export function bags(b: B, x: number, y: number, z: number, yaw = 0) {
   const m = b.detail, r = (k: number) => hash(x * 3.1 + z * 7.7 + k * 1.37); m.push([x, y, z], [0, rad(yaw), 0]); let k = 0;
