@@ -3,13 +3,19 @@ import { psMaterial, G, setProbe, type PsMaterial } from './core/psmaterial';
 import { MeshBuilder, type Surface } from './core/mesh';
 import { toDynamic } from './core/toMesh';
 import type { Level } from './world/level';
+import type { CharacterModel } from './actors/characterModel';
+import { Blood } from './blood';
 
 /** Decals, puffs, bouncing cases, snow and rain. All cosmetic. */
 export class Fx {
   private decals: { m: THREE.Mesh; t: number }[] = []; private di = 0; private puffs: { m: THREE.Mesh; t: number; life: number; v: THREE.Vector3; grow: number; g: number }[] = [];
   private cases: { m: THREE.Object3D; v: THREE.Vector3; w: THREE.Vector3; t: number; n: number; heavy: boolean; kind: string; done: ((p: THREE.Vector3, s: Surface) => void) | null }[] = []; private mats = new Map<string, PsMaterial>(); private plane = new THREE.PlaneGeometry(1, 1);
-  onBounce: (p: THREE.Vector3, s: Surface, v: number, first: boolean) => void = () => {}; private weather: { m: THREE.Points; kind: 'snow' | 'rain'; box: number } | null = null; pools: { m: THREE.Mesh; t: number; max: number }[] = [];
-  constructor(private level: Level) {}
+  onBounce: (p: THREE.Vector3, s: Surface, v: number, first: boolean) => void = () => {}; private weather: { m: THREE.Points; kind: 'snow' | 'rain'; box: number } | null = null;
+  private bleeding: Blood; constructor(private level: Level) { this.bleeding = new Blood(level); }
+  /** A man is hit at `point` by something going along `dir`: what flies, what lands, what soaks into his clothes. `blade`: a stab. `quiet`: nothing in the air. */
+  blood(point: THREE.Vector3, dir: THREE.Vector3, part: 'head' | 'torso' | 'limb', model: CharacterModel, opts?: { blade?: boolean; quiet?: boolean }) { this.bleeding.hit(point, dir, part, model, opts); }
+  /** The body lying at `p` begins to bleed out on the floor. */
+  pool(p: THREE.Vector3) { this.bleeding.pool(p); }
   /** Used pictures and cases wait here for the next: the realistic renderer keeps notes for every mesh it has ever drawn, so a new one per spark would add up. */
   private spare = new Map<string, THREE.Object3D[]>();
   private quad(tex: string, mt: THREE.Material) { const m = (this.spare.get(tex)?.pop() as THREE.Mesh | undefined) ?? new THREE.Mesh(this.plane, mt); m.material = mt; m.quaternion.identity(); m.userData = { tex }; return m; }
@@ -19,9 +25,8 @@ export class Fx {
   decal(tex: string, p: THREE.Vector3, n: THREE.Vector3, size: number, glow = 0) {
     const mt = this.mat(tex, { blend: true, light: 'dynamic', depthWrite: false }).clone(); Object.assign(mt.uniforms, G); mt.uniforms.uGlow.value = glow; setProbe([mt], this.level.probe(tmp.copy(p).addScaledVector(n, 0.3)));
     const m = this.quad(tex, mt); m.position.copy(p).addScaledVector(n, 0.006); m.quaternion.setFromUnitVectors(Z, n); m.rotateZ(Math.random() * 6.28); m.scale.setScalar(size); m.renderOrder = 1; this.level.scene.add(m);
-    if (this.decals.length < 90) this.decals.push({ m, t: 0 }); else { const o = this.decals[this.di]; this.drop(o.m); for (const q of this.pools) if (q.m === o.m) q.t = 99; /* a pool that is wiped away grows no more */ this.decals[this.di] = { m, t: 0 }; this.di = (this.di + 1) % 90; } return m;
+    if (this.decals.length < 90) this.decals.push({ m, t: 0 }); else { const o = this.decals[this.di]; this.drop(o.m); this.decals[this.di] = { m, t: 0 }; this.di = (this.di + 1) % 90; } return m;
   }
-  pool(p: THREE.Vector3) { const f = this.level.physics.floor(p, 0.4, 1.2); if (!f || f.ny < 0.8) return; const m = this.decal('blood_pool', new THREE.Vector3(p.x, f.y, p.z), new THREE.Vector3(0, 1, 0), 0.05); this.pools.push({ m, t: 0, max: 0.75 + Math.random() * 0.4 }); }
   puff(tex: string, p: THREE.Vector3, v: THREE.Vector3, size: number, life: number, o: { grow?: number; g?: number; op?: number; add?: boolean; glow?: number } = {}) {
     if (this.puffs.length > 60) return; const mt = psMaterial({ tex, blend: !o.add, add: o.add, light: 'dynamic', depthWrite: false, opacity: o.op ?? 0.6, glow: o.glow ?? 0 }); setProbe([mt], this.level.probe(p)); const m = this.quad(tex, mt); m.position.copy(p); m.scale.setScalar(size); m.renderOrder = 3; m.userData.r = Math.random() * 6.28; this.level.scene.add(m); this.puffs.push({ m, t: 0, life, v: v.clone(), grow: o.grow ?? 1.5, g: o.g ?? 0 });
   }
@@ -49,7 +54,7 @@ export class Fx {
   update(dt: number, cam: THREE.Camera) {
     for (let i = this.puffs.length - 1; i >= 0; i--) { const p = this.puffs[i]; p.t += dt; const k = p.t / p.life; if (k >= 1) { this.drop(p.m); this.puffs.splice(i, 1); continue; } p.v.y -= p.g * dt; p.m.position.addScaledVector(p.v, dt); p.v.multiplyScalar(1 - dt * 3); p.m.scale.multiplyScalar(1 + p.grow * dt * (1 - k)); p.m.quaternion.copy(cam.quaternion); p.m.rotateZ(p.m.userData.r); const u = (p.m.material as PsMaterial).uniforms.uOpacity; p.m.userData.o ??= u.value; u.value = p.m.userData.o * (1 - k); }
     for (const c of this.cases) { if (c.t < 0) continue; c.t += dt; c.v.y -= 9.8 * dt; const L = c.v.length() * dt; if (L > 1e-5) { tmp.copy(c.v).normalize(); const h = this.level.physics.ray('bullet', c.m.position, tmp, L + 0.01); if (h) { const s = -c.v.dot(h.normal); c.m.position.copy(h.point).addScaledVector(h.normal, 0.008); c.v.addScaledVector(h.normal, s * 1.35).multiplyScalar(h.surface === 'carpet' || h.surface === 'snow' ? 0.25 : 0.55); c.w.copy(rnd(s * 9)); if (s > 0.35) { this.onBounce(c.m.position, h.surface, s, c.n === 0); } if (h.normal.y > 0.6 && c.n === 0 && c.done) { c.done(c.m.position.clone(), h.surface); c.done = null; } c.n++; if (h.normal.y > 0.6 && c.v.length() < 0.35) { c.t = -1; c.m.rotation.set(Math.PI / 2, 0, Math.random() * 6); } } else c.m.position.addScaledVector(c.v, dt); } c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; c.m.rotation.z += c.w.z * dt; if (c.t > 6) c.t = -1; }
-    for (const p of this.pools) if (p.t < 14) { p.t += dt; p.m.scale.setScalar(p.max * (1 - Math.exp(-p.t * 0.35))); }
+    this.bleeding.update(dt, cam);
     if (this.weather) (this.weather.m.material as THREE.ShaderMaterial).uniforms.H.value = G.uSnap.value.y || 480;
   }
 }

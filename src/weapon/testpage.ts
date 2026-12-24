@@ -73,7 +73,16 @@ function setPose(o: { do?: string; first?: string[]; gap?: number; t?: number; a
   if (o.at) { const out: string[] = []; let t = 0; for (const x of o.at) { run(x - t); t = x; view(0); draw(); out.push(pipe.renderer.domElement.toDataURL('image/png')); } return out; }
   run(o.t ?? 0); view(0); draw(); return gun.state;
 }
-const w = window as unknown as Record<string, unknown>; Object.assign(w, { pose: setPose, pipe, vmRef: () => vm, gunRef: () => gun, THREE, cam, redraw: () => { view(0); draw(); } });
+/** Steps through an action at 120 Hz (optionally broken off by another after `cut` seconds) and gives, for knife or gun and both hands, the longest way in one frame, the hardest change of it (a jump shows here), and the longest frame in ms. */
+function trace(o: { do: string; weapon?: WeaponName; first?: string[]; gap?: number; cut?: number; then?: string; to?: number; ctx?: Partial<ViewContext> }) {
+  setPose({ first: o.first, gap: o.gap, weapon: o.weapon, ctx: o.ctx }); let held: THREE.Object3D = vm.knife.visible ? vm.knife : vm.model.root; const nodes = () => [(held = vm.knife.visible ? vm.knife : vm.model.root.visible ? vm.model.root : held), vm.right.group, vm.left.group], n = Math.round((o.to ?? 1.2) * 120), was = nodes().map((x) => x.position.clone()), vel = was.map(() => new THREE.Vector3()), wq = nodes().map((x) => x.quaternion.clone()), rows = was.map(() => ({ way: 0, jerk: 0, at: 0, turn: 0 })); let ms = 0, name = nodes()[0];
+  for (let i = 0; i < n; i++) {
+    if (i === 0) DO[o.do](); if (o.then && i === Math.round((o.cut ?? 0) * 120)) DO[o.then](); const t0 = performance.now(); sim(1 / 120); view(1 / 120); ms = Math.max(ms, performance.now() - t0);
+    nodes().forEach((x, k) => { const d = x.position.clone().sub(was[k]), hid = k === 0 && x !== name || Math.max(x.position.y, was[k].y) < -0.24, j = d.distanceTo(vel[k]), r = rows[k]; if (!hid) { r.way = Math.max(r.way, d.length()); r.turn = Math.max(r.turn, x.quaternion.angleTo(wq[k]) / Math.PI * 180); if (j > r.jerk) { r.jerk = j; r.at = i / 120; } } vel[k].copy(d); was[k].copy(x.position); wq[k].copy(x.quaternion); }); name = nodes()[0];
+  }
+  return { rows: rows.map((r) => [+(r.way * 1000).toFixed(1), +(r.jerk * 1000).toFixed(1), +r.at.toFixed(3), +r.turn.toFixed(1)]), ms: +ms.toFixed(2) };
+}
+const w = window as unknown as Record<string, unknown>; Object.assign(w, { pose: setPose, trace, pipe, vmRef: () => vm, gunRef: () => gun, THREE, cam, redraw: () => { view(0); draw(); } });
 
 const ui = document.getElementById('ui')!, status = document.createElement('div'); status.id = 's';
 if (q.has('bare')) ui.remove(); else { for (const k of ['stovepipe', 'dud', 'ftf', 'lock', 'takedown', 'throw', 'interact', 'knife', 'pistol', 'slash', 'stab', 'knifeKill', 'inspect', 'inspectEnd', 'interactHeld', 'interactEnd', 'climb', 'over', 'reach', 'holster', 'draw', 'drag', 'dragEnd']) { const e = document.createElement('button'); e.textContent = k; e.onclick = DO[k]; ui.append(e); } const s = document.createElement('button'); s.textContent = 'slow motion'; s.onclick = () => { slow = slow === 1 ? 0.15 : 1; }; const r = document.createElement('button'); r.textContent = 'reset'; r.onclick = () => gun.reset(opts()); ui.append(s, r, status); }

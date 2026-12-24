@@ -71,7 +71,7 @@ export class Lamp {
   constructor(public d: LightDef, public index: number) { this.on = d.on !== false; }
 }
 
-const tmp = new THREE.Vector3(), tmpC = new THREE.Color();
+const tmpD = new THREE.Vector3(), tmp = new THREE.Vector3(), tmpC = new THREE.Color();
 const enc = new Uint8Array(4097); for (let i = 0; i <= 4096; i++) enc[i] = Math.min(255, Math.round(Math.pow((i / 4096) * 4, 1 / 2.2) / 2 * 255));
 const toByte = (x: number) => enc[Math.max(0, Math.min(4096, Math.round(x * 1024)))];
 
@@ -185,6 +185,13 @@ export class Level {
     const tot = a[0] * 0.3 + a[1] * 0.59 + a[2] * 0.11, f = bl ? Math.min(0.8, bs * 0.45 / (tot + 1e-3)) : 0.15;
     if (bl) { if (bl.d.type === 'sun') out.dir.set(...bl.d.dir!).negate().normalize(); else out.dir.set(bl.d.pos[0] - p.x, bl.d.pos[1] - p.y, bl.d.pos[2] - p.z).normalize(); } else out.dir.set(0.3, 0.9, 0.2).normalize();
     tmpC.setRGB(e(a[0]), e(a[1]), e(a[2])); out.amb.copy(tmpC).multiplyScalar(1.05 - f * 0.65); out.key.copy(tmpC).multiplyScalar(0.25 + f * 1.25); return out;
+  }
+  /** The wall or floor of the shell a hit lies on, for `lightOn`; -1 for furniture and doors, -2 for a boundary or a slope nobody sees. */
+  shellAt(p: THREE.Vector3, n: THREE.Vector3): number { const h = this.physics.soups.bullet.first(tmp.copy(p).addScaledVector(n, 0.03), tmpD.copy(n).negate(), 0.06), f = h ? h.faceIndex! >> 1 : 1e9, B = this.b; if (f < B.faces.length) return B.faces[f].mat.startsWith('sky') ? -2 : B.faces[f].chart; const m = B.faces.length * 2 + (this.meshTris ??= B.meshColliders.reduce((a, q) => a + q.tris.length / 9, 0)), k = h ? h.faceIndex! : 0; return k >= m && k < m + B.clips.filter((c) => c.bullet).length * 12 ? -2 : -1; }
+  private meshTris: number | undefined;
+  /** The baked light on that wall at a point, exactly as drawn in the classic picture: as a `light` attribute wants it. */
+  lightOn(chart: number, p: THREE.Vector3, out: THREE.Vector4): THREE.Vector4 {
+    const c = this.b.charts[chart], x = p.x - c.o[0], y = p.y - c.o[1], z = p.z - c.o[2], a = Math.min(0.9999, Math.max(0, (x * c.u[0] + y * c.u[1] + z * c.u[2]) / (c.w * c.w))) * (c.tw - 1), b = Math.min(0.9999, Math.max(0, (x * c.v[0] + y * c.v[1] + z * c.v[2]) / (c.h * c.h))) * (c.th - 1), i = Math.floor(a), j = Math.floor(b), W = this.b.atlas.w, B = this.bytes, o = ((c.y + j) * W + c.x + i) * 4, q = o + W * 4, f = a - i, g = b - j, at = (k: number) => ((B[o + k] * (1 - f) + B[o + 4 + k] * f) * (1 - g) + (B[q + k] * (1 - f) + B[q + 4 + k] * f) * g) / 255; return out.set(at(0), at(1), at(2), at(3));
   }
   private lit: { g: THREE.Group; p: THREE.Vector3 }[] = [];
   /** Light a static-ish object from the probes now and whenever lamps change. */

@@ -29,6 +29,10 @@ S('casing_carpet casing_snow', 'sfx', -43, 1, 8, pv=.05, gv=2)
 S('bullet_concrete bullet_wood bullet_metal bullet_glass', 'sfx', -17, 3, 90, pv=.05, gv=1.5)
 S('bullet_snow bullet_fabric bullet_flesh', 'sfx', -23, 2.5, 50, pv=.05, gv=1.5)
 S('bullet_whizz', 'sfx', -17, 2, 30, pv=.08, gv=1.5, wet=.4)
+# --- the knife
+S('knife_swing', 'foley', -35, 1, 10, pv=.06, gv=1.5)
+S('knife_hit', 'sfx', -28, 1.2, 18, pv=.05, gv=1.5)
+S('knife_draw', 'foley', -36, 1, 8, pv=.04)
 # --- feet and body
 J = dict(pv=.05, gv=1.5, poly=12)
 S('step_concrete step_tile step_wood step_metal step_stone', 'foley', -29, 1.8, 34, **J)

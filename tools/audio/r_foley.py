@@ -1,6 +1,6 @@
 """Feet, clothing, breath, bodies."""
 from cuts import *
-from r_gun import thump, ring, scrape
+from r_gun import thump, ring, scrape, tick
 RECIPES, recipe = reg()
 
 def sole(x, g=-9, f=(105, 62)):
@@ -42,6 +42,33 @@ def cl(v, sec):
     return unit(band(x, 220, 6500) * np.sin(np.linspace(0, np.pi, n(sec))) ** 1.2)
 @recipe('cloth')
 def _(name): return [cl(v, R(.24, .42)) for v in range(8)]
+def air(S, c, w, f):
+    """A thin blade through air: every band swells and dies with the speed, the high ones only while it is fastest."""
+    t = tt(S); y = np.zeros(len(t))
+    for k, g in ((.45, -5), (.75, 0), (1.15, 0), (1.8, -4), (2.8, -9), (4.2, -15)):
+        b = noise(S, f * k * .78, f * k * 1.28, 18); y += b / rms(b) * lin(g) * np.exp(-((t - c) / (w / k ** .55)) ** 2 * np.where(t < c, 1, .55)) * (1 + .22 * slow_noise(S, 45))
+    return unit(y)
+@recipe('knife_swing')
+def _(name): # the edge is fastest a tenth of a second in, with a sleeve behind it
+    out = []
+    for v in range(6):
+        c = R(.095, .11); out.append(fade(mix((air(.3, c, R(.034, .044), R(720, 980)), 0, 0), (cl(v + 2, .26), .0, -11)), .01, .09))
+    return out
+@recipe('knife_hit')
+def _(name): # cloth gives with a short rip, then a dull weight; nothing wet
+    out = []
+    for v in range(5):
+        rip = noise(.07, 1100, 5200) * decay(.07, .055, .004) * (1 + .5 * slow_noise(.07, 220))
+        out.append(fade(mix((unit(rip), 0, -7), (thump(150 * R(.92, 1.1), 68, .014, .08, .16, 1.5), .006, 0), (unit(shape(band(ev('R15-14', [.1, .9, 1.5, 2.2, 2.8][v], .2), 90, 2600), .1)), .005, -3), (cl(v + 4, .22), .015, -9), (nb(.1, 220, 1100, .06, .008), .018, -12)), .0008, .08))
+    return out
+@recipe('knife_draw')
+def _(name): # steel along leather, quicker towards the end, and the throat of the sheath letting go
+    out = []
+    for v in range(4):
+        S = R(.2, .25); t = tt(S); u = t / S; w = np.clip(u / .12, 0, 1) ** 1.5 * (.35 + .65 * u ** 1.4) * np.clip((1 - u) / .05, 0, 1); g = 1 + .45 * slow_noise(S, 130)
+        rub = noise(S, 500, 2600) * w * g + .5 * noise(S, 2400, 7000) * w * u * g
+        f0 = R(2900, 3300); out.append(fade(mix((unit(rub), .02, 0), (cl(v + 6, .3), 0, -7), (tick(v + 3, .03, .02), S + .012, -12), (ring([f0, f0 * 2.71, f0 * 4.1], .09, .2), S + .01, -25)), .006, .08))
+    return out
 @recipe('breath_calm')
 def _(name): # nose, slow: barely there
     out = []

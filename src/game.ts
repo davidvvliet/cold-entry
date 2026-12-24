@@ -199,25 +199,25 @@ export class Game {
   /** Changing over waits for the end of a reload; looking at the weapon waits for quiet hands. */
   private weapons(free: boolean, nb: boolean) {
     const inp = this.input, now = this.view.weapon; if (inp.take('pistol')) this.wish = 'pistol'; if (inp.take('knife')) this.wish = 'knife'; if (inp.take('swap')) this.wish = (this.wish ?? now) === 'knife' ? 'pistol' : 'knife';
-    if (this.wish && free && !this.pistol.action && !this.holding) { if (this.wish !== now) { this.busy = Math.max(this.busy, this.view.equip(this.wish)); audio.play(this.wish === 'knife' ? 'gun_lower' : 'gun_raise', { gain: 0.5, bus: 'foley' }); } this.wish = null; }
+    if (this.wish && free && !this.pistol.action && !this.holding) { if (this.wish !== now) { this.busy = Math.max(this.busy, this.view.equip(this.wish)); audio.play(this.wish === 'knife' ? 'gun_lower' : 'gun_raise', { gain: 0.5, bus: 'foley' }); if (this.wish === 'knife') audio.play('knife_draw', { delay: 0.12, bus: 'foley' }); } this.wish = null; }
     if (inp.take('inspect') && free && this.busy <= 0 && !this.holding && !this.pistol.action && this.pistol.ads < 0.1) this.view.action('inspect'); if (nb || this.holding) this.view.action('inspectEnd');
   }
   /** Left button cuts, right button stabs. A man who does not know you are behind him dies of either, without a sound. */
   private blade(kind: 'slash' | 'stab') {
     const n = this.takedownTarget(); if (n && !n.d.tough) { this.knifeKill(n); return; }
-    const K = KNIFE[kind]; this.busy = K.dur; this.view.action(kind); audio.play('cloth', { gain: 0.6, bus: 'foley' });
+    const K = KNIFE[kind]; this.busy = K.dur; this.view.action(kind); audio.play('knife_swing', { delay: kind === 'stab' ? 0.18 : 0, bus: 'foley' });
     this.after(K.hit, () => {
       if (this.player.dead || this.over) return; this.setCam(1); const o = this.cam.position.clone(), d = this.cam.getWorldDirection(new THREE.Vector3()), ph = this.level.physics, max = kind === 'slash' ? 1.45 : 1.6; let best: { n: Npc; t: number; part: 'head' | 'torso' | 'limb'; point: THREE.Vector3; dir: THREE.Vector3 } | null = null, wall: ReturnType<typeof ph.ray> | null = null;
       for (const a of kind === 'slash' ? [0, 0.16, -0.16, 0.32, -0.32] : [0, 0.07, -0.07]) { const dir = d.clone().applyAxisAngle(UP, a), h = ph.ray('bullet', o, dir, max); if (a === 0) wall = h; for (const q of this.npcs) { if (q.pos.distanceTo(o) > 3.2) continue; const r = q.model.raycast(o, dir, h ? h.t : max); if (r && (!best || (best.n.dead && !q.dead))) best = { n: q, dir, ...r }; } if (best && !best.n.dead) break; }
-      if (best) { const { n: m, part, dir, point } = best; audio.play('bullet_flesh', { pos: point, gain: 0.55 }); this.bleed(point, dir, part, m, true); if (!m.dead) m.hit(part, dir, (kind === 'stab' ? { head: 3.2, torso: 2.2, limb: 1.1 } : { head: 1.8, torso: 1.1, limb: 0.7 })[part] * (m.mode === 'routine' || m.mode === 'notice' ? 1.6 : 1) * (m.d.tough ? 0.55 : 1)); }
+      if (best) { const { n: m, part, dir, point } = best; audio.play('knife_hit', { pos: point }); this.bleed(point, dir, part, m, true); if (!m.dead) m.hit(part, dir, (kind === 'stab' ? { head: 3.2, torso: 2.2, limb: 1.1 } : { head: 1.8, torso: 1.1, limb: 0.7 })[part] * (m.mode === 'routine' || m.mode === 'notice' ? 1.6 : 1) * (m.d.tough ? 0.55 : 1)); }
       else if (wall) { audio.play(`bullet_${HIT[wall.surface] ?? 'concrete'}`, { pos: wall.point, gain: 0.12 }); this.noise(wall.point, 3, 'odd'); }
     });
   }
   private knifeKill(n: Npc) {
     if (this.drag) this.letGo(); this.busy = KNIFE.kill.dur; this.view.action('knifeKill'); n.mode = 'held'; n.state.speed = 0; audio.play('takedown', { pos: n.head(), gain: 0.7 }); this.noise(n.pos, 2, 'odd', n);
-    this.after(KNIFE.kill.hit, () => { const q = n.model.chestPos(new THREE.Vector3()); audio.play('bullet_flesh', { pos: q, gain: 0.4 }); this.bleed(q, new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw)), 'torso', n, true); n.die('choke', this.player.yaw - n.yaw); this.emit('takedown', n); this.after(1.8, () => { const c = n.model.chestPos(new THREE.Vector3()); this.fx.pool(c); this.oddity(c.setY(c.y + 0.1), 9, 'blood'); }); });
+    this.after(KNIFE.kill.hit, () => { const q = n.model.chestPos(new THREE.Vector3()); audio.play('knife_hit', { pos: q }); this.bleed(q, new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw)), 'torso', n, true); n.die('choke', this.player.yaw - n.yaw); this.emit('takedown', n); this.after(1.8, () => { const c = n.model.chestPos(new THREE.Vector3()); this.fx.pool(c); this.oddity(c.setY(c.y + 0.1), 9, 'blood'); }); });
   }
-  private bleed(point: THREE.Vector3, dir: THREE.Vector3, _part: 'head' | 'torso' | 'limb', _n: Npc, blade = false) { this.fx.puff('blood_spray', point, tmp.copy(dir).multiplyScalar(0.8), 0.12, 0.35, { grow: 4, op: 0.8 }); if (blade) return; const w = this.level.physics.ray('bullet', point, dir, 2.6); if (w) this.fx.decal('blood_spray', w.point, w.normal, 0.35 + Math.random() * 0.4); }
+  private bleed(point: THREE.Vector3, dir: THREE.Vector3, part: 'head' | 'torso' | 'limb', n: Npc, blade = false) { this.fx.blood(point, dir, part, n.model, { blade }); }
 
   // ---- hands: use, drag, takedown, throw --------------------------------------------------------
   private reachScan() {

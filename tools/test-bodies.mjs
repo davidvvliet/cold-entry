@@ -2,7 +2,7 @@
 import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2); const id = process.argv[2];
 const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 try {
-  const pg = await br.newPage({ viewport: { width: 640, height: 360 } }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message)); await pg.goto(`http://localhost:5199/cold-entry/?auto=${id}&manual=1`); await pg.waitForFunction('window.ready', null, { timeout: 45000 });
+  const pg = await br.newPage({ viewport: { width: 640, height: 360 } }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message)); await pg.goto(`http://localhost:${process.env.PORT ?? 5199}/cold-entry/?auto=${id}&manual=1`); await pg.waitForFunction('window.ready', null, { timeout: 45000 });
   console.log(id, JSON.stringify(await pg.evaluate(async () => { const w = window.ce, V = w.THREE.Vector3, out = {};
     for (const on of [false, true]) { await w.relaunch(null); const g = w.game; g.onOver = () => {}; w.advance(1); let joints = 0, behind = 0, bodies = 0, bad = 0, worst = 0, sink = 0, lift = 0; const ph = g.level.physics, was = g.npcs.length;
       for (const n of g.npcs) { if (!n.alive || !n.hostile) continue; // walk him to the nearest wall, facing it

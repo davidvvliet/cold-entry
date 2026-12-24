@@ -2,7 +2,7 @@
 import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2); const id = process.argv[2];
 const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 try {
-  const pg = await br.newPage({ viewport: { width: 640, height: 360 } }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message)); await pg.goto(`http://localhost:5199/cold-entry/?auto=${id}&manual=1`); await pg.waitForFunction('window.ready', null, { timeout: 45000 });
+  const pg = await br.newPage({ viewport: { width: 640, height: 360 } }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message)); await pg.goto(`http://localhost:${process.env.PORT ?? 5199}/cold-entry/?auto=${id}&manual=1`); await pg.waitForFunction('window.ready', null, { timeout: 45000 });
   console.log(id, JSON.stringify(await pg.evaluate(async () => { const w = window.ce, V = w.THREE.Vector3, out = {}, DT = w.DT, { R } = await import('/cold-entry/src/actors/charRagdoll.ts'), bones = ['L', 'R'].flatMap((q) => [['neck', 'sh' + q], ['sh' + q, 'el' + q], ['el' + q, 'wr' + q], ['neck', 'hip' + q], ['hip' + q, 'kn' + q], ['kn' + q, 'an' + q]]).map((b) => b.map((k) => R[k])); if (bones.flat().some((k) => k === undefined)) throw new Error('joint names changed');
     for (const on of [false, true]) { await w.relaunch(null); const g = w.game, p = g.player, ph = g.level.physics; g.onOver = () => {}; w.advance(0.5); const list = g.npcs.filter((n) => n.alive && n.hostile).slice(0, 7); for (const n of g.npcs) { n.frozen = true; n.mode = 'held'; }
       const r = { bodies: 0, seconds: 0, movedM: 0, checks: 0, crossing: 0, withFurniture: 0, worstBones: 0, dropped: 0, after: 0 };

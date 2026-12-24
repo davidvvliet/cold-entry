@@ -44,6 +44,12 @@ attribute vec4 light; attribute float tint;
 #else
 attribute float tint;
 #endif
+#ifdef WET
+attribute vec3 kdir; attribute vec3 kcol; varying vec3 vKd; varying vec3 vKc;
+#endif
+#ifdef WOUND
+varying vec3 vR;
+#endif
 varying vec4 vLight; varying vec3 vAff; varying vec2 vUvP; varying vec3 vW; varying vec3 vN; varying float vTint;
 void main(){
   vec3 objectNormal = normal;
@@ -78,6 +84,12 @@ void main(){
   vUvP = u; vAff = vec3(u * c.w, c.w);
   vTint = tint <= 0. ? 1. : tint;
   vLight = vec4(0.);
+  #ifdef WET
+    vKd = kdir; vKc = kcol;
+  #endif
+  #ifdef WOUND
+    vR = position;
+  #endif
   #if defined(LM)
     vLm = lmuv;
   #elif defined(VC)
@@ -88,7 +100,7 @@ void main(){
 const frag = /* glsl */`
 precision highp float;
 uniform sampler2D map; uniform float uAffine; uniform vec3 uFogColor; uniform vec3 uFog; uniform vec3 uColor; uniform float uOpacity;
-uniform vec3 uFlash; uniform float uGlow; uniform float uSpec;
+uniform vec3 uFlash; uniform float uGlow; uniform float uSpec; uniform float uWet;
 #ifdef LM
 uniform sampler2D uLightmap; varying vec2 vLm;
 #endif
@@ -110,6 +122,20 @@ uniform sampler2D uCastMap0; uniform sampler2D uCastMap1; uniform sampler2D uCas
 float cs(sampler2D m, vec4 p){ if (p.w < 0.) return 0.; vec3 q = p.xyz / p.w * .5 + .5; if (q.x<0.||q.x>1.||q.y<0.||q.y>1.) return 0.; vec2 e = vec2(1./160.); float s = 0.; for (int i = 0; i < 4; i++) s += step(texture2D(m, q.xy + e * (vec2(float(i&1), float(i>>1)) - .5)).r + .0005, q.z); return s * .25; }
 // how much of the light here comes from that lamp
 float castSh(int i, vec3 n, float have, float s){ if (s <= 0.) return 0.; vec3 d = uCastPos[i] - vW; float L2 = dot(d, d); float e = uCastPow[i].x * max(dot(n, d) / sqrt(L2), 0.) / (L2 + .12); float mine = pow(e, .4545); return s * clamp(mine / max(have, .02), 0., .82); }
+#ifdef WET
+varying vec3 vKd; varying vec3 vKc;
+#endif
+#ifdef WOUND
+uniform vec4 uWound[8]; varying vec3 vR;
+float wh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float wn(vec3 p){ vec3 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(mix(wh(i), wh(i + vec3(1,0,0)), f.x), mix(wh(i + vec3(0,1,0)), wh(i + vec3(1,1,0)), f.x), f.y), mix(mix(wh(i + vec3(0,0,1)), wh(i + vec3(1,0,1)), f.x), mix(wh(i + vec3(0,1,1)), wh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+// blood in the clothes: x how soaked, y the hole itself. A wound is a point on the resting body, and in w the way the cloth faces there (whole numbers) and how far it has spread (metres). It creeps along threads and runs down
+vec2 wounded(vec3 p){
+  vec2 s = vec2(0.); if (uWound[0].w <= 0.) return s; float g = (wn(p * 46.) - .5) * .9 + (wn(p * 150.) - .5) * .45;
+  for (int i = 0; i < 8; i++) { vec4 w = uWound[i]; if (w.w <= 0.) break; float k = floor(w.w), r = w.w - k, a = mod(k, 32.) * .19635, b = (floor(k / 32.) / 7. - .5) * 3.14159; vec3 d = p - w.xyz; if (dot(d, d) > .09) continue; vec3 n = vec3(sin(a) * cos(b), sin(b), cos(a) * cos(b)); d -= n * dot(d, n) * .6; d.y *= d.y < 0. ? .62 : 1.12; float l = length(d); s = max(s, vec2(smoothstep(r * 1.08, r * .80, l + g * r * .55), smoothstep(.0085, .0055, l + g * .003))); }
+  return s;
+}
+#endif
 void main(){
   vec2 u = mix(vUvP, vAff.xy / vAff.z, uAffine);
   vec4 t = texture2D(map, u);
@@ -117,6 +143,9 @@ void main(){
     if (t.a < .5) discard;
   #endif
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+  #ifdef WOUND
+    vec2 wd = wounded(vR); t.rgb = mix(t.rgb, t.rgb * vec3(.32, .045, .04) + vec3(.034, .0035, .003), wd.x * .95) * (1. - .7 * wd.y);
+  #endif
   vec3 L;
   #if defined(LM)
     vec4 l = texture2D(uLightmap, vLm); L = l.rgb * 2. + uFlash * l.a * 2.;
@@ -149,6 +178,15 @@ void main(){
       col += (uKeyCol + uAmb * .4) * uSpec * (pow(max(dot(n, H), 0.), 24.) * (t.g + .25) * 1.6 + fr * .35);
     #endif
   #endif
+  #ifdef WET
+  { // fluid stands a little proud and throws back what light there is: a lamp as a glint, the room at a slant
+    vec3 V = normalize(cameraPosition - vW), px = dFdx(vW), py = dFdy(vW), r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 g = sign(det) * (dFdx(t.a) * r1 + dFdy(t.a) * r2) * .0015, b = normalize(abs(det) * n - g + n * 1e-9);
+    col += (vKc * (1. - sd) * pow(max(dot(b, normalize(V + vKd)), 0.), 26.) * .30 + L * pow(1. - max(dot(b, V), 0.), 4.) * .40) * uWet;
+  }
+  #endif
+  #ifdef WOUND
+  if (wd.x > 0.) { vec3 V = normalize(cameraPosition - vW); col += wd.x * ((uKeyCol + uAmb * .3) * pow(max(dot(n, normalize(V + uKeyDir)), 0.), 22.) * .16 + L * pow(1. - max(dot(n, V), 0.), 4.) * .06); }
+  #endif
   float dist = length(vW - cameraPosition);
   float fg = clamp((dist - uFog.x) / (uFog.y - uFog.x), 0., 1.); fg = fg * (2. - fg) * uFog.z;
   #ifdef ADD
@@ -173,6 +211,7 @@ export interface PsOpts {
   spec?: number; // cheap sheen for metal, wet floors
   cut?: boolean; blend?: boolean; add?: boolean; double?: boolean; opacity?: number;
   scroll?: [number, number]; affine?: number; depthWrite?: boolean;
+  /** a film of fluid that shines; its shape needs `kdir` and `kcol` (src/blood.ts) */ wet?: number; /** stains on a person, see src/actors/charWounds.ts */ wounds?: THREE.Vector4[];
 }
 
 export type PsMaterial = THREE.ShaderMaterial;
@@ -186,7 +225,7 @@ export function psMaterial(o: PsOpts): PsMaterial {
   if (cut) defines.CUT = '';
   if (o.blend) defines.BLEND = '';
   if (o.add) defines.ADD = '';
-  if (o.spec) defines.SPEC = '';
+  if (o.spec) defines.SPEC = ''; if (o.wet) defines.WET = ''; if (o.wounds) defines.WOUND = '';
   const m = new THREE.ShaderMaterial({
     vertexShader: vert, fragmentShader: frag, defines,
     uniforms: {
@@ -195,7 +234,7 @@ export function psMaterial(o: PsOpts): PsMaterial {
       map: { value: typeof o.tex === 'string' ? texture(o.tex) : o.tex },
       uLightmap: { value: o.lightmap ?? null },
       uColor: { value: new THREE.Color(o.color ?? 0xffffff) },
-      uOpacity: { value: o.opacity ?? 1 }, uGlow: { value: o.glow ?? 0 }, uSpec: { value: o.spec ?? 0 },
+      uOpacity: { value: o.opacity ?? 1 }, uGlow: { value: o.glow ?? 0 }, uSpec: { value: o.spec ?? 0 }, ...(o.wet ? { uWet: { value: o.wet } } : {}), ...(o.wounds ? { uWound: { value: o.wounds } } : {}),
       uScroll: { value: new THREE.Vector2(...(o.scroll ?? [0, 0])) },
       uAmb: { value: new THREE.Color(0.5, 0.5, 0.5) }, uKeyCol: { value: new THREE.Color(0.5, 0.5, 0.5) },
       uKeyDir: { value: new THREE.Vector3(0.4, 0.8, 0.4).normalize() }, uAmbFlash: { value: 0 },

@@ -7,6 +7,7 @@ import { gear, gearAtlas, type GearName } from './charGear';
 import { GUN, GUN_MAT, gunGeometry, type GunName, type GunSpec } from '../weapon/guns';
 import { C, CAPTIVE, NC, PROP, poseTargets } from './charPoses';
 import { R, RN, Ragdoll } from './charRagdoll';
+import { WOUNDS } from './charWounds';
 
 export type Outfit = 'office_guard' | 'soldier' | 'winter' | 'castle' | 'officer' | 'suit' | 'suit_grey' | 'king' | 'waiter' | 'gunman' | 'engineer' | 'hostage_m' | 'hostage_f' | 'guest_m' | 'guest_f' | 'priest' | /** helmet, goggles, life vest */ 'naval';
 export const OUTFITS: Outfit[] = ['office_guard', 'soldier', 'winter', 'castle', 'officer', 'suit', 'suit_grey', 'king', 'waiter', 'gunman', 'engineer', 'hostage_m', 'hostage_f', 'guest_m', 'guest_f', 'priest', 'naval'];
@@ -32,7 +33,7 @@ interface Kick { x: number; v: number }
 const flipP = (p: THREE.Vector3) => { p.x = -p.x; }, flipQ = (q: THREE.Quaternion) => { q.set(q.x, -q.y, -q.z, q.w); };
 
 export class CharacterModel {
-  group = new THREE.Group(); mats: PsMaterial[] = []; footstep = false;
+  group = new THREE.Group(); mats: PsMaterial[] = []; footstep = false; /** stains on his clothes, on the resting body: kept by src/blood.ts, read by both pictures */ readonly wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4());
   /** Optional: keep a falling or dragged body out of walls. Move `p` (world, radius `r`) to a free place. */
   collide?: (p: THREE.Vector3, r: number) => void;
   private rig: Rig; private body: Body; private sk: THREE.Skeleton; private meshes: THREE.SkinnedMesh[] = []; private bs = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
@@ -70,7 +71,7 @@ export class CharacterModel {
   private attachBody() {
     for (const o of this.meshes) { this.group.remove(o); } this.mats.length = 0; if (this.gearMat) this.mats.push(this.gearMat); if (this.gunMat) this.mats.push(this.gunMat); this.meshes.length = 0;
     for (const p of this.body.parts) {
-      const m = psMaterial({ tex: p.tex, cut: p.cut, double: p.double, spec: p.spec }), o = new THREE.SkinnedMesh(p.geo, m); o.bindMode = 'detached'; o.bind(this.sk, new THREE.Matrix4()); o.boundingSphere = this.bs; this.mats.push(m); this.meshes.push(o); this.group.add(o);
+      const m = psMaterial({ tex: p.tex, cut: p.cut, double: p.double, spec: p.spec, wounds: this.wounds }), o = new THREE.SkinnedMesh(p.geo, m); o.bindMode = 'detached'; o.bind(this.sk, new THREE.Matrix4()); o.boundingSphere = this.bs; this.mats.push(m); this.meshes.push(o); this.group.add(o);
     }
   }
 

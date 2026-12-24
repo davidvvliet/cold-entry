@@ -5,7 +5,7 @@ Everything here is CC0 or made for this game.
 <!-- materials: written by tools/hd-textures/docs.py -->
 ## Materials (`public/hd/tex`, `public/hd/materials.json`)
 
-352 materials, masks, decals and skies for the realistic mode. 243 are built on the sources below, 109 are made entirely in code.
+353 materials, masks, decals and skies for the realistic mode. 243 are built on the sources below, 110 are made entirely in code.
 
 Every source is **CC0 1.0 (public domain dedication)**: free to use, change and redistribute, no attribution required.
 - Poly Haven licence: https://polyhaven.com/license
@@ -174,7 +174,7 @@ python3 docs.py             # this section
 | [Cleveland Museum of Art 169651: Andrea Appiani, Portrait of a Musician, c. 1800 (frame only)](https://openaccess-api.clevelandart.org/api/artworks/169651) | photograph of the work | gold_frame |
 
 ### Made entirely in code
-bathroom_tile, bathroom_tile_green, blinds, blinds_shut, blood_pool, blood_spray, blue_noise, bone_china, bottle_glass, brass_case, bullet_hole_glass, bullet_hole_metal, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, ceiling_tile, ceiling_tile_b, chrome, clock_face, clock_face_en, clock_face_ru, computer_front, computer_front_de, computer_front_ru, copper_bullet, crt_cam_a, crt_cam_a_de, crt_cam_b, crt_cam_b_de, crt_cam_b_ru, crt_cam_c, crt_cam_c_de, crt_static, crt_text, crt_text_en, crt_text_ru, detail_concrete, detail_fabric, detail_leather, detail_metal, detail_paper, detail_plaster, detail_snow, detail_wood, door_steel_b, dust, enamel_white, facade_night, fog_wisp, footprint_mud, galvanised, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, keyboard, keyboard_en, keyboard_ru, leaf, lens_dirt, light_cone, light_glow, light_switch, marble_floor_b, mask_puddle, military_wall_two_tone, military_wall_two_tone_b, muzzle_flash_a, muzzle_flash_b, paper_stack, plastic_black, plastic_cream, plastic_white, poster_a, poster_a_ru, poster_b, poster_b_de, poster_b_ru, poster_c, poster_c_de, poster_c_ru, poster_d, poster_d_en, poster_d_ru, radar_screen, raindrop, raised_floor, scorch, shadow_blob, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, vent_grate, vent_grate_b, vent_metal, vent_metal_b, vent_seam, wall_partition, water_dark, window_city_night, woodchip
+bathroom_tile, bathroom_tile_green, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, blue_noise, bone_china, bottle_glass, brass_case, bullet_hole_glass, bullet_hole_metal, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, ceiling_tile, ceiling_tile_b, chrome, clock_face, clock_face_en, clock_face_ru, computer_front, computer_front_de, computer_front_ru, copper_bullet, crt_cam_a, crt_cam_a_de, crt_cam_b, crt_cam_b_de, crt_cam_b_ru, crt_cam_c, crt_cam_c_de, crt_static, crt_text, crt_text_en, crt_text_ru, detail_canvas, detail_concrete, detail_fabric, detail_leather, detail_metal, detail_paper, detail_plaster, detail_snow, detail_wood, door_steel_b, dust, enamel_white, facade_night, fog_wisp, footprint_mud, galvanised, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, keyboard, keyboard_en, keyboard_ru, leaf, lens_dirt, light_cone, light_glow, light_switch, marble_floor_b, mask_puddle, military_wall_two_tone, military_wall_two_tone_b, muzzle_flash_a, muzzle_flash_b, paper_stack, plastic_black, plastic_cream, plastic_white, poster_a, poster_a_ru, poster_b, poster_b_de, poster_b_ru, poster_c, poster_c_de, poster_c_ru, poster_d, poster_d_en, poster_d_ru, radar_screen, raindrop, raised_floor, scorch, shadow_blob, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, vent_grate, vent_grate_b, vent_metal, vent_metal_b, vent_seam, wall_partition, water_dark, window_city_night, woodchip
 
 All names, places, flags, arms and makers shown are invented.
 <!-- end materials -->
@@ -230,7 +230,7 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | [Poly Haven: metal_jerrycan_green](https://polyhaven.com/a/metal_jerrycan_green) | model with its maps | jeep, jerry_can, workbench_set |
 | [Poly Haven: metal_office_desk](https://polyhaven.com/a/metal_office_desk) | model with its maps | desk |
 | [Poly Haven: metal_tool_chest](https://polyhaven.com/a/metal_tool_chest) | model with its maps | tool_chest |
-| [Poly Haven: metal_toolbox](https://polyhaven.com/a/metal_toolbox) | model with its maps | toolbox, workbench_set |
+| [Poly Haven: metal_toolbox](https://polyhaven.com/a/metal_toolbox) | model with its maps | cleaning_cart, toolbox, workbench_set |
 | [Poly Haven: old_bed_frame](https://polyhaven.com/a/old_bed_frame) | model with its maps | barrack_bed |
 | [Poly Haven: old_gas_mask](https://polyhaven.com/a/old_gas_mask) | model with its maps | gas_mask |
 | [Poly Haven: pipe_wrench](https://polyhaven.com/a/pipe_wrench) | model with its maps | tool_board, workbench_set |

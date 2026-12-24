@@ -65,7 +65,7 @@ export class FrameBlend {
   private p = new V(); private pv = new V(); private r = new V(); private rv = new V(); private a = 99; private last: Fr | null = null; private vel = new V(); private spin = new V();
   constructor(private w: number) {}
   cut(t: Fr) {
-    if (!this.last) return; this.p.copy(this.last.p).sub(t.p); this.pv.copy(this.vel).clampLength(0, 4); this.r.copy(turn(new Q().copy(this.last.q).multiply(t.q.clone().invert()))); this.rv.copy(this.spin).clampLength(0, 14); this.a = 0;
+    if (!this.last) return; this.p.copy(this.last.p).sub(t.p); this.pv.copy(this.vel).clampLength(0, 5); this.r.copy(turn(new Q().copy(this.last.q).multiply(t.q.clone().invert()))); this.rv.copy(this.spin).clampLength(0, 20); this.a = 0;
     this.pv.addScaledVector(this.p, this.w); this.rv.addScaledVector(this.r, this.w); // critically damped: x = (x0 + (v0 + w x0) t) e^-wt
   }
   run(t: Fr, dt: number): Fr {

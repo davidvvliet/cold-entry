@@ -21,7 +21,7 @@ candle_wax silver brass bone_china velvet_red bed_linen fur armor_steel banquet_
 grass_dead gravel mud rock asphalt asphalt_wet
 uniform_{office_guard,soldier,winter,castle} suit_black suit_grey shirt_white balaclava leather_black leather_brown webbing skin_base glove_black face_{a,b,c,d,e,f} hair_dark hair_grey hair_blond
 gun_steel gun_steel_worn gun_grip_wood gun_grip_black suppressor_black brass_case copper_bullet
-muzzle_flash_a muzzle_flash_b smoke_puff spark blood_spray blood_pool bullet_hole_{concrete,metal,wood,glass} snowflake raindrop light_cone light_glow dust shadow_blob
+muzzle_flash_a muzzle_flash_b smoke_puff spark blood_spray blood_pool blood_spat blood_mist bullet_hole_{concrete,metal,wood,glass} snowflake raindrop light_cone light_glow dust shadow_blob
 plastic_white plastic_cream plastic_black enamel_white chrome upholstery glass_dark bottle_glass cardboard car_paint_silver car_paint_blue terracotta newspaper leaf crt_text crt_cam_{a,b,c}""")
 SURF = set('concrete tile wood carpet metal snow stone grass gravel glass fabric dirt water ice'.split())
 m = json.load(open(lib.ROOT + '/src/core/materials.json')); bad = [f'missing {n}' for n in NAMES if n not in m]; tot = 0

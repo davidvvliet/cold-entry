@@ -183,6 +183,20 @@
 "ia/SSE_Library_FIGHT__FGHTImpt_Fist_crack_face_punch_CS_USC.wav"
 ],
 "bullet_whizz": [],
+"knife_swing": [
+"fsd/97171.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav"
+],
+"knife_hit": [
+"fsd/97171.wav",
+"ia/Red_Library_Fights__R15-14-Soft_Punches.wav",
+"ia/Red_Library_Foley_Props_2__R18-13-Heavy_Clothing_Movement_in_Room.wav"
+],
+"knife_draw": [
+"fsd/97171.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
 "step_concrete": [
 "fsd/273106.wav",
 "fsd/273116.wav"
