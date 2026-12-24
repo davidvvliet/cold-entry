@@ -23,7 +23,7 @@ export class HdLevel {
         if (!lib.has(name)) return plain(name, x, y, z, yaw, o); const t = o?.noshadow ? b.noshadow : b.detail; t.push([x, y, z], [0, yaw * Math.PI / 180, 0]); const m = t.m.clone() as unknown as THREE.Matrix4; t.pop(); (b as unknown as { seed: number }).seed++;
         this.placed.push({ name, variant: lib.pick(name, o), on: o?.on !== false, m, lo: [], hi: [], shadow: !o?.noshadow }); return b;
       };
-    })); this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string } | undefined; if (q) this.wants.push(q.name); }); this.light = new BakedLight(level, this.b);
+    })); this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined; if (q) { if (lib.has(q.name)) lib.pick(q.name, q.o); this.wants.push(q.name); } }); this.light = new BakedLight(level, this.b);
   }
   async build(breath: () => Promise<unknown>) {
     const { b } = this, lay = this.light.layout;

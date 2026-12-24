@@ -13,6 +13,8 @@ import { props } from '../props/index';
 interface Layer { name: string; max: number; mono: boolean; runs: Uint8Array; data: Uint8Array; count: number; w: number }
 export interface SkyDef { top: string; horizon: string; ground?: string; stars?: number; moon?: V3; clouds?: number; glow?: string; glowDir?: V3 }
 
+/** Which built leaf (tools/hd-props/sets/doors.py) the realistic picture shows for a door finish; the classic picture does not use it. */
+const LEAF: Record<string, string> = { door_office: 'leaf_office', door_steel: 'leaf_steel', door_steel_b: 'leaf_steel_b', painted_metal_grey: 'leaf_metal', painted_metal_grey_b: 'leaf_metal', painted_door: 'leaf_painted', painted_door_b: 'leaf_painted_b', painted_door_c: 'leaf_painted_c', castle_door: 'leaf_castle' };
 export class Door {
   group = new THREE.Group(); box: DynBox; angle = 0; target = 0; speed = 2.6; locked: boolean; leaf: THREE.Group; private pivot = new THREE.Vector3(); private yaw0: number; private closedAt = 0;
   lastProbe = -1;
@@ -25,7 +27,7 @@ export class Door {
       else { b.box('brass#spec0.6', [0.045, 0.16, 0.008], [w - 0.08, 1.02, s * (d.t / 2 + 0.004)], { tess: 9 }); b.cyl('brass#spec0.6', 0.011, 0.011, 0.05, [w - 0.08, 1.05, s * (d.t / 2 + 0.028)], { rot: [Math.PI / 2, 0, 0], seg: 6 }); b.box('brass#spec0.6', [0.12, 0.02, 0.018], [w - 0.13, 1.05, s * (d.t / 2 + 0.055)], { tess: 9, bevel: 0.004 }); }
     }
     }, b = new MeshBuilder(); make(b);
-    this.leaf = toDynamic(b, make); this.group.add(this.leaf);
+    this.leaf = toDynamic(b, make); this.group.add(this.leaf); const hd = LEAF[d.mat]; if (hd) this.leaf.userData.prop = { name: hd, o: { w: +d.w.toFixed(3), h: +d.h.toFixed(3) } };
     const lo = d.hinge === 'lo', half = w / 2;
     // leaf geometry runs from the hinge along local +X
     if (d.axis === 'x') { this.pivot.set(d.pos[0] + (lo ? -half : half), d.pos[1] + 0.008, d.pos[2]); this.yaw0 = lo ? 0 : Math.PI; }

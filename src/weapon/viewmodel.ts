@@ -70,10 +70,12 @@ function gunSdf(x: number, y: number, z: number) {
 const capSdf = (cs: { a: THREE.Vector3; b: THREE.Vector3; r: number }[], x: number, y: number, z: number) => { let m = 1; for (const { a, b, r } of cs) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, t = c01(((x - a.x) * dx + (y - a.y) * dy + (z - a.z) * dz) / (dx * dx + dy * dy + dz * dz)); m = Math.min(m, Math.hypot(x - a.x - dx * t, y - a.y - dy * t, z - a.z - dz * t) - r); } return m; };
 
 // ---------------------------------------------------------------- where the hands go
-/** right hand on the grip (gun frame) */
-const RIGHT = axes(new V(0.0085, -0.053, 0.054), [0.2, -0.2, -0.95], [0.97, 0.0, 0.2]);
-const R_START = pose([-2, 20, 20, 10], [0, 20, 40, 10], [0, 20, 40, 10], [2, 20, 40, 10], [30, 14, 14, 8]);
-const R_TRIGGER = [-8, 14, 44, 30].map((a) => a * D), R_PULL = [-8, 15, 52, 38].map((a) => a * D), R_STRAIGHT = [-12, -2, 9, 6].map((a) => a * D);
+/** Right hand on the grip (gun frame), solved against the triangles of the frame and grips, not by eye: web under the tang, thumb round the left side,
+ *  three fingers across the front strap with their pads on the left panel, every joint within 2 mm of the surface. Angles in degrees as in `pose`. */
+const RIGHT = axes(new V(0.0076, -0.0656, 0.0579), [0.284, -0.076, -0.956], [0.957, 0.077, 0.279]);
+const GRIP = pose([-9.1, 3, 88.9, 14.3], [-10.5, 71.5, 86.7, 41.8], [-9.5, 69, 80.3, 49.7], [-14, 52.6, 68.6, 48.6], [23, 37, -14, -12]);
+/** first finger: pad on the trigger, trigger home, straight along the frame above the guard */
+const R_TRIGGER = [-9.1, 3, 88.9, 14.3].map((a) => a * D), R_PULL = [-9.3, 2.3, 95.2, 8].map((a) => a * D), R_STRAIGHT = [-21.5, 27.1, 2, 6.4].map((a) => a * D);
 /** left hand wrapped round it (gun frame) */
 const LEFT = axes(new V(-0.052, -0.094, 0.046), [0.02, -0.03, -0.99], [-0.99, -0.06, -0.02]);
 const L_START = pose([0, 14, 20, 10], [0, 14, 20, 10], [0, 14, 20, 10], [2, 14, 20, 10], [24, 8, 8, 4]);
@@ -81,8 +83,10 @@ const L_START = pose([0, 14, 20, 10], [0, 14, 20, 10], [0, 14, 20, 10], [2, 14, 
 const OVER = axes(new V(-0.078, 0.021, 0.066), [0.84, 0.06, -0.55], [0.0, 0.93, 0.36]);
 /** cupped under the nose of the slide, for easing it back a little (gun frame) */
 const NOSE = axes(new V(-0.082, -0.05, -0.148), [0.93, 0.3, -0.12], [0.3, -0.93, 0.12]);
-/** magazine held as it is drawn from the pouch: base in the palm, index finger up its front edge (magazine frame) */
-const MAGHOLD = axes(new V(-0.0539, -0.1598, 0.0285), [0.744, 0.427, -0.514], [0.183, -0.87, -0.458]);
+/** Magazine held as it is drawn from the pouch and as it is looked at (magazine frame), solved like the grip: base in the palm, first and middle finger
+ *  up its front edge, the others on one flat, the thumb along the other, and the count holes at the back left clear. */
+const MAGHOLD = axes(new V(-0.015, -0.1805, 0.0159), [0.177, 0.851, -0.495], [0.214, -0.524, -0.824]);
+const MAG = pose([15.6, 42.3, 4, 2.5], [17.9, 34.7, 4, 7.7], [10.1, 42.7, 7.4, 25], [-13.8, 41.2, 4, 2.8], [-9.2, 26.9, -12, -2.1]);
 /** open palm under its base, which is how it is driven home: the fingers have to clear the other hand (magazine frame) */
 const MAGPUSH = axes(new V(-0.015, -0.126, 0.048), [0.3, 0, -0.954], [0.05, -0.998, 0.02]);
 const POUCH = fr(-0.13, -0.4, -0.2, -50, 25, 10);
@@ -117,15 +121,13 @@ export class ViewModel {
     this.scene.add(this.rig); this.rig.add(this.gun, this.left.group); this.gun.add(this.right.group);
     // close both hands on the real shape, once
     const R = RIGHT, L = LEFT, tmp = new V(), at = (f: Fr, fn: (x: number, y: number, z: number) => number) => (x: number, y: number, z: number) => { tmp.set(x, y, z).applyQuaternion(f.q).add(f.p); return fn(tmp.x, tmp.y, tmp.z); };
-    let grip = closeOn(R_START, at(R, gunSdf), false, [1, 2, 3, 4]); R_TRIGGER.forEach((a, i) => (grip[i] = a)); grip = grip.slice();
+    const grip = GRIP.slice();
     const rc = handCapsules(grip, false).map((c) => ({ a: c.a.applyQuaternion(R.q).add(R.p), b: c.b.applyQuaternion(R.q).add(R.p), r: c.r }));
     const held = (x: number, y: number, z: number) => Math.min(gunSdf(x, y, z), capSdf(rc, x, y, z));
     const support = wrapOn(L_START, at(L, held), true, [0, 1, 2, 3, 4], 0.002);
     const over = closeOn(pose([2, 20, 10, 5], [0, 20, 10, 5], [0, 20, 10, 5], [0, 20, 10, 5], [38, 30, 4, 4]), at(OVER, gunSdf), true);
     const nose = closeOn(pose([0, 24, 12, 6], [0, 24, 12, 6], [0, 24, 12, 6], [0, 24, 12, 6], [44, 24, 4, 4]), at(NOSE, gunSdf), true);
-    const magS = (x: number, y: number, z: number) => Math.min(box(x, y + 0.054, z, 0.0092, 0.054, 0.0168, 0.002), box(x, y + 0.107, z, 0.0105, 0.002, 0.019, 0.001));
-    const mag = wrapOn(pose([-15, 12, 6, 4], [-2, 12, 12, 8], [2, 16, 14, 8], [6, 20, 16, 8], [21, -10, 4, 4]), at(MAGHOLD, magS), true);
-    this.poses = { grip, support, over, nose, mag, slap: pose([-4, 6, 8, 5], [0, 5, 9, 6], [4, 6, 11, 7], [10, 7, 14, 8], [58, 6, 8, 6]), reach: pose([-5, 14, 20, 12], [0, 20, 26, 14], [3, 26, 32, 16], [8, 32, 38, 18], [44, 16, 10, 8]), book: pose([-3, -4, 6, 4], [0, -4, 6, 4], [3, -4, 7, 4], [8, -2, 8, 4], [44, 34, 26, 14]), push: pose([-8, 6, 12, 8], [0, 6, 12, 8], [6, 8, 14, 8], [14, 12, 18, 10], [54, 14, 6, 6]) };
+    this.poses = { grip, support, over, nose, mag: MAG, slap: pose([-4, 6, 8, 5], [0, 5, 9, 6], [4, 6, 11, 7], [10, 7, 14, 8], [58, 6, 8, 6]), reach: pose([-5, 14, 20, 12], [0, 20, 26, 14], [3, 26, 32, 16], [8, 32, 38, 18], [44, 16, 10, 8]), book: pose([-3, -4, 6, 4], [0, -4, 6, 4], [3, -4, 7, 4], [8, -2, 8, 4], [44, 34, 26, 14]), push: pose([-8, 6, 12, 8], [0, 6, 12, 8], [6, 8, 14, 8], [14, 12, 18, 10], [54, 14, 6, 6]) };
     this.right.group.position.copy(R.p); this.right.group.quaternion.copy(R.q); this.right.pose = grip.slice();
     // contact shade, worked out in the held position
     const lc = handCapsules(support, true).map((c) => ({ a: c.a.applyQuaternion(L.q).add(L.p), b: c.b.applyQuaternion(L.q).add(L.p), r: c.r }));

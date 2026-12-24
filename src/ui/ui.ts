@@ -14,6 +14,14 @@ export class Ui {
   font(px: number, b = false) { this.c.font = `${b ? 'bold ' : ''}${px}px "Courier New", Courier, monospace`; }
   text(t: string, x: number, y: number, px = 12, col = '#b9b4a4', o: { b?: boolean; a?: CanvasTextAlign; sp?: number } = {}) { this.font(px, o.b); this.c.fillStyle = col; this.c.textAlign = o.a ?? 'left'; (this.c as unknown as { letterSpacing: string }).letterSpacing = (o.sp ?? 0) + 'px'; this.c.fillText(t, Math.round(x), Math.round(y)); const m = this.c.measureText(t).width; (this.c as unknown as { letterSpacing: string }).letterSpacing = '0px'; return m; }
   para(t: string, x: number, y: number, w: number, px = 11, col = '#a8a392', lh = px * 1.4, max = 1e9) { this.font(px); let l = '', n = 0; const out = (s: string) => { if (n < max) this.text(s.slice(0, Math.max(0, max - n)), x, y, px, col); n += s.length; y += lh; }; for (const q of t.split(' ')) { if (this.c.measureText(l + q).width > w) { out(l.trimEnd()); l = ''; } l += q + ' '; } out(l.trimEnd()); return y; }
+  /** Number of lines a paragraph takes at this size. */
+  lines(t: string, w: number, px: number) { this.font(px); let l = '', n = 1; for (const q of t.split(' ')) { if (this.c.measureText(l + q).width > w) { n++; l = ''; } l += q + ' '; } return n; }
+  /** Largest type that shows all paragraphs between two heights; if even the smallest is too long, they are split into pages. */
+  fit(ps: string[], w: number, room: number): { px: number; lh: number; gap: number; pages: string[][] } {
+    const S = [[11, 15, 7], [10.5, 14, 6], [10, 13, 5]].map(([px, lh, gap]) => ({ px, lh, gap })), tall = (q: { px: number; lh: number; gap: number }, a: string[]) => a.reduce((h, p) => h + this.lines(p, w, q.px) * q.lh + q.gap, -q.gap);
+    for (const q of S) if (tall(q, ps) <= room) return { ...q, pages: [ps] };
+    const q = S[1], pages: string[][] = [[]]; for (const p of ps) { const last = pages[pages.length - 1]; if (last.length && tall(q, [...last, p]) > room) pages.push([p]); else last.push(p); } return { ...q, pages };
+  }
   /** Text button. Returns true on the frame it is activated. */
   btn(id: string, t: string, x: number, y: number, px = 14, o: { a?: CanvasTextAlign; dim?: boolean; col?: string; w?: number } = {}): boolean {
     this.font(px, true); const w = o.w ?? this.c.measureText(t).width + 4, x0 = o.a === 'right' ? x - w : o.a === 'center' ? x - w / 2 : x, i = this.next.push(id) - 1, over = (this.sel < 0 && this.mx > x0 - 8 && this.mx < x0 + w + 8 && this.my > y - px && this.my < y + px * 0.45) || this.sel === i; if (over) this.nhot = id;

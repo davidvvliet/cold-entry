@@ -75,7 +75,7 @@ export class HdProps {
   }
   private lods(p: { name: string; variant: Variant }) { const out: Prim[][] = []; for (let i = 0; i < 3; i++) { const q = this.ready.get(`${p.variant.node}.lod${i}`); if (q) out.push(q); } return out; }
   /** Triangles that block light, in world space. */
-  block(p: Placed, out: number[]) { const l = this.lods(p), v = new THREE.Vector3(); for (const q of l[Math.min(1, l.length - 1)] ?? []) { if (/^(glass|glow|decal)$/.test(q.mat)) continue; const a = q.geo.attributes.position, ix = q.geo.index!; for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(a, ix.getX(i)).applyMatrix4(p.m); out.push(v.x, v.y, v.z); } } }
+  block(p: Placed, out: number[]) { const l = this.lods(p), v = new THREE.Vector3(); for (const q of l[Math.min(1, l.length - 1)] ?? []) { if (/^(glass|glow|decal|chain_link)$/.test(q.mat)) continue; const a = q.geo.attributes.position, ix = q.geo.index!; for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(a, ix.getX(i)).applyMatrix4(p.m); out.push(v.x, v.y, v.z); } } }
   /** Props of one kind standing near each other, drawn together. */
   group(ps: Placed[]): PropGroup {
     const n = ps.length, a = ps[0], box = new THREE.Box3(), one = new THREE.Box3(), lo = new Float32Array(n * 3), hi = new Float32Array(n * 3); ps.forEach((p, i) => { one.min.fromArray(p.variant.lo); one.max.fromArray(p.variant.hi); box.union(one.applyMatrix4(p.m)); lo.set(p.lo, i * 3); hi.set(p.hi, i * 3); });
