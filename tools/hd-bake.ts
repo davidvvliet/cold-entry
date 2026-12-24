@@ -4,8 +4,10 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { LevelBuilder } from '../src/world/builder';
 import { fingerprint } from '../src/world/soup';
-import { hdBuilder, hdLayout, TILE, type HdHead } from '../src/core/hd/layout';
+import { hdBuilder, hdLayout, layerOf, TILE, type HdHead } from '../src/core/hd/layout';
 import { slot } from './slot.mjs';
+import { meanColors, realColors } from './bake-common';
+import { isAlphaName } from '../src/core/alpha';
 
 const args = process.argv.slice(2), opt = (k: string, d: number) => { const i = args.indexOf('--' + k); return i < 0 ? d : +args[i + 1]; };
 const RAYS = opt('rays', 64), W = opt('workers', 2);
@@ -54,6 +56,25 @@ async function bake(mission: string) {
     }
     hd.layers.push({ name, n });
   });
+  // Where surfaces throw back more light than in classic, their lamps get weaker, circuit by circuit: every room stays as light as the guards were tuned to.
+  // Two numbers each, for direct light (kd) and for bounced light (k), because bounces multiply and would fill the dark corners: the pair that comes closest to classic, point by point, in the light that leaves the walls as the eye takes it (square root).
+  { const A0 = await meanColors(), A1 = await realColors(mission), dull = [0.18, 0.17, 0.16], skip = (m: string) => m.startsWith('sky') || isAlphaName(m) || m.includes('#glow') || m.includes('#blend') || m.includes('#add'), lum = (r: number, g: number, l: number, m: number[]) => r * m[0] * 0.2126 + g * m[1] * 0.7152 + l * m[2] * 0.0722;
+    if (cb.charts.length !== b.charts.length) throw new Error('classic and realistic patches differ'); const say: string[] = [], area = cb.charts.reduce((s, c) => s + (skip(c.mat) ? 0 : c.w * c.h), 0);
+    // Fire, sirens and lightning ('!') are added to the finished brightness in classic (Level.brightness), which makes them far stronger beside other light than real light adding up. For them the aim is what classic gains when they shine at a usual strength.
+    const rest = new Float32Array(blocks * 256), F = 0.6; names.forEach((name, L) => { if (name[0] !== '!') for (let q = 0; q < blocks; q++) { const o = block[L * blocks + q]; if (o < 0) continue; const mx = head.layers[L].max; for (let i = 0; i < 256; i++) { const z = (j: number) => (data[o + i * 3 + j] / 255) ** 2 * mx; rest[q * 256 + i] += lum(z(0), z(1), z(2), [1, 1, 1]); } } });
+    names.forEach((name, L) => {
+      const I = new Float32Array(lay.w * lay.chartsH * 3), Q = new Float32Array(lay.w * lay.chartsH * 3), max = head.layers[L].max, at2 = (t: number, q: number) => { const x = t % TW * TILE + (q & 7), y = Math.floor(t / TW) * TILE + (q >> 3); return y < lay.chartsH ? (y * lay.w + x) * 3 : -1; };
+      for (const { t, a } of E[L]) for (let q = 0; q < S; q++) { const o = at2(t, q); if (o >= 0) for (let e = 0; e < 3; e++) I[o + e] = a[q * 7 + e]; }
+      b.lights.forEach((l, k) => { if (layerOf(l) === name) for (const { t, a } of D[k]) for (let q = 0; q < S; q++) { const o = at2(t, q); if (o >= 0) for (let e = 0; e < 3; e++) Q[o + e] += a[q] * (l.flash ? 1 : l.color[e]); } });
+      // points spread evenly over all walls this circuit reaches: what classic shows, what direct and bounced light would show here
+      const pts: number[] = []; let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, step = Math.max(0.02, area / 60000);
+      cb.charts.forEach((c, i) => { if (skip(c.mat)) return; const d = b.charts[i], m0 = A0[c.mat.split('#')[0]] ?? dull, m1 = A1[c.mat.split('#')[0]] ?? dull; for (let n = Math.floor(c.w * c.h / step + rnd()); n > 0; n--) {
+        const u = rnd(), v = rnd(), p = c.first + Math.min(c.th - 1, Math.floor(v * c.th)) * c.tw + Math.min(c.tw - 1, Math.floor(u * c.tw)), bo = block[L * blocks + (p >> 8)], z = (j: number) => (bo < 0 ? 0 : (data[bo + (p & 255) * 3 + j] / 255) ** 2 * max), o = ((d.y + Math.min(d.th - 1, Math.floor(v * d.th))) * lay.w + d.x + Math.min(d.tw - 1, Math.floor(u * d.tw))) * 3;
+        let c0 = lum(z(0), z(1), z(2), m0); if (name[0] === '!') { const own = lum(z(0), z(1), z(2), [1, 1, 1]), was = rest[p]; if (own > 0) c0 *= ((was ** (1 / 2.2) + F * own ** (1 / 2.2)) ** 2.2 - was) / (F ** 2.2 * own); } const q = lum(Q[o], Q[o + 1], Q[o + 2], m1), e = lum(I[o], I[o + 1], I[o + 2], m1); if (c0 + q + e > 2e-4) pts.push(Math.sqrt(c0), q, e); } });
+      if (pts.length < 90) return; const every = 3 * Math.max(1, Math.floor(pts.length / 3 / 6000)), miss = (kd: number, k: number) => { let s = 0, n = 0; for (let i = 0; i < pts.length; i += every) { const x = Math.sqrt(kd * pts[i + 1] + k * pts[i + 2]) - pts[i]; s += x * x; n++; } return s / n + 2e-5 * Math.log(k / kd) ** 2; };
+      let best = [1, 1, Infinity]; for (let r = 0, w = 2.6, m = [0.8, 0.6]; r < 4; r++, w /= 4, m = best) for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const kd = m[0] * Math.exp(i / 8 * w), k = m[1] * Math.exp(j / 8 * w); if (k < kd * 0.35 || k > kd * 1.4 || kd < 0.15 || kd > (name[0] === '!' ? 8 : 1.5)) continue; const e = miss(kd, k); if (e < best[2]) best = [kd, k, e]; }
+      hd.layers[L].kd = +best[0].toFixed(3); hd.layers[L].k = +best[1].toFixed(3); say.push(`${name} ${best[0].toFixed(2)}/${best[1].toFixed(2)}`);
+    }); console.log('  lamp power, direct/bounced: ' + say.join('  ')); }
   const dt: number[] = [], ds: number[] = [], dd: Uint8Array[] = [];
   b.lights.forEach((l, k) => { D[k].sort((p, q) => p.t - q.t); for (const { t, a } of D[k]) { let m = 0; for (const v of a) m = Math.max(m, v); dt.push(t); ds.push(m); dd.push(Uint8Array.from(a, (v) => q8(v, m))); } hd.lamps.push({ id: l.id, n: D[k].length }); });
   const plane = (a: Uint8Array[], stride: number, off: number) => { const r = Buffer.alloc(a.length * S); a.forEach((x, i) => { for (let q = 0; q < S; q++) r[i * S + q] = x[q * stride + off]; }); return r; };

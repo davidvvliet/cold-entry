@@ -1,3 +1,4 @@
+import { reflectOf } from '../src/core/hd/reflect';
 import { Vector3 } from 'three';
 import sharp from 'sharp';
 import { readdirSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
@@ -20,6 +21,13 @@ export async function meanColors(): Promise<Record<string, V3>> {
     out[k] = old[k].c;
   }
   try { writeFileSync(cache, JSON.stringify(old)); } catch { /* another worker won */ }
+  return out;
+}
+
+/** The same for the realistic mode, where some surfaces throw back more or less light (src/core/hd/reflect.ts). */
+export async function realColors(mission: string): Promise<Record<string, V3>> {
+  const out = { ...await meanColors() }, table = JSON.parse(readFileSync('public/hd/materials.json', 'utf8'));
+  for (const k in out) { const w = reflectOf(table, k, mission), c = out[k]; if (w === undefined) continue; const f = Math.min(4, Math.max(0.55, w / Math.max(0.003, c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722))); out[k] = c.map((x) => Math.min(1, x * f)) as V3; }
   return out;
 }
 

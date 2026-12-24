@@ -26,13 +26,13 @@ export class Cloth {
   }
   private along(x: THREE.Vector3[], i: number) { const { cols, rows, open } = this.d, k = i % cols, r = (i - k) / cols; a.subVectors(x[r * cols + (open ? Math.min(cols - 1, k + 1) : (k + 1) % cols)], x[r * cols + (open ? Math.max(0, k - 1) : (k + cols - 1) % cols)]); b.subVectors(x[Math.min(rows, r + 1) * cols + k], x[Math.max(0, r - 1) * cols + k]); }
   /** Places the bones, in the man's own space. dt 0: no time has passed. */
-  update(man: CharacterModel, P: THREE.Vector3[], O: THREE.Quaternion[], dt: number) {
-    const { d, x, was, want, off, out, limbs } = this, W = man.group.matrixWorld, n = x.length, C = d.cols, E = d.open ? C - 1 : C, skirt = d.from === 'hips', keep = man.dead ? Math.max(0.03, 1 - man.deathTime * 1.8) : 1; /* let go, it no longer hangs to its cut */ this.q.setFromRotationMatrix(W); const floor = a.setFromMatrixPosition(W).y + 0.012; const far = this.at.distanceToSquared(a) > 0.25; this.at.copy(a); if (far) this.fresh = true;
+  update(man: CharacterModel, P: THREE.Vector3[], O: THREE.Quaternion[], dt: number, /** seen from far: carried along with him, in fewer steps */ far = false) {
+    const { d, x, was, want, off, out, limbs } = this, W = man.group.matrixWorld, n = x.length, C = d.cols, E = d.open ? C - 1 : C, skirt = d.from === 'hips', keep = man.dead ? Math.max(0.03, 1 - man.deathTime * 1.8) : 1; /* let go, it no longer hangs to its cut */ this.q.setFromRotationMatrix(W); const floor = a.setFromMatrixPosition(W).y + 0.012; const gone = this.at.distanceToSquared(a) > (far ? 1 : 0.25); if (far && !gone) { c.subVectors(a, this.at).multiplyScalar(0.85); for (let i = 0; i < n; i++) { x[i].add(c); was[i].add(c); } } this.at.copy(a); if (gone) this.fresh = true;
     const A = P[this.anchor], Q = O[this.anchor]; for (let i = 0; i < n; i++) want[i].copy(off[i]).applyQuaternion(Q).add(A).applyMatrix4(W);
     for (const l of limbs) { l.a.copy(P[l.p]).applyMatrix4(W); l.b.copy(P[l.q]).applyMatrix4(W); }
     const settle = this.fresh; if (settle) { for (let i = 0; i < n; i++) { x[i].copy(want[i]); was[i].copy(want[i]); } this.fresh = false; }
     const lies = man.dead ? Math.min(1, man.deathTime * 1.5) : 0, twist = 0.8 - 0.35 * lies;
-    const steps = settle ? 12 : dt > 0 ? Math.min(4, Math.ceil(dt * 90)) : 0, h = settle ? 1 / 90 : dt / Math.max(1, steps), drag = Math.exp(-h * 3.2);
+    const steps = settle ? 12 : dt > 0 ? Math.min(far ? 2 : 4, Math.ceil(dt * 90)) : 0, h = settle ? 1 / 90 : dt / Math.max(1, steps), drag = Math.exp(-h * 3.2);
     for (let i = 0; i < C; i++) { was[i].copy(x[i]); if (!steps) x[i].copy(want[i]); }
     for (let s = 0; s < steps; s++) {
       for (let i = 0; i < C; i++) x[i].copy(was[i]).lerp(want[i], (s + 1) / steps);

@@ -6,7 +6,7 @@ import { url } from '../assets';
 /** One entry of public/hd/materials.json, written by tools/hd-textures. Files are KTX2 in public/hd/tex. */
 export interface HdEntry {
   map?: string; normal?: string; orm?: string; height?: string; heightM?: number; /** metres one tile covers, when it differs from the classic size */ size?: number;
-  coat?: number; sheen?: number; trans?: number; /** the normal map holds X in red and Y in alpha, Z is worked out; without it, plain xyz */ normalXY?: boolean; /** strength of the normal map, 1 if left out */ bump?: number; /** fine relief repeated over the set, and how strong (0.6 if left out) */ detail?: string; detailSize?: number; detailStrength?: number; metal?: number; rough?: number; tile?: boolean; stochastic?: boolean; /** mission -> other entry whose pictures are used there, for writing in the language of the place */ by?: Record<string, string>; [k: string]: unknown;
+  coat?: number; sheen?: number; trans?: number; /** the normal map holds X in red and Y in alpha, Z is worked out; without it, plain xyz */ normalXY?: boolean; /** strength of the normal map, 1 if left out */ bump?: number; /** fine relief repeated over the set, and how strong (0.6 if left out) */ detail?: string; detailSize?: number; detailStrength?: number; /** share of light it throws back, see reflect.ts */ reflect?: number; metal?: number; rough?: number; tile?: boolean; stochastic?: boolean; /** mission -> other entry whose pictures are used there, for writing in the language of the place */ by?: Record<string, string>; [k: string]: unknown;
 }
 export interface Look { rough: number; metal: number; coat: number; sheen: number; kind: number; bump: number; /** roughness already right: the classic shine flag does not change it */ fixed?: boolean }
 /** Kinds of surface the lighting treats differently. */
@@ -37,9 +37,10 @@ export interface MapSet { name: string; map: THREE.Texture; normal: THREE.Textur
 const OLD = /plaster|office_wall|military_wall|wallpaper/, REBUILT = /^(military_wall_two_tone(_b)?|plaster_cracked_c|concrete_wall)$/;
 export const bumpOf = (s: MapSet) => s.entry?.bump ?? (OLD.test(s.name) && !REBUILT.test(s.name) ? 0.45 : 1);
 
+const NOTHING = new Uint8Array(0);
 /** Loads realistic surface sets by classic name; names without one use the classic picture with proper filtering. */
 export class TextureLibrary {
-  private table: Record<string, HdEntry> = {}; private sets = new Map<string, MapSet>(); ktx: KTX2Loader; missing = new Set<string>(); pending = 0; loaded = 0; bytes = 0; aniso = 8;
+  table: Record<string, HdEntry> = {}; private sets = new Map<string, MapSet>(); ktx: KTX2Loader; missing = new Set<string>(); pending = 0; loaded = 0; bytes = 0; aniso = 8;
   constructor(private r: THREE.WebGPURenderer) { this.ktx = new KTX2Loader().setTranscoderPath(url('hd/basis/')).setWorkerLimit(3).detectSupport(r as never); }
   async open() { try { const q = await fetch(url('hd/materials.json')); if (q.ok && (q.headers.get('content-type') ?? '').includes('json')) this.table = await q.json(); } catch { /* nothing there yet */ } }
   /** Mission being drawn, which decides the language of signs. */ mission = '';
@@ -48,10 +49,12 @@ export class TextureLibrary {
   entry(name: string) { return this.table[name] ?? null; }
   private setup(t: THREE.Texture) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; }
   private file(f: string, srgb: boolean) { return this.load('hd/tex/' + f, srgb); }
+  /** Once it is on the graphics card the page need not keep a second copy; sizes stay, three counts the levels by them. */
+  private release(t: THREE.Texture) { t.onUpdate = () => { for (const m of (t as THREE.CompressedTexture).mipmaps ?? []) (m as { data: Uint8Array }).data = NOTHING; }; }
   /** One KTX2 picture by its path under public/. */
-  async load(f: string, srgb: boolean): Promise<THREE.Texture> { const t = await this.ktx.loadAsync(url(f)), { width: w, height: h } = t.image as { width: number; height: number }; if (w % 4 || h % 4) { t.dispose(); throw new Error(`${f} is ${w} x ${h}: sides must be multiples of 4`); /* the card would refuse it and with it everything drawn in the same pass */ } t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.setup(t); this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((s, m) => s + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); return t; }
+  async load(f: string, srgb: boolean): Promise<THREE.Texture> { const t = await this.ktx.loadAsync(url(f)), { width: w, height: h } = t.image as { width: number; height: number }; if (w % 4 || h % 4) { t.dispose(); throw new Error(`${f} is ${w} x ${h}: sides must be multiples of 4`); /* the card would refuse it and with it everything drawn in the same pass */ } t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.setup(t); this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((s, m) => s + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); this.release(t); return t; }
   /** Count a picture someone else loaded. */
-  weigh(t: THREE.Texture) { this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((q, m) => q + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); }
+  weigh(t: THREE.Texture) { this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((q, m) => q + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); this.release(t); }
   get(name: string): MapSet {
     const own = this.real(name), key = own === name ? name : name + '>' + own; let s = this.sets.get(key); if (s) return s; const e = this.table[name] ?? null, big = !!(e?.map || own !== name); let f = own === name ? e : this.table[own];
     s = { name, map: FLAT.map, normal: null, orm: null, height: null, heightM: e?.heightM ?? 0, size: e?.size ?? matInfo(name).size, hd: big, entry: e, normalXY: big && !!f?.normalXY, ready: Promise.resolve() }; this.sets.set(key, s); const q = s;

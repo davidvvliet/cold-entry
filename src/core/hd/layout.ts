@@ -21,4 +21,4 @@ export function probePos(l: HdLayout, i: number, j: number, k: number): V3 { con
 export const layerOf = (l: { flash?: boolean; group?: string; breakable?: boolean; id: string }) => (l.flash ? '!' : '') + (l.group && !l.breakable ? l.group : l.id);
 
 /** File: u32 header length, JSON header, then for each block: u32 tiles[n], f32 scale[n], then n*64 bytes per plane. */
-export interface HdHead { v: 3; hash: string; w: number; h: number; layers: { name: string; n: number }[]; lamps: { id: string; n: number }[] }
+export interface HdHead { v: 3; hash: string; w: number; h: number; layers: { name: string; n: number; /** power of this circuit's lamps in the realistic picture, as a share of the classic one: bounced light and direct light, 1 if left out */ k?: number; kd?: number }[]; lamps: { id: string; n: number }[] }

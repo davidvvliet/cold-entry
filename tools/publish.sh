@@ -1,7 +1,7 @@
 #!/bin/sh
 # Publishes a snapshot: source to main, the built game to gh-pages. The working history stays local.
 # sh tools/publish.sh "message"      add --dry to stop before pushing
-# HD=1 sh tools/publish.sh ...       also the realistic mode's files (large: every version stays in the history, so only when they are final)
+# HD=1 sh tools/publish.sh ...       also the realistic mode's files of the released missions (large: every version stays in the history, so only when they are final)
 set -e
 cd "$(dirname "$0")/.."; msg="${1:-Update}"; [ "$2" = "--dry" ] && DRY=1 || DRY=0; out="$(mktemp -d)"; tree="$(mktemp -d)"
 trap 'git worktree remove --force "$tree" 2>/dev/null || true; rm -rf "$out" "$tree"' EXIT
@@ -12,6 +12,8 @@ echo "publishing $(git log -1 --format='%h %s' "$rev")"; git worktree add --deta
 # the snapshot of the source, without the realistic files unless asked for
 sidx="$(mktemp -u)"; GIT_INDEX_FILE="$sidx" git read-tree "$rev"; GIT_INDEX_FILE="$sidx" git rm -q --cached --ignore-unmatch docs/HD-RESEARCH.md >/dev/null
 [ "$HD" = 1 ] || { GIT_INDEX_FILE="$sidx" git rm -r -q --cached --ignore-unmatch public/hd tools/hd-props tools/hd-people tools/hd-weapon tools/hd-textures >/dev/null; rm -rf "${tree:?}/public/hd"; }
+# with them, only what the released missions need (src/core/released.ts, tools/hd-released.json)
+[ "$HD" != 1 ] || { node "$tree/tools/hd-files.mjs" --prune "$tree/public"; GIT_INDEX_FILE="$sidx" git ls-files public/hd | while IFS= read -r f; do [ -e "$tree/$f" ] || echo "$f"; done | GIT_INDEX_FILE="$sidx" git update-index --force-remove --stdin; }
 src="$(GIT_INDEX_FILE="$sidx" git write-tree)"; rm -f "$sidx"
 (cd "$tree" && npx tsc --noEmit && { npx tsx tools/check-bakes.ts || [ "$DRY" = 1 ]; } && npx vite build --outDir "$out" --emptyOutDir)
 touch "$out/.nojekyll"

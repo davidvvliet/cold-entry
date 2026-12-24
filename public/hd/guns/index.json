@@ -1,0 +1,70 @@
+{
+ "guns": {
+  "akms": {
+   "set": "ak",
+   "tris": [
+    6858,
+    2999,
+    918
+   ]
+  },
+  "aks74u": {
+   "set": "ak",
+   "tris": [
+    5894,
+    3000,
+    832
+   ]
+  },
+  "mp5": {
+   "set": "west",
+   "tris": [
+    7947,
+    2999,
+    868
+   ]
+  },
+  "p1": {
+   "set": "smg",
+   "tris": [
+    4550,
+    2999,
+    790
+   ]
+  },
+  "skorpion": {
+   "set": "smg",
+   "tris": [
+    8000,
+    2999,
+    804
+   ]
+  },
+  "uzi": {
+   "set": "west",
+   "tris": [
+    4836,
+    3000,
+    838
+   ]
+  }
+ },
+ "sets": {
+  "ak": {
+   "ppm": 2308,
+   "normalXY": true
+  },
+  "west": {
+   "ppm": 2463,
+   "normalXY": true
+  },
+  "smg": {
+   "ppm": 3600,
+   "normalXY": true
+  }
+ },
+ "$about": [
+  "Realistic guns for other people, built by tools/hd-guns. Metres, in the hand frame of src/weapon/guns.ts: a gun here sits exactly where the classic one does.",
+  "<gun>.glb: nodes lod0..2. Maps per set: map = sRGB colour, normal = normalXY (X in red, Y in ALPHA, +Y up), orm = R occlusion, G roughness, B metalness. v up, bottom row first. ppm: texels per metre."
+ ]
+}

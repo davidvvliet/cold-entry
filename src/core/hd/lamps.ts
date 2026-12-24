@@ -1,4 +1,5 @@
 /** Which lamps are drawn in real time, and their shadow maps. */
+import { layerOf } from './layout';
 import * as THREE from 'three/webgpu';
 import type { Lamp, Level } from '../../world/level';
 import { G } from '../psmaterial';
@@ -43,7 +44,7 @@ export class Lamps {
     act.sort((a, b) => b.s.lamp!.d.power - a.s.lamp!.d.power); if (act.length > MAX_LAMPS) act.length = MAX_LAMPS; this.dropped = 0;
     this.best.clear(); for (const m of movers) if (m.man && !this.best.has(m.man)) { let k = 0; for (const { s } of act) if (this.meets(s.lamp!, m.man, m.c)) k = Math.max(k, this.onto(s.lamp!, m.c) * s.w); this.best.set(m.man, k); }
     act.forEach(({ s, i }, n) => {
-      const d = s.lamp!.d, o = (FR.LAMPS + n * FR.LAMP_STRIDE) * 4, dir = new THREE.Vector3(...(d.dir ?? [0, -1, 0])).normalize(), type = d.type === 'spot' ? 1 : d.type === 'area' ? 2 : 0, far = Math.min(d.range ?? 40, 40), k = d.power * ex * s.w, c = d.flash ? [flashPow(fl.r), flashPow(fl.g), flashPow(fl.b)] : d.color;
+      const d = s.lamp!.d, o = (FR.LAMPS + n * FR.LAMP_STRIDE) * 4, dir = new THREE.Vector3(...(d.dir ?? [0, -1, 0])).normalize(), type = d.type === 'spot' ? 1 : d.type === 'area' ? 2 : 0, far = Math.min(d.range ?? 40, 40), k = d.power * ex * L.light.power(layerOf(d)) * s.w, c = d.flash ? [flashPow(fl.r), flashPow(fl.g), flashPow(fl.b)] : d.color;
       data.set([...bulb(s.lamp!), type, c[0] * k, c[1] * k, c[2] * k, d.range ?? 40, dir.x, dir.y, dir.z, Math.cos((d.angle ?? 45) * Math.PI / 180)], o); const [w, h] = d.size ?? [0, 0], t = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0).cross(dir).normalize(), b = new THREE.Vector3().crossVectors(dir, t).normalize(); t.multiplyScalar(w / 2); b.multiplyScalar(h / 2); if (type === 2) { data[o] += dir.x * 0.04; data[o + 1] += dir.y * 0.04; data[o + 2] += dir.z * 0.04; }
       data.set([t.x, t.y, t.z, Math.cos((d.angle ?? 45) * 0.6 * Math.PI / 180), b.x, b.y, b.z, Math.max(d.radius ?? 0.05, glow.get(s.lamp!) ?? 0)], o + 12); const lay = [-1, -1, -1, -1, -1, -1, -1, -1]; this.moving(r, spot(s.lamp!), far, s, movers, lay); data.set([i * 6, far, s.mask, 0, ...lay], o + 20);
     });
@@ -101,7 +102,7 @@ export class Lamps {
   }
   private doSun(r: THREE.WebGPURenderer, data: Float32Array, E: THREE.Vector3, movers: Mover[], flash: boolean) {
     const L = this.level!, suns = L.level.lamps.filter((l) => l.d.type === 'sun' && (l.d.flash ? flash : l.on)), s = suns.sort((a, b) => (b.d.flash ? 9 : b.d.power) - (a.d.flash ? 9 : a.d.power))[0]; data.fill(0, FR.SUN_DIR * 4, (FR.SUN_COL + 1) * 4); if (!s) return; this.live_.set(s.d.id, 1);
-    const dir = new THREE.Vector3(...s.d.dir!).normalize(), c = this.ortho, move = this.sunId !== s.d.id || this.sunAt.distanceToSquared(E) > 36, fl = G.uFlash.value, k = s.d.power * L.b.exposure, q = s.d.flash ? [flashPow(fl.r), flashPow(fl.g), flashPow(fl.b)] : s.d.color; data.set([-dir.x, -dir.y, -dir.z, 0, q[0] * k, q[1] * k, q[2] * k, 0], FR.SUN_DIR * 4);
+    const dir = new THREE.Vector3(...s.d.dir!).normalize(), c = this.ortho, move = this.sunId !== s.d.id || this.sunAt.distanceToSquared(E) > 36, fl = G.uFlash.value, k = s.d.power * L.b.exposure * L.light.power(layerOf(s.d)), q = s.d.flash ? [flashPow(fl.r), flashPow(fl.g), flashPow(fl.b)] : s.d.color; data.set([-dir.x, -dir.y, -dir.z, 0, q[0] * k, q[1] * k, q[2] * k, 0], FR.SUN_DIR * 4);
     if (move) { this.sunId = s.d.id; this.sunAt.copy(E); c.updateProjectionMatrix(); const z = dir.clone().negate(), x = new THREE.Vector3().crossVectors(Math.abs(z.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), z).normalize(), y = new THREE.Vector3().crossVectors(z, x); c.matrixWorld.makeBasis(x, y, z).setPosition(E.clone().addScaledVector(z, 80)); c.matrixWorldInverse.copy(c.matrixWorld).invert(); this.draw(r, this.sun, 0, this.scene, c); }
     const near = movers.filter((m) => m.c.distanceToSquared(E) < 700); this.solo.children = near.map((m) => m.mesh); this.draw(r, this.sun, 1, this.solo, c); new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).toArray(data, FR.SUN_M0 * 4);
   }

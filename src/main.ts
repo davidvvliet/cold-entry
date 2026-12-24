@@ -12,6 +12,7 @@ import { Backdrop } from './ui/backdrop';
 import { debrief } from './ui/debrief';
 import { G } from './core/psmaterial';
 import { ModeSwitch, type PictureMode } from './core/mode';
+import { NOT_YET, released } from './core/released';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement, q = new URLSearchParams(location.search);
 const pipe = new Pipeline(canvas), picture = new ModeSwitch(pipe), ui = new Ui(document.getElementById('ui') as HTMLCanvasElement), input = new Input(canvas);
@@ -22,7 +23,7 @@ const apply = () => { pipe.look = settings.look; pipe.brightness = settings.brig
 /** Same game, other picture. Remembered with the settings; a machine that cannot do it stays in classic. */
 async function setPicture(m: PictureMode) { settings.picture = m; await picture.set(m, settings.quality); settings.picture = pipe.mode; saveSettings(); if (picture.error) noticeT = performance.now(); }
 let noticeT = -1e9; picture.scenes = () => (game ? { world: game.level.scene, view: game.view.scene } : backdrop ? { world: backdrop.scene } : null);
-addEventListener('keydown', (e) => { if (e.code === 'KeyH' && !e.repeat && !e.metaKey && !e.ctrlKey && screen !== 'load' && !picture.busy) void setPicture(settings.picture === 'real' ? 'classic' : 'real'); });
+addEventListener('keydown', (e) => { if (e.code === 'KeyH' && !e.repeat && !e.metaKey && !e.ctrlKey && screen !== 'load' && !picture.busy) { if (game && (screen === 'play' || screen === 'ready' || screen === 'pause') && !released(game.mission.info.id)) { picture.error = NOT_YET; noticeT = performance.now(); return; } void setPicture(settings.picture === 'real' ? 'classic' : 'real'); } });
 addEventListener('resize', () => { pipe.resize(); ui.resize(); }); addEventListener('beforeunload', (e) => { if (screen === 'play') e.preventDefault(); });
 ui.onHover = () => audioOn && audio.play('casing_concrete', { gain: 0.05, bus: 'ui' }); ui.onClick = () => audioOn && audio.play('gun_dry', { gain: 0.35, bus: 'ui' });
 const go = (s: Screen) => { screen = s; t0 = performance.now(); ui.show(s !== 'play'); ui.sel = -1; ui.click = ui.down = false; ui.el.style.pointerEvents = s === 'play' ? 'none' : 'auto'; };
@@ -47,7 +48,7 @@ function draw(now: number) {
   if (screen === 'title') { ui.begin(0.25); ui.text('COLD ENTRY', W / 2, H * 0.45, 46, '#d8d2be', { b: true, a: 'center', sp: 6 }); ui.text('1983 - 1987', W / 2, H * 0.45 + 22, 12, '#8a8574', { a: 'center', sp: 4 }); if (t % 1.4 < 1) ui.text('CLICK TO BEGIN', W / 2, H * 0.8, 12, '#b9b4a4', { a: 'center', sp: 2 }); ui.text('Best with headphones.', W / 2, H - 18, 10, '#6e6a5f', { a: 'center' }); if (ui.click) { void startAudio(); go('menu'); } }
   else if (screen === 'menu') {
     ui.begin(0.5); ui.text('COLD ENTRY', L, 48, 26, '#d8d2be', { b: true, sp: 3 }); ui.line(L, 60, 330);
-    mods.forEach((m, i) => { const y = 92 + i * 30, p = prog[m.info.id]; if (ui.btn('m' + i, `${i + 1}  ${m.info.title}`, L, y, 15)) { pick = i; page = 0; go('brief'); } ui.text(m.info.line, L + 28, y + 12, m.info.line.length * 5.4 + L + 40 > W ? 8 : 9, '#a19b8a'); const s = expert ? p?.expert : p?.hard; if (s) ui.text(s, L + 330, y, 10, '#9a5a4e', { a: 'right' }); });
+    mods.forEach((m, i) => { const y = 92 + i * 30, p = prog[m.info.id]; if (ui.btn('m' + i, `${i + 1}  ${m.info.title}`, L, y, 15)) { pick = i; page = 0; go('brief'); } ui.text(m.info.line, L + 28, y + 12, m.info.line.length * 5.4 + L + 40 > W ? 8 : 9, '#a19b8a'); const s = expert ? p?.expert : p?.hard; if (s) ui.text(s, L + 330, y, 10, '#9a5a4e', { a: 'right' }); if (settings.picture === 'real' && released(m.info.id)) ui.text('REALISTIC', L + 342, y, 8, '#8a8574', { sp: 1 }); });
     const y = H - 76; if (ui.btn('hard', 'HARD', L, y, 13, { dim: expert })) expert = false; if (ui.btn('exp', 'EXPERT', L + 64, y, 13, { dim: !expert })) expert = true; ui.text(expert ? 'One hit kills. No checkpoint, no dot. Sharper guards, shuffled routines.' : 'Two hits kill. One checkpoint a mission.', L, y + 15, 9, '#7d796c');
     if (ui.btn('set', 'SETTINGS', L, H - 32, 11)) { back = 'menu'; go('settings'); } if (ui.btn('ctl', 'CONTROLS', L + 90, H - 32, 11)) { back = 'menu'; go('controls'); } if (ui.btn('cr', 'CREDITS', L + 180, H - 32, 11)) { back = 'menu'; go('credits'); }
   } else if (screen === 'brief') {

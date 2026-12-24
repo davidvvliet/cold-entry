@@ -71,3 +71,32 @@ CC0 only (Poly Haven, ambientCG, MakeHuman and similar), no accounts, every item
 | People | `src/actors/hd*` | after the classic people are done |
 | Props and sets | `src/props/hd*` | after the classic props are done |
 | One pass per mission: light, dirt, wear, story | mission files, realistic-only dressing | after the renderer is merged |
+
+## How to author for the realistic mode
+The game knows nothing of the mode: missions, guards and colliders are written once, for the classic picture. The realistic renderer (`src/core/hd`) reads the same scene and finds a better version of everything by its name. What has no better version is drawn from the classic one, so nothing is ever missing.
+
+| What | Where | How |
+|---|---|---|
+| Material | `public/hd/materials.json`, pictures in `public/hd/tex` (KTX2, made by `tools/hd-textures`) | Key is the classic material name. `size`: metres one tile covers. `normalXY`, `orm` (occlusion, roughness, metal), `detail` with `detailSize` and `detailStrength`: fine relief for looking closely. `coat`: varnish or wax. `sheen`: cloth. `stochastic`: hides the repeat. `by`: other pictures for one mission, for writing in the language of the place. `reflect`: share of light a surface throws back, for white paint and tiles |
+| Prop | `public/hd/props/*.glb` and `index.json`, made by `tools/hd-props` | Same name, origin and size as the classic prop; three sizes by distance |
+| Person | `public/hd/people`, made by `tools/hd-people` | By outfit; the classic skeleton moves them |
+| Gun in the hand | `public/hd/weapon` (`src/weapon/hdWeapon.ts`) | Guns carried by others: `public/hd/guns` |
+| Finer edges and shapes of the map | `src/core/hd/fine.ts` | Made from the level while loading; no work in the mission |
+| Classic things that would be in the way | `userData.classicOnly = true` on the object | Keep the mark when a mesh is split or copied |
+
+### Light
+Lamps come from the mission as they are. `npx tsx tools/hd-bake.ts <mission> --workers 2` works out how light spreads and writes `public/hd/bake/<mission>.bin`; it needs an up-to-date classic bake first. Bake again after any change of walls, lamps, materials' `reflect` or large props; `tools/check-bakes.ts` tells which files are stale. A mission without that file stays in classic and says so. `?nobake` in the address shows it unlit, for authors.
+
+The guards see by the classic light, so the realistic picture must be as dark where classic is dark. The bake sets the strength of every circuit for that, direct and bounced light apart. Check with `node tools/hd-match.mjs <mission> --views 48`: ground within 16 m and dark cells should have a median near 1.0. If a whole mission is off, correct it in `src/core/hd/power.ts`. Never change a lamp in the mission to suit the realistic picture.
+
+### Looking and measuring
+| Question | Tool |
+|---|---|
+| How does it look from here? | `tools/hd-shot.mjs <mission> <out> "x,y,z,yaw,pitch,1"`; `--classic` for both, `--debug 1..7` for one part of the light |
+| As dark as classic? | `tools/hd-match.mjs` |
+| Fast enough here? | `tools/hd-time.mjs`; where the processor's time goes: `tools/hd-cpu.mjs` |
+| Fast enough everywhere? | `tools/hd-run.mjs <mission>`: the robot plays it, median to 99th percentile, slowest places |
+| Quiet in motion? | `tools/hd-motion.mjs` |
+| First visit | `tools/hd-cold.mjs <mission> --mbit 50`; `--nogpu` for a browser without WebGPU |
+
+Always look at the pictures too, at eye height, with the gun in view, and beside the classic one. The usual faults: too clean, too even, wrong scale of a texture, a thing without a shadow where it stands.

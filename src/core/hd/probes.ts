@@ -26,7 +26,13 @@ export class Probes {
   }
   setLevel(l: HdLevel) {
     this.job = null; this.stamp++; const v = l.b.vols.filter((q) => q.air && q.max[0] - q.min[0] > 1.6 && q.max[2] - q.min[2] > 1.6 && q.max[1] - q.min[1] > 1.7);
-    this.rooms = v.map((q) => { const top = q.o.sky ? Math.min(q.max[1], q.min[1] + 12) : q.max[1], min = [...q.min], max = [q.max[0], top, q.max[2]], at = new THREE.Vector3((min[0] + max[0]) / 2, min[1] + Math.min(1.7, (top - min[1]) * 0.6), (min[2] + max[2]) / 2); return { min, max, at: this.clear(l, at, min, max), out: !!q.o.sky, layer: -1, seen: '', lamps: l.level.lamps.filter((k) => !k.d.flash && k.d.type !== 'sun' && k.d.pos.every((x, i) => x > min[i] - 9 && x < max[i] + 9)), used: 0, size: (max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]) }; });
+    this.rooms = v.map((q) => { const top = q.o.sky ? Math.min(q.max[1], q.min[1] + 12) : q.max[1], min = [...q.min], max = [q.max[0], top, q.max[2]], at = new THREE.Vector3((min[0] + max[0]) / 2, min[1] + Math.min(1.7, (top - min[1]) * 0.6), (min[2] + max[2]) / 2); return { min, max, at: q.o.sky ? this.wide(l, at, min, max) : this.clear(l, at, min, max), out: !!q.o.sky, layer: -1, seen: '', lamps: l.level.lamps.filter((k) => !k.d.flash && k.d.type !== 'sun' && k.d.pos.every((x, i) => x > min[i] - 9 && x < max[i] + 9)), used: 0, size: (max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]) }; });
+  }
+  /** One picture serves a whole yard or lake, as if everything in it were far away: take it where the view is widest, not beside a rock that would then be mirrored everywhere. */
+  private wide(l: HdLevel, at: THREE.Vector3, min: number[], max: number[]) {
+    const ph = l.level.physics, d = new THREE.Vector3(), open = (p: THREE.Vector3) => { if (!l.b.isAir([p.x, p.y, p.z])) return -1; let s = 0; for (const [n, up] of [[12, 0.12], [8, 0.5]]) for (let i = 0; i < n; i++) { const a = (i + up) / n * 6.2832; d.set(Math.cos(a), up, Math.sin(a)).normalize(); const h = ph.ray('sight', p, d, 45); s += h && h.t < 45 ? Math.sqrt(h.t / 45) : 1; } return s / 20; };
+    let best = at, s = open(at); if (s > 0.95) return at;
+    for (let i = 0; i < 60; i++) { const p = new THREE.Vector3(min[0] + (max[0] - min[0]) * (0.12 + 0.76 * ((i * 0.618034) % 1)), at.y, min[2] + (max[2] - min[2]) * (0.12 + 0.76 * ((i * 0.7548777) % 1))), g = ph.ray('move', p.clone().setY(min[1] + 11), new THREE.Vector3(0, -1, 0), 14); if (g) p.y = min[1] + 11 - g.t + 1.7; const q = open(p) - (g && p.y - min[1] > 6 ? 0.3 : 0); if (q > s + 0.02) { s = q; best = p; } } return best;
   }
   /** not inside a pillar or a cupboard */
   private clear(l: HdLevel, at: THREE.Vector3, min: number[], max: number[]) {

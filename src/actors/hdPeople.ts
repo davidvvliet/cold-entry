@@ -75,7 +75,7 @@ function plain(g: THREE.BufferGeometry) { for (const [k, x] of Object.entries(g.
 export class HdPerson {
   solid: THREE.SkinnedMesh[] = []; clear: THREE.SkinnedMesh[] = []; /** 0 down, 1 up */ visor = 0; /** how bent, 0..1: knee L R, hip L R, then elbow L R. The surface moves its folds by these */ flex = [new THREE.Vector4(), new THREE.Vector4()];
   /** his own clothes: cotton and wool (light, warm), webbing (light, warm) */ readonly tone = new THREE.Vector4();
-  private sling: Sling | null; private cloth: Cloth[]; private at = 0; private sk: THREE.Skeleton; private P: THREE.Vector3[]; private O: THREE.Quaternion[]; private rest: THREE.Vector3[]; private lod = -1; private curl = [new Float32Array(15), new Float32Array(15)];
+  private sling: Sling | null; private cloth: Cloth[]; private at = 0; /** metres from the eye */ private far = 0; private hung = -1; private sk: THREE.Skeleton; private P: THREE.Vector3[]; private O: THREE.Quaternion[]; private rest: THREE.Vector3[]; private lod = -1; private curl = [new Float32Array(15), new Float32Array(15)];
   constructor(private man: CharacterModel, private k: Kit) {
     const bones = k.e.bones.map((x) => { const o = new THREE.Bone(); o.name = x; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; }), s = man.joints.scale; this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); this.sk.update = () => this.pose(); this.P = k.rest.map(V); this.O = k.rest.map(Q); this.rest = k.rest.map((r) => r.clone().multiply(s)); this.sling = k.e.sling && k.w.worn ? new Sling({ ...k.e.sling, worn: k.w.worn }) : null;
     this.cloth = (k.w.hang ?? []).map((n) => { const d = k.e.cloth![n]; return new Cloth({ ...d, top: d.top.map((x, i) => x * s.getComponent(i % 3)) }, this.rest); });
@@ -84,7 +84,7 @@ export class HdPerson {
     this.pick(0); this.pose();
   }
   /** Size by distance, and the place in the world. */
-  pick(d: number) { const l = d < FAR[0] ? 0 : d < FAR[1] ? 1 : 2; if (l !== this.lod) { this.lod = l; this.solid.forEach((o, i) => { o.geometry = this.k.solid[i].geo[l]; }); this.clear.forEach((o, i) => { o.geometry = this.k.clear[i].geo[l]; }); } for (const o of this.solid) o.matrixWorld.copy(this.man.group.matrixWorld); for (const o of this.clear) o.matrixWorld.copy(this.man.group.matrixWorld); }
+  pick(d: number) { this.far = d; const l = d < FAR[0] ? 0 : d < FAR[1] ? 1 : 2; if (l !== this.lod) { this.lod = l; this.solid.forEach((o, i) => { o.geometry = this.k.solid[i].geo[l]; }); this.clear.forEach((o, i) => { o.geometry = this.k.clear[i].geo[l]; }); } for (const o of this.solid) o.matrixWorld.copy(this.man.group.matrixWorld); for (const o of this.clear) o.matrixWorld.copy(this.man.group.matrixWorld); }
   private pose() {
     const { P, O, rest, k } = this, j = this.man.joints; for (let i = 0; i < NB; i++) { P[i].copy(j.P[i]); O[i].copy(j.O[i]); }
     for (let s = 0; s < 2; s++) this.hand(s, j);
@@ -93,7 +93,7 @@ export class HdPerson {
     { const bend = (x: number, y: number) => 2 * Math.acos(Math.min(1, Math.abs(O[x].dot(O[y])))), u = (x: number, lo: number, hi: number) => { const q = Math.min(1, Math.max(0, (x - lo) / (hi - lo))); return q * q * (3 - 2 * q); }; this.flex[0].set(u(bend(B.thighL, B.shinL), 0.25, 1.1), u(bend(B.thighR, B.shinR), 0.25, 1.1), u(bend(B.hips, B.thighL), 0.2, 0.7), u(bend(B.hips, B.thighR), 0.2, 0.7)); this.flex[1].set(u(bend(B.uarmL, B.farmL), 0.9, 1.65), u(bend(B.uarmR, B.farmR), 0.9, 1.65), 0, 0); }
     const v = k.e.bones.indexOf('visor'); if (v >= 0) { O[v].copy(O[B.head]).multiply(q.setFromAxisAngle(a.set(1, 0, 0), this.visor * 1.15)); P[v].copy(rest[v]).sub(rest[B.head]).applyQuaternion(O[B.head]).add(P[B.head]); }
     this.flex[1].w = this.man.dead ? Math.min(1, this.man.deathTime * 1.4) : 0;
-    const T = this.man.clock, dt = Math.min(0.05, Math.max(0, T - this.at)); this.at = T; for (const c of this.cloth) c.update(this.man, P, O, dt);
+    const T = this.man.clock, dt = Math.min(0.05, Math.max(0, T - this.at)); this.at = T; /* far away the cloth is worked out less often; between, it moves with him as it is */ const wait = T - this.hung, every = this.far < 9 ? 0 : this.far < 18 ? 0.03 : 0.06; if (this.hung < 0 || wait < 0 || wait >= every) { this.hung = T; for (const c of this.cloth) c.update(this.man, P, O, every ? Math.min(0.05, wait) : dt, every > 0); }
     if (this.sling) { const gun = this.man.joints.gun, long = !!gun && GUN[gun as GunName].hands === 2; if (long) this.sling.update(this.man, P, O, dt); else /* a pistol has no strap: it stays inside his chest */ for (let i = 0, f = k.e.sling!.first; i < k.e.sling!.n.reduce((x, y) => x + y); i++) P[f + i].copy(P[B.chest]).y -= 0.1; }
     const e = this.sk.boneMatrices as Float32Array, s = j.scale; for (let i = 0; i < rest.length; i++) { m.compose(P[i], O[i], one.set(1, 1, 1)); b.copy(rest[i]).negate().applyQuaternion(O[i]).add(P[i]); m.scale(s).setPosition(b); m.toArray(e, i * 16); }
     if (this.sk.boneTexture) this.sk.boneTexture.needsUpdate = true;

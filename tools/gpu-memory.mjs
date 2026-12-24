@@ -1,0 +1,10 @@
+/** Counts what a page keeps on the graphics card: call before the page opens, then read `gpuMem()` in the page: { tex, buf } in MB, { nt, nb } how many. Freed by destroy() or by the garbage collector. */
+export const gpuMemory = (pg) => pg.addInitScript(() => {
+  if (!globalThis.GPUDevice) return; const live = new Map(); let id = 0; const reg = new FinalizationRegistry((k) => live.delete(k));
+  const bpp = (f) => /^(bc1|bc4|etc2-rgb8|eac-r11)/.test(f) ? 0.5 : /^(bc|etc2|eac)/.test(f) ? 1 : /^astc-(\d+)x(\d+)/.test(f) ? (([, a, b]) => 16 / (a * b))(f.match(/^astc-(\d+)x(\d+)/)) : /^(r8|stencil8)/.test(f) ? 1 : /^(rg8|r16|depth16)/.test(f) ? 2 : /^(rgba16|rg32)/.test(f) ? 8 : /^rgba32/.test(f) ? 16 : 4;
+  const wrap = (P, name, size, kind) => { const f = P[name]; P[name] = function (d) { const o = f.call(this, d), k = ++id; live.set(k, [kind, size(d)]); reg.register(o, k); const x = o.destroy; o.destroy = function () { live.delete(k); return x.call(this); }; return o; }; };
+  wrap(GPUDevice.prototype, 'createTexture', (d) => { const s = d.size, w = s.width ?? s[0], h = s.height ?? s[1] ?? 1, l = s.depthOrArrayLayers ?? s[2] ?? 1; let n = 0; for (let m = 0; m < (d.mipLevelCount ?? 1); m++) n += Math.max(1, w >> m) * Math.max(1, h >> m); return n * l * bpp(d.format) * (d.sampleCount ?? 1); }, 't'); wrap(GPUDevice.prototype, 'createBuffer', (d) => d.size, 'b');
+  globalThis.gpuMem = () => { const r = { tex: 0, buf: 0, nt: 0, nb: 0 }; for (const [k, s] of live.values()) { r[k === 't' ? 'tex' : 'buf'] += s / 1048576; r[k === 't' ? 'nt' : 'nb']++; } r.tex = Math.round(r.tex); r.buf = Math.round(r.buf); return r; };
+});
+/** Resident memory in MB of the browser's processes by kind. */
+export async function processMemory(br) { const { execFileSync } = await import('node:child_process'), c = await br.newBrowserCDPSession(), { processInfo } = await c.send('SystemInfo.getProcessInfo'); await c.detach(); const r = {}; for (const p of processInfo) { try { const m = +execFileSync('ps', ['-o', 'rss=', '-p', String(p.id)]).toString() / 1024; r[p.type] = Math.round((r[p.type] ?? 0) + m); } catch { /* gone */ } } return r; }

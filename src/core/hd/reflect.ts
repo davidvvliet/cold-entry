@@ -1,0 +1,6 @@
+/** How much light a surface throws back in the realistic mode, as a share (`reflect` in public/hd/materials.json). Used by the picture (materials.ts) and by its light bake (tools/hd-bake-worker.ts), which must agree. Undefined = as bright as the classic picture. */
+export function reflectOf(table: Record<string, { reflect?: number }>, name: string, mission: string): number | undefined {
+  if (mission === 'm2_thunder') return undefined;                               // its light was baked and judged with the classic tones; its green and cream stay
+  if (mission === 'm4_pen' && name === 'military_wall_two_tone') return 0.35;   // cleaner paint than in Thunder
+  return table[name]?.reflect;
+}

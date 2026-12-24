@@ -2,14 +2,15 @@
 // plus each lamp's direct light for when it is too far away to be drawn in real time.
 import { Vector3 } from 'three';
 import { parentPort, workerData } from 'node:worker_threads';
-import { meanColors, prepare } from './bake-common';
+import { prepare, realColors } from './bake-common';
 import { LevelBuilder } from '../src/world/builder';
 import { hdBuilder, hdLayout, probePos, TILE } from '../src/core/hd/layout';
 import type { V3 } from '../src/core/mesh';
 
 const { mission, rays, layers: buf, names } = workerData as { mission: string; rays: number; names: string[]; layers: { block: SharedArrayBuffer; data: SharedArrayBuffer; max: number[]; blocks: number } };
 const { build } = await import(`../src/missions/${mission}.ts`) as { build(b: LevelBuilder): void };
-const cb = new LevelBuilder(); build(cb); cb.finish(); const ctx = prepare(cb, await meanColors());
+const cb = new LevelBuilder(); build(cb); cb.finish(); const colors = await realColors(mission); // the walls send on as much light as they show
+const ctx = prepare(cb, colors);
 const b = hdBuilder(build), lay = hdLayout(b), g = lay.grid, NL = names.length;
 // which chart owns each texel, including its border
 const owner = new Int32Array(lay.w * lay.chartsH).fill(-1);

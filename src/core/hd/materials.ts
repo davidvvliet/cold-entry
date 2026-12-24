@@ -5,6 +5,7 @@ import { matInfo } from '../mesh';
 import { common } from './wgsl';
 import { surfaceLib } from './shade';
 import means from './means.json';
+import { reflectOf } from './reflect';
 import { smp, T, tex, type N } from './gpu';
 import { recordable } from './still';
 import { bumpOf, FLAT, guessLook, KIND, type MapSet, type TextureLibrary } from './textures';
@@ -98,15 +99,21 @@ const clearFn = T.wgslFn(/* wgsl */`fn seeThrough(F: texture_2d<f32>, mA: textur
     for (var i = 0; i < 4; i++) { let t = torch(F, shT, i, P, vec3f(0.), noise, 1); e += fr(F, SPOTS + i * SPOT_STRIDE + 1).rgb * t.w * .6; } let pc = fr(F, PT_COL); let pd = length(fr(F, PT_POS).xyz - P); e += pc.rgb * sq(sat(1. - pd / pc.w)) * .7;
     gM = vec4f(sat(al * 1.5)); return vec4f(mix(e * base, base * b.y, b.x) * clear * al, 1. - al);
   }
+  if (mode < -.5) {                                                                                             // net curtains: thin cloth, lit from the front and shone through from behind
+    let v = volume(F, C, D, Ls, P); var e = volIrr(v, n) * .6 + volIrr(v, -n) * .4; let cnt = i32(fr(F, COUNTS).x);
+    for (var i = 0; i < cnt; i++) { var l = lampOf(F, i); let bm = beam(&l, P); if (lum(bm.e) < .004) { continue; } let nl = dot(n, bm.l); e += bm.e * (max(nl, 0.) * .6 + max(-nl, 0.) * .4) * lampSoft(&l, shS, shD, P + n * sign(nl) * .03, noise); }
+    for (var i = 0; i < 4; i++) { let t = torch(F, shT, i, P, vec3f(0.), noise, 1); let nl = dot(n, t.xyz); e += fr(F, SPOTS + i * SPOT_STRIDE + 1).rgb * t.w * (max(nl, 0.) * .6 + max(-nl, 0.) * .4); } let edge = sat(al / max(sqrt(sat(abs(dot(n, V)))), .35)); // seen at a slant the threads close up
+    gM = vec4f(edge); return vec4f(mix(e, vec3f(b.y), b.x) * base * edge * clear, 1. - edge);
+  }
   // glass: mostly what it mirrors, plus the dirt on it
   let nv = sat(dot(n, V)); if (nv < .001) { n = V; } let R = reflect(-V, n); let f = .04 + .96 * pow(1. - nv, 5.); let v = volume(F, C, D, Ls, P + n * .1); let irr = volIrr(v, n); let env = roomEnv(F, E, Ls, P, R, .08); var sp = mix(irr * .6, env.rgb, sat(env.w)) * f; var df = irr;
   var S: Surf; S.alb = base; S.n = n; S.v = V; S.f0 = vec3f(.04); S.rough = .09; S.nv = max(nv, .02); let cnt = i32(fr(F, COUNTS).x);
-  for (var i = 0; i < cnt; i++) { var l = lampOf(F, i); let bm = beam(&l, P); if (lum(bm.e) < .004 || lampBlock(&l, shS, shD, P + n * .03) > 0.) { continue; } let k = lampLit(&l, P, S, bm); let d = base * bm.e * max(dot(n, bm.l), 0.); sp += max(k - d, vec3f(0.)); df += bm.e * abs(dot(n, bm.l)); }
+  for (var i = 0; i < cnt; i++) { var l = lampOf(F, i); let bm = beam(&l, P); if (lum(bm.e) < .004) { continue; } let sh = lampSoft(&l, shS, shD, P + n * .03, noise); if (sh <= 0.) { continue; } let k = lampLit(&l, P, S, bm); let d = base * bm.e * max(dot(n, bm.l), 0.); sp += max(k - d, vec3f(0.)) * sh; df += bm.e * abs(dot(n, bm.l)) * sh; }
   for (var i = 0; i < 4; i++) { let t = torch(F, shT, i, P, n * .5, noise, 1); if (t.w > 0.) { let e = fr(F, SPOTS + i * SPOT_STRIDE + 1).rgb * t.w; df += e; sp += spec(S, t.xyz, e, .0005) * max(dot(n, t.xyz), 0.); } }
   gM = vec4f(sat(al * .4 + lum(sp))); let cover = sat(al + f); return vec4f((sp + df * base * al * .3) * clear, 1. - cover); // a thin film of dirt catches far less light than a painted wall
 }`, [common, surface, surfaceLib]);
 
-const GLASS = /glass|water|ice_clear|window/, AIR = /smoke|puff|steam|fog|dust|breath|spark|flame|fire|beam|halo|glow|cone|mist|spray|flash/;
+const GLASS = /glass|water|ice_clear|window/, VEIL = /curtain_net/, AIR = /smoke|puff|steam|fog|dust|breath|spark|flame|fire|beam|halo|glow|cone|mist|spray|flash/;
 let frameNo = 0; export const nextFrame = () => { frameNo++; }; export const pass = { gun: 0 };
 const prev = new WeakMap<THREE.Object3D, { f: number; now: THREE.Matrix4; old: THREE.Matrix4 }>();
 /** What the game reckons this person is lit by: uAmb, uKeyCol or uKeyDir of the classic material left in `userData.hdPs`. */
@@ -119,16 +126,16 @@ const psOf = (o: THREE.Object3D) => (o as { userData: { hdPs?: PsMaterial } }).u
 export class Twins {
   private all = new Map<string, Twin>(); private samplers: N;
   constructor(private lib: TextureLibrary, private sh: Shared) { this.samplers = null; void this.samplers; }
-  wayOf(p: PsInfo, polyOffset: boolean): Way { if (p.add) return 'air'; if (!p.blend) return 'solid'; const n = typeof p.tex === 'string' ? p.tex : ''; if (AIR.test(n) && !/burn|soot/.test(n)) return 'air'; return !polyOffset && GLASS.test(n) ? 'glass' : 'decal'; }
+  wayOf(p: PsInfo, polyOffset: boolean): Way { if (p.add) return 'air'; if (!p.blend) return 'solid'; const n = typeof p.tex === 'string' ? p.tex : ''; if (AIR.test(n) && !/burn|soot/.test(n)) return 'air'; return !polyOffset && (GLASS.test(n) || VEIL.test(n)) ? 'glass' : 'decal'; }
   /** `lit` = baked level geometry with its own `lit` attribute; otherwise a movable thing read from the light grid. */
   get(p: PsInfo, lit: boolean, polyOffset = false, skinned = false): Twin {
-    const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : '', own || this.lib.real(name) === name ? '' : this.lib.real(name)].join('|');
+    const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), tone = own ? undefined : reflectOf(this.lib.table, name, this.lib.mission), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : '', own || this.lib.real(name) === name ? '' : this.lib.real(name), tone ?? ''].join('|');
     let t = this.all.get(id); if (t) return t; const set = own ? null : this.lib.get(name), look = own ? { rough: 0.85, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0, fixed: false } : guessLook(name), e = set?.entry, m = recordable(new THREE.NodeMaterial()); m.name = id; m.lights = false; m.fog = false; m.toneMapped = false; m.side = p.double || way === 'glass' ? THREE.DoubleSide : THREE.FrontSide;
     const F = tex(this.sh.F), mA = tex(own ? this.fix(p.tex as THREE.Texture) : FLAT.map), mN = tex(FLAT.normal), mO = tex(FLAT.orm), mD = tex(FLAT.normal), u = (x: number[]) => T.uniform(new THREE.Vector4(...x)), s = smp(mA), Ls = smp(this.sh.lit);
     const shine = !set?.hd && (p.spec ?? 0) > 0 && !look.metal && !look.fixed ? Math.min(look.rough, 0.62 - Math.min(0.45, p.spec! * 0.5)) : look.rough;
     const A = u([shine, look.metal, (e?.coat as number) ?? look.coat, (e?.sheen as number) ?? look.sheen]), B = u([0, 1, 0, 0]), C = u([name.startsWith('snow') ? KIND.snow : look.kind, e?.stochastic ? 1 : 0, 0, set?.hd ? bumpOf(set) : look.bump]);
-    const mean = (means as Record<string, number[]>)[name], want = T.uniform(0); // overall tone of the classic picture, which guards and bake were tuned to
-    const sets = set ? [set] : []; if (set) { const put = () => { mA.value = set.map; want.value = set.hd && mean && !p.cut ? mean[0] * 0.2126 + mean[1] * 0.7152 + mean[2] * 0.0722 : 0; if (set.normal) { mN.value = set.normal; B.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; B.value.w = 1; } }; put(); void set.ready.then(put); if (e?.detail) { const d = this.lib.get(e.detail as string); sets.push(d); void d.ready.then(() => { if (d.normal && d.hd) { mD.value = d.normal; C.value.z = set.size / ((e.detailSize as number) ?? 0.1); } }); } }
+    const mean = (means as Record<string, number[]>)[name], want = T.uniform(0); // overall tone: what such a surface really throws back (reflect.ts), otherwise that of the classic picture
+    const sets = set ? [set] : []; if (set) { const put = () => { mA.value = set.map; want.value = !set.hd || p.cut ? 0 : tone ?? (mean ? mean[0] * 0.2126 + mean[1] * 0.7152 + mean[2] * 0.0722 : 0); if (set.normal) { mN.value = set.normal; B.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; B.value.w = 1; } }; put(); void set.ready.then(put); if (e?.detail) { const d = this.lib.get(e.detail as string); sets.push(d); void d.ready.then(() => { if (d.normal && d.hd) { mD.value = d.normal; C.value.z = set.size / ((e.detailSize as number) ?? 0.1); } }); } }
     // per object: colour with opacity (negative = cut out), glow and its strength, scrolling, last frame's place
     const colr = T.uniform(new THREE.Vector4(1, 1, 1, 1)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); if (q) { const c = q.uniforms.uColor.value as THREE.Color; self.value.set(c.r, c.g, c.b, way === 'solid' ? (p.cut ? -1 : 1) : q.uniforms.uOpacity.value); } else self.value.set(1, 1, 1, way === 'solid' ? (p.cut ? -1 : 1) : p.opacity ?? 1); });
     const gl = T.uniform(new THREE.Vector4(p.glow ?? 0, 1, 0, 0)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); self.value.x = q ? q.uniforms.uGlow.value : p.glow ?? 0; self.value.y = (object.userData.hdGlow as number) ?? (glow ? 1.6 : 1); });
@@ -139,14 +146,14 @@ export class Twins {
     if (way === 'solid') {
       const litN = lit ? T.attribute('lit', 'vec4').toVarying() : T.vec4(W.add(Ng.mul(0.12)), 2);
       const mats = T.wgslFn('fn clipOf(F: texture_2d<f32>, p: vec3f, i: i32, j: i32, gun: f32) -> vec4f { return frm(F, select(i, j, gun > .5)) * vec4f(p, 1.); }', [common]);
-      const gain = set?.hd !== undefined ? T.wgslFn('fn toneOf(m: texture_2d<f32>, s: sampler, want: f32) -> f32 { if (want <= 0.) { return 1.; } let c = textureSampleLevel(m, s, vec2f(.5), 20.); return clamp(want / max(lum(c.rgb), .003), .55, 1.7); }', [common])({ m: mA, s, want }).toVarying() : T.float(1);
+      const gain = set?.hd !== undefined ? T.wgslFn('fn toneOf(m: texture_2d<f32>, s: sampler, want: f32) -> f32 { if (want <= 0.) { return 1.; } let c = textureSampleLevel(m, s, vec2f(.5), 20.); return clamp(want / max(lum(c.rgb), .003), .55, 4.); }', [common])({ m: mA, s, want }).toVarying() : T.float(1);
       const cur = mats({ F, p: T.modelWorldMatrix.mul(T.vec4(T.positionLocal, 1)).xyz, i: T.int(0), j: T.int(16), gun }).toVarying(), prv = mats({ F, p: old.mul(T.vec4(T.positionPrevious, 1)).xyz, i: T.int(4), j: T.int(20), gun }).toVarying();
       m.fragmentNode = T.outputStruct((p.cut ? cutFn : solidFn)({ F, mA, mN, mO, mD, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, uv, P: W, Ng, lit: litN, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, cur, prv, gun, gain, fine: T.uniform((e?.detailStrength as number) ?? 0.6), pa: game('uAmb'), pk: game('uKeyCol'), pd: game('uKeyDir'), Pl: T.positionLocal.toVarying(), hot: T.uniform(new THREE.Vector4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const l = object.userData.hdHot as THREE.Sphere | undefined; if (l) self.value.set(l.center.x, l.center.y, l.center.z, l.radius); else self.value.w = 0; }) }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending;
     } else if (way === 'decal') {
       m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
       m.fragmentNode = T.outputStruct(decalFn({ mA, mO, s, uv, Ng, front, col: colr, a: A, b: B, c: C }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4'));
     } else {
-      m.transparent = true; m.depthWrite = false; const mode = p.add ? 2 : way === 'air' ? 1 : 0;
+      m.transparent = true; m.depthWrite = false; const mode = p.add ? 2 : way === 'air' ? 1 : VEIL.test(name) ? -1 : 0;
       m.fragmentNode = T.outputStruct(clearFn({ F, mA, s, C: this.sh.lit, D: this.sh.dir, Ls, shS: this.sh.shS, shD: this.sh.shD, shT: this.sh.torch, E: this.sh.env, dep: this.sh.depthCopy, px: T.screenCoordinate.xy, uv, P: W, Ng, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, mode: T.float(mode) }), T.expression('gM', 'vec4'));
     }
     t = { mat: m, way, name, sets }; this.all.set(id, t); return t;

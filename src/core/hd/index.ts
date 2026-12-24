@@ -2,7 +2,7 @@
 import { HdGun } from './gun';
 import * as THREE from 'three/webgpu';
 import type { Pipeline } from '../pipeline';
-import { Unsupported, type Quality, type RealView } from '../mode';
+import { NotReady, Unsupported, type Quality, type RealView } from '../mode'; import { NOT_YET, released } from '../released';
 import { G, psMaterial, type PsInfo, type PsMaterial } from '../psmaterial';
 import type { Level } from '../../world/level';
 import { HdLevel } from './hdlevel';
@@ -101,7 +101,7 @@ class Real implements RealView {
   cut() { this.jump = true; }
 
   async prepare(world: THREE.Scene, view: THREE.Scene | undefined, progress: (f: number, what: string) => void) {
-    const lv = world.userData.level as Level | undefined, breath = () => new Promise((r) => setTimeout(r, 0)); progress(0, 'finer geometry'); await breath();
+    const lv = world.userData.level as Level | undefined, breath = () => new Promise((r) => setTimeout(r, 0)); progress(0, 'finer geometry'); await breath(); if (lv && !released(lv.name)) throw new NotReady(NOT_YET);
     if (lv) this.lib.mission = this.props.mission = lv.name; if (lv?.source) { let h = this.levels.get(lv); if (!h) { do h = new HdLevel(lv, this.props); while (!await h.build(breath)); for (const [k, q] of this.levels) if (k !== lv) { q.dispose(); this.levels.delete(k); } this.levels.set(lv, h); for (const m of h.meshes) { const t = this.twins.get(parse(m.key), true); m.mesh.material = t.mat; m.mesh.userData.hdWay = t.way; const sc = parse(m.key).scroll; m.mesh.userData.hdStill = !sc || (!sc[0] && !sc[1]); } } this.hl = h; this.lamps.setLevel(h); this.probes.setLevel(h); this.sh.lit.value = h.light.color; this.sh.dir.value = h.light.way; } else this.hl = null;
     this.collect(world, view, undefined); this.restore(); progress(0.3, 'surfaces'); await this.twins.settle((f) => progress(0.3 + f * 0.5, 'surfaces')); await this.props.settle(); if (view) await this.gun.load(); const guns: string[] = [], who: CharacterModel['look']['outfit'][] = []; world.traverse((o) => { const m = o.userData.person as CharacterModel | undefined; if (m) who.push(m.look.outfit); if (o.name.startsWith('gun:')) guns.push(o.name.slice(4)); }); await Promise.all([this.people.fetch(who), this.arms.fetch(guns)]); progress(0.85, 'shaders'); await breath(); this.warm(world, view); progress(0.95, 'shaders'); await (this.r.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); this.jump = true;
   }
@@ -117,21 +117,25 @@ class Real implements RealView {
 
   private still = new Still(); private view = new THREE.Matrix4(); private warming = false;
   knows(world: THREE.Scene) { return !!this.hl && this.hl.level === world.userData.level; }
+  private manBox = new THREE.Box3();
+  /** Could he be seen? With room for the steps he took since the depth was read. */
+  private manSeen(man: CharacterModel, o: THREE.Object3D) { if (this.warming) return true; const c = man.bounds.center, r = man.bounds.radius + 0.25; this.manBox.min.copy(c).applyMatrix4(o.matrixWorld); this.manBox.max.copy(this.manBox.min).addScalar(r); this.manBox.min.addScalar(-r); return this.cull.sees(this.manBox); }
+
   // ---- one frame ------------------------------------------------------------------------------------
   private collect(world: THREE.Scene, view: THREE.Scene | undefined, movers: Mover[] | undefined) {
     this.sky0 = null; const S = this.S; for (const k of Object.values(S)) k.children = []; const hl = this.hl; const C = this.cull, all = this.warming, Q = this.still; Q.begin(this.view, [this.sh.lit.value, this.sh.dir.value, this.sh.roof.value]); if (hl) for (const m of Q.level(hl, (b) => C.sees(b), this.cam.position, S.solid.children, all)) { if (!C.sees(m.mesh.geometry.boundingBox!)) continue; const w = m.mesh.userData.hdWay as string; (w === 'solid' ? S.solid : w === 'decal' ? S.decal : S.clear).children.push(m.mesh); }
     const E = this.cam.position, put = (g: PropGroup, d: number) => { for (const q of HdLevel.lod(g, d)) (q.way === 'solid' ? S.solid : q.way === 'decal' ? S.decal : S.clear).children.push(q.mesh); }; if (hl) for (const g of hl.props) if (C.sees(g.box)) { const d = g.c.distanceTo(E), l = HdLevel.lod(g, d); if (!Q.prop(l, g.box, S.solid.children, all)) put(g, d); else for (const q of l) if (q.way !== 'solid') (q.way === 'decal' ? S.decal : S.clear).children.push(q.mesh); }
     const lampOf = new Map<THREE.Object3D, unknown>(); if (hl) for (const l of hl.level.lamps) for (const o of [l.onObj, l.offObj]) if (o) lampOf.set(o, l);
-    let bearer: THREE.Object3D | undefined; const walk = (o: THREE.Object3D, solid: THREE.Scene, decal: THREE.Scene | null, clear: THREE.Scene, lamp: unknown) => {
+    let bearer: THREE.Object3D | undefined, /** he is behind a wall: he and his gun only cast shadows */ gone = false; const walk = (o: THREE.Object3D, solid: THREE.Scene, decal: THREE.Scene | null, clear: THREE.Scene, lamp: unknown) => {
       if (!o.visible || o.userData.classicOnly) return; if ((o as THREE.Points).isPoints && ((o as THREE.Points).material as THREE.ShaderMaterial).uniforms?.hm) { this.sky0 = o; return; } lamp ??= lampOf.get(o); const pr = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined;
       const man = o.userData.person as CharacterModel | undefined, dressed: HdPerson | null = man ? this.people.dress(man) : null;
       if (dressed) {
-        const d = o.matrixWorld.elements; dressed.pick(Math.hypot(d[12] - E.x, d[13] + 1 - E.y, d[14] - E.z)); const old = o.children.find((k) => (k as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh | undefined; if (old) for (const m of [...dressed.solid, ...dressed.clear]) m.userData.hdPs = old.material; /* the light the game gives him */ solid.children.push(...dressed.solid); clear.children.push(...dressed.clear);
+        const d = o.matrixWorld.elements; dressed.pick(Math.hypot(d[12] - E.x, d[13] + 1 - E.y, d[14] - E.z)); const old = o.children.find((k) => (k as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh | undefined; if (old) for (const m of [...dressed.solid, ...dressed.clear]) m.userData.hdPs = old.material; /* the light the game gives him */ const seen = this.manSeen(man!, o); if (seen) { solid.children.push(...dressed.solid); clear.children.push(...dressed.clear); } else gone = true;
         if (movers) { const c = new THREE.Vector3().copy(man!.bounds.center).applyMatrix4(o.matrixWorld), r = man!.bounds.radius; for (const mesh of dressed.solid) movers.push({ mesh, c, r, man: o }); }
-        bearer = o; for (const k of o.children) if (!(k as THREE.SkinnedMesh).isSkinnedMesh) walk(k, solid, decal, clear, lamp); bearer = undefined; return;
+        bearer = o; for (const k of o.children) if (!(k as THREE.SkinnedMesh).isSkinnedMesh) walk(k, solid, decal, clear, lamp); bearer = undefined; gone = false; return;
       }
       const gun = o.name.startsWith('gun:') ? this.arms.carry(o as THREE.Mesh) : null; // in his hands, on his back or on the floor
-      if (gun) { const c = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); gun.pick(c.distanceTo(E)); gun.mesh.userData.hdPs = (o as THREE.Mesh).material; solid.children.push(gun.mesh); if (movers) movers.push({ mesh: gun.mesh, c, r: 0.6, man: bearer, o }); for (const k of o.children) walk(k, solid, decal, clear, lamp); return; }
+      if (gun) { const c = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); gun.pick(c.distanceTo(E)); gun.mesh.userData.hdPs = (o as THREE.Mesh).material; if (!gone) solid.children.push(gun.mesh); if (movers) movers.push({ mesh: gun.mesh, c, r: 0.6, man: bearer, o }); for (const k of o.children) walk(k, solid, decal, clear, lamp); return; }
       if (pr && hl) {
         const g = (o.userData.hdProp ??= this.props.loose(pr.name, pr.o) ?? 0) as PropGroup | 0;
         if (g) {

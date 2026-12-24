@@ -1,4 +1,5 @@
 /** Baked light on the GPU: one colour and one direction atlas, summed from per-lamp tiles whenever a lamp changes. */
+import { POWER } from './power';
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../world/level';
 import { fingerprint } from '../../world/soup';
@@ -27,7 +28,7 @@ export class BakedLight {
     let raw = new Uint8Array(await r.arrayBuffer()); if (raw[0] === 0x1f && raw[1] === 0x8b) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const hl = new DataView(raw.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + hl))) as HdHead; if (head.w !== lay.w || head.h !== lay.h) throw new NotReady('This mission has changed since its realistic light was made. Staying in classic.'); if (head.hash !== fingerprint(L.b)) console.warn('realistic light is stale for', L.name);
     const n = head.layers.reduce((s, l) => s + l.n, 0), m = head.lamps.reduce((s, l) => s + l.n, 0), S = TILE * TILE; let o = 4 + hl; const u32 = (c: number) => { const a = new Uint32Array(raw.buffer.slice(o, o + c * 4)); o += c * 4; return a; }, f32 = (c: number) => { const a = new Float32Array(raw.buffer.slice(o, o + c * 4)); o += c * 4; return a; };
-    const t1 = u32(n), s1 = f32(n), pl = raw.subarray(o, o + n * S * 6); o += n * S * 6; const t2 = u32(m), s2 = f32(m), pd = raw.subarray(o, o + m * S); let at = 0; for (const l of head.layers) { this.ind.push({ name: l.name, first: at, n: l.n, w: [0, 0, 0] }); at += l.n; } at = 0; for (const l of head.lamps) { this.dir.push({ name: l.id, first: at, n: l.n, w: [0, 0, 0] }); at += l.n; }
+    const t1 = u32(n), s1 = f32(n), pl = raw.subarray(o, o + n * S * 6); o += n * S * 6; const t2 = u32(m), s2 = f32(m), pd = raw.subarray(o, o + m * S); let at = 0; for (const l of head.layers) { if (l.k) this.k.set(l.name, [l.k, l.kd ?? l.k]); this.ind.push({ name: l.name, first: at, n: l.n, w: [0, 0, 0] }); at += l.n; } at = 0; for (const l of head.lamps) { this.dir.push({ name: l.id, first: at, n: l.n, w: [0, 0, 0] }); at += l.n; }
     // tiles side by side in a texture 2048 wide
     const W = 2048, per = W / TILE, sheet = (cnt: number, ch: number, f: (d: Uint8Array, tile: number, q: number, at: number) => void) => { const h = Math.max(1, Math.ceil(cnt / per)) * TILE, d = new Uint8Array(W * h * ch); for (let i = 0; i < cnt; i++) { const x = (i % per) * TILE, y = Math.floor(i / per) * TILE; for (let q = 0; q < S; q++) f(d, i, q, ((y + (q >> 3)) * W + x + (q & 7)) * ch); } const t = new THREE.DataTexture(d, W, h, ch === 4 ? THREE.RGBAFormat : THREE.RedFormat); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; this.bytes += d.length; this.tex.push(t); return t; };
     const P = n * S, A = sheet(n, 4, (d, i, q, a) => { const k = i * S + q; d[a] = pl[k]; d[a + 1] = pl[P + k]; d[a + 2] = pl[P * 2 + k]; d[a + 3] = 255; }), B = sheet(n, 4, (d, i, q, a) => { const k = P * 3 + i * S + q; d[a] = pl[k]; d[a + 1] = pl[P + k]; d[a + 2] = pl[P * 2 + k]; d[a + 3] = 255; }), D = sheet(m, 1, (d, i, q, a) => { d[a] = pd[i * S + q]; });
@@ -51,13 +52,16 @@ export class BakedLight {
     m.fragmentNode = T.outputStruct((lamp ? f({ A: tex(sheets[0]), q, tile: i, w: wt, lamp: T.attribute('lamp', 'vec4').toVarying().setInterpolation('flat'), g0: grid[0], g1: grid[1], g2: grid[2] }) : f({ A: tex(sheets[0]), B: tex(sheets[1]), q, tile: i, w: wt })), T.expression('tileWay', 'vec4'));
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; return [mesh, w];
   }
+  private k = new Map<string, [bounced: number, direct: number]>();
+  /** Lamp power in the realistic picture as a share of the classic one: per circuit from the bake, times what was fitted for the mission. */
+  power(circuit: string, direct = true) { return (this.k.get(circuit)?.[+direct] ?? 1) * (POWER[this.level.name] ?? 1); }
   /** `live` gives, for lamps drawn in real time, the share (0..1) that is taken over; their baked direct light gives way by as much. */
   weigh(live: Map<string, number>) {
     if (!this.ok) return; const x = this.b.exposure, f = G.uFlash.value, fl: [number, number, number] = [flashPow(f.r), flashPow(f.g), flashPow(f.b)]; let ch = false;
     const set = (k: Block, a: THREE.InstancedBufferAttribute, r: number, g: number, b: number) => { if (Math.abs(k.w[0] - r) + Math.abs(k.w[1] - g) + Math.abs(k.w[2] - b) < 1e-4) return; k.w = [r, g, b]; const q = a.array as Float32Array; for (let i = k.first; i < k.first + k.n; i++) { q[i * 3] = r; q[i * 3 + 1] = g; q[i * 3 + 2] = b; } a.needsUpdate = true; ch = true; };
     const on = new Map<string, boolean>(); for (const l of this.level.lamps) { const k = layerOf(l.d); on.set(k, on.get(k) || l.on); }
-    for (const k of this.ind) { const flash = k.name[0] === '!', w = k.name === '@ambient' || (flash ? true : on.get(k.name)) ? x : 0; if (flash) set(k, this.wI, fl[0] * w, fl[1] * w, fl[2] * w); else set(k, this.wI, w, w, w); }
-    for (const l of this.level.lamps) { const k = this.dir.find((q) => q.name === l.d.id); if (!k || !k.n) continue; const w = (l.on || l.d.flash ? x : 0) * (1 - (live.get(l.d.id) ?? 0)), c = l.d.flash ? fl : l.d.color; set(k, this.wD, c[0] * w, c[1] * w, c[2] * w); }
+    for (const k of this.ind) { const flash = k.name[0] === '!', w = k.name === '@ambient' || (flash ? true : on.get(k.name)) ? x * this.power(k.name, false) : 0; if (flash) set(k, this.wI, fl[0] * w, fl[1] * w, fl[2] * w); else set(k, this.wI, w, w, w); }
+    for (const l of this.level.lamps) { const k = this.dir.find((q) => q.name === l.d.id); if (!k || !k.n) continue; const w = (l.on || l.d.flash ? x * this.power(layerOf(l.d)) : 0) * (1 - (live.get(l.d.id) ?? 0)), c = l.d.flash ? fl : l.d.color; set(k, this.wD, c[0] * w, c[1] * w, c[2] * w); }
     if (ch) this.dirty = true;
   }
   /** Sum the tiles again if anything changed. */
