@@ -3,6 +3,7 @@ import type { Level } from '../world/level';
 import type { Surface } from '../core/mesh';
 
 export const R = 0.28, STAND = 1.78, CROUCH = 0.92;
+const REACH: [number[], number[]][] = [[[0.62, 0.78], [0]], [[0.5, 0.4], [0]], [[0.62, 0.5, 0.4], [0.16, -0.16, 0.3, -0.3]]];
 const NOISE: Partial<Record<Surface, number>> = { carpet: 0.5, fabric: 0.5, metal: 1.5, snow: 0.75, gravel: 1.35, tile: 1.1, wood: 1.05, grass: 0.6, dirt: 0.65, water: 1.4, ice: 0.9 };
 export interface MoveCmd { f: number; s: number; walk: boolean; crouch: boolean; jump: boolean; lean: number; ads: boolean; slow: number }
 export type PlayerEvent = { type: 'step'; surface: Surface; soft: boolean; vent: boolean; loud: number } | { type: 'land'; speed: number; surface: Surface } | { type: 'jump' } | { type: 'mantle' };
@@ -79,8 +80,9 @@ export class Player {
   }
   private tryMantle(m: MoveCmd): boolean {
     if (m.f <= 0.1) return false; const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), ph = this.level.physics; const maxUp = this.crouchT > 0.5 ? 1.35 : 2.25;
-    for (let y = 0.4; y <= maxUp; y += 0.08) for (const f of [0.62, 0.78]) {
-      up.set(this.pos.x + fx * f, this.pos.y + y, this.pos.z + fz * f);
+    // first as far as an arm reaches; then nearer, for a sill narrower than that when one stands right against the wall; last a hand's breadth to either side
+    for (const [reach, sides] of REACH) for (let y = 0.4; y <= maxUp; y += 0.08) for (const f of reach) for (const s of sides) {
+      up.set(this.pos.x + fx * f - fz * s, this.pos.y + y, this.pos.z + fz * f + fx * s);
       if (!this.level.b.isAir([up.x, up.y + 0.3, up.z]) || !this.level.b.isAir([up.x, up.y + 0.85, up.z])) continue;
       const fl = ph.floor(up, 0.05, 0.16); if (!fl || fl.ny < 0.7) continue; up.y = fl.y + 0.01; if (up.y - this.pos.y < 0.38) continue;
       if (ph.overlaps(up, R - 0.03, CROUCH, 0.06)) continue;

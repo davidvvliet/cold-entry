@@ -43,6 +43,7 @@ export function rules(g: Game) {
   const notes = (rustle = true) => {
     const v = m.v, n: string[] = [];
     if (v.sheet) n.push('Duty sheet, order of the round:', ...v.order.map((q, i) => `${i + 1} ${NAME[q]}  ${SHAPE[v.tune[q]]}`), 'Coffee for control: Hoff, after every round.', 'House telephone: store to control. Whoever sits idle there walks to the wall set.'); else n.push('Control calls five men by tune. Two calls without an answer: alarm.', 'A duty sheet with the tunes hangs in the staff room.');
+    if (v.ledger === 'safe' && !v.combo) n.push('Another way in: window cleaners\' cradle, north edge of the roof. The ledge below runs west to the suite. One window stands open. SPACE climbs.');
     if (v.radio) n.push(`I carry ${NAME[v.radio]}'s radio. When HIS tune plays: F.`);
     if (v.combo && v.ledger === 'safe') n.push('Behind the photograph: 14 - 62 - 31'); if (v.key) n.push('Lift key: got it.', 'The lift bell carries. If Ruhl is in the goods lobby he looks into the cabin, finds it empty, and then searches the corners.'); else if (v.ledger === 'done' || v.ledger === 'back') n.push('Lift key: Adler\'s belt, or the board in the control room.');
     if (v.mistakes) n.push('I answered the wrong tune. Not again.');
