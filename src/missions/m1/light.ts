@@ -53,6 +53,7 @@ export function light(b: LevelBuilder) {
   // control room: the picture wall and one lamp
   b.light({ id: 'mon', type: 'area', pos: [24.75, 1.5, 25.4], dir: [1, 0, 0], size: [1.1, 2.2], color: CRT, power: 3.2, breakable: false }); b.lamp('desk', 30.1, 0.742, 22.75, { id: 'ctl1', group: 'ctl', yaw: 180, power: 2.4 }); b.lamp('fluoro', 29.4, 2.7, 26.4, { id: 'ctl2', group: 'ctl', power: 8, on: false });
   // store and goods lobby
+  b.lamp('exit', 24.1, 2.25, 31.2, { id: 'ex4', yaw: 90, power: 2.4, breakable: true }); // enough to find the telephone by
   b.lamp('bulb', 28.4, 2.7, 31.2, { id: 'store1', group: 'store', power: 4, on: false }); b.lamp('cage', 36.2, 2.62, 29.68, { id: 'goods1', group: 'goods', yaw: 180, power: 5 });
   // battery lamps: come on when the breakers go
   for (const [i, x, y, z, w] of [[1, 20, 2.1, 10.02, 0], [2, 12.18, 2.1, 19, -90], [3, 21, 2.1, 20.02, 0], [4, 30.29, 2.6, 18.6, 90], [5, 23.78, 2.2, 28.5, -90]]) b.lamp('emergency', x, y, z, { id: 'em' + i, group: 'emerg', yaw: w, power: 2.0, on: false, breakable: false });

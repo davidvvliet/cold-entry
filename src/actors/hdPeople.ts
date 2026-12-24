@@ -13,7 +13,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { url } from '../core/assets';
 import { BONES, NB, B } from './charRig';
 import type { CharacterModel, Outfit } from './characterModel';
+import { Cloth, type ClothData } from './hdCloth';
 import { Sling, type SlingData } from './hdSling';
+import { GUN, type GunName } from '../weapon/guns';
 import grips from './hdGrips.json';
 
 export interface PersonMaps { map: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture; /** the folds when knees and elbows are bent */ bent?: THREE.Texture; /** texels per metre of the whole sheet */ ppm: number; size: number; /** cloth is stored grey and dyed */ dye?: number[] }
@@ -21,8 +23,8 @@ export type Loader = (file: string, srgb: boolean) => Promise<THREE.Texture>;
 /** maps null: the visor's glass */
 export type Maker = (name: string, maps: PersonMaps | null) => THREE.Material;
 interface Sheet { ppm: number; size: number; cloth: boolean; bend: boolean; tris: Record<string, number[]> }
-interface Wear { wear: Record<string, string[]>; dye: Record<string, number[]>; worn?: SlingData['worn'] }
-interface Index { bones: string[]; half: [string, string, string][]; joints: Record<string, number[]>; sling?: Omit<SlingData, 'worn'>; sheets: Record<string, Sheet>; wear: Record<string, Wear> }
+interface Wear { wear: Record<string, string[]>; dye: Record<string, number[]>; /** nets of extra bones his clothes hang from */ hang?: string[]; worn?: SlingData['worn'] }
+interface Index { bones: string[]; half: [string, string, string][]; joints: Record<string, number[]>; sling?: Omit<SlingData, 'worn'>; /** coats and capes: the garments that need each net of bones are named in the sheet */ cloth?: Record<string, ClothData>; sheets: Record<string, Sheet>; wear: Record<string, Wear> }
 /** what one outfit is made of */
 interface Kit { e: Index; w: Wear; /** per sheet: three sizes and the stuff */ solid: { geo: THREE.BufferGeometry[]; mat: THREE.Material }[]; clear: { geo: THREE.BufferGeometry[]; mat: THREE.Material }[]; rest: THREE.Vector3[]; half: [number, number, number][]; parent: number[]; axis: THREE.Vector3[]; /** each knuckle also spreads sideways about this */ side: THREE.Vector3[] }
 type Garments = Record<string, THREE.BufferGeometry[]>;
@@ -72,9 +74,10 @@ function plain(g: THREE.BufferGeometry) { for (const [k, x] of Object.entries(g.
 
 export class HdPerson {
   solid: THREE.SkinnedMesh[] = []; clear: THREE.SkinnedMesh[] = []; /** 0 down, 1 up */ visor = 0; /** how bent, 0..1: knee L R, hip L R, then elbow L R. The surface moves its folds by these */ flex = [new THREE.Vector4(), new THREE.Vector4()];
-  private sling: Sling | null; private at = 0; private sk: THREE.Skeleton; private P: THREE.Vector3[]; private O: THREE.Quaternion[]; private rest: THREE.Vector3[]; private lod = -1; private curl = [new Float32Array(15), new Float32Array(15)];
+  private sling: Sling | null; private cloth: Cloth[]; private at = 0; private sk: THREE.Skeleton; private P: THREE.Vector3[]; private O: THREE.Quaternion[]; private rest: THREE.Vector3[]; private lod = -1; private curl = [new Float32Array(15), new Float32Array(15)];
   constructor(private man: CharacterModel, private k: Kit) {
     const bones = k.e.bones.map((x) => { const o = new THREE.Bone(); o.name = x; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; }), s = man.joints.scale; this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); this.sk.update = () => this.pose(); this.P = k.rest.map(V); this.O = k.rest.map(Q); this.rest = k.rest.map((r) => r.clone().multiply(s)); this.sling = k.e.sling && k.w.worn ? new Sling({ ...k.e.sling, worn: k.w.worn }) : null;
+    this.cloth = (k.w.hang ?? []).map((n) => { const d = k.e.cloth![n]; return new Cloth({ ...d, top: d.top.map((x, i) => x * s.getComponent(i % 3)) }, this.rest); });
     this.visor = man.seed % 5 === 0 ? 1 : 0;
     for (const [from, to] of [[k.solid, this.solid], [k.clear, this.clear]] as const) for (const g of from) { const o = new THREE.SkinnedMesh(g.geo[0], g.mat); o.name = 'hd_' + g.mat.name; o.bindMode = 'detached'; o.bind(this.sk, new THREE.Matrix4()); o.boundingSphere = man.bounds; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.parent = man.group; o.userData.flex = this.flex; to.push(o); }
     this.pick(0); this.pose();
@@ -87,7 +90,8 @@ export class HdPerson {
     for (const [h, x, y] of k.half) { P[h].copy(P[y]); O[h].copy(O[x]).slerp(O[y], 0.5); }
     { const bend = (x: number, y: number) => 2 * Math.acos(Math.min(1, Math.abs(O[x].dot(O[y])))), u = (x: number, lo: number, hi: number) => { const q = Math.min(1, Math.max(0, (x - lo) / (hi - lo))); return q * q * (3 - 2 * q); }; this.flex[0].set(u(bend(B.thighL, B.shinL), 0.25, 1.1), u(bend(B.thighR, B.shinR), 0.25, 1.1), u(bend(B.hips, B.thighL), 0.2, 0.7), u(bend(B.hips, B.thighR), 0.2, 0.7)); this.flex[1].set(u(bend(B.uarmL, B.farmL), 0.9, 1.65), u(bend(B.uarmR, B.farmR), 0.9, 1.65), 0, 0); }
     const v = k.e.bones.indexOf('visor'); if (v >= 0) { O[v].copy(O[B.head]).multiply(q.setFromAxisAngle(a.set(1, 0, 0), this.visor * 1.15)); P[v].copy(rest[v]).sub(rest[B.head]).applyQuaternion(O[B.head]).add(P[B.head]); }
-    if (this.sling) { const T = this.man.clock; this.sling.update(this.man, P, O, Math.min(0.05, Math.max(0, T - this.at))); this.at = T; if (!this.man.joints.gun) for (let i = 0, f = k.e.sling!.first; i < k.e.sling!.n.reduce((x, y) => x + y); i++) P[f + i].copy(P[B.chest]).y -= 0.1; }
+    const T = this.man.clock, dt = Math.min(0.05, Math.max(0, T - this.at)); this.at = T; for (const c of this.cloth) c.update(this.man, P, O, dt);
+    if (this.sling) { const gun = this.man.joints.gun, long = !!gun && GUN[gun as GunName].hands === 2; if (long) this.sling.update(this.man, P, O, dt); else /* a pistol has no strap: it stays inside his chest */ for (let i = 0, f = k.e.sling!.first; i < k.e.sling!.n.reduce((x, y) => x + y); i++) P[f + i].copy(P[B.chest]).y -= 0.1; }
     const e = this.sk.boneMatrices as Float32Array, s = j.scale; for (let i = 0; i < rest.length; i++) { m.compose(P[i], O[i], one.set(1, 1, 1)); b.copy(rest[i]).negate().applyQuaternion(O[i]).add(P[i]); m.scale(s).setPosition(b); m.toArray(e, i * 16); }
     if (this.sk.boneTexture) this.sk.boneTexture.needsUpdate = true;
   }

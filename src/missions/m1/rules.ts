@@ -19,7 +19,7 @@ export interface Vars {
 }
 export interface Radio { /** time the current round began */ t0: number; next: number; i: number; phase: 'quiet' | 'call' | 'wait' | 'repeat'; man: Man | null; at: number; /** the player may answer until */ open: number; answered: boolean; period: number; coffee: boolean }
 export interface Lift { state: 'away' | 'coming' | 'open' | 'closing' | 'ride' | 'below'; t: number; gap: number; gapG: number }
-export interface M1 { v: Vars; r: Radio; lift: Lift; /** calls made on the house telephone */ phone: { calls: number }; /** the third blind of the control room is down */ blind: { down: boolean }; car: { x: number; z: number; yaw: number; stage: number; lights: boolean; speed: number } }
+export interface M1 { v: Vars; r: Radio; lift: Lift; /** calls made on the house telephone */ phone: { calls: number }; /** the third blind of the control room is down */ blind: { down: boolean }; /** the bell has brought Ruhl and he is searching */ bell: { on: boolean }; car: { x: number; z: number; yaw: number; stage: number; lights: boolean; speed: number } }
 /** Live mission objects, for the bot and for debugging. */
 export const live: { m: M1 | null } = { m: null };
 
@@ -32,7 +32,7 @@ export function rules(g: Game) {
   }
   const r: Radio = { t0: 0, next: g.time + 22, i: 0, phase: 'quiet', man: null, at: 0, open: 0, answered: false, period: X ? 60 : 80, coffee: false };
   const lift: Lift = { state: 'away', t: 0, gap: 0, gapG: 0 }, car = { x: -11, z: 18.1, yaw: -90, stage: 0, lights: false, speed: 0 };
-  const m: M1 = { get v() { return g.vars as unknown as Vars; }, r, lift, car, phone: { calls: 0 }, blind: { down: false } }; live.m = m;
+  const m: M1 = { get v() { return g.vars as unknown as Vars; }, r, lift, car, phone: { calls: 0 }, blind: { down: false }, bell: { on: false } }; live.m = m;
   const L = g.level, pl = g.player, P = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), tmp = new THREE.Vector3();
   const alive = (id: string) => { const n = g.get(id); return !!n && n.alive; };
 
@@ -44,7 +44,7 @@ export function rules(g: Game) {
     const v = m.v, n: string[] = [];
     if (v.sheet) n.push('Duty sheet, order of the round:', ...v.order.map((q, i) => `${i + 1} ${NAME[q]}  ${SHAPE[v.tune[q]]}`), 'Coffee for control: Hoff, after every round.', 'House telephone: store to control. Whoever sits idle there walks to the wall set.'); else n.push('Control calls five men by tune. Two calls without an answer: alarm.', 'A duty sheet with the tunes hangs in the staff room.');
     if (v.radio) n.push(`I carry ${NAME[v.radio]}'s radio. When HIS tune plays: F.`);
-    if (v.combo && v.ledger === 'safe') n.push('Behind the photograph: 14 - 62 - 31'); if (v.key) n.push('Lift key: got it.'); else if (v.ledger === 'done' || v.ledger === 'back') n.push('Lift key: Adler\'s belt, or the board in the control room.');
+    if (v.combo && v.ledger === 'safe') n.push('Behind the photograph: 14 - 62 - 31'); if (v.key) n.push('Lift key: got it.', 'The lift bell carries. If Ruhl is in the goods lobby he looks into the cabin, finds it empty, and then searches the corners.'); else if (v.ledger === 'done' || v.ledger === 'back') n.push('Lift key: Adler\'s belt, or the board in the control room.');
     if (v.mistakes) n.push('I answered the wrong tune. Not again.');
     g.notebook.notes = n; g.notebook.dirty = true; if (rustle && !g.restoring && g.time > 0) g.sound('paper', undefined, 0.5);
   }; notes(false);
@@ -54,11 +54,13 @@ export function rules(g: Game) {
 
   // ---- people -----------------------------------------------------------------------------------
   const S = (p: string, wait = 0, o: Partial<Stop> = {}): Stop => ({ p, wait, ...o });
+  // Ruhl looks for the key while he stands in the goods lobby: whoever is in the control room hears it at the door, five seconds before it opens
+  const keys = () => { g.after(5.5, () => { const n = g.get('ruhl')!; if (n.alive && n.mode === 'routine') g.sound('key_jingle', [32.4, 1.1, 28.2], 0.8); }); };
   const guard = (id: string, route: Stop[], o: Record<string, unknown> = {}, look: Record<string, unknown> = {}) => g.npc({ id, name: NAME[id], look: { outfit: 'office_guard', weapon: 'p1', seed: id.length * 97 + id.charCodeAt(0), ...look }, route, ...o } as never);
   guard('dorn', [S('d_table', 20, { pose: 'sit_desk' }), S('d_coffee', 7, { pose: 'drink' }), S('d_urinal', 10, { pose: 'piss' }), S('d_basin', 9, { on: () => wash() })], {}, { face: 1, build: 1.08 });
   guard('kessler', [S('k_window', 14, { pose: 'smoke' }), S('k_listen', 5), S('k_glass', 6), S('k_east', 5), S('k_glass', 4), S('k_west', 6), S('k_window', 12, { pose: 'smoke' }), S('k_suite', 5), S('k_glass', 5), S('k_east', 5), S('k_west', 5)], { start: 3 }, { face: 2 });
   guard('weiss', [S('w_south', 9), S('w_east', 6), S('w_mid', 3), S('w_shelf', 7, { pose: 'read' }), S('w_arch', 3), S('w_mid', 2)], { torch: true, start: 1 }, { face: 3, torch: true, build: 0.96 });
-  guard('ruhl', [S('r_tapes', 13, { pose: 'clipboard' }), S('r_racks', 6), S('r_goods', 8), S('r_west', 6)], { torch: true, start: 0 }, { face: 4, torch: true });
+  guard('ruhl', [S('r_tapes', 13, { pose: 'clipboard' }), S('r_racks', 6), S('r_goods', 8, { on: () => keys() }), S('r_west', 6)], { torch: true, start: 0 }, { face: 4, torch: true });
   guard('adler', [S('a_desk', 26, { pose: 'sit_desk' }), S('a_lifts', 6), S('a_north', 8), S('a_desk', 20, { pose: 'sit_desk' }), S('a_south', 7)], { start: 0 }, { face: 5, hat: true, build: 1.05 });
   guard('brandt', [S('c_brandt', 9999, { pose: 'radio' })], { radio: true }, { outfit: 'officer', face: 0, weapon: 'mp5' });
   guard('hoff', [S('c_hoff', 9999, { pose: 'sit_desk', until: () => r.coffee }), S('h_coffee', 12, { pose: 'drink', on: () => { r.coffee = false; } })], {}, { face: 3, weapon: 'mp5' });
@@ -178,6 +180,10 @@ export function rules(g: Game) {
     for (const [k, i] of dials.entries()) { i.hold = m.v.combo ? 2.3 : 8.3; void k; } shot.hold = lit() ? 1.1 : 6;
     liftStep(dt); carStep(dt);
   });
+  // called by the bell he looks into the cabin, back to the door, and then into the corner by the button; then his round goes on. Always the same, so it can be learned.
+  let round: Stop[] | null = null;
+  g.every(0.1, () => { const n = g.get('ruhl')!; if (!n.alive || n.mode === 'alert' || n.mode === 'search' || m.bell.on && n.d.route !== round) { m.bell.on = false; round = null; return; } if (m.bell.on || n.mode !== 'investigate' || lift.state !== 'open' || n.pos.y < -1 || n.pos.x < LIFT.x0 || n.pos.x > LIFT.x1 || n.pos.z < 30.3) return;
+    m.bell.on = true; send(n, [S([36.5, 0, 32] as never, 6, { yaw: 180 }), S([37.55, 0, 28.9] as never, 3, { yaw: -80, on: () => g.say(n, 'guard_lost', 0.6) }), S('r_goods', 0.5, { on: () => { m.bell.on = false; keys(); send(n, post.ruhl); n.stop = 3; } })]); round = n.d.route; });
   let shutG = false; g.interact({ id: 'liftshut', pos: [LIFT.x1 - 0.06, GY + 1.25, 31], r: 0.3, once: false, when: () => lift.state === 'below' && inCar(), sound: 'switch', use: () => { shutG = !shutG; g.sound('elevator_doors', [cx, GY + 1.2, 29.9], 0.6); g.noise(P(cx, GY + 1.2, 29.6), 4, 'odd'); } });
   const liftStep = (dt: number) => {
     const s = lift; if (s.state === 'coming') { if ((s.t -= dt) <= 0) { s.state = 'open'; L.setLight('car', true); g.sound('elevator_ding', [cx, 2.2, 29.7], 0.9); g.sound('elevator_doors', [cx, 1.2, 29.9], 0.8); g.noise(P(cx, 1.2, 31.3), 7, 'odd'); /* whoever hears the bell looks into the cabin, not round the lobby */ } }
