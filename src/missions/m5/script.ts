@@ -12,6 +12,8 @@ import { rng } from '../../core/rng';
 import { BINS, CHAND, Y0, Y1, Y2, Y3, land } from './castle';
 import { cullStoreys } from './cull';
 import { openDiary } from './diary';
+import { holdStill } from '../../core/psmaterial';
+import { surround } from './world';
 import { Hound } from './dog';
 
 /** One evening round, seconds. The bell strikes the half hour at 165 and the hour at 15. */
@@ -34,6 +36,11 @@ export function start(g: Game): void {
   // fire: one flickering value drives every hearth; the sky and the snow do not burn
   const dark = { value: new THREE.Color(0, 0, 0) }; g.after(0, () => L.scene.traverse((o) => { const u = ((o as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms; if (u && u.uFlash && (u.hor || u.hm)) u.uFlash = dark; }));
   let fl = 1, flG = 1; g.every(1 / 24, () => { if (rng_cos() < 0.25) flG = 0.72 + rng_cos() * 0.5; fl += (flG - fl) * 0.3; const k = fl * (0.94 + 0.06 * Math.sin(g.time * 9.1)); G.uFlash.value.setRGB(0.98 * k, 0.5 * k, 0.17 * k); }); G.uFlash.value.setRGB(0.98, 0.5, 0.17);
+  // the warm air of the cellar smokes in the frost where it comes out of the drain: seen from the ice, it says that the house is open there
+  g.every(0.45, () => { const p = g.player.pos; if (p.z < 1 || p.z > 48 || p.y > 5) return; g.fx.puff('smoke_puff', ph3([2.2 + (Math.random() - 0.5) * 0.5, Y0 + 0.75 + Math.random() * 0.2, 0.16]), new THREE.Vector3((Math.random() - 0.5) * 0.12, 0.42, 0.22), 0.34, 3.4, { op: 0.34, grow: 2.2, glow: 0.1, g: -0.03 }); });
+  // inside a chimney or the crawl the eye gets used to the dark: bricks and ledges can just be made out
+  const holes = L.b.vols.filter((q) => q.air && q.o.space === 'vent'), usual = g.pipe.grade.gamma; let used = 0;
+  g.every(1 / 60, () => { const e = g.player.eye(1, new THREE.Vector3()), c = [e.x, e.y, e.z], inHole = holes.some((q) => c.every((x, i) => x > q.min[i] && x < q.max[i])); used += ((inHole && L.brightness(e) < 0.12 ? 1 : 0) - used) * (1 / 60) / (inHole ? 1.1 : 0.5); g.pipe.grade.gamma = usual * (1 - 0.55 * used); });
   // falling snow fills a track in two and a half minutes
   g.every(4, () => { while (g.prints.length && g.time - g.prints[0].t > 150) g.prints.shift(); });
   // things that hide a noise: talk and gramophone in the hall, the ranges, the bell
@@ -65,7 +72,7 @@ export function start(g: Game): void {
   const seated = (n: Npc) => n.alive && n.mode === 'routine' && n.state.pose === 'eat' && Math.hypot(n.pos.x - g.where('seat').x, n.pos.z - g.where('seat').z) < 0.6;
   const atStop = (n: Npc, m: string) => { const p = g.where(m); return n.alive && n.mode === 'routine' && n.state.speed < 0.3 && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 0.55 && Math.abs(n.pos.y - p.y) < 1; };
 
-  cullStoreys(g);
+  cullStoreys(g); surround(g);
   // chairs stand closer to the table than a walking man can get: the last step into the seat is ours
   g.every(1 / 60, () => { for (const n of g.npcs) { if (n.mode !== 'routine' || !n.alive || !n.d.route?.length) continue; const q = n.d.route[n.stop]; if (n !== real && n !== dbl && q.pose !== 'eat') continue; const p = g.where(q.p), dx = p.x - n.pos.x, dz = p.z - n.pos.z, d = Math.hypot(dx, dz); if (d > 0.35 && d < 1.3 && Math.abs(p.y - n.pos.y) < 0.5 && n.state.speed < 0.25) { n.pos.x += dx / d * 0.016; n.pos.z += dz / d * 0.016; n.pos.y += (p.y - n.pos.y) * 0.1; } } });
 
@@ -182,8 +189,12 @@ export function start(g: Game): void {
   const visible = (o: THREE.Group) => ({ hide: () => { o.visible = false; } });
   const ham = mesh((b) => { b.sphere('leather_brown', [0.13, 0.1, 0.2], [0, 0.1, 0], { seg: 9, rings: 6 }); b.cyl('bone_china', 0.022, 0.022, 0.16, [0, 0.11, 0.25], { rot: [Math.PI / 2, 0, 0], seg: 6 }); }, [24.6, Y0 + 0.81, -5.9]); if (v.ham !== undefined) ham.visible = false;
   g.interact({ id: 'ham', pos: [24.6, Y0 + 0.92, -5.9], r: 0.4, sound: 'pickup', use: () => { v.ham = true; visible(ham).hide(); g.note('Took a ham bone from the kitchen table.'); } });
-  const key = (id: string, at: V3, text: string, use: () => void) => { const o = mesh((b) => { b.tube('brass', [[0, 0, 0], [0, -0.13, 0]], 0.007, { seg: 4 }); b.tube('brass', Array.from({ length: 9 }, (_, i) => [Math.cos(i / 4 * Math.PI) * 0.028, 0.03 + Math.sin(i / 4 * Math.PI) * 0.028, 0] as V3), 0.006, { seg: 4 }); b.box('brass', [0.035, 0.03, 0.006], [0.018, -0.115, 0]); }, at); g.interact({ id, pos: at, r: 0.35, sound: 'key_jingle', noise: 1.2, use: () => { o.visible = false; use(); g.note(text); } }); return o; };
-  const k1 = key('key', [-8.6, 1.55, 12.0], 'Key from the boathouse wall. POSTERN on the tag.', () => { v.key = true; g.door('postern').locked = false; }), k2 = key('snowkey', [31.6, Y1 + 1.5, -8.9], 'Key to the red snowmobile in the court.', () => { v.snowKey = true; }); if (v.key) { k1.visible = false; } if (v.snowKey) k2.visible = false; if (v.key) g.door('postern').locked = false;
+  // each hangs on a hook in a light board flat on the wall, with a paper tag: brass on dark wood or stone could not be seen
+  const key = (id: string, at: V3, wall: number, tag: string, text: string, use: () => void) => { const board: V3 = [at[0], at[1], wall];
+    holdStill(mesh((b) => { b.box('enamel_white', [0.2, 0.3, 0.016], [0, -0.03, 0.009]); b.box(tag, [0.2, 0.035, 0.004], [0, 0.1, 0.019]); b.tube('hull_black', [[0, 0.045, 0.016], [0, 0.04, 0.045], [0, 0.055, 0.05]], 0.004, { seg: 4 }); }, board, [at[0], at[1], wall + 0.3]));
+    const o = holdStill(mesh((b) => { b.tube('brass', [[0, 0, 0], [0, -0.13, 0]], 0.007, { seg: 4 }); b.tube('brass', Array.from({ length: 9 }, (_, i) => [Math.cos(i / 4 * Math.PI) * 0.028, 0.03 + Math.sin(i / 4 * Math.PI) * 0.028, 0] as V3), 0.006, { seg: 4 }); b.box('brass', [0.035, 0.03, 0.006], [0.018, -0.115, 0]); b.box(tag, [0.045, 0.07, 0.003], [-0.045, -0.055, 0]); }, [at[0], at[1], wall + 0.036], [at[0], at[1], wall + 0.3]));
+    g.interact({ id, pos: at, r: 0.35, sound: 'key_jingle', noise: 1.2, use: () => { o.visible = false; use(); g.note(text); } }); return o; };
+  const k1 = key('key', [-8.6, 1.55, 12.0], 11.9, 'painted_metal_yellow', 'Key from the boathouse wall. POSTERN on the tag.', () => { v.key = true; g.door('postern').locked = false; }), k2 = key('snowkey', [31.6, Y1 + 1.5, -8.9], -9, 'painted_metal_red', 'Key to the red snowmobile in the court.', () => { v.snowKey = true; }); if (v.key) { k1.visible = false; } if (v.snowKey) k2.visible = false; if (v.key) g.door('postern').locked = false;
   g.door('crypt').locked = true;
   // the diary, in one of three places
   // lying on: his desk (top at 0.740), the guards' table below (0.820), the king's writing desk (0.771)

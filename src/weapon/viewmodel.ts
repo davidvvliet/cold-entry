@@ -106,7 +106,7 @@ export class ViewModel {
     fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('normal', new THREE.Float32BufferAttribute(fp.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(fu, 2)); fg.setAttribute('tint', new THREE.Float32BufferAttribute(Array(fp.length / 3).fill(1), 1)); fg.setIndex(fi);
     this.flashMesh = new THREE.Mesh(fg, this.flashMat); this.flashMesh.visible = false; this.flashMesh.frustumCulled = false; this.gun.add(this.flashMesh);
 
-    this.page = psMaterial({ tex: blank(), light: 'dynamic', affine: 0 }); this.buildBook();
+    this.page = psMaterial({ tex: blank(), light: 'dynamic', affine: 0, glow: 0.44 }) /* held close: it can be made out in the dark too */; this.buildBook();
     this.fallMag.visible = false; this.rig.add(this.fallMag);
     this.mats = [...gunMaterials(), ...knifeMaterials(), gloveMat(), sleeveMat(), this.smokeMat, this.page, ...this.bookMats];
     this.setWorldLit(false);
@@ -145,7 +145,7 @@ export class ViewModel {
   /** One look at the knife in three is the throw: by chance, but never twice running and never missing more than four times. */
   private trick(): boolean { const n = this.looks++; if (n > 0 && (n >= 4 || Math.random() < 0.42)) { this.looks = 0; return true; } return false; }
   private actNo = 0;
-  setNotebook(tex: THREE.Texture | null) { this.bookOn = !!tex; if (tex && this.page.uniforms.map.value !== tex) this.page.uniforms.map.value = tex; }
+  setNotebook(tex: THREE.Texture | null) { this.bookOn = !!tex; if (tex && this.page.uniforms.map.value !== tex) { this.page.uniforms.map.value = tex; (this.page.userData.ps as { tex: unknown }).tex = tex; /* the realistic picture goes by this one */ } }
 
   /** Where the gun visibly points, as a ray for the game's bullet. */
   boreWorld(playerCamera: THREE.Camera): { origin: THREE.Vector3; dir: THREE.Vector3 } {
