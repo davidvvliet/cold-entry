@@ -46,17 +46,28 @@ export function start(g: Game) {
 
   // ---- the watch bill: tonight's order, in the pump room and in the duty office ----------------------------------
   const bill = () => { const f = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; g.note('Watch bill, the Commodore tonight: ' + timetable(v.order as never).map((q) => `${PLACE[q.at]} until ${f(q.until)}`).join('; ') + `; the brow, and aboard.${X ? ` Horn tests: ${(v.horns as number[]).map(f).join(' and ')}.` : ''}`); v.bill = true; };
-  for (const [id, p] of [['bill1', [-10.86, -2.1, -37.4]], ['bill2', [16, 1.5, -3.9]]] as [string, [number, number, number]][]) g.interact({ id, pos: p, r: 0.4, when: () => !v.bill, use: bill });
+  for (const [id, p] of [['bill1', [-10.86, -2.1, -37.4]], ['bill2', [16, 1.5, -3.9]]] as [string, [number, number, number]][]) g.interact({ id, word: 'read the watch bill', pos: p, r: 0.4, when: () => !v.bill, use: bill });
 
-  g.interact({ id: 'set', pos: [-16.3, 0.85, 7.1], r: 0.45, sound: 'pickup', use: () => { v.set = true; g.level.removeDyn('set'); g.note('A breathing set. In deep water, crouch to go right under. Nobody sees a swimmer who is not there.'); } });
+  g.interact({ id: 'set', word: 'take the breathing set', pos: [-16.3, 0.85, 7.1], r: 0.45, sound: 'pickup', use: () => { v.set = true; g.level.removeDyn('set'); g.note('A breathing set. In deep water, crouch to go right under. Nobody sees a swimmer who is not there.'); } });
 
   if (v.set) g.level.removeDyn('set');
+
+  // Normal: to the chapel corner, one round, and out by the well
+  g.guide(() => {
+    const p = g.player.pos, t = pp.varga, at = t.d.route![t.stop].p, store = p.x < -12.9 && p.z > 4 && p.z < 10.7, crawl = p.x < -12.9 && p.z >= 10.7 && p.z < 19.2;
+    if (v.killed) return store ? 'Down the well in this store. It leads under the quay into the dock.' : p.y < -1 ? 'North along the dock, under her stern, and out by the outfall.' : 'Varga is dead. Back to the divers\' store. The well in there leads into the dock, and the outfall is at its north end.';
+    if (v.torp) return null; if (v.spent || at === 'v_brow') return 'He still has to walk up the brow after the bell at 11. A torpedo hangs over it. The hoist release is on the upper catwalk, on the spur above the brow.';
+    if (crawl) return at === 'v_chapel' ? 'There he is. Wait for the red lamp. It turns for six seconds. Aim at his head and fire as the horn begins.' : 'The crawlway to the chapel. Open the far grille and stay back in the dark. After the bell at 8 he comes and stands here alone.';
+    if (store) return `${v.set ? '' : 'The breathing set on the bench is worth taking. '}A grille in the south wall opens into the crawlway to the chapel.`;
+    if (p.y < -1) return p.z < -27 ? 'Up the outfall into the dry dock. Then along the dock floor beneath the boat, on the right as you walk, to the stair near her bow.' : 'South along the dock floor beneath the boat. The stair up to the west quay is near her bow.';
+    return p.z > 0 ? 'Straight across the west quay is the divers\' store. Wait until nobody looks this way, cross, and shut the door behind you.' : 'To the divers\' store, in the west wall towards the south end of the quay.';
+  });
 
   // ---- ways out -----------------------------------------------------------------------------------------------------
   const gone = () => !!v.killed && !g.over;
   g.zone([1.6, F - 1, -70], [4.4, -2, -27.4], () => g.win('Out through the outfall, the way you came in.'), { when: gone });
   g.every(0.2, () => { const p = g.player.pos; if (gone() && w.depth > 0.4 && w.level > F + 1.6 && p.x > 1.2 && p.x < 4.8 && p.z < -25.2 && inDock(p.x, p.z)) g.win('One breath, and down through the outfall under her stern.'); });
-  g.interact({ id: 'trunk', pos: [0, BOAT + 1.62, 14.5], r: 0.6, hold: 2.6, holdSound: 'valve_turn', when: gone, use: () => g.win('Into her escape trunk, flood, and out through the bottom of the dock.') });
+  g.interact({ id: 'trunk', word: 'into the escape trunk', pos: [0, BOAT + 1.62, 14.5], r: 0.6, hold: 2.6, holdSound: 'valve_turn', when: gone, use: () => g.win('Into her escape trunk, flood, and out through the bottom of the dock.') });
 
   // ---- checkpoints: the first quiet corners, and only while the round is still yours ----------------------------------
   const safe = (min: [number, number, number], max: [number, number, number]) => g.zone(min, max, () => g.after(0.4, () => { if (!v.spent && !g.alarmed) g.saveCheckpoint(); }), { when: () => clock() > 40 && !v.spent });

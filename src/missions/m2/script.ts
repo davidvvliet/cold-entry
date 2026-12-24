@@ -46,16 +46,28 @@ export class Thunder {
     const g = this.g; g.objective('radar', 'Radar hut, under the dish: wreck the red-striped cabinet.'); g.objective('radio', 'Radio house, equipment room: wreck the cabinet.'); g.objective('power', 'Generator hall, switchboard: wreck the cabinet.'); g.objective('orlov', 'Kill Major Orlov, signals officer. Radio house, corner office.'); g.objective('rope', 'All torches are out. Rope at the white post on the cliff, south-east.', { hidden: true });
     for (const k of Object.keys(CABS) as Cab[]) {
       const c = CABS[k], p = new THREE.Vector3(...c.hold); let snipped = 0;
-      g.interact({ id: 'cab_' + k, pos: c.hold, r: 0.55, hold: g.skill.expert ? 7.5 : 6, holdSound: 'lock_pick', when: () => !this.v.cut[k], tick: (f) => { const n = Math.floor(f * 6); if (n !== snipped) { snipped = n; if (n) { g.sound(n % 2 ? 'metal_groan' : 'glass_break_small', p, 0.25); g.noise(p, 2.4, 'odd'); } } }, use: () => this.wreck(k, false) });
+      g.interact({ id: 'cab_' + k, word: 'wreck the cabinet', pos: c.hold, r: 0.55, hold: g.skill.expert ? 7.5 : 6, holdSound: 'lock_pick', when: () => !this.v.cut[k], tick: (f) => { const n = Math.floor(f * 6); if (n !== snipped) { snipped = n; if (n) { g.sound(n % 2 ? 'metal_groan' : 'glass_break_small', p, 0.25); g.noise(p, 2.4, 'odd'); } } }, use: () => this.wreck(k, false) });
       const t = { pos: p, r: 0.52, on: true, hit: (q: THREE.Vector3) => { t.on = false; g.noise(p, 13, 'break'); for (let i = 0; i < 14; i++) g.fx.puff('spark', q, new THREE.Vector3((Math.random() - 0.5) * 4, Math.random() * 2.4, (Math.random() - 0.5) * 4), 0.05, 0.6, { add: true, glow: 1, op: 1, g: 9, grow: 0 }); this.wreck(k, true); } }; if (!this.v.cut[k]) g.targets.push(t);
     }
     // the main breaker: takes the lights for as long as it takes Rybak to walk over
-    g.interact({ id: 'breaker', pos: BREAKER, r: 0.4, hold: 0.5, once: false, sound: 'breaker_down', noise: 6, when: () => !this.v.cut.power, use: () => { if (this.v.power) this.blackout(); else this.restorePower(); } });
+    g.interact({ id: 'breaker', word: () => (this.v.power ? 'power off' : 'power on'), pos: BREAKER, r: 0.4, hold: 0.5, once: false, sound: 'breaker_down', noise: 6, when: () => !this.v.cut.power, use: () => { if (this.v.power) this.blackout(); else this.restorePower(); } });
     // the rope
-    g.interact({ id: 'rope', pos: [56.7, 0.35, 54.9], r: 0.6, hold: 1.2, when: () => this.v.dark, los: false, use: () => { g.sound('rope_slide', undefined, 0.9); g.complete('rope'); g.after(0.8, () => g.win('Karsk Ridge is off the air.')); } });
+    // Normal: hall, Orlov, radio house, radar hut
+    g.guide(() => {
+      const v = this.v, p = g.player.pos, below = p.y < -0.6;
+      if (v.dark) return 'To the cliff in the south-east corner. The rope hangs by a white post. Everybody is up and looking: keep out of the torches.';
+      if (p.z > 48 && p.x < 8 && !Object.keys(v.cut).length) return 'A drain leads under the fence. Crawl through: it opens into the cable trench, and the trench reaches every building.';
+      const house = p.x > 43 && p.z < 18 && !below, hut = p.x < 17 && p.z < 20 && !below; // whoever is in a building already is told about that one
+      if (!v.cut.power && !(house && (!v.cut.radio || !g.isDone('orlov'))) && !(hut && !v.cut.radar)) return inHall(p) ? 'The switchboard is on the east wall. Hold {use} on the cabinet with the red stripe. The engines cover your shots in here.' : `${below ? 'Follow the trench to the main line and then east. The' : 'Back into the cable trench. From the main line, the'} first branch to the south ends under a hatch in the generator hall.`;
+      if (!g.isDone('orlov') && !(hut && !v.cut.radar)) return house ? 'Orlov has the corner office at the end of this corridor. Be at his door when the wires hum. Then flash, count, and fire while the thunder rolls.' : 'Now Major Orlov, in the radio house. Along the trench to the last branch in the east, then north to the hatch in the store room.';
+      if (!v.cut.radio && !(hut && !v.cut.radar)) return 'The cabinet in the radio house: the equipment room is next to Orlov\'s office. Hold {use} on the red stripe.';
+      if (!v.cut.radar) return hut ? 'The cabinet with the red stripe is in the radar hut, under the dish.' : 'Last, the radar hut under the dish. Back west along the trench, and take the last branch to the north.';
+      return null;
+    });
+    g.interact({ id: 'rope', word: 'down the rope', pos: [56.7, 0.35, 54.9], r: 0.6, hold: 1.2, when: () => this.v.dark, los: false, use: () => { g.sound('rope_slide', undefined, 0.9); g.complete('rope'); g.after(0.8, () => g.win('Karsk Ridge is off the air.')); } });
     // ladders
     const ladder = (id: string, x: number, z: number, out: [number, number], y0: number, y1: number, on: [number, number]) => { const bot = new THREE.Vector3(x + out[0] * 0.38, y0, z + out[1] * 0.38), top = new THREE.Vector3(on[0], y1, on[1]); const mk = (up: boolean) => { const pts: THREE.Vector3[] = [], n = Math.ceil((y1 - y0) / 0.62); for (let i = 1; i <= n; i++) pts.push(new THREE.Vector3(bot.x, y0 + (y1 - y0) * i / n, bot.z)); if (up) return [bot.clone(), ...pts, top]; return [...pts.reverse(), bot.clone()]; };
-      g.interact({ id: id + '_up', pos: [x, y0 + 1.35, z], r: 0.5, once: false, los: false, when: () => !this.climbing && g.player.pos.y < y0 + 0.7, use: () => { this.climbing = { pts: mk(true), i: 0, pause: 0 }; } }); g.interact({ id: id + '_down', pos: [x, y1 + 0.75, z], r: 0.5, once: false, los: false, when: () => !this.climbing && g.player.pos.y > y1 - 0.5, use: () => { this.climbing = { pts: mk(false), i: 0, pause: 0 }; } }); };
+      g.interact({ id: id + '_up', word: 'climb', pos: [x, y0 + 1.35, z], r: 0.5, once: false, los: false, when: () => !this.climbing && g.player.pos.y < y0 + 0.7, use: () => { this.climbing = { pts: mk(true), i: 0, pause: 0 }; } }); g.interact({ id: id + '_down', word: 'climb down', pos: [x, y1 + 0.75, z], r: 0.5, once: false, los: false, when: () => !this.climbing && g.player.pos.y > y1 - 0.5, use: () => { this.climbing = { pts: mk(false), i: 0, pause: 0 }; } }); };
     ladder('lad_hut', 19.06, 13.35, [1, 0], 2.2, 5.72, [18.2, 13.2]); ladder('lad_tower', TOWER[0] + 1.86, TOWER[2] + 1.05, [1, 0], 0, 6, [TOWER[0] + 1.1, TOWER[2] + 1.05]);
   }
   wreck(k: Cab, shot: boolean) {

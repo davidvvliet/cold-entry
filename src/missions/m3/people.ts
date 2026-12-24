@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import { Siege, TIMER } from './siege';
-import { F, B } from './house';
+import { F, B, ROOF, DUCT } from './house';
 import { BEDS } from './prep';
 
 export function people(g: Game): Siege {
@@ -33,18 +33,27 @@ export function people(g: Game): Siege {
 }
 function things(g: Game, s: Siege) {
   s.prep.things();
+  // Normal: study the rooms in the order in which they are easiest
+  g.guide(() => {
+    const p = g.player.pos, done = (k: string) => s.s.cleared.includes(k), duct = p.y > DUCT - 0.3 && p.y < F - 0.2 && p.z < 15;
+    if (s.s.out) return null; if (s.s.free) return 'All of them are down. To the front door on the ground floor. Hold {use} to take the bar off.';
+    if (!done('telex')) return p.y > ROOF - 0.4 ? 'The big chimney in the north-east corner of the roof has a rusty grate. Inside, the flue leads down to a duct over the telex room.' : p.x > 18.9 && p.z < 4.6 && p.y > DUCT - 0.4 ? 'Down the flue to the duct. The duct runs south to a grille in the ceiling of the telex room.' : duct ? 'The grille over the telex room is at the south end. Wait back in the dark until both men sit at the table. Then slide forward: one head, and the other at once.' : 'First the telex room, on the ground floor in the east. The best place is the duct in its ceiling: you see both men from there.';
+    if (!done('study')) return duct ? 'The study is right above. Climb out of the duct into the listening closet behind its mirror. You can see and shoot through that glass.' : p.y > F - 0.3 && p.x > 22 ? 'Behind the mirror. Wait until Lomax stands still. Then both heads, quickly, straight through the glass.' : 'Now the study, first floor, east. The listening closet behind its mirror is the place for it.';
+    if (!done('ball')) return 'Last the ballroom, in the west. One man on the gallery upstairs, one below. The door upstairs leads to the gallery. Watch for the men who walk the house on your way.';
+    const up = ['dace', 'kell', 'varney'].map((q) => g.get(q)!).filter((n) => n.alive).map((n) => n.d.name); return up.length ? `The three rooms are safe. Still walking the house: ${up.join(', ')}.` : null;
+  });
   // the clockwork: 30, 60, 90; it runs three seconds after your last touch
   const show = () => { g.level.removeDyn('timer'); g.level.addDyn('timer', 'm3_timer', TIMER, 0, { set: s.s.set }, false); }; if (s.s.set) show();
-  g.interact({ id: 'timer', pos: [TIMER[0], TIMER[1] + 0.1, TIMER[2] + 0.06], r: 0.4, once: false, sound: 'timer_wind', noise: 1.2, when: () => s.s.timer <= 0 && !s.s.red && s.s.dark <= 0, use: () => { s.s.set = (s.s.set % 3) + 1; s.s.wind = 3; show(); g.complete('timer'); } });
+  g.interact({ id: 'timer', word: () => `wind the timer to ${(s.s.set % 3 + 1) * 30} seconds`, pos: [TIMER[0], TIMER[1] + 0.1, TIMER[2] + 0.06], r: 0.4, once: false, sound: 'timer_wind', noise: 1.2, when: () => s.s.timer <= 0 && !s.s.red && s.s.dark <= 0, use: () => { s.s.set = (s.s.set % 3) + 1; s.s.wind = 3; show(); g.complete('timer'); } });
   g.targets.push({ pos: new THREE.Vector3(TIMER[0], TIMER[1], 4.7), r: 0.55, on: true, hit(p) { if (s.s.red || s.s.dark > 0) return; g.sound('power_arc', p, 1); g.noise(p, 13, 'break'); s.blackout('shot'); } });
-  g.interact({ id: 'winch', pos: [4.75, 8.05, 15.3], r: 0.5, hold: 2.6, holdSound: 'chain_hoist', noise: 1.5, use: () => s.dropChandelier() });
+  g.interact({ id: 'winch', word: 'let the chandelier fall', pos: [4.75, 8.05, 15.3], r: 0.5, hold: 2.6, holdSound: 'chain_hoist', noise: 1.5, use: () => s.dropChandelier() });
   g.targets.push({ pos: new THREE.Vector3(4.6, 6.85, 14.6), r: 0.13, on: true, hit(p) { this.on = false; g.sound('bullet_metal', p, 1); s.dropChandelier(); } });
   // the dumb waiter: look up and pull to go up, look down and pull to go down; from outside, the rope brings it
   const car = new THREE.Vector3(17.08, 1, 0.8); g.every(0.05, () => { const c = g.level.dyn.lift; if (c) car.set(17.08, c.position.y + 0.55, 0.8); });
-  g.interact({ id: 'rope', pos: car, r: 0.55, once: false, sound: 'rope_slide', noise: 1.5, when: () => s.inCar(), use: () => { s.s.lift = Math.max(0, Math.min(2, s.s.lift + (g.player.pitch > -0.02 ? 1 : -1))); } });
-  for (const [i, y] of [B, 0, F].entries()) g.interact({ id: 'bell' + i, pos: [17.42, y + 1.35, 1.24], r: 0.22, once: false, sound: 'rope_slide', noise: 2.5, when: () => s.s.lift !== i, use: () => { s.s.lift = i; } });
+  g.interact({ id: 'rope', word: () => (g.player.pitch > -0.02 ? 'pull yourself up' : 'let yourself down'), pos: car, r: 0.55, once: false, sound: 'rope_slide', noise: 1.5, when: () => s.inCar(), use: () => { s.s.lift = Math.max(0, Math.min(2, s.s.lift + (g.player.pitch > -0.02 ? 1 : -1))); } });
+  for (const [i, y] of [B, 0, F].entries()) g.interact({ id: 'bell' + i, word: 'fetch the dumb waiter', pos: [17.42, y + 1.35, 1.24], r: 0.22, once: false, sound: 'rope_slide', noise: 2.5, when: () => s.s.lift !== i, use: () => { s.s.lift = i; } });
   // the way out
-  g.interact({ id: 'front', pos: [15.5, 1.1, 21.55], r: 0.7, hold: 1.8, noise: 3, when: () => s.s.free && !s.s.out, use: () => { g.level.removeDyn('bar'); s.openFront(); } });
+  g.interact({ id: 'front', word: 'take the bar off the door', pos: [15.5, 1.1, 21.55], r: 0.7, hold: 1.8, noise: 3, when: () => s.s.free && !s.s.out, use: () => { g.level.removeDyn('bar'); s.openFront(); } });
   if (s.s.free) s.gather();
   // sound of the place
   g.loop('amb_city', [15, 6, 30], 0.35, { r: 60 }); g.loop('police_crowd_far', [15, 3, 34], 0.5, { r: 45 }); s.hum = g.loop('amb_fluorescent', [25.6, 2.6, 19.2], 0.25, { r: 9 }); g.loop('amb_fire', [23.8, F + 0.4, 14], 0.5, { r: 9 }); g.loop('amb_generator', [24, B + 1, 6], 0.14, { r: 10 }); g.loop('amb_vent', [22.9, 3.4, 10], 0.25, { r: 12 }); g.loop('hostage_whimper', [2.2, 0.6, 18], 0.12, { r: 14, rate: 0.95 });

@@ -27,10 +27,10 @@ export function machines(g: Game) {
   const strike = (n: number) => { for (let i = 0; i < n; i++) g.after(Math.floor(i / 2) * 1.5 + (i % 2) * 0.45, () => g.sound('bell_church', BELL, 0.9)); };
   // Everything here runs by the bell. Strike it yourself and the whole pen moves on.
   const early = () => { const n = BELLS.find((b) => b > clock()); return n !== undefined && n - clock() > 12; }, ring = () => { const n = BELLS.find((b) => b > clock()); if (n === undefined) return; v.clock = n - 0.01; v.rang = true; v.rung = ((v.rung as number) ?? 0) + 1; const b = g.get('belov'); if (b && !b.dead) g.after(1.2, () => b.investigate(BELL.clone().setY(0), 'hear', true)); };
-  g.interact({ id: 'bell', pos: BELL, r: 0.4, once: false, when: early, use: ring });
+  g.interact({ id: 'bell', word: 'ring the bell', pos: BELL, r: 0.4, once: false, when: early, use: ring });
   // the divers have a push for it by their crawlway: the watch comes to look at the bell, not at the push
-  g.interact({ id: 'loftpush', pos: V(-14.1, 5.7 + 1.45, -20.72), r: 0.34, once: false, sound: 'switch', noise: 1, when: early, use: ring });
-  g.interact({ id: 'push', pos: V(-15.9, 1.45, 10.48), r: 0.34, once: false, sound: 'switch', noise: 1, when: early, use: ring });
+  g.interact({ id: 'loftpush', word: 'ring the bell', pos: V(-14.1, 5.7 + 1.45, -20.72), r: 0.34, once: false, sound: 'switch', noise: 1, when: early, use: ring });
+  g.interact({ id: 'push', word: 'ring the bell', pos: V(-15.9, 1.45, 10.48), r: 0.34, once: false, sound: 'switch', noise: 1, when: early, use: ring });
   const spot = { pos: LAMP.clone(), dir: V(1, -0.4, 0), color: new THREE.Color(0, 0, 0), angle: 0.42, range: 34 }; let horn = -1, warn = -1, ang = 0;
   const lampG = toDynamic((() => { const m = new MeshBuilder(); m.cyl('painted_metal_grey', 0.13, 0.13, 0.07, [0, -0.1, 0], { seg: 10 }); m.cyl('painted_metal_red#glow1', 0.1, 0.09, 0.2, [0, 0.03, 0], { seg: 10 }); return m; })()); L.scene.add(lampG); lampG.position.copy(LAMP);
   const rays = toDynamic((() => { const m = new MeshBuilder(); for (const s of [0, Math.PI]) { m.push([0, 0, 0], [0, s, 0]); m.quad('light_cone#add#glow1#two#op0.5', [-0.1, 0.02, 0], [0.1, 0.02, 0], [1.9, -0.6, -8], [-1.9, -0.6, -8]); m.pop(); } return m; })()); L.scene.add(rays); rays.position.copy(LAMP); for (const q of rays.userData.mats) q.uniforms.uColor?.value.setRGB(1, 0.1, 0.05);
@@ -41,7 +41,7 @@ export function machines(g: Game) {
 
   // ---- the torpedo -----------------------------------------------------------------------------
   const torp = L.dyn.torp; let tv = 0, ty = TORP.y; const drop = (how: string) => { if (v.torp) return; v.torp = 1; g.sound('hoist_release', V(TORP.x, 5, TORP.z), 1); g.sound('chain_snap', V(TORP.x, 5, TORP.z), 0.8); cry(V(TORP.x, 5, TORP.z), 6); void how; };
-  g.interact({ id: 'hoist', pos: V(-8.46, L2 + 0.98, -8), r: 0.42, hold: 1.1, holdSound: 'valve_turn', use: () => drop('hand') });
+  g.interact({ id: 'hoist', word: 'let the torpedo drop', pos: V(-8.46, L2 + 0.98, -8), r: 0.42, hold: 1.1, holdSound: 'valve_turn', use: () => drop('hand') });
   g.targets.push({ pos: V(TORP.x, 4.72, TORP.z), r: 0.15, on: true, hit: () => drop('shot') });
   const torpBox = dynBox([0.27, 0.27, 3.05], 'metal', { tag: 'torp', sight: false }); L.physics.boxes.push(torpBox);
   const torpAt = () => { if (torp) torp.position.set(TORP.x, ty - 0.27, TORP.z); torpBox.m.makeTranslation(TORP.x, ty, TORP.z); torpBox.inv.copy(torpBox.m).invert(); };
@@ -53,30 +53,30 @@ export function machines(g: Game) {
   const craneAt = () => { const z = v.craneZ as number; if (crane) crane.position.z = z; if (hook) { hook.position.z = z; hook.visible = true; } if (load) load.position.set(LAND.x, ly, v.load ? (v.loadZ as number) : z); loadBox.m.makeTranslation(LAND.x, ly + 0.62, v.load ? (v.loadZ as number) : z); loadBox.inv.copy(loadBox.m).invert(); LAMP.z = z - 0.9; lampG.position.copy(LAMP); rays.position.copy(LAMP); };
   const light = () => { for (const [q, y] of [[crane, SPRING + 0.4], [hook, 6], [load, ly + 0.8]] as [THREE.Group, number][]) if (q) L.lightObj(q, V(q === crane ? -6 : LAND.x + 1, y, q.position.z)); };
   const travel = (on: boolean) => { v.craneRun = on; if (on && !run) run = g.sound('crane_travel', V(-8, SPRING, v.craneZ as number), 0.8, { loop: true }); if (!on && run) { run.stop(0.3); run = null; } };
-  g.interact({ id: 'crane_run', pos: V(-12.32, 1.3, 20.2), r: 0.3, once: false, sound: 'switch', noise: 1.2, use: () => travel(!v.craneRun) });
-  g.interact({ id: 'crane_drop', pos: V(-12.32, 1.3, 20.95), r: 0.3, hold: 0.7, holdSound: 'valve_turn', when: () => !v.load, use: () => { v.load = 1; v.loadZ = v.craneZ; travel(false); g.sound('hoist_release', V(LAND.x, 5, v.craneZ as number), 1); } });
+  g.interact({ id: 'crane_run', word: () => (v.craneRun ? 'stop the crane' : 'move the crane'), pos: V(-12.32, 1.3, 20.2), r: 0.3, once: false, sound: 'switch', noise: 1.2, use: () => travel(!v.craneRun) });
+  g.interact({ id: 'crane_drop', word: 'drop the load', pos: V(-12.32, 1.3, 20.95), r: 0.3, hold: 0.7, holdSound: 'valve_turn', when: () => !v.load, use: () => { v.load = 1; v.loadZ = v.craneZ; travel(false); g.sound('hoist_release', V(LAND.x, 5, v.craneZ as number), 1); } });
   craneAt(); light(); v.craneRun = false;
 
   // ---- steam on the west catwalk -----------------------------------------------------------------
   const fogBox = dynBox([0.7, 1.4, 3.6], 'fabric', { bullet: false, move: false, on: false, tag: 'steam' }); fogBox.m.makeTranslation(-11.8, L1 + 1.4, -10); fogBox.inv.copy(fogBox.m).invert(); L.physics.boxes.push(fogBox); let puff = 0;
-  g.interact({ id: 'steam', pos: V(-12.3, L1 + 1.15, -10.4), r: 0.32, once: false, hold: 0.8, holdSound: 'valve_turn', when: () => clock() - st.steam > 45, use: () => { st.steam = clock(); g.sound('steam_burst', V(-12, L1 + 1.4, -10), 1); cry(V(-12, L1 + 1.4, -10), 7); } });
+  g.interact({ id: 'steam', word: 'blow steam', pos: V(-12.3, L1 + 1.15, -10.4), r: 0.32, once: false, hold: 0.8, holdSound: 'valve_turn', when: () => clock() - st.steam > 45, use: () => { st.steam = clock(); g.sound('steam_burst', V(-12, L1 + 1.4, -10), 1); cry(V(-12, L1 + 1.4, -10), 7); } });
 
   // ---- cabin heating: they open the window ---------------------------------------------------------
   const pane = L.dyn.pane, paneBox = L.dynBoxes.pane?.[0]; const paneAt = () => { if (pane) { pane.position.z = -3.89 - st.paneOpen * 1.86; pane.position.x = 7.275 + st.paneOpen * 0.05; pane.updateMatrixWorld(true); if (paneBox) { paneBox.m.makeTranslation(pane.position.x, 4.45, pane.position.z); paneBox.inv.copy(paneBox.m).invert(); } } };
   if (v.window) st.paneOpen = 1; paneAt();
-  g.interact({ id: 'heating', pos: V(13.12, 1.25, 10.4), r: 0.36, hold: 1.4, holdSound: 'valve_turn', use: () => { v.heat = clock(); g.sound('steam_burst', V(13.2, 2.4, 10.4), 0.12); if (g.isDone('kill')) return; g.note('Heating to the control cabin: full on. Give them half a minute.'); } });
+  g.interact({ id: 'heating', word: 'turn the cabin heating up', pos: V(13.12, 1.25, 10.4), r: 0.36, hold: 1.4, holdSound: 'valve_turn', use: () => { v.heat = clock(); g.sound('steam_burst', V(13.2, 2.4, 10.4), 0.12); if (g.isDone('kill')) return; g.note('Heating to the control cabin: full on. Give them half a minute.'); } });
   // ---- pump room: hold the sluice back a turn ---------------------------------------------------------
-  g.interact({ id: 'sluice', pos: V(-2.35, -2.5, -33.2), r: 0.4, hold: 1.6, holdSound: 'valve_turn', use: () => { v.sluice = true; g.note('Sluice wheel turned back. The water will come up a good minute later than they think.'); } });
+  g.interact({ id: 'sluice', word: 'turn the sluice back', pos: V(-2.35, -2.5, -33.2), r: 0.4, hold: 1.6, holdSound: 'valve_turn', use: () => { v.sluice = true; g.note('Sluice wheel turned back. The water will come up a good minute later than they think.'); } });
   // ---- torpedo store: a loaded trolley, a slope and a chock ---------------------------------------------
   const cart = L.dyn.cart; let cv = 0, cz = v.cart ? -14.1 : -21.9; const cartBase = (L.dynBoxes.cart ?? []).map((q) => q.m.clone()); const cartAt = () => { if (!cart) return; cart.position.z = cz; (L.dynBoxes.cart ?? []).forEach((q, i) => { q.m.copy(cartBase[i]); q.m.elements[14] += cz + 21.9; q.inv.copy(q.m).invert(); }); }; cartAt();
-  g.interact({ id: 'chock', pos: V(16.23, 0.25, -18.55), r: 0.45, when: () => !v.cart, use: () => { v.cart = 1; g.sound('chain_snap', V(16.2, 0.3, -18.6), 0.35); cart0 = clock(); } }); let cart0 = -1;
+  g.interact({ id: 'chock', word: 'pull the chock away', pos: V(16.23, 0.25, -18.55), r: 0.45, when: () => !v.cart, use: () => { v.cart = 1; g.sound('chain_snap', V(16.2, 0.3, -18.6), 0.35); cart0 = clock(); } }); let cart0 = -1;
   // ---- vault breaker -----------------------------------------------------------------------------
   st.fuse = g.fuseBox('vaultfuse', [20.78, 1.45, 13.2], 'vault', { hold: 1.2, onCut: (how) => { v.dark = clock(); if (how === 'shot') v.dark = 1e9; const b = g.get('bruno'); if (b && !b.dead) g.after(3, () => b.investigate(V(20, 0, 13.2), 'odd', true)); } });
 
   // ---- ladders in the dock ------------------------------------------------------------------------
-  for (const [id, x, z] of [['ladder_w', -5.4, -20.6], ['ladder_e', 5.4, 13.4], ['ladder_w2', -5.4, 22.4]] as [string, number, number][]) { const s = Math.sign(x), i = g.interact({ id, pos: V(x, -1, z), r: 0.55, once: false, when: () => !g.player.mantle, use: () => { const p = g.player; g.input.crouchOn = true; g.sound('metal_step_above', V(x, -1, z), 0.6); g.noise(p.pos.clone(), 3.5, 'step'); p.mantle = { from: p.pos.clone(), to: V(s * 6.15, 0.02, z), t: 0, dur: 0.6 + Math.max(0, -p.pos.y) * 0.55 }; } }); g.every(0.1, () => { i.pos.y = Math.max(-4, Math.min(-0.25, g.player.pos.y + 1.2)); }); }
+  for (const [id, x, z] of [['ladder_w', -5.4, -20.6], ['ladder_e', 5.4, 13.4], ['ladder_w2', -5.4, 22.4]] as [string, number, number][]) { const s = Math.sign(x), i = g.interact({ id, word: 'climb up', pos: V(x, -1, z), r: 0.55, once: false, when: () => !g.player.mantle, use: () => { const p = g.player; g.input.crouchOn = true; g.sound('metal_step_above', V(x, -1, z), 0.6); g.noise(p.pos.clone(), 3.5, 'step'); p.mantle = { from: p.pos.clone(), to: V(s * 6.15, 0.02, z), t: 0, dur: 0.6 + Math.max(0, -p.pos.y) * 0.55 }; } }); g.every(0.1, () => { i.pos.y = Math.max(-4, Math.min(-0.25, g.player.pos.y + 1.2)); }); }
 
-  g.interact({ id: 'well', pos: V(-14.8, -1.2, 6), r: 0.6, once: false, when: () => !g.player.mantle && g.player.pos.y < -0.6 && g.player.pos.x < -13.4, use: () => { const p = g.player; g.input.crouchOn = true; g.sound('metal_step_above', V(-14.9, -1, 6), 0.5); g.noise(p.pos.clone(), 2.5, 'step'); p.mantle = { from: p.pos.clone(), to: V(-15.4, 0.02, 6), t: 0, dur: 0.6 + Math.max(0, -p.pos.y) * 0.55 }; } });
+  g.interact({ id: 'well', word: 'climb out', pos: V(-14.8, -1.2, 6), r: 0.6, once: false, when: () => !g.player.mantle && g.player.pos.y < -0.6 && g.player.pos.x < -13.4, use: () => { const p = g.player; g.input.crouchOn = true; g.sound('metal_step_above', V(-14.9, -1, 6), 0.5); g.noise(p.pos.clone(), 2.5, 'step'); p.mantle = { from: p.pos.clone(), to: V(-15.4, 0.02, 6), t: 0, dur: 0.6 + Math.max(0, -p.pos.y) * 0.55 }; } });
 
   // ---- every tick -----------------------------------------------------------------------------------
   let weld = 0, spark = 0, sway = 0;
