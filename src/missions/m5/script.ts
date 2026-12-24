@@ -59,7 +59,7 @@ export function start(g: Game): void {
   const B: W[] = [['decanter', 46, 'drink'], ['balcony2', 72, 'smoke'], ['bedside', 80, live('pray') ? 'stand' : 'pray'], ['robe_wait', 102, 'stand'], ['seat', 268, 'eat'], ['robe_wait2', 298, 'stand']];
   const route = (w: W[]): Stop[] => w.map(([m, t, pose], i) => { const s: Stop = { p: m, wait: 999, pose, until: () => !between(w[(i + w.length - 1) % w.length][1], t) || (m === 'confess' && !pray()) }; if (m === 'confess') Object.defineProperty(s, 'p', { get: () => (pray() ? 'confess' : 'pray') }); return s; });
   const from = (w: W[]) => { let best = 0, bd = 1e9; w.forEach(([, t], i) => { const d = (t - ph() + T) % T; if (d < bd) { bd = d; best = i; } }); return best; };
-  const king = (id: string, name: string, w: W[], left: boolean) => { const n = g.npc({ id, name, look: kingLook, armed: false, civilian: true, route: route(w), start: from(w), speed: 1.38, sight: 0.8, tag: id }); if (left) n.model.group.scale.x = -1; return n; };
+  const king = (id: string, name: string, w: W[], left: boolean) => { const n = g.npc({ id, name, look: { ...kingLook, left }, armed: false, civilian: true, route: route(w), start: from(w), speed: 1.38, sight: 0.8, tag: id }); return n; };
   const real = king('aurel', 'King Aurel', A, true), dbl = king('double', 'the double', B, !live('hand')); dbl.d.hp = real.d.hp = dbl.hp = real.hp = 3;
   const seated = (n: Npc) => n.alive && n.mode === 'routine' && n.state.pose === 'eat' && Math.hypot(n.pos.x - g.where('seat').x, n.pos.z - g.where('seat').z) < 0.6;
   const atStop = (n: Npc, m: string) => { const p = g.where(m); return n.alive && n.mode === 'routine' && n.state.speed < 0.3 && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 0.55 && Math.abs(n.pos.y - p.y) < 1; };

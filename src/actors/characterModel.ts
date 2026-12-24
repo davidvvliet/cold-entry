@@ -10,7 +10,7 @@ import { R, RN, Ragdoll } from './charRagdoll';
 
 export type Outfit = 'office_guard' | 'soldier' | 'winter' | 'castle' | 'officer' | 'suit' | 'suit_grey' | 'king' | 'waiter' | 'gunman' | 'engineer' | 'hostage_m' | 'hostage_f' | 'guest_m' | 'guest_f' | 'priest' | /** helmet, goggles, life vest */ 'naval';
 export const OUTFITS: Outfit[] = ['office_guard', 'soldier', 'winter', 'castle', 'officer', 'suit', 'suit_grey', 'king', 'waiter', 'gunman', 'engineer', 'hostage_m', 'hostage_f', 'guest_m', 'guest_f', 'priest', 'naval'];
-export interface CharacterLook { outfit: Outfit; face?: number; hair?: number; build?: number; hat?: boolean; weapon?: 'smg' | 'pistol' | 'none' | 'mp5' | 'akms' | 'aks74u' | 'skorpion' | 'uzi' | 'p1'; torch?: boolean; seed?: number }
+export interface CharacterLook { outfit: Outfit; face?: number; hair?: number; build?: number; hat?: boolean; weapon?: 'smg' | 'pistol' | 'none' | 'mp5' | 'akms' | 'aks74u' | 'skorpion' | 'uzi' | 'p1'; torch?: boolean; seed?: number; /** left-handed: every movement the other way round, the clothes as on anybody */ left?: boolean }
 export type Pose = 'stand' | 'sit' | 'sit_desk' | 'type' | 'eat' | 'drink' | 'smoke' | 'lean' | 'phone' | 'radio' | 'read' | 'kneel' | 'pray' | 'cuffed' | 'cower' | 'warm_hands' | 'piss' | 'clipboard' | 'binoculars' | 'sleep_chair' | 'operate';
 export const POSES: Pose[] = ['stand', 'sit', 'sit_desk', 'type', 'eat', 'drink', 'smoke', 'lean', 'phone', 'radio', 'read', 'kneel', 'pray', 'cuffed', 'cower', 'warm_hands', 'piss', 'clipboard', 'binoculars', 'sleep_chair', 'operate'];
 export interface CharacterState { /** forward, m/s */ speed: number; /** sideways, m/s, right positive */ strafe?: number; turnRate?: number; pose: Pose; /** head, relative to the body; left and up positive */ lookYaw: number; lookPitch: number; /** 0 relaxed .. 1 weapon shouldered */ alert: number; aimPitch: number; searching?: boolean; hurt?: number; torchOn?: boolean }
@@ -27,6 +27,8 @@ const a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), a6 = V(), pole = V(), q1
 
 interface Foot { /** where the flat foot stands: world */ x: number; y: number; z: number; yaw: number; sw: boolean; s: number; dur: number; fx: number; fy: number; fz: number; fyaw: number; /** heel up positive */ pitch: number; lift: number; auto: boolean; /** no two steps land alike: sideways, forward, turned */ jx: number; jz: number; ja: number; /** heel height it left the ground with */ fp: number }
 interface Kick { x: number; v: number }
+/** each bone's counterpart on the other side */ const OTHER = BONES.map((n) => { const k = n.slice(0, -1) + (n.endsWith('L') ? 'R' : 'L'); return k in B ? B[k as keyof typeof B] : B[n]; });
+const flipP = (p: THREE.Vector3) => { p.x = -p.x; }, flipQ = (q: THREE.Quaternion) => { q.set(q.x, -q.y, -q.z, q.w); };
 
 export class CharacterModel {
   group = new THREE.Group(); mats: PsMaterial[] = []; footstep = false;
@@ -41,9 +43,10 @@ export class CharacterModel {
   private recoil: Kick = { x: 0, v: 0 }; private hit: Kick = { x: 0, v: 0 }; private hitDir = 0;
   private W = V(); private WQ = Q(); private TQ = Q(); private headQ = Q(); private groupYaw = 0;
   readonly seed: number; private rnd: () => number; /** how he holds his head at ease (turn, nod, tilt) and the leg he favours */ private carry: number[]; private leg0: number; dead = false; deathTime = 0;
-  private doll: Ragdoll | null = null; private kind: 'head' | 'chest' | 'choke' | 'fall' = 'chest'; private deathDir = 0; private pre = 0; private blendQ: THREE.Quaternion[] = []; private rootOff = V(); private hinge = Array.from({ length: 4 }, V); private anchor: THREE.Vector3 | null = null; private lastG = V(); private lastGY = 0; private drop = { p: V(), v: V(), q: Q(), w: V(), rest: false, on: false };
+  private doll: Ragdoll | null = null; private kind: 'head' | 'chest' | 'choke' | 'fall' = 'chest'; private deathDir = 0; private pre = 0; private blendQ: THREE.Quaternion[] = []; private rootOff = V(); private hinge = Array.from({ length: 4 }, V); private anchor: THREE.Vector3 | null = null; private lastG = V(); private lastGY = 0; /** where he stands. A left-handed man is worked out as a right-handed one in a looking-glass world (x turned round), then his joints alone are turned back: no mirrored mesh, so sash, buttons and lapels stay on their side */ private at: THREE.Object3D = this.group; private readonly left: boolean; private drop = { p: V(), v: V(), q: Q(), w: V(), rest: false, on: false };
 
   constructor(public look: CharacterLook) {
+    this.left = !!look.left; if (this.left) this.at = new THREE.Object3D();
     const wn = look.weapon ?? 'none'; if (wn !== 'none') { this.gun_ = wn === 'smg' ? 'mp5' : wn === 'pistol' ? 'p1' : wn; this.spec = GUN[this.gun_]; this.wk = this.spec.hands === 1 ? 'pistol' : 'smg'; }
     let s = (look.seed ?? 1 + Math.floor(Math.random() * 1e6)) >>> 0 || 1; this.seed = s; this.habit = s % 3; s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) >>> 0; s = Math.imul(s ^ (s >>> 12), 0x297a2d39) >>> 0 || 1; /* neighbours in number are not alike */ this.rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; this.rnd();
     this.time = this.rnd() * 60; const r = this.rnd; this.carry = [(r() - 0.5) * 0.24, (r() - 0.55) * 0.13, (r() - 0.5) * 0.10]; this.leg0 = r() < 0.5 ? -1 : 1; this.shiftGoal = this.shift = this.leg0 * (0.45 + r() * 0.5); this.shiftT = r() * 7;
@@ -71,7 +74,7 @@ export class CharacterModel {
   }
 
   /** For the realistic clothes (hdPeople.ts), read only: joints in the group's space, how far each hand (left, right) is closed and how firmly it holds the gun. */
-  get joints() { const x = this.m.x; return { P: this.P, O: this.O, scale: this.rig.scale, rest: this.rig.rest, grip: [this.dead ? 0 : x[M.gripL], this.dead ? 0 : x[M.gripR]], curl: this.curls, gun: this.gun_, mesh: this.gun, dropped: this.dead }; }
+  get joints() { const x = this.m.x; return { P: this.P, O: this.O, scale: this.rig.scale, rest: this.rig.rest, grip: [this.dead ? 0 : x[this.left ? M.gripR : M.gripL], this.dead ? 0 : x[this.left ? M.gripL : M.gripR]], curl: this.curls, left: this.left, gun: this.gun_, mesh: this.gun, dropped: this.dead }; }
   get bounds() { return this.bs; }
   get clock() { return this.time; }
   private curls = [0.42, 0.42];
@@ -103,11 +106,11 @@ export class CharacterModel {
 
   // ---- events ---------------------------------------------------------------------------------
   fire() { this.recoil.v += 9; this.recoil.x = Math.min(this.recoil.x, 0.8); }
-  flinch(dirLocal: number) { this.hitDir = dirLocal; this.hit.v += 13; }
+  flinch(dirLocal: number) { this.hitDir = this.left ? -dirLocal : dirLocal; this.hit.v += 13; }
   die(kind: 'head' | 'chest' | 'choke' | 'fall', dirLocal: number) {
     if (this.dead) return; if (this.first) this.update(1 / 60, { speed: 0, pose: 'stand', lookYaw: 0, lookPitch: 0, alert: 0, aimPitch: 0 });
     this.dead = true; this.deathTime = 0; this.kind = kind; this.deathDir = dirLocal + (Math.random() - 0.5) * 0.7; const seated = this.m.x[M.pose] > 0.5 && this.pt.x[C.py] < this.rig.hipH * 0.75;
-    this.pre = seated ? 0 : kind === 'chest' ? (this.hitDir = dirLocal, this.hit.v += 17, 0.09 + Math.random() * 0.1) : kind === 'choke' ? 0.42 : 0; if (this.lens) this.lens.visible = false; this.footstep = false;
+    this.pre = seated ? 0 : kind === 'chest' ? (this.hitDir = this.left ? -dirLocal : dirLocal, this.hit.v += 17, 0.09 + Math.random() * 0.1) : kind === 'choke' ? 0.42 : 0; if (this.lens) this.lens.visible = false; this.footstep = false;
     this.lastG.copy(this.group.position); this.lastGY = this.group.rotation.y; if (this.pre === 0) this.goLimp();
   }
   setDragged(anchor: THREE.Vector3 | null) { this.anchor = anchor; if (this.doll) { this.doll.pin = anchor; this.doll.wake(); if (!anchor) this.doll.t = Math.min(this.doll.t, 0.55); } }
@@ -121,7 +124,8 @@ export class CharacterModel {
   }
 
   private alive(dt: number, s: CharacterState, dying: number) {
-    const m = this.m, T = m.t, x = m.x, g = this.group, rig = this.rig, first = this.first, H = rig.hipH; let yaw = g.rotation.y;
+    if (this.left) { const g = this.group, r = g.rotation; this.at.position.set(-g.position.x, g.position.y, g.position.z); this.at.rotation.set(r.x, -r.y, -r.z, r.order); s = { ...s, lookYaw: -s.lookYaw, strafe: -(s.strafe ?? 0) }; }
+    const m = this.m, T = m.t, x = m.x, g = this.at, rig = this.rig, first = this.first, H = rig.hipH; let yaw = g.rotation.y;
     const captive = CAPTIVE.has(s.pose), posing = s.pose !== 'stand' && (captive || s.alert < 0.35) && s.speed < 0.25 ? 1 : 0, wpn = this.wk;
     if (posing && !dying) poseTargets(s.pose, this.pt.t, this.time, H);
     if (posing && (first || x[M.pose] < 0.02)) this.pt.snap(); this.pt.step(dt);
@@ -178,7 +182,12 @@ export class CharacterModel {
     // ---- legs
     this.leg(0, pw, yaw, x[M.crouch]); this.leg(1, pw, yaw, x[M.crouch]);
     this.held(s, pw, wpn);
-    this.write(); this.first = false;
+    if (this.left) this.turnBack(); this.write(); this.first = false;
+  }
+  /** Out of the looking-glass: what the right hand did there, the left does here. */
+  private turnBack() {
+    const { P, O } = this; for (let i = 0; i < NB; i++) { const k = OTHER[i]; if (k > i) { a1.copy(P[i]); P[i].copy(P[k]); P[k].copy(a1); q1.copy(O[i]); O[i].copy(O[k]); O[k].copy(q1); } }
+    P.forEach(flipP); O.forEach(flipQ); this.curls.reverse(); flipP(this.W); flipQ(this.WQ); for (const o of [this.gun, this.torch, this.prop]) if (o) { flipP(o.position); flipQ(o.quaternion); }
   }
 
   private kick(k: Kick, dt: number, w: number, z: number) { for (let t = dt; t > 0; t -= 0.008) { const h = Math.min(t, 0.008); k.v += (-w * w * k.x - 2 * z * w * k.v) * h; k.x += k.v * h; } }
@@ -266,13 +275,13 @@ export class CharacterModel {
   // ---- feet -----------------------------------------------------------------------------------
   /** Where a foot belongs when standing, in the world. */
   private rest(i: number, yaw: number, blade: number, wide: number, out: THREE.Vector3) {
-    const s = i ? 1 : -1, r = this.rig, w = 0.105 + wide * 0.05; out.set(s * w * r.scale.x, 0, r.rest[B.footL].z + (i ? 0.17 : -0.17) * blade + (i ? 0.02 : -0.03) * (1 - blade)); return out.applyAxisAngle(Y, yaw).add(this.group.position);
+    const s = i ? 1 : -1, r = this.rig, w = 0.105 + wide * 0.05; out.set(s * w * r.scale.x, 0, r.rest[B.footL].z + (i ? 0.17 : -0.17) * blade + (i ? 0.02 : -0.03) * (1 - blade)); return out.applyAxisAngle(Y, yaw).add(this.at.position);
   }
   private footYaw(i: number, yaw: number, blade: number) { return yaw + (i ? -1 : 1) * 0.13 - (i ? 0.5 : 0.05) * blade; }
   private plantAll(yaw: number) { this.feet.forEach((f, i) => { this.rest(i, yaw, this.m.x[M.blade], 0, a1); f.x = a1.x; f.y = a1.y; f.z = a1.z; f.yaw = this.footYaw(i, yaw, 0); f.sw = false; f.pitch = f.lift = 0; }); }
 
   private gait(dt: number, yaw: number, want: number, sp: number, dx: number, dz: number, run: number, blade: number, crouch: number, pw: number, turned: number) {
-    const g = this.group, fs = this.feet, scale = this.rig.scale.y, moving = want > 0.14 || (this.moving && want > 0.08);
+    const g = this.at, fs = this.feet, scale = this.rig.scale.y, moving = want > 0.14 || (this.moving && want > 0.08);
     // stride length grows with speed, as people's does
     const side = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) * (1 - run); // sideways: short steps on a wide base, so the legs never cross
     const stride = (1 - 0.52 * side * side) * mix(0.97 + 0.32 * Math.min(sp, 2.6), 1.15 + 0.4 * sp, run) * mix(1, 0.86, crouch * (1 - run)) * scale * (sp < 0.7 ? 0.55 + 0.64 * sp : 1), rate = Math.max(sp, want * 0.6, 0.2) / stride, duty = mix(0.62, 0.38, run);
@@ -311,7 +320,7 @@ export class CharacterModel {
   }
   /** Ankle position and foot rotation in model space for foot `i`. */
   private ankle(i: number, pw: number, yaw: number, out: THREE.Vector3, q: THREE.Quaternion): number {
-    const f = this.feet[i], r = this.rig, g = this.group, k = i ? C.rfx - C.lfx : 0, p = this.pt.x, fw = pw * clamp(p[C.feet], 0, 1), foot = i ? B.footR : B.footL, toe = foot + 1;
+    const f = this.feet[i], r = this.rig, g = this.at, k = i ? C.rfx - C.lfx : 0, p = this.pt.x, fw = pw * clamp(p[C.feet], 0, 1), foot = i ? B.footR : B.footL, toe = foot + 1;
     out.set(f.x - g.position.x, f.y - g.position.y + f.lift, f.z - g.position.z).applyAxisAngle(Y, -yaw); let fy = wrap(f.yaw - yaw), pit = f.pitch;
     if (fw > 0.001) { a6.set(p[C.lfx + k] * r.scale.x, p[C.lfy + k], p[C.lfz + k] * r.scale.z); out.lerp(a6, fw); fy = mix(fy, p[C.lfYaw + k], fw); pit = mix(pit, -p[C.lfPitch + k], fw); }
     // roll over the ball of the foot or on the heel
@@ -320,7 +329,7 @@ export class CharacterModel {
   }
   private support(by: number, bx: number, bz: number, pw: number, hq: THREE.Quaternion) {
     let y = by; const l = this.rig.legL, L = (l.l1 + l.l2) * mix(0.992, 0.9972, Math.max(this.calm, this.ease));
-    for (let i = 0; i < 2; i++) { const f = this.feet[i]; if (f.sw && pw < 0.5) continue; const pit = this.ankle(i, pw, this.group.rotation.y, a1, q1); void pit; a2.copy(this.rig.off[i ? B.thighR : B.thighL]).applyQuaternion(hq); const h = Math.hypot(bx + a2.x - a1.x, bz + a2.z - a1.z), m = a1.y + Math.sqrt(Math.max(0.01, L * L - h * h)) - a2.y; if (m < y) y = m; }
+    for (let i = 0; i < 2; i++) { const f = this.feet[i]; if (f.sw && pw < 0.5) continue; const pit = this.ankle(i, pw, this.at.rotation.y, a1, q1); void pit; a2.copy(this.rig.off[i ? B.thighR : B.thighL]).applyQuaternion(hq); const h = Math.hypot(bx + a2.x - a1.x, bz + a2.z - a1.z), m = a1.y + Math.sqrt(Math.max(0.01, L * L - h * h)) - a2.y; if (m < y) y = m; }
     // ease into the limit instead of hitting it
     const prev = this.bob || y; return this.first ? y : Math.min(by, prev + (y - prev) * 0.5 + (y < prev ? (y - prev) * 0.2 : 0));
   }
@@ -372,8 +381,8 @@ export class CharacterModel {
   // ---- death ----------------------------------------------------------------------------------
   /** The moment between the hit and the fall: still on his feet, already gone. */
   private dying(dt: number) {
-    const m = this.m, T = m.t, choke = this.kind === 'choke'; if (!choke && this.hit.x < 0.5) { this.hitDir = this.deathDir; this.hit.v += dt * 90; }
-    this.alive(dt, { speed: 0, pose: 'stand', lookYaw: m.x[M.lookYaw] * 0.9, lookPitch: choke ? 0.45 : -0.35, alert: m.x[M.alert] * 0.6, aimPitch: 0 }, 1);
+    const m = this.m, T = m.t, choke = this.kind === 'choke'; if (!choke && this.hit.x < 0.5) { this.hitDir = this.left ? -this.deathDir : this.deathDir; this.hit.v += dt * 90; }
+    this.alive(dt, { speed: 0, pose: 'stand', lookYaw: m.x[M.lookYaw] * (this.left ? -0.9 : 0.9), lookPitch: choke ? 0.45 : -0.35, alert: m.x[M.alert] * 0.6, aimPitch: 0 }, 1);
     T[M.gripR] = 0; T[M.gripL] = 0; m.x[M.crouch] += dt * (choke ? 4.5 : 3); void T;
   }
   private goLimp() {
@@ -384,7 +393,7 @@ export class CharacterModel {
     w[R.hipL] = W(P[B.thighL]); w[R.hipR] = W(P[B.thighR]); w[R.knL] = W(P[B.shinL]); w[R.knR] = W(P[B.shinR]); w[R.anL] = W(P[B.footL]); w[R.anR] = W(P[B.footR]); w[R.toeL] = W(P[B.toeL]); w[R.toeR] = W(P[B.toeR]);
     const d = (this.doll = new Ragdoll()); d.floor = g.position.y; d.collide = this.collide && ((p, r) => this.collide!(p, r)); const rnd = () => Math.random() * 2 - 1, k = this.kind, a = this.deathDir + g.rotation.y, fx = -Math.sin(a), fz = -Math.cos(a), yaw = g.rotation.y, fwx = -Math.sin(yaw), fwz = -Math.cos(yaw);
     // force of the hit, by height; knees give way; a twist so that no two fall alike
-    const F = { head: 1.0, chest: 1.5, choke: 0.35, fall: 2.3 }[k] * (0.8 + Math.random() * 0.4), tw = rnd() * { head: 1.6, chest: 2.6, choke: 0.8, fall: 1.2 }[k], buckle = { head: 1.7, chest: 1.2, choke: 1.1, fall: 0.2 }[k], lead = Math.random() < 0.5 ? 0 : 1, hy = P[0].y + g.position.y, spin = rnd() * 0.5, vx = this.vel.x * 0.8, vz = this.vel.z * 0.8, sag = { head: -0.8, chest: -0.3, choke: -0.6, fall: 0 }[k];
+    const F = { head: 1.0, chest: 1.5, choke: 0.35, fall: 2.3 }[k] * (0.8 + Math.random() * 0.4), tw = rnd() * { head: 1.6, chest: 2.6, choke: 0.8, fall: 1.2 }[k], buckle = { head: 1.7, chest: 1.2, choke: 1.1, fall: 0.2 }[k], lead = Math.random() < 0.5 ? 0 : 1, hy = P[0].y + g.position.y, spin = rnd() * 0.5, vx = this.vel.x * (this.left ? -0.8 : 0.8), vz = this.vel.z * 0.8, sag = { head: -0.8, chest: -0.3, choke: -0.6, fall: 0 }[k];
     d.init(w, (i, v) => {
       const p = w[i], h = clamp((p.y - hy + 0.25) / 0.8, 0, 1), top = i === R.head || i === R.face ? (k === 'head' ? 3.2 : 1.2) : 1, rx = p.x - g.position.x, rz = p.z - g.position.z;
       v.set(vx + fx * F * h * top + tw * rz, sag * clamp((p.y - g.position.y) / 0.9, 0, 1), vz + fz * F * h * top - tw * rx);
@@ -448,7 +457,7 @@ export class CharacterModel {
   }
   private dropGun(dt: number) {
     if (!this.gun) return; const o = this.drop, g = this.group;
-    if (!o.on) { const b = this.wk === 'pistol' ? 0 : B.chest, x = this.m.x, r = this.rig; a1.set(x[M.wx], x[M.wy], x[M.wz]).multiply(r.scale).sub(r.rest[b]).applyQuaternion(this.O[b]).add(this.P[b]); this.gun.position.copy(a1); this.gun.quaternion.copy(this.O[b]).multiply(eq(x[M.wp], x[M.wyaw], x[M.wr], q1)); return; }
+    if (!o.on) { const b = this.wk === 'pistol' ? 0 : B.chest, x = this.m.x, r = this.rig, sg = this.left ? -1 : 1; a1.set(x[M.wx] * sg, x[M.wy], x[M.wz]).multiply(r.scale).sub(r.rest[b]).applyQuaternion(this.O[b]).add(this.P[b]); this.gun.position.copy(a1); this.gun.quaternion.copy(this.O[b]).multiply(eq(x[M.wp], x[M.wyaw] * sg, x[M.wr] * sg, q1)); return; }
     if (!o.rest) for (let t = Math.min(dt, 0.1); t > 0; t -= 0.01) {
       const h = Math.min(t, 0.01); o.v.y -= 9.81 * h; o.p.addScaledVector(o.v, h); q1.set(o.w.x * h / 2, o.w.y * h / 2, o.w.z * h / 2, 1).normalize(); o.q.premultiply(q1).normalize(); this.clearGun(h);
       if (o.p.y < g.position.y + 0.024) { o.p.y = g.position.y + 0.024; o.v.y = Math.abs(o.v.y) > 0.8 ? -o.v.y * 0.25 : 0; o.v.x *= 0.8; o.v.z *= 0.8; o.w.multiplyScalar(0.7);
