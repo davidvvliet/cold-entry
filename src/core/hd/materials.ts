@@ -6,6 +6,7 @@ import { common } from './wgsl';
 import { surfaceLib } from './shade';
 import means from './means.json';
 import { smp, T, tex, type N } from './gpu';
+import { recordable } from './still';
 import { bumpOf, FLAT, guessLook, KIND, type MapSet, type TextureLibrary } from './textures';
 
 export type Way = 'solid' | 'decal' | 'glass' | 'air';
@@ -38,7 +39,11 @@ fn rings(p: vec2f, t: f32) -> vec2f {
   var s = vec2f(0.); for (var k = 0; k < 3; k++) { let q = p * (3.1 + f32(k) * 1.3) + f32(k) * 17.3; let i = floor(q); let h = hash22(i + f32(k) * 7.); let time = t * 1.35 + h.x * 9.; let j = floor(time); let a = fract(time); let c = .3 + .4 * hash22(i + j * 3.7); let d = q - i - c; let r = length(d); let w = r - a * .32; s += d / max(r, 1e-3) * sin(w * 95.) * exp(-w * w * 900.) * (1. - a) * (1. - a); } return s;
 }
 // people are never much darker than the game itself reckons they are lit by, which is also what classic shows and what the player must be able to see
-fn asPlayed(e: vec3f, n: vec3f, pa: vec4f, pk: vec4f, pd: vec4f) -> vec3f { if (pa.w < .5) { return e; } return max(e, pow(max(pa.rgb * (.72 + .28 * n.y) + pk.rgb * pow(dot(n, pd.xyz) * .5 + .5, 1.8), vec3f(0.)), vec3f(2.2)) * .8); }
+// The game's walls reflect a third of what real paint does and its lamps are brighter to make up for it, so what a lit room throws back at people is about half of the real thing: they get it back, but only where a room is lit
+fn shade(e: vec3f) -> f32 { let l = lum(e); return smoothstep(.02, .10, l) * (1. - .8 * smoothstep(.14, .32, l)); }   // 1 in the shade of a lit room, little in the dark and near a lamp
+// people in realistic clothes have true colours and need little help: a third more bounced light in the shade of a lit room, and never less than a quarter of what the game shows (which has the lamps in it already)
+fn asWorn(e0: vec3f, n: vec3f, pa: vec4f, pk: vec4f, pd: vec4f) -> vec3f { let e = e0 * (1. + .35 * shade(e0)); if (pa.w < .5) { return e; } return max(e, pow(max(pa.rgb * (.72 + .28 * n.y) + pk.rgb * pow(dot(n, pd.xyz) * .5 + .5, 1.8), vec3f(0.)), vec3f(2.2)) * .25); }
+fn asPlayed(e0: vec3f, n: vec3f, pa: vec4f, pk: vec4f, pd: vec4f) -> vec3f { if (pa.w < .5) { return e0; } let e = e0 * (1. + shade(e0)); return max(e, pow(max(pa.rgb * (.72 + .28 * n.y) + pk.rgb * pow(dot(n, pd.xyz) * .5 + .5, 1.8), vec3f(0.)), vec3f(2.2)) * .8); }
 struct Damp { alb: f32, n: vec3f, rough: f32, film: f32 };
 fn rained(R: texture_2d<f32>, F: texture_2d<f32>, P: vec3f, n0: vec3f, n: vec3f, rough: f32, metal: f32, low: f32) -> Damp {
   var o: Damp; o.alb = 1.; o.film = 0.; o.n = n; o.rough = rough; let on = fr(F, WET).x; if (on < .01) { return o; } let open = openSky(R, F, P + vec3f(n0.x, 0., n0.z) * .5) * on; if (open < .01) { return o; }
@@ -118,7 +123,7 @@ export class Twins {
   /** `lit` = baked level geometry with its own `lit` attribute; otherwise a movable thing read from the light grid. */
   get(p: PsInfo, lit: boolean, polyOffset = false, skinned = false): Twin {
     const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : '', own || this.lib.real(name) === name ? '' : this.lib.real(name)].join('|');
-    let t = this.all.get(id); if (t) return t; const set = own ? null : this.lib.get(name), look = own ? { rough: 0.85, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0, fixed: false } : guessLook(name), e = set?.entry, m = new THREE.NodeMaterial(); m.name = id; m.lights = false; m.fog = false; m.toneMapped = false; m.side = p.double || way === 'glass' ? THREE.DoubleSide : THREE.FrontSide;
+    let t = this.all.get(id); if (t) return t; const set = own ? null : this.lib.get(name), look = own ? { rough: 0.85, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0, fixed: false } : guessLook(name), e = set?.entry, m = recordable(new THREE.NodeMaterial()); m.name = id; m.lights = false; m.fog = false; m.toneMapped = false; m.side = p.double || way === 'glass' ? THREE.DoubleSide : THREE.FrontSide;
     const F = tex(this.sh.F), mA = tex(own ? this.fix(p.tex as THREE.Texture) : FLAT.map), mN = tex(FLAT.normal), mO = tex(FLAT.orm), mD = tex(FLAT.normal), u = (x: number[]) => T.uniform(new THREE.Vector4(...x)), s = smp(mA), Ls = smp(this.sh.lit);
     const shine = !set?.hd && (p.spec ?? 0) > 0 && !look.metal && !look.fixed ? Math.min(look.rough, 0.62 - Math.min(0.45, p.spec! * 0.5)) : look.rough;
     const A = u([shine, look.metal, (e?.coat as number) ?? look.coat, (e?.sheen as number) ?? look.sheen]), B = u([0, 1, 0, 0]), C = u([name.startsWith('snow') ? KIND.snow : look.kind, e?.stochastic ? 1 : 0, 0, set?.hd ? bumpOf(set) : look.bump]);

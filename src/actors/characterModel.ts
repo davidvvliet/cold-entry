@@ -20,6 +20,7 @@ export { charactersReady } from './charGeo';
 const M = { alert: 0, speed: 1, strafe: 2, pose: 3, wx: 4, wy: 5, wz: 6, wp: 7, wyaw: 8, wr: 9, aim: 10, gripR: 11, gripL: 12, lookYaw: 13, lookPitch: 14, bodyYaw: 15, blade: 16, crouch: 17, lx: 18, ly: 19, lz: 20, ltorch: 21, hold: 22, aimP: 23, hurt: 24, slow: 25, prone: 26 } as const;
 const NM = 27;
 const TAU = Math.PI * 2, wrap = (a: number) => a - TAU * Math.round(a / TAU);
+/** what must not come to lie on a dropped gun, and how far from its axis */ const UNDER: [number, number][] = [[R.neck, 0.17], [R.shL, 0.19], [R.shR, 0.19], [R.hipL, 0.21], [R.hipR, 0.21], [R.knL, 0.13], [R.knR, 0.13], [R.elL, 0.1], [R.elR, 0.1]];
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), a6 = V(), pole = V(), q1 = Q(), q2 = Q(), q3 = Q(), q4 = Q(), invG = Q();
@@ -393,7 +394,7 @@ export class CharacterModel {
     const rd = (i: number, j: number) => rig.rest[i].distanceTo(rig.rest[j]);
     D(R.head, R.neck); D(R.head, R.face); D(R.neck, R.face, 1, 1, 0.9); { // the head lolls but never folds into the chest: limits come from this body's own proportions
       const hd = rig.rest[B.head], sh = rig.rest[B.uarmL], far = (y: number, z: number) => Math.hypot(sh.x, hd.y + y - sh.y, hd.z + z - sh.z), h = far(0.1, -0.02), c = far(0.06, -0.12); for (const q of [R.shL, R.shR]) { d.dist(R.face, q, c * 0.7, c * 1.07, 0.6); d.dist(R.head, q, h * 0.74, h * 1.06, 0.7); }
-      const nk = rig.rest[B.chest]; d.dist(R.head, R.hipL, (hd.y - nk.y) * 0.9 + (nk.y - rig.rest[0].y) * 0.8, 9, 0.5); d.dist(R.head, R.hipR, (hd.y - nk.y) * 0.9 + (nk.y - rig.rest[0].y) * 0.8, 9, 0.5);
+      const up = w[R.head].distanceTo(w[R.neck]), low = rd(B.neck, B.thighL), back = Math.sqrt(up * up + low * low + 2 * up * low * Math.cos(1.13)); d.dist(R.head, R.hipL, back, 9, 0.9); d.dist(R.head, R.hipR, back, 9, 0.9); // a limp neck gives 65 degrees, no more
     }
     D(R.shL, R.shR); D(R.neck, R.shL); D(R.neck, R.shR); D(R.hipL, R.hipR); const tor = rd(B.uarmL, B.thighL), torX = Math.hypot(tor, rig.rest[B.uarmL].x - rig.rest[B.thighR].x), nh = rd(B.neck, B.thighL);
     d.dist(R.shL, R.hipL, tor * 0.84, tor * 1.02, 0.9); d.dist(R.shR, R.hipR, tor * 0.84, tor * 1.02, 0.9); d.dist(R.shL, R.hipR, torX * 0.88, torX * 1.02, 0.9); d.dist(R.shR, R.hipL, torX * 0.88, torX * 1.02, 0.9); d.dist(R.neck, R.hipL, nh * 0.86, nh * 1.01); d.dist(R.neck, R.hipR, nh * 0.86, nh * 1.01);
@@ -405,7 +406,8 @@ export class CharacterModel {
     // hinge axes as posed, in the world
     [B.uarmL, B.uarmR, B.thighL, B.thighR].forEach((b, i) => { const l = [rig.armL, rig.armR, rig.legL, rig.legR][i]; this.hinge[i].set(0, 1, 0).applyQuaternion(q1.copy(O[b]).multiply(q2.copy(l.r1).conjugate())).applyQuaternion(g.quaternion); });
     // the gun leaves his hands
-    if (this.gun) { const o = this.drop, held = this.m.x[M.hold] > 0.5; o.on = held; if (held) { o.p.copy(this.W); this.toWorld(o.p); o.q.copy(g.quaternion).multiply(this.WQ); o.v.set(vx + fx * F * 0.5 + rnd() * 0.5, 0.2, vz + fz * F * 0.5 + rnd() * 0.5); o.w.set(rnd() * 4, rnd() * 3, rnd() * 4); o.rest = false; } }
+    if (this.gun) { const o = this.drop, held = this.m.x[M.hold] > 0.5; o.on = held || this.wk === 'smg'; if (o.on) { o.p.copy(this.W); this.toWorld(o.p); o.q.copy(g.quaternion).multiply(this.WQ); o.v.set(vx + fx * F * 0.5 + rnd() * 0.5, 0.2, vz + fz * F * 0.5 + rnd() * 0.5); o.w.set(rnd() * 4, rnd() * 3, rnd() * 4); o.rest = false;
+      if (!held) { const s = (o.p.x - g.position.x) * fz - (o.p.z - g.position.z) * fx >= 0 ? 1 : -1; o.v.x += fz * s * 0.9; o.v.z -= fx * s * 0.9; o.w.multiplyScalar(0.5); } } } // slung: the strap slips off his shoulder, to the side he does not fall to
     if (this.prop) { this.group.remove(this.prop); this.prop = null; this.propName = null; } if (this.torch) this.torch.visible = false;
   }
   private limpT = 0;
@@ -437,14 +439,21 @@ export class CharacterModel {
     // the skin has thickness the points do not know about: never sink into the floor
     this.dropGun(dt); this.write();
   }
+  /** He does not lie on his gun, and it does not lie in a wall: the gun gives way, sideways, while he is still falling. */
+  private clearGun(h: number) {
+    const o = this.drop, d = this.doll; a2.set(0, 0, -1).applyQuaternion(o.q); if (d) for (const [i, r] of UNDER) {
+      d.get(i, a3); a4.copy(a3).sub(o.p); const at = clamp(a4.dot(a2), -0.3, 0.42); a5.copy(o.p).addScaledVector(a2, at).sub(a3); if (Math.abs(a5.y) > 0.4) continue; a5.y = 0; let L = a5.length(); if (L > r) continue; if (L < 0.01) { a5.set(-a2.z, 0, a2.x); L = a5.length() || 1; }
+      o.p.addScaledVector(a5, Math.min(r - a5.length(), 0.9 * h) / L); }
+    if (this.collide) for (const at of [-0.26, 0.4]) { a3.copy(o.p).addScaledVector(a2, at); a4.copy(a3); this.collide(a4, 0.05); o.p.x += a4.x - a3.x; o.p.z += a4.z - a3.z; }
+  }
   private dropGun(dt: number) {
     if (!this.gun) return; const o = this.drop, g = this.group;
     if (!o.on) { const b = this.wk === 'pistol' ? 0 : B.chest, x = this.m.x, r = this.rig; a1.set(x[M.wx], x[M.wy], x[M.wz]).multiply(r.scale).sub(r.rest[b]).applyQuaternion(this.O[b]).add(this.P[b]); this.gun.position.copy(a1); this.gun.quaternion.copy(this.O[b]).multiply(eq(x[M.wp], x[M.wyaw], x[M.wr], q1)); return; }
     if (!o.rest) for (let t = Math.min(dt, 0.1); t > 0; t -= 0.01) {
-      const h = Math.min(t, 0.01); o.v.y -= 9.81 * h; o.p.addScaledVector(o.v, h); q1.set(o.w.x * h / 2, o.w.y * h / 2, o.w.z * h / 2, 1).normalize(); o.q.premultiply(q1).normalize();
+      const h = Math.min(t, 0.01); o.v.y -= 9.81 * h; o.p.addScaledVector(o.v, h); q1.set(o.w.x * h / 2, o.w.y * h / 2, o.w.z * h / 2, 1).normalize(); o.q.premultiply(q1).normalize(); this.clearGun(h);
       if (o.p.y < g.position.y + 0.024) { o.p.y = g.position.y + 0.024; o.v.y = Math.abs(o.v.y) > 0.8 ? -o.v.y * 0.25 : 0; o.v.x *= 0.8; o.v.z *= 0.8; o.w.multiplyScalar(0.7);
         // tip over on to its side
-        a1.set(1, 0, 0).applyQuaternion(o.q); a2.set(0, a1.y >= 0 ? 1 : -1, 0); q2.setFromUnitVectors(a1, a2); q1.identity().slerp(q2, 1 - Math.exp(-h * 22)); o.q.premultiply(q1); if (o.v.lengthSq() < 0.01 && Math.abs(a1.y) > 0.998) { o.rest = true; break; } }
+        a1.set(1, 0, 0).applyQuaternion(o.q); a2.set(0, a1.y >= 0 ? 1 : -1, 0); q2.setFromUnitVectors(a1, a2); q1.identity().slerp(q2, 1 - Math.exp(-h * 22)); o.q.premultiply(q1); if (o.v.lengthSq() < 0.01 && Math.abs(a1.y) > 0.998 && this.deathTime > 3) { o.rest = true; break; } }
     }
     invG.copy(g.quaternion).invert(); this.gun.position.copy(o.p).sub(g.position).applyQuaternion(invG); this.gun.quaternion.copy(invG).multiply(o.q);
   }

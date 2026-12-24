@@ -7,6 +7,7 @@ import { matInfo } from '../mesh';
 import { surface, type Shared, type Twin, type Twins, type Way } from './materials';
 import { common } from './wgsl';
 import { smp, T, tex, type N } from './gpu';
+import { recordable } from './still';
 import { bumpOf, FLAT, guessLook, KIND, type TextureLibrary } from './textures';
 
 interface Variant { opts: Record<string, unknown>; /** versions that look the same share a file */ file: string; bytes: number; node: string; lo: number[]; hi: number[]; tris: number[] }
@@ -102,7 +103,7 @@ export class HdProps {
   private twin(mat: string, on: boolean): Twin {
     const c = this.mats[mat] as Cls | undefined, map = c?.by?.[this.mission] ?? c?.map, id = mat + (mat === 'glow' ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)); let t = this.twins.get(id); if (t) return t;
     if (mat === 'glass') { t = this.base.get({ tex: 'glass', blend: true, opacity: 0.22, double: true, key: 'glass#blend', cut: false }, false); this.twins.set(id, t); return t; }
-    const cls = c?.class ?? 'tex', scan = cls === 'scan', set = c ? null : this.lib.get(mat), look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = new THREE.NodeMaterial(); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
+    const cls = c?.class ?? 'tex', scan = cls === 'scan', set = c ? null : this.lib.get(mat), look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = recordable(new THREE.NodeMaterial()); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
     const mA = tex(FLAT.white), mN = tex(FLAT.normal), mO = tex(FLAT.orm), s = smp(set || map ? mA : this.grunge) /* the stand-in picture does not repeat, and dirt and wear would be one flat value */, Ls = smp(this.sh.lit), u = (...x: number[]) => T.uniform(new THREE.Vector4(...x)), F = tex(this.sh.F), uv = T.uv(), W = T.positionWorld, Ng = T.normalWorldGeometry ?? T.normalWorld, front = T.select(T.frontFacing, T.float(1), T.float(0)), mask = T.attribute('mask', 'vec4').toVarying(), tint = T.attribute('ptint', 'vec4').toVarying();
     const wear = c?.wear ?? (metalSet ? { color: [0.32, 0.31, 0.3], metal: 1, rough: 0.4 } : { mix: 0.32, color: [0.55, 0.5, 0.43], metal: 0, rough: 0.55 });
     const A = u(c?.metal ?? 0, c?.amt ?? (scan ? 0 : 0.16), c?.k ?? 0.08, scan ? 0 : c?.grain ?? 0.08), B = u(wear.color[0], wear.color[1], wear.color[2], wear.mix ?? 1), Cc = u(wear.metal, wear.rough, 0, 0), D = u(set ? set.size : 1, c?.sheen ?? look?.sheen ?? 0, /^(desk_wood|parquet|bone_china|enamel_white)/.test(mat) ? 0.35 : 0, look?.kind ?? KIND.plain), E = u(cls === 'glow' && on ? 6 : 0, scan ? 2 : 1 / 0.45, scan ? 0 : 1, 1), sets = set ? [set] : [];

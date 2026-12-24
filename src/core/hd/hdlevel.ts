@@ -10,7 +10,7 @@ import { MeshBuilder, type Part, type V3 } from '../mesh';
 import { partGeometry } from '../toMesh';
 import type { HdProps, Placed, PropGroup } from './props';
 
-export interface StaticMesh { key: string; mesh: THREE.Mesh }
+export interface StaticMesh { key: string; /** the room or piece of ground it belongs to */ at: string; mesh: THREE.Mesh }
 /** `fn` with every new builder replaced by the fine one. */
 export function withFine<X>(fn: () => X): X { const old = LevelBuilder.newMesh; LevelBuilder.newMesh = () => new FineBuilder(); try { return fn(); } finally { LevelBuilder.newMesh = old; } }
 
@@ -34,9 +34,9 @@ export class HdLevel {
   /** False if a prop could not be loaded: start again, it will then be left to classic. */
   async build(breath: () => Promise<unknown>): Promise<boolean> {
     const { b } = this, lay = this.light.layout;
-    const cells = new Map<string, { key: string; pos: number[]; nor: number[]; uv: number[]; lit: number[]; tint: number[]; idx: number[] }>(), cast = new Map<string, number[]>();
+    const cells = new Map<string, { key: string; at: string; pos: number[]; nor: number[]; uv: number[]; lit: number[]; tint: number[]; idx: number[] }>(), cast = new Map<string, number[]>();
     const where = (v: ReturnType<LevelBuilder['volAt']>, x: number, z: number) => (v && !v.o.sky && (v.max[0] - v.min[0]) * (v.max[2] - v.min[2]) > 5 ? 'v' + b.vols.indexOf(v) + (v.max[0] - v.min[0] > 24 || v.max[2] - v.min[2] > 24 ? `|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}` : '') : `${v?.o.sky ? 'o' : 's'}|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`); // one piece per room, so that rooms behind walls can be left out
-    const cell = (key: string, at: string) => { const k = `${key}|${at}`; let c = cells.get(k); if (!c) cells.set(k, (c = { key, pos: [], nor: [], uv: [], lit: [], tint: [], idx: [] })); return c; };
+    const cell = (key: string, at: string) => { const k = `${key}|${at}`; let c = cells.get(k); if (!c) cells.set(k, (c = { key, at, pos: [], nor: [], uv: [], lit: [], tint: [], idx: [] })); return c; };
     const caster = (x: number, z: number) => { const k = `${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`; let c = cast.get(k); if (!c) cast.set(k, (c = [])); return c; };
     for (const f of b.faces) {
       if (f.mat.startsWith('sky')) continue; const fm = [0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3, c = cell(f.mat, where(b.volAt(fm), fm[0], fm[2])), v = c.pos.length / 3, q = b.charts[f.chart];
@@ -65,7 +65,7 @@ export class HdLevel {
     for (const l of near.values()) this.props.push(this.lib.group(l));
     for (const c of cells.values()) {
       const q = new THREE.BufferGeometry(), a = (name: string, d: number[], s: number) => q.setAttribute(name, new THREE.BufferAttribute(new Float32Array(d), s)); a('position', c.pos, 3); a('normal', c.nor, 3); a('uv', c.uv, 2); a('lit', c.lit, 4); a('tint', c.tint, 1); q.setIndex(c.idx); q.computeBoundingSphere(); q.computeBoundingBox();
-      const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; m.name = c.key; this.meshes.push({ key: c.key, mesh: m }); this.tris += c.idx.length / 3; if (isAlphaName(c.key) && !/#blend|#add/.test(c.key)) this.cutCasters.push({ key: c.key, mesh: m });
+      const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; m.name = c.key; this.meshes.push({ key: c.key, at: c.at, mesh: m }); this.tris += c.idx.length / 3; if (isAlphaName(c.key) && !/#blend|#add/.test(c.key)) this.cutCasters.push({ key: c.key, at: c.at, mesh: m });
     }
     for (const c of cast.values()) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c), 3)); q.computeBoundingSphere(); const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; this.casters.push(m); }
     await this.light.load(); return true;

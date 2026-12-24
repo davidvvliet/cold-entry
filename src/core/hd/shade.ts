@@ -22,11 +22,14 @@ fn lampShadow(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_dept
   let c = (*l).pos; let dist = length(c - P); let p = P + N * (.004 + dist * .0078); var zb = 1e3; var nb = 0.; let B = basis((c - P) / max(dist, 1e-3)); // looks are also spread over a cell of the map, or its squares would show as teeth where the shadow is sharp
   let cell = dist * .0065;
   // a lamp that adds little here gets one look from its middle. Never sample far along the ray without knowing where the blocker is: past a thin wall everything looks lit
-  if (share < .1) { return select(0., 1., lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.); }
+  // (but a wide bulb close by has shadows so soft that one hard look would show as a band)
+  if (share < .02 || (share < .1 && (*l).rad < dist * .06)) { return select(0., 1., lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.); }
   let m = select(3, 4, share > .35);
   for (var i = 0; i < m + 1; i++) { let k = (f32(i) + fract(noise * 7.7 + f32(i) * .618)) / f32(m + 1); let o = outOf(onLamp(l, vogel((i * 2 + 1) % (m + 1), f32(m + 1), noise)), c, p, N); let s = k * k * .8 + .015; let g = lampBlock(l, S, D, mix(p, c + o, s)); if (g > 0.) { zb = min(zb, s * dist + g); nb += 1.; } }
+  if (nb > f32(m) + .5) { return 0.; } // every look blocked: the heart of the shadow
   if (nb < .5) { return select(0., 1., lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.); }
-  let s = clamp(zb / max(dist, .01) * .94, .004, .9); var lit = 0.;
+  let s = clamp(zb / max(dist, .01) * .8, .004, .9);   // well below the blocker found: what hides this place from the middle of the lamp may be a wall just above the ledge that hides it from the rest
+  var lit = 0.;
   for (var i = 0; i < m; i++) { let o = outOf(onLamp(l, vogel(i, f32(m), fract(noise + .37))), c, p, N); if (lampBlock(l, S, D, mix(p + spread(B, i, f32(m), noise, cell), c + o, s)) <= 0.) { lit += 1.; } }
   return lit / f32(m);
 }
@@ -49,6 +52,11 @@ fn beam(l: ptr<function, Lamp>, P: vec3f) -> Beam {
   f *= max(0., 1. - sq(b.d / (*l).range)); b.e = (*l).col * f; return b;
 }
 struct Surf { alb: vec3f, n: vec3f, v: vec3f, f0: vec3f, rough: f32, metal: f32, coat: f32, sheen: f32, kind: i32, nv: f32 };
+// what a surface throws back in all directions, without its highlight
+fn matte(s: Surf, L: vec3f, e: vec3f) -> vec3f {
+  let nl = dot(s.n, L); var wrap = max(nl, 0.); if (s.kind == 2) { let w = vec3f(.32, .16, .1); let q = max((vec3f(nl) + w) / (1. + w), vec3f(0.)); return s.alb * e * q * q; }
+  if (s.kind == 3 || s.kind == 1) { wrap += max(-nl, 0.) * select(.04, .35, s.kind == 3); } if (s.kind == 5) { wrap = max((nl + .25) / 1.25, 0.); } return s.alb * (1. - s.metal) * e * wrap;
+}
 fn lobe(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f {
   let nl = dot(s.n, L); var wrap = max(nl, 0.);
   if (s.kind == 2) { let w = vec3f(.32, .16, .1); let q = max((vec3f(nl) + w) / (1. + w), vec3f(0.)); return s.alb * e * q * q + spec(s, L, e, solid) * max(nl, 0.); }   // skin: light bleeds past the edge, red furthest
@@ -69,9 +77,9 @@ fn lampLit(l: ptr<function, Lamp>, P: vec3f, s: Surf, b: Beam) -> vec3f {
   if ((*l).kind > 1.5) {
     let U = (*l).u; let V = (*l).v; let n = (*l).dir; let dn = dot(r, n); let hu = length(U); let hv = length(V); var o = vec3f(0.);
     if (dn < -1e-3) { let t = dot(to, n) / dn; let h = P + r * t - (*l).pos; o = U / hu * clamp(dot(h, U) / hu, -hu, hu) + V / hv * clamp(dot(h, V) / hv, -hv, hv); }
-    let L = normalize(to + o); let solid = 4. * hu * hv * max(b.q, .02) / (b.d * b.d + .02); let nl = dot(s.n, b.l); if (nl < -.2) { return vec3f(0.); } var q = s; let diff = lobe(s, b.l, b.e, solid) - spec(s, b.l, b.e, solid) * max(nl, 0.); return max(diff, vec3f(0.)) + spec(q, L, b.e, solid) * max(dot(s.n, L), 0.);
+    let L = normalize(to + o); let solid = 4. * hu * hv * max(b.q, .02) / (b.d * b.d + .02); let nl = dot(s.n, b.l); if (nl < -.2) { return vec3f(0.); } return matte(s, b.l, b.e) + spec(s, L, b.e, solid) * max(dot(s.n, L), 0.);
   }
-  let rad = (*l).rad; let cr = dot(to, r) * r - to; let near = to + cr * sat(rad / max(length(cr), 1e-4)); let solid = PI * rad * rad / max(b.d * b.d, 1e-3); let diff = lobe(s, b.l, b.e, solid) - spec(s, b.l, b.e, solid) * max(dot(s.n, b.l), 0.); let L = normalize(near); return max(diff, vec3f(0.)) + spec(s, L, b.e, solid) * max(dot(s.n, L), 0.);
+  let rad = (*l).rad; let cr = dot(to, r) * r - to; let near = to + cr * sat(rad / max(length(cr), 1e-4)); let solid = PI * rad * rad / max(b.d * b.d, 1e-3); let L = normalize(near); return matte(s, b.l, b.e) + spec(s, L, b.e, solid) * max(dot(s.n, L), 0.);
 }
 // ---- torches carried by people: hot core, ring, wide spill, like a real reflector
 fn torch(F: texture_2d<f32>, W: texture_depth_2d_array, i: i32, P: vec3f, N: vec3f, noise: f32, taps: i32) -> vec4f {
@@ -82,12 +90,26 @@ fn torch(F: texture_2d<f32>, W: texture_depth_2d_array, i: i32, P: vec3f, N: vec
 }
 // ---- reflections of the room: octahedral pictures taken from the middle of it, corrected for where the walls are
 fn octa(d: vec3f) -> vec2f { let p = d.xz / (abs(d.x) + abs(d.y) + abs(d.z)); let q = select((1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), p, d.y >= 0.); return q * .5 + .5; }
+/** The room in two directions at once: in the mirror's, and roughly all around the normal. */
+struct Env2 { r: vec4f, m: vec3f };
+fn roomEnv2(F: texture_2d<f32>, E: texture_2d_array<f32>, S: sampler, P: vec3f, R: vec3f, rough: f32, Nn: vec3f) -> Env2 {
+  var o: Env2; let n = i32(fr(F, COUNTS).z);
+  for (var i = 0; i < n; i++) {
+    let a = fr(F, PROBES + i * PROBE_STRIDE); let b = fr(F, PROBES + i * PROBE_STRIDE + 1); let fade = min(min(P - a.xyz, b.xyz - P) * 2.5 + 1., vec3f(1.)); let w = max(min(fade.x, min(fade.y, fade.z)), 0.) * a.w * (1. - sat(o.r.w)); if (w <= 0.) { continue; }
+    let c = fr(F, PROBES + i * PROBE_STRIDE + 2); let N = f32(textureDimensions(E).x); let pad = .5 / N; let free = step(.5, b.w); let b0 = i32(c.w) * 5;
+    let inv = 1. / (R + vec3f(1e-5)); let t = max((a.xyz - P) * inv, (b.xyz - P) * inv); let d = mix(P + R * min(t.x, min(t.y, t.z)) - c.xyz, R, free); let lod = clamp(rough / .9 * 4., 0., 4.); let uv = mix(vec2f(pad), vec2f(1. - pad), octa(normalize(d))); let k0 = i32(lod);
+    let jnv = 1. / (Nn + vec3f(1e-5)); let u = max((a.xyz - P) * jnv, (b.xyz - P) * jnv); let g = mix(P + Nn * min(u.x, min(u.y, u.z)) - c.xyz, Nn, free);
+    o.r += vec4f(mix(textureSampleLevel(E, S, uv, b0 + k0, 0.).rgb, textureSampleLevel(E, S, uv, b0 + min(k0 + 1, 4), 0.).rgb, fract(lod)), 1.) * w; o.m += textureSampleLevel(E, S, mix(vec2f(pad), vec2f(1. - pad), octa(normalize(g))), b0 + 4, 0.).rgb * w;
+    if (o.r.w > .995) { break; }
+  }
+  return o;
+}
 fn roomEnv(F: texture_2d<f32>, E: texture_2d_array<f32>, S: sampler, P: vec3f, R: vec3f, rough: f32) -> vec4f {
   var sum = vec4f(0.); let n = i32(fr(F, COUNTS).z);
   for (var i = 0; i < n; i++) {
     let a = fr(F, PROBES + i * PROBE_STRIDE); let b = fr(F, PROBES + i * PROBE_STRIDE + 1); let c = fr(F, PROBES + i * PROBE_STRIDE + 2); let fade = min(min(P - a.xyz, b.xyz - P) * 2.5 + 1., vec3f(1.)); let w = max(min(fade.x, min(fade.y, fade.z)), 0.) * a.w * (1. - sat(sum.w)); if (w <= 0.) { continue; }
     let inv = 1. / (R + vec3f(1e-5)); let t = max((a.xyz - P) * inv, (b.xyz - P) * inv); let k = min(t.x, min(t.y, t.z)); let d = mix(P + R * k - c.xyz, R, step(.5, b.w) ); let N = f32(textureDimensions(E).x); let lod = clamp(rough / .9 * 4., 0., 4.); let pad = .5 / N; let uv = mix(vec2f(pad), vec2f(1. - pad), octa(normalize(d)));
-    let k0 = i32(lod); let b0 = i32(c.w) * 5; sum += vec4f(mix(textureSampleLevel(E, S, uv, b0 + k0, 0.).rgb, textureSampleLevel(E, S, uv, b0 + min(k0 + 1, 4), 0.).rgb, fract(lod)), 1.) * w;
+    let k0 = i32(lod); let b0 = i32(c.w) * 5; sum += vec4f(mix(textureSampleLevel(E, S, uv, b0 + k0, 0.).rgb, textureSampleLevel(E, S, uv, b0 + min(k0 + 1, 4), 0.).rgb, fract(lod)), 1.) * w; if (sum.w > .995) { break; }
   }
   return sum;
 }

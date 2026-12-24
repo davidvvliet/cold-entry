@@ -23,7 +23,7 @@ export type Loader = (file: string, srgb: boolean) => Promise<THREE.Texture>;
 /** maps null: the visor's glass */
 export type Maker = (name: string, maps: PersonMaps | null) => THREE.Material;
 interface Sheet { ppm: number; size: number; cloth: boolean; bend: boolean; tris: Record<string, number[]> }
-interface Wear { wear: Record<string, string[]>; dye: Record<string, number[]>; /** nets of extra bones his clothes hang from */ hang?: string[]; worn?: SlingData['worn'] }
+interface Wear { wear: Record<string, string[]>; dye: Record<string, number[]>; /** nets of extra bones his clothes hang from */ hang?: string[]; /** heads and headgear: one of these on top of `wear`, by the face the man was given, as in the classic picture */ kinds?: Record<string, string[]>[]; worn?: SlingData['worn'] }
 interface Index { bones: string[]; half: [string, string, string][]; joints: Record<string, number[]>; sling?: Omit<SlingData, 'worn'>; /** coats and capes: the garments that need each net of bones are named in the sheet */ cloth?: Record<string, ClothData>; sheets: Record<string, Sheet>; wear: Record<string, Wear> }
 /** what one outfit is made of */
 interface Kit { e: Index; w: Wear; /** per sheet: three sizes and the stuff */ solid: { geo: THREE.BufferGeometry[]; mat: THREE.Material }[]; clear: { geo: THREE.BufferGeometry[]; mat: THREE.Material }[]; rest: THREE.Vector3[]; half: [number, number, number][]; parent: number[]; axis: THREE.Vector3[]; /** each knuckle also spreads sideways about this */ side: THREE.Vector3[] }
@@ -39,16 +39,16 @@ export class HdPeople {
   async open() { try { const r = await fetch(url('hd/people/index.json')); if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) this.index = await r.json(); } catch { /* none yet */ } }
   has(o: Outfit) { const w = this.index?.wear?.[o]?.wear; return !!w && !this.bad.has(o) && !!this.index!.bones && !!this.index!.joints && Object.keys(w).every((n) => this.index!.sheets?.[n]); }
   /** Fetch what these outfits need, before the mission starts. */
-  async fetch(outfits: Iterable<Outfit>) { await Promise.all([...new Set(outfits)].filter((o) => this.has(o)).map((o) => this.kit(o))); }
-  private kit(o: string) { let k = this.kits.get(o); if (!k) this.kits.set(o, (k = this.build(o).then((x) => { this.ready.set(o, x); return x; }, (e) => { this.bad.add(o); console.warn(`hd people: ${o} stays in classic clothes:`, (e as Error)?.message ?? e); return null; }))); return k; }
+  async fetch(outfits: Iterable<Outfit>) { await Promise.all([...new Set(outfits)].filter((o) => this.has(o)).flatMap((o) => [...(this.index!.wear[o].kinds ?? [0]).map((_, i) => this.kit(o, i)), this.kit(o, -1)])); }
+  private kit(o: string, kind: number) { const id = o + kind; let k = this.kits.get(id); if (!k) this.kits.set(id, (k = this.build(o, kind).then((x) => { this.ready.set(id, x); return x; }, (e) => { this.bad.add(o); console.warn(`hd people: ${o} stays in classic clothes:`, (e as Error)?.message ?? e); return null; }))); return k; }
   private sheet(n: string) { let q = this.sheets.get(n); if (!q) this.sheets.set(n, (q = this.fetchSheet(n))); return q; }
   private async fetchSheet(n: string): Promise<[Garments, Omit<PersonMaps, 'dye'>]> {
     const h = this.index!.sheets[n], pic = (k: string) => this.load(`hd/people/${n}_${k}.ktx2`, k === 'c'), [g, map, normal, orm, bent] = await Promise.all([this.gltf.loadAsync(url(`hd/people/${n}.glb`)), pic('c'), pic('n'), pic('o'), h.bend ? pic('b') : undefined]), geo: Garments = {};
-    g.scene.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; const [name, l] = m.name.replace(/\.?lod/, '|').split('|'), q = m.geometry, c = q.getAttribute('_cls') ?? q.getAttribute('_CLS'), cls = new Float32Array(c.count * 2); for (let i = 0; i < c.count; i++) { cls[i * 2] = c.getX(i); cls[i * 2 + 1] = c.getZ(i) / 255; } q.deleteAttribute('_cls'); q.deleteAttribute('_CLS'); q.setAttribute('cls', new THREE.BufferAttribute(cls, 2)); plain(q); (geo[name] ??= [])[+l] = q; });
+    g.scene.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; const [name, l] = m.name.replace(/\.?lod/, '|').split('|'), q = m.geometry, c = q.getAttribute('_cls') ?? q.getAttribute('_CLS'), cls = new Float32Array(c.count * 3); for (let i = 0; i < c.count; i++) { cls[i * 3] = c.getX(i); cls[i * 3 + 1] = c.getZ(i) / 255; cls[i * 3 + 2] = c.getW(i) / 1000; /* how far outside he wears it, in metres */ } q.deleteAttribute('_cls'); q.deleteAttribute('_CLS'); q.setAttribute('cls', new THREE.BufferAttribute(cls, 3)); plain(q); (geo[name] ??= [])[+l] = q; });
     return [geo, { map, normal, orm, bent, ppm: h.ppm, size: h.size }];
   }
-  private async build(o: string): Promise<Kit> {
-    const e = this.index!, w = e.wear[o], names = Object.keys(w.wear), got = await Promise.all(names.map((n) => this.sheet(n))), solid: Kit['solid'] = [], clear: Kit['clear'] = [];
+  private async build(o: string, kind: number): Promise<Kit> {
+    const e = this.index!, w0 = e.wear[o], own = w0.kinds?.[kind] ?? (kind < 0 && !w0.wear.kit?.includes('wool') ? { kit: ['wool'] } : {}) /* -1: he has taken his hat off, to sleep */, w: Wear = { ...w0, wear: { ...w0.wear } }; for (const n in own) w.wear[n] = [...(w.wear[n] ?? []), ...own[n]]; if (kind < 0) for (const n in w.wear) w.wear[n] = w.wear[n].filter((g) => g !== 'helmet'); const names = Object.keys(w.wear), got = await Promise.all(names.map((n) => this.sheet(n))), solid: Kit['solid'] = [], clear: Kit['clear'] = [];
     names.forEach((n, i) => { const [geo, maps] = got[i], join = (sets: string[]) => [0, 1, 2].map((l) => (sets.length > 1 ? join1(sets.map((q) => geo[q][l])) : geo[sets[0]][l])); for (const q of w.wear[n]) if (!geo[q]) throw new Error(`hd people: no ${q} on sheet ${n}`); solid.push({ geo: join(w.wear[n]), mat: this.make(`${o}_${n}`, { ...maps, dye: e.sheets[n].cloth ? (w.dye?.[n] ?? [1, 1, 1]) : undefined }) }); const gl = w.wear[n].map((q) => q + '_glass').filter((q) => geo[q]); if (gl.length) clear.push({ geo: join(gl), mat: this.make(`${o}_glass`, null) }); });
     const id = new Map(e.bones.map((n, i) => [n, i])), rest = e.bones.map((n) => V().fromArray(e.joints[n] ?? [0, 0, 0])), half = e.half.map(([n, x, y]) => [id.get(n)!, id.get(x)!, id.get(y)!] as [number, number, number]); if (e.bones.slice(0, NB).join() !== BONES.join()) throw new Error('hd people: other skeleton');
     for (const [h, , y] of half) rest[h].copy(rest[y]); // a half-way bone turns where its child does
@@ -60,7 +60,7 @@ export class HdPeople {
   }
   /** Clothes for one man; null while loading (asks for them) or when the outfit has none. */
   dress(model: CharacterModel): HdPerson | null {
-    const had = this.on.get(model); if (had) return had; const o = model.look.outfit; if (!this.has(o)) return null; const k = this.ready.get(o); if (!k) { void this.kit(o); return null; } const p = new HdPerson(model, k); this.on.set(model, p); return p;
+    const had = this.on.get(model); if (had) return had; const o = model.look.outfit; if (!this.has(o)) return null; const kind = model.look.hat === false ? -1 : (model.look.face ?? model.seed % 97) % (this.index!.wear[o].kinds?.length ?? 1), k = this.ready.get(o + kind); if (!k) { void this.kit(o, kind); return null; } const p = new HdPerson(model, k); this.on.set(model, p); return p;
   }
 }
 /** Several garments as one draw. All have been through plain(), so they carry the same attributes. */
@@ -74,12 +74,13 @@ function plain(g: THREE.BufferGeometry) { for (const [k, x] of Object.entries(g.
 
 export class HdPerson {
   solid: THREE.SkinnedMesh[] = []; clear: THREE.SkinnedMesh[] = []; /** 0 down, 1 up */ visor = 0; /** how bent, 0..1: knee L R, hip L R, then elbow L R. The surface moves its folds by these */ flex = [new THREE.Vector4(), new THREE.Vector4()];
+  /** his own clothes: cotton and wool (light, warm), webbing (light, warm) */ readonly tone = new THREE.Vector4();
   private sling: Sling | null; private cloth: Cloth[]; private at = 0; private sk: THREE.Skeleton; private P: THREE.Vector3[]; private O: THREE.Quaternion[]; private rest: THREE.Vector3[]; private lod = -1; private curl = [new Float32Array(15), new Float32Array(15)];
   constructor(private man: CharacterModel, private k: Kit) {
     const bones = k.e.bones.map((x) => { const o = new THREE.Bone(); o.name = x; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; }), s = man.joints.scale; this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); this.sk.update = () => this.pose(); this.P = k.rest.map(V); this.O = k.rest.map(Q); this.rest = k.rest.map((r) => r.clone().multiply(s)); this.sling = k.e.sling && k.w.worn ? new Sling({ ...k.e.sling, worn: k.w.worn }) : null;
     this.cloth = (k.w.hang ?? []).map((n) => { const d = k.e.cloth![n]; return new Cloth({ ...d, top: d.top.map((x, i) => x * s.getComponent(i % 3)) }, this.rest); });
-    this.visor = man.seed % 5 === 0 ? 1 : 0;
-    for (const [from, to] of [[k.solid, this.solid], [k.clear, this.clear]] as const) for (const g of from) { const o = new THREE.SkinnedMesh(g.geo[0], g.mat); o.name = 'hd_' + g.mat.name; o.bindMode = 'detached'; o.bind(this.sk, new THREE.Matrix4()); o.boundingSphere = man.bounds; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.parent = man.group; o.userData.flex = this.flex; to.push(o); }
+    this.visor = man.seed % 5 === 0 ? 1 : 0; { const r = (n: number) => { const x = Math.sin(man.seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x) - 0.5; }; this.tone.set(1 + r(1) * 0.36, r(2) * 0.07, 1 + r(3) * 0.30, r(4) * 0.16); }
+    for (const [from, to] of [[k.solid, this.solid], [k.clear, this.clear]] as const) for (const g of from) { const o = new THREE.SkinnedMesh(g.geo[0], g.mat); o.name = 'hd_' + g.mat.name; o.bindMode = 'detached'; o.bind(this.sk, new THREE.Matrix4()); o.boundingSphere = man.bounds; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.parent = man.group; o.userData.flex = this.flex; o.userData.tone = this.tone; to.push(o); }
     this.pick(0); this.pose();
   }
   /** Size by distance, and the place in the world. */
@@ -87,9 +88,11 @@ export class HdPerson {
   private pose() {
     const { P, O, rest, k } = this, j = this.man.joints; for (let i = 0; i < NB; i++) { P[i].copy(j.P[i]); O[i].copy(j.O[i]); }
     for (let s = 0; s < 2; s++) this.hand(s, j);
-    for (const [h, x, y] of k.half) { P[h].copy(P[y]); O[h].copy(O[x]).slerp(O[y], 0.5); }
+    for (const [h, x, y] of k.half) { P[h].copy(P[y]); O[h].copy(O[x]).slerp(O[y], 0.5); const deep = y === B.shinL || y === B.shinR ? 0.030 : y === B.farmL || y === B.farmR ? 0.016 : 0; if (deep) { // a folded knee is a corner, not a bend: push it out, away from both bones
+      const f = 1 - Math.abs(O[x].dot(O[y])); if (f > 0.02) { a.subVectors(P[y], P[x]).normalize(); b.subVectors(P[y], P[y === B.shinL ? B.footL : y === B.shinR ? B.footR : y === B.farmL ? B.handL : B.handR]).normalize(); a.add(b); if (a.lengthSq() > 0.01) P[h].addScaledVector(a.normalize(), deep * Math.min(1, f / 0.35)); } } }
     { const bend = (x: number, y: number) => 2 * Math.acos(Math.min(1, Math.abs(O[x].dot(O[y])))), u = (x: number, lo: number, hi: number) => { const q = Math.min(1, Math.max(0, (x - lo) / (hi - lo))); return q * q * (3 - 2 * q); }; this.flex[0].set(u(bend(B.thighL, B.shinL), 0.25, 1.1), u(bend(B.thighR, B.shinR), 0.25, 1.1), u(bend(B.hips, B.thighL), 0.2, 0.7), u(bend(B.hips, B.thighR), 0.2, 0.7)); this.flex[1].set(u(bend(B.uarmL, B.farmL), 0.9, 1.65), u(bend(B.uarmR, B.farmR), 0.9, 1.65), 0, 0); }
     const v = k.e.bones.indexOf('visor'); if (v >= 0) { O[v].copy(O[B.head]).multiply(q.setFromAxisAngle(a.set(1, 0, 0), this.visor * 1.15)); P[v].copy(rest[v]).sub(rest[B.head]).applyQuaternion(O[B.head]).add(P[B.head]); }
+    this.flex[1].w = this.man.dead ? Math.min(1, this.man.deathTime * 1.4) : 0;
     const T = this.man.clock, dt = Math.min(0.05, Math.max(0, T - this.at)); this.at = T; for (const c of this.cloth) c.update(this.man, P, O, dt);
     if (this.sling) { const gun = this.man.joints.gun, long = !!gun && GUN[gun as GunName].hands === 2; if (long) this.sling.update(this.man, P, O, dt); else /* a pistol has no strap: it stays inside his chest */ for (let i = 0, f = k.e.sling!.first; i < k.e.sling!.n.reduce((x, y) => x + y); i++) P[f + i].copy(P[B.chest]).y -= 0.1; }
     const e = this.sk.boneMatrices as Float32Array, s = j.scale; for (let i = 0; i < rest.length; i++) { m.compose(P[i], O[i], one.set(1, 1, 1)); b.copy(rest[i]).negate().applyQuaternion(O[i]).add(P[i]); m.scale(s).setPosition(b); m.toArray(e, i * 16); }

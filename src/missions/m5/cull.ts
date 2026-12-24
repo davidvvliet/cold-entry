@@ -24,7 +24,7 @@ export function cullStoreys(g: Game) {
       for (const [k, idx] of cut) {
         const q = new THREE.BufferGeometry(); for (const n of Object.keys(G.attributes)) q.setAttribute(n, G.attributes[n]); q.setIndex(idx);
         const bb = new THREE.Box3(); for (const i of idx) bb.expandByPoint(v.fromBufferAttribute(p as THREE.BufferAttribute, i)); q.boundingBox = bb; q.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
-        let o = m; if (first) { m.geometry = q; first = false; } else { o = new THREE.Mesh(q, m.material); o.matrixAutoUpdate = false; o.renderOrder = m.renderOrder; S.add(o); } S.storeys.push({ m: o, z: k, lo: bb.min.x });
+        let o = m; if (first) { m.geometry = q; first = false; } else { o = new THREE.Mesh(q, m.material); o.matrixAutoUpdate = false; o.renderOrder = m.renderOrder; o.userData.classicOnly = m.userData.classicOnly; S.add(o); } S.storeys.push({ m: o, z: k, lo: bb.min.x });
       }
     }
   }
