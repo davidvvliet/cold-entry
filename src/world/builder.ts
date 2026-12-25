@@ -18,7 +18,7 @@ export interface LightDef {
   breakable?: boolean; /** how far from pos a bullet still breaks it */ hitR?: number;
   fixture?: { prop: string; pos: V3; yaw: number; o?: Record<string, unknown> };
   /** realistic picture only: its light stands this much further from the wall, in metres, as if it hung on an arm, or it would light the wall at a grazing angle only */ arm?: number;
-  /** realistic picture only: its direct light times this. The classic picture and the guards' eyes keep `power` */ real?: number;
+  /** realistic picture only: its direct light times this. The classic picture and the guards' eyes keep `power` */ real?: number; /** realistic picture only: a narrower cone than `angle`, where the light would spill on something in front */ realAngle?: number;
 }
 export interface DoorDef {
   id: string; pos: V3; /** wall direction the door spans: 'x' or 'z' */ axis: 'x' | 'z'; w: number; h: number; t: number; mat: Mat; metal?: boolean;

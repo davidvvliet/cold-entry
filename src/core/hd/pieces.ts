@@ -94,6 +94,8 @@ const car = (name: string, o: Opts, kind: string): ReturnType<Rule> => {
   return [{ name, o: { ...o, lights: undefined, ...(kind === 'van' ? {} : { color }) }, m: new Matrix4() }, wheel(1, f, 0), wheel(-1, f, 1), wheel(1, b, 2), wheel(-1, b, 3), { name: 'number_plate', o: { look: n * 2 }, m: at(...c.f) }, { name: 'number_plate', o: { look: n * 2 + 1 }, m: flip(c.b) }, ...(o.lights && kind === 'saloon' ? ['left', 'right', 'tail'].map((part) => ({ name: 'car_lamps', o: { part }, m: new Matrix4() })) : [])];
 };
 RULES.parked_car = (o) => car('parked_car', o, (o.kind as string) ?? 'saloon'); RULES.van = (o) => car('van', o, 'van');
+/** The Third Act: a row of stalls is the detailed row of the same size; the back of a tier is as many box doors as it has. */
+RULES.m10_stalls = (o) => [{ name: 'op_stalls', o: o.down ? { down: true } : {}, m: new Matrix4() }]; RULES.m10_boxbacks = (_, l) => l.kids.map((k) => ({ ...k, o: {} }));
 /** Army vehicles: [piece, x, hub height, z] of the wheels, mirrored for the other side; wheels() in tools/hd-props/sets/vehicles.py has the same places. */
 const ARMY: Record<string, [string, Opts, number, number, number][]> = {
   truck_military: [...[2.35, -1.35, -2.6].map((z) => ['truck_wheel', {}, 0.98, 0.55, z] as [string, Opts, number, number, number]), ...[-1.35, -2.6].map((z) => ['truck_wheel', { inner: true }, 0.66, 0.55, z] as [string, Opts, number, number, number])], jeep: [1.08, -1.05].map((z) => ['jeep_wheel', {}, 0.68, 0.368, z]),

@@ -30,7 +30,7 @@ const CASES: Record<string, Case> = LONG && R ? {
 const PARTS = ['frame', 'slide', 'barrel', 'can', 'trigger', 'slidestop', 'safety', 'lock', 'mag'];
 const LPARTS = ['body', 'moving', 'lever', 'trigger', 'bolt', 'mag'];
 type Body = { n: string; s: Solid; o: THREE.Object3D; inv: THREE.Matrix4 };
-let bodies: Body[] | null = null;
+let bodies: Body[] | null = null, magPts: THREE.Vector3[] | null = null;
 function make(empty = false, knife = false) {
   const p = LONG ? new LongGun({ name: LONG, mag: empty ? 0 : Math.min(9, GUN[LONG].rounds - 4), spare: [GUN[LONG].rounds], chambered: !empty }, 0, new Rng(3)) : new Pistol({ mags: empty ? [0, 13] : [12, 13], chambered: !empty, suppressor: 'good', jams: 0 }), vm = new ViewModel(), q = vm as unknown as { loose: THREE.Object3D; weaponB: unknown };
   if (LONG) { vm.long = p as LongGun; vm.prepare(LONG); vm.equip('long', true); } else if (empty) p.locked = true; vm.scene.updateMatrixWorld(true);
@@ -49,6 +49,7 @@ for (const [name, C] of Object.entries(CASES)) {
       m.run(DT, C.held && t < C.held ? { reloadHeld: true } : {}); m.vm.scene.updateMatrixWorld(true); const seen = bodies!.filter((b) => b.o.visible && (b.n === 'knife') === !!C.knife); for (const b of seen) b.inv.copy(b.o.matrixWorld).invert(); const K = Math.round(t * 120) % 2 === 0;
       const caps = K ? handCapsules(H.r.pose, false).map((c) => ({ l: new THREE.Line3(H.r.group.localToWorld(c.a.clone()), H.r.group.localToWorld(c.b.clone())), r: c.r })) : [];
       const lost = (m.vm as unknown as { fallLong: THREE.Object3D | null }).fallLong, gone = LONG && lost?.visible ? { b: bodies!.find((b) => b.n === 'mag')!, inv: new THREE.Matrix4().copy(lost.matrixWorld).invert() } : null;
+      if (LONG && !lost?.visible) { const mg = m.vm.prepare(LONG).model.mag, far = mg.position.distanceTo(m.vm.prepare(LONG).model.mouth); if (mg.visible && far > 0.115) { const b = bodies!.find((q) => q.n === 'body')!; magPts ??= (() => { const p = soup(mg, mg, (x) => x !== mg && !!x.userData.part), o: THREE.Vector3[] = []; for (let i = 0; i < p.length; i += 9) o.push(new THREE.Vector3(p[i], p[i + 1], p[i + 2])); return o; })(); let n = 1; for (const q of magPts) { t1.copy(q).applyMatrix4(mg.matrixWorld).applyMatrix4(b.inv); n = Math.min(n, b.s.at(t1)); } if (n < 0) note(deep, 'the magazine in his hand in the gun', -n * 1000 + 2, t); } }
       const flung = (m.vm as unknown as { cases: { o: THREE.Object3D; t: number; live: boolean }[] }).cases.filter((c) => c.t < 0.15).flatMap((c) => (c.live ? [-0.004, 0.004, 0.012, 0.02] : [-0.004, 0.004, 0.012]).map((z) => new V(0, 0, z).applyMatrix4(c.o.matrixWorld)));
       for (const h of ['l', 'r'] as const) {
         const [dev, ext] = wristOf(H[h].fore, h === 'l'); if (H[h].group.position.y > -0.26) /* below that it is out of the picture */ [dev, dev, ext, ext].forEach((x, i) => { if (i % 2 ? x > wr[h][i] : x < wr[h][i]) { wr[h][i] = x; wt[h][i] = t; } }); if (!K) continue;

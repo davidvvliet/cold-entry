@@ -73,7 +73,7 @@ fn lobe(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f {
   if (wrap <= 0.) { return vec3f(0.); }
   return s.alb * (1. - s.metal) * e * wrap + spec(s, L, e, solid) * max(nl, 0.);
 }
-fn velvet(s: Surf, nh: f32, nl: f32) -> vec3f { let q = 1. / .45; return mix(vec3f(1.), s.alb, .6) * s.sheen * (2. + q) * pow(max(1. - nh * nh, 1e-4), q * .5) / 6.2831853 / (4. * (nl + s.nv - nl * s.nv)) * .5; }
+fn velvet(s: Surf, nh: f32, nl: f32) -> vec3f { let q = 1. / .45; let t = mix(vec3f(1.), s.alb / max(max(s.alb.r, s.alb.g), max(s.alb.b, .002)), .75); /* light in the pile takes on the dye: red velvet shines red, not grey */ return t * (.4 + .6 * lum(s.alb)) / lum(t) * s.sheen * (2. + q) * pow(max(1. - nh * nh, 1e-4), q * .5) / 6.2831853 / (4. * (nl + s.nv - nl * s.nv)) * .5; }
 fn spec(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f { return specWide(s, L, e, solid, 0.); }
 fn specWide(s: Surf, L: vec3f, e: vec3f, solid: f32, blur: f32) -> vec3f {
   let nl = max(dot(s.n, L), 1e-3); let H = normalize(L + s.v); let nh = sat(dot(s.n, H)); let vh = sat(dot(s.v, H)); let a = min(sqrt(sq(max(s.rough * s.rough, .006)) + blur * blur), 1.); let wide = a * a / (a * a + solid * .0796); let ac = min(sqrt(.0036 + blur * blur), 1.);

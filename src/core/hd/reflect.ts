@@ -3,5 +3,6 @@ export function reflectOf(table: Record<string, { reflect?: number }>, name: str
   if (mission === 'm2_thunder') return undefined;                               // its light was baked and judged with the classic tones; its green and cream stay
   if (mission === 'm4_pen' && name === 'military_wall_two_tone') return 0.35;   // cleaner paint than in Thunder
   if (mission === 'm10_thirdact' && name === 'coach_tiles') return undefined;   // chimneys and roofs by the canal: its light was baked with the classic tone, the brighter value is for the train's kitchen
+  if (mission === 'm10_thirdact' && name === 'suit_black') return 0.008;        // the black legs and borders of the stage: serge that is made to swallow light
   return table[name]?.reflect;
 }

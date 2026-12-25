@@ -46,6 +46,8 @@ A room name that the level does not have, or a style that does not exist, stops 
 - `skins: [{ mat, to?, size?, in?, hung? }]` beside `style` changes a surface in the realistic picture only: `size` is the metres its picture covers (when a pattern is too large), `to` another material, `in` only these rooms, `hung` starts it at the ceiling like wallpaper, `top` starts it at a height of the level and takes pillars and other fixed pieces along (walls with a painted stripe). A material or room that is not there stops with an error.
 - Smooth painted walls (partitions, two colours) get notices, old tape and drawing pins by themselves where `wear` is over 0.15.
 - `wall: 'shutter'` puts board joints and tie holes on concrete, `'panels'` puts battens and a rail on panelling.
+- `round: { x, z, r }` in the table is for a round building whose rooms are square boxes reaching through its wall (Dead Air): nothing is fitted outside the circle, and the flat pieces of the round wall get the room's skirting.
+- `fall: 0..1` lets plaster come off masonry walls in single pieces (texture `wall_falls`): at corners and along the foot first, then under the ceiling, and a crack here and there. Use it with a whole plaster under it instead of a texture that repeats its holes.
 - `nosing: 'steel'` gives every flight of `b.stairs` steel edges, and a handrail where it runs along a wall; `'worn'` rounds the edges.
 - `litter: 0..1` drops sheets of paper round desks and leads a cable from sockets to what stands beside them (`office` has 0.5).
 - A thing that the mission puts through a wall or a batten is moved for the realistic picture in `src/core/hd/nudge.json`. The same file can show another version or another prop: `{ "d": [x, y, z], "name": "painting", "o": { "i": 3 } }`.
@@ -75,3 +77,7 @@ Small parts that come in hundreds go through `MeshBuilder.prototype.lathe.call(m
 - Stay within 4 cm of the wall below 2.2 m; there is no collision. Handrails on stairs (8 cm) are the one exception.
 - Whatever comes by the hundred must be cheap: a `screw` has 192 triangles, a rivet (`stud`) 12.
 - Use materials that the mission loads already. A new one counts towards its 105 MB.
+
+### House fronts (`src/core/hd/fronts.ts`)
+
+`dressFronts(m, FRONTS)` lays the sheet `front_marks` on plastered fronts: damp foot, streaks under sills and ledges, falls of plaster. While a mission builds a front it writes down where the front is, its glass, doors and shutters (`holes`), its stone (`stone`), sills and ledges; see `front` and `opening` in `missions/m10/canal.ts`. Marks are cut along all of these, and dice are fixed for every front. All marks of a level are one mesh.

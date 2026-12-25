@@ -10,6 +10,7 @@ import { rng } from '../../core/rng';
 import { Storm } from './storm';
 import { DISH, TOWER } from './build';
 import { inTrench } from './kit';
+import { aircraft, overhead } from './end';
 
 type Cab = 'radar' | 'radio' | 'power';
 export interface Vars { T: number; cut: Partial<Record<Cab, boolean>>; power: boolean; dark: boolean; report: number; runner: null | { id: string; to: Cab; t: number; wreck: boolean }; alarmT: number; runners: number; saved: boolean; sent: number; warned: boolean; missed: number; awake: string[]; rang: number; cutT?: number; gaveUp?: boolean }
@@ -70,7 +71,7 @@ export class Thunder {
       if (!v.cut.radar) return hut ? 'The cabinet with the red stripe is in the radar hut, under the dish.' : 'Last, the radar hut under the dish. Back west along the trench, and take the last branch to the north.';
       return null;
     });
-    g.interact({ id: 'rope', word: 'down the rope', pos: [56.7, 0.35, 54.9], r: 0.6, hold: 1.2, when: () => this.v.dark, los: false, use: () => { g.sound('rope_slide', undefined, 0.9); g.complete('rope'); g.after(0.8, () => g.win('Karsk Ridge is off the air.')); } });
+    const jets = aircraft(g); g.interact({ id: 'rope', word: 'down the rope', pos: [56.7, 0.35, 54.9], r: 0.6, hold: 1.2, when: () => this.v.dark, los: false, use: () => { g.sound('rope_slide', undefined, 0.9); g.complete('rope'); g.after(0.8, () => overhead(g, this.storm, jets, 'Karsk Ridge is off the air.')); } });
     // ladders
     const ladder = (id: string, x: number, z: number, out: [number, number], y0: number, y1: number, on: [number, number]) => { const bot = new THREE.Vector3(x + out[0] * 0.38, y0, z + out[1] * 0.38), top = new THREE.Vector3(on[0], y1, on[1]); const mk = (up: boolean) => { const pts: THREE.Vector3[] = [], n = Math.ceil((y1 - y0) / 0.62); for (let i = 1; i <= n; i++) pts.push(new THREE.Vector3(bot.x, y0 + (y1 - y0) * i / n, bot.z)); if (up) return [bot.clone(), ...pts, top]; return [...pts.reverse(), bot.clone()]; };
       g.interact({ id: id + '_up', word: 'climb', pos: [x, y0 + 1.35, z], r: 0.5, once: false, los: false, when: () => !this.climbing && g.player.pos.y < y0 + 0.7, use: () => { this.climbing = { pts: mk(true), i: 0, pause: 0 }; } }); g.interact({ id: id + '_down', word: 'climb down', pos: [x, y1 + 0.75, z], r: 0.5, once: false, los: false, when: () => !this.climbing && g.player.pos.y > y1 - 0.5, use: () => { this.climbing = { pts: mk(false), i: 0, pause: 0 }; } }); };

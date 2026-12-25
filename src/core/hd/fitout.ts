@@ -9,7 +9,7 @@ import { Rng } from '../rng';
 import { along, architrave, PROFILE, SILL, skirting as board } from './joinery';
 import { bead } from './gala';
 import type { Flight } from './layout';
-import { ceilingFrame, ceilingRails, conduit, junction, lightSwitch, lying, mark, on, screw, threshold, type Room, type Wall } from './rooms';
+import { ceilingFrame, ceilingRails, conduit, fall, FALLS, junction, lightSwitch, lying, mark, on, screw, threshold, type Room, type Wall } from './rooms';
 
 export type Style = 'barracks' | 'office' | 'hall' | 'palace' | 'stone' | 'steel' | 'concrete' | 'tile' | 'train' | 'none';
 export interface Parts {
@@ -26,12 +26,15 @@ export interface Parts {
   /** the walls themselves, where they are bare: joints and tie holes of the shuttering on concrete; battens and a rail on panelling */ wall: 'shutter' | 'panels' | 'none';
   /** edges of steps; steel ones bring a handrail wherever the flight runs along a wall and has none */ nosing: 'steel' | 'worn' | 'none';
   /** 0 looked after, 1 never cleaned */ wear: number;
+  /** falls of plaster on masonry, 0 to 1: at corners, at the damp foot, under the ceiling, a crack here and there; about one on 4 m2 at 1 */ fall?: number;
   /** joinery painted in this material instead of dark wood */ paint?: string; /** a gilt bead on the skirting and under the cornice */ gild?: boolean;
 }
 export type RoomEntry = Style | (Partial<Parts> & { style?: Style });
 /** Another surface, or the same at its true size, on walls, floors and ceilings. size: metres that its picture covers, across and up. in: only these rooms. */
 export interface Skin { mat: string; to?: string; size?: number | [number, number]; in?: string[]; /** hung from the ceiling, like wallpaper */ hung?: boolean; /** the picture's upper edge at this height of the level, pillars and other fixed pieces included */ top?: number }
-export interface RoomTable { skins?: Skin[]; /** for every room without an entry */ style: Style; /** by the name of the air box, as in build() */ rooms?: Record<string, RoomEntry>; /** what only this mission has */ own?: (k: Kit) => void }
+/** A round building whose rooms are square boxes that reach through its wall: nothing is built outside this circle. Middle and inner radius. */
+export interface Round { x: number; z: number; r: number }
+export interface RoomTable { round?: Round; skins?: Skin[]; /** for every room without an entry */ style: Style; /** by the name of the air box, as in build() */ rooms?: Record<string, RoomEntry>; /** what only this mission has */ own?: (k: Kit) => void }
 
 const NONE: Parts = { foot: 'none', top: 'none', case: 'none', sill: 'none', supply: 'none', switch: 'none', switchAt: 1.4, socket: 'none', guard: false, strip: false, wall: 'none', nosing: 'none', wear: 0 };
 export const STYLES: Record<Style, Parts> = {
@@ -82,7 +85,7 @@ const sheetMetal = (v: Vol) => (v.mats.wall ?? '').startsWith('vent');
 export class Kit {
   private faces = new Map<Vol, LmFace[]>(); private busy: Busy; private plates: V3[] = []; /** strips laid already */ private done = new Set<string>(); report: Fitted[] = [];
   /** old: the classic level's builder, for what stands in the way */
-  constructor(readonly b: LevelBuilder, readonly m: MeshBuilder, readonly r: Rng, old: LevelBuilder) {
+  constructor(readonly b: LevelBuilder, readonly m: MeshBuilder, readonly r: Rng, old: LevelBuilder, readonly round?: Round) {
     for (const f of b.faces) { const v = b.volAt([0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3); if (v) { const l = this.faces.get(v); if (l) l.push(f); else this.faces.set(v, [f]); } }
     for (const m of [old.detail, old.noshadow]) { const p = m.parts.get('light_switch'); if (p) for (let i = 0; i < p.pos.length; i += 3) if (!this.plates.some((q) => Math.hypot(q[0] - p.pos[i], q[1] - p.pos[i + 1], q[2] - p.pos[i + 2]) < 0.15)) this.plates.push([p.pos[i], p.pos[i + 1], p.pos[i + 2]]); }
     this.busy = new Busy([old.detail, old.noshadow]); const pad = (p: V3, w: number, h: number) => this.busy.add([p[0] - w, p[1] - h, p[2] - w], [p[0] + w, p[1] + h, p[2] + w]);
@@ -95,7 +98,8 @@ export class Kit {
   runs(v: Vol, y: number): Run[] {
     const { b } = this, Y = v.min[1] + y, by = new Map<string, { ax: 0 | 2; n: 1 | -1; plane: number; mat: string; l: [number, number][] }>(), out: Run[] = [];
     for (const f of this.faces.get(v) ?? []) {
-      const ax: 0 | 2 | null = Math.abs(f.n[0]) > 0.99 ? 0 : Math.abs(f.n[2]) > 0.99 ? 2 : null; if (ax === null) continue; const P = [f.a, f.b, f.c, f.d], h = P.map((p) => p[1]); if (Math.min(...h) > Y || Math.max(...h) < Y) continue;
+      // strictly along the axes: a round wall of 24 sides has some that are only 7.5 degrees off
+      const ax: 0 | 2 | null = Math.abs(f.n[0]) > 0.999 ? 0 : Math.abs(f.n[2]) > 0.999 ? 2 : null; if (ax === null) continue; const P = [f.a, f.b, f.c, f.d], h = P.map((p) => p[1]); if (Math.min(...h) > Y || Math.max(...h) < Y) continue;
       const o = ax ? 0 : 2, n = f.n[ax] > 0 ? 1 : -1, plane = f.a[ax], k = `${ax}|${n}|${plane.toFixed(3)}`, c = P.map((p) => p[o]); let g = by.get(k); if (!g) by.set(k, (g = { ax, n, plane, mat: f.mat, l: [] })); g.l.push([Math.min(...c), Math.max(...c)]);
     }
     for (const g of by.values()) {
@@ -103,6 +107,7 @@ export class Kit {
       const { ax, n, plane } = g, o = ax ? 0 : 2, flip = (ax === 2) !== (n > 0); // which way along the wall is to the right
       for (let [s, e] of l) {
         const cut = [false, false]; for (const d of b.doors) if ((d.axis === 'x') === (ax === 2) && Math.abs(d.pos[ax] - plane) < 0.35 && Y > d.pos[1] - 0.05 && Y < d.pos[1] + d.h + 0.09) { const q = d.pos[o], w = d.w / 2 + 0.015; for (const c of [q - w, q + w]) { if (Math.abs(s - c) < 0.05 && q < s) { s = c + 0.074; cut[0] = true; } if (Math.abs(e - c) < 0.05 && q > e) { e = c - 0.074; cut[1] = true; } } }
+        if (this.round) { const { r: R } = this.round, C = [this.round.x, 0, this.round.z], q = plane - C[ax], h = Math.abs(q) < R ? Math.sqrt(R * R - q * q) : -1; if (h < 0) continue; if (s < C[o] - h) { s = C[o] - h; cut[0] = true; } if (e > C[o] + h) { e = C[o] + h; cut[1] = true; } }
         if (e - s < 0.03) continue; const at = [0, v.min[1], 0] as V3; at[ax] = plane; at[o] = flip ? e : s; const yaw = ax === 2 ? (n > 0 ? 0 : 180) : n > 0 ? 90 : -90, run: Run = { at, yaw, l: e - s, a: 'gap', b: 'gap', plane, ax, n, mat: g.mat, u: (p) => (flip ? e - p[o] : p[o] - s) };
         const end = (u: number): End => { if (!b.isAir(this.at(run, u, y, 0.05))) return 'in'; const q = b.volAt(this.at(run, u, y, -0.05)); return q && isRoom(q) ? 'out' : 'gap'; }; if (!cut[flip ? 1 : 0]) run.a = end(-0.05); if (!cut[flip ? 0 : 1]) run.b = end(run.l + 0.05); out.push(run);
       }
@@ -146,6 +151,25 @@ export class Kit {
       this.report.push({ room: 'steps', style: P.nosing, size: `${f.n} steps`, got, tris: 0 });
     }
   }
+  /** Plaster comes off where water and blows get at it: first at the corners and along the foot, then under the ceiling. Never behind a door case or under furniture that hides it anyway. */
+  private falls(v: Vol, much: number, foot: number, top: number): number {
+    const { m, r } = this, H = v.max[1] - v.min[1], low = this.runs(v, 0.45).filter((w) => /plaster|office_wall|military_wall|stucco/.test(w.mat) && w.l > 0.35), put: { w: Run; b: number[] }[] = []; let left = low.reduce((s, w) => s + w.l, 0) * Math.min(H, 3.2) / 4 * much, k = 0;
+    const lay = (w: Run, f: keyof typeof FALLS, x: number, y: number, s: number, flip: boolean) => {
+      const [, , c, d] = FALLS[f], a = c / 1024 * s / 2, h = d / 1024 * s / 2, b = [x - a, y - h, x + a, y + h]; if (b[0] < -0.001 || b[2] > w.l + 0.001 || b[1] < foot - 0.001 || b[3] > H - top + 0.001) return false;
+      if (!this.runs(v, Math.min(H - 0.05, b[3] - 0.03)).some((q) => q.ax === w.ax && q.n === w.n && Math.abs(q.plane - w.plane) < 0.01 && q.mat === w.mat && q.u(this.at(w, b[0] + 0.02, 0, 0)) > 0 && q.u(this.at(w, b[2] - 0.02, 0, 0)) < q.l) || !this.clear(w, x, y, a * 2 - 0.1, h * 2 - 0.06, 0.02)) return false;
+      if (put.some((p) => p.w === w && p.b[0] < b[2] && p.b[2] > b[0] && p.b[1] < b[3] && p.b[3] > b[1])) return false;
+      on(m, w, () => fall(m, f, x, y, s, flip, r.range(0.94, 1.04))); put.push({ w, b }); left -= f.startsWith('small') ? 0.4 : 1; k++; return true;
+    };
+    for (let i = 0; i < 160 && left > 0 && low.length; i++) {
+      const w = low[Math.floor(r.next() * low.length)], q = r.next(), s = r.range(0.72, 1.15), flip = r.next() < 0.5;
+      if (q < 0.34) { const right = flip; if ((right ? w.b : w.a) !== 'in' && (right ? w.b : w.a) !== 'out') continue; lay(w, 'corner', right ? w.l - s / 4 : s / 4, r.next() < 0.6 ? foot + s / 2 + r.range(0, 0.25) : r.range(foot + s / 2, Math.max(foot + s / 2, H - top - s / 2)), s, right); }
+      else if (q < 0.62) lay(w, r.next() < 0.5 ? 'foot_a' : 'foot_b', r.range(s / 2, Math.max(s / 2, w.l - s / 2)), foot + s / 4, s, flip);
+      else if (q < 0.74) lay(w, 'leak', r.range(s / 2, Math.max(s / 2, w.l - s / 2)), H - top - s / 4, s, flip);
+      else if (q < 0.88) lay(w, (['small_a', 'small_b', 'small_c', 'small_d'] as const)[Math.floor(r.next() * 4)], r.range(0.15, Math.max(0.15, w.l - 0.15)), r.range(foot + 0.3, Math.max(foot + 0.3, H - 0.5)), s, flip);
+      else lay(w, 'crack', r.range(s / 2, Math.max(s / 2, w.l - s / 2)), r.range(foot + 0.4, Math.max(foot + 0.4, H - 0.4)), s, flip);
+    }
+    return k;
+  }
   /** Fits out one room. */
   fit(v: Vol, P: Parts, style = 'own'): void {
     const { b, m, r } = this, F = v.min[1], H = v.max[1] - F, got: Record<string, number> = {}, count = (k: string, n = 1) => { got[k] = (got[k] ?? 0) + n; }, sum = () => { let n = 0; for (const p of m.parts.values()) n += p.idx.length / 3; return n; }, t0 = sum(), mitre = (e: End) => (e === 'in' ? 1 : e === 'out' ? -1 : null);
@@ -167,6 +191,10 @@ export class Kit {
       if (P.guard && !has) for (const [k, x, q] of [[w.a, 0, 1], [w.b, w.l, -1]] as const) if (k === 'out' && w.l > 0.25 && this.clear(w, x + q * 0.02, 0.7, 0.03, 1, 0.02)) { on(m, w, () => m.box(STEEL, [0.032, 1.14, 0.0022], [x + q * (0.016 - 0.0022), 0.06 + 0.57, 0.0011], { bevel: 0.0006, tint: 1.05 })); count('guard', 0.5); }
       if (P.wear > 0.5) for (const [k, x, q] of [[w.a, 0, 1], [w.b, w.l, -1]] as const) if (k === 'out' && w.l > 0.3 && r.next() < P.wear) on(m, w, () => mark(m, 'chips', x + q * 0.1, r.range(0.4, 1.1), 0.18, 0.26, q > 0));
     }
+    // the flat pieces of a round wall: skirting only, mitred to the next piece
+    if (this.round && P.foot !== 'none') { const C = this.round, slant = (f: LmFace) => Math.abs(f.n[1]) < 0.01 && Math.max(Math.abs(f.n[0]), Math.abs(f.n[2])) < 0.999 && Math.min(f.a[1], f.b[1], f.c[1], f.d[1]) < F + 0.03 && Math.hypot((f.a[0] + f.c[0]) / 2 - C.x, (f.a[2] + f.c[2]) / 2 - C.z) < C.r + 0.6;
+      const [mat, prof, tint] = P.foot === 'marble' ? ['marble_wall_b', MARBLE, 0.85] as const : P.foot === 'strip' ? [BLACK, STRIP, 1.5] as const : P.foot === 'tile' ? [WHITE, TILE, 0.92] as const : P.foot === 'angle' || P.foot === 'kick' ? [STEEL, ANGLE, 0.6] as const : P.foot === 'cove' ? ['concrete_stained', TILE, 0.8] as const : ['pipe_b', board(0.096, 0.0145), 0.94] as const;
+      for (const f of this.faces.get(v) ?? []) { if (!slant(f)) continue; const P4 = [f.a, f.b, f.c, f.d].sort((p, q) => p[1] - q[1]).slice(0, 2), yaw = Math.atan2(f.n[0], f.n[2]), t: V3 = [Math.cos(yaw), 0, -Math.sin(yaw)], u = (p: V3) => p[0] * t[0] + p[2] * t[2], [A, B] = u(P4[0]) < u(P4[1]) ? P4 : [P4[1], P4[0]], L = u(B) - u(A), M = [0, 2].map((q) => (A[q] + B[q]) / 2 + f.n[q] * 0.01); if (L < 0.1 || this.busy.hit([M[0] - 0.004, F + 0.03, M[1] - 0.004], [M[0] + 0.004, F + 0.07, M[1] + 0.004])) continue; /* the level has its own */ const k = Math.tan(Math.atan2(L / 2, C.r) / 1); m.at([A[0], F + 0.0002, A[2]], [0, yaw, 0], () => along(m, mat, prof as V2[], L, k, k, { tint, seed: r.next() })); count('round foot'); } }
     // ---- the walls themselves
     if (P.wall === 'shutter') { const f = 1.2, g = 2.4; let any = false; for (const w of high) { if (!/^(pen_)?concrete|algae/.test(w.mat)) continue; any = true; const up = [0.05, ...Array.from({ length: Math.floor((H - 0.1) / f) }, (_, i) => (i + 1) * f)], at = (y: number) => this.runs(v, y).filter((q) => q.ax === w.ax && q.n === w.n && Math.abs(q.plane - w.plane) < 0.01), has = (x: number, y: number) => { const p = this.at(w, x, 0, 0); return at(y).some((q) => q.u(p) > 0.05 && q.u(p) < q.l - 0.05); };
       on(m, w, () => { for (const y of up.slice(1)) { if (y > H - 0.15) continue; for (const q of at(y)) { const s = w.u(this.at(q, 0, 0, 0)), e = s + q.l, x0 = Math.max(0, s), x1 = Math.min(w.l, e); if (x1 - x0 > 0.1) seam(m, w.mat, x0, y, x1, y); } }
@@ -178,8 +206,10 @@ export class Kit {
     if (tiles) {
       const holes: [number, number, number, number][] = [], Y = v.max[1]; for (const q of b.vols) { const e = size(q); if (q === v || q.min[0] > v.max[0] || q.max[0] < v.min[0] || q.min[2] > v.max[2] || q.max[2] < v.min[2] || e[0] * e[2] > 60) continue; if (q.air ? q.min[1] < Y - 0.004 && q.max[1] > Y + 0.02 && !isRoom(q) && Math.min(e[0], e[2]) > 0.3 : q.max[1] > Y - 0.03 && q.min[1] < Y - 0.05) holes.push([q.min[0] - 0.035, q.min[2] - 0.035, q.max[0] + 0.035, q.max[2] + 0.035]); }
       for (const l of b.lights) { const f = (l as { fixture?: { prop: string; pos: V3; yaw: number } }).fixture; if (f?.prop === 'fluoro_ceiling' && Math.abs(f.pos[1] - Y) < 0.1) { const t = Math.abs(Math.sin(f.yaw * D)) > 0.7, w = t ? 0.16 : 0.61, d = t ? 0.61 : 0.16; holes.push([f.pos[0] - w, f.pos[2] - d, f.pos[0] + w, f.pos[2] + d]); } }
+      if (this.round) { const { x, z, r: R } = this.round; for (let c = v.min[2] - 0.3; c < v.max[2] + 0.6; c += 0.3) { const q = Math.min(Math.abs(c - z), Math.abs(c + 0.3 - z)), h = q < R ? Math.sqrt(R * R - q * q) : 0; if (v.min[0] < x - h) holes.push([v.min[0] - 1, c, x - h, c + 0.3]); if (v.max[0] > x + h) holes.push([x + h, c, v.max[0] + 1, c + 0.3]); } }
       ceilingRails(m, v.min[0], v.min[2], v.max[0], v.max[2], Y, holes, 1.05, false); for (const w of this.runs(v, H - 0.015)) on(m, w, () => m.at([0, H, 0], [0, 0, 0], () => along(m, WHITE, WALLANGLE, w.l, mitre(w.a), mitre(w.b), { tint: 1.05 }))); count('rails');
     } else if (P.top !== 'none') for (const w of this.runs(v, H - 0.02)) { if (w.l < 0.15 || !this.clear(w, w.l / 2, H - 0.05, Math.min(0.4, w.l), 0.05, 0.03)) continue; on(m, w, () => m.at([0, H - 0.0003, 0], [0, 0, 0], () => along(m, P.top === 'angle' ? STEEL : plaster, P.top === 'cornice' ? PROFILE.cornice : P.top === 'cove' ? PROFILE.cove : TOPANGLE, w.l, mitre(w.a), mitre(w.b), { tint: P.top === 'angle' ? 0.6 : 0.95, seed: r.next() }))); count('top'); }
+    if (P.fall) count('fall', this.falls(v, P.fall, P.foot === 'none' ? 0 : P.foot === 'high' ? 0.14 : 0.06, P.top === 'none' ? 0 : 0.1));
     if (P.gild) { if (P.foot === 'high') bead(this, v, 0.121, 0.021, 0.006); if (P.top !== 'none') bead(this, v, H - (P.top === 'cornice' ? 0.212 : 0.128), P.top === 'cornice' ? 0.018 : 0.012, 0.011); }
     // ---- openings and windows
     for (const q of open) {
@@ -220,7 +250,7 @@ export class Kit {
     if (P.wear > 0.15) { const q = new Rng(Math.round((v.min[0] * 31 + v.min[2] * 17 + v.min[1] * 7) * 10) >>> 0); let n = 0; for (const w of high) { if (!/partition|two_tone|plastic|plaster_white/.test(w.mat)) continue; for (let x = q.range(0.3, 1.4); x < w.l - 0.25; x += q.range(1.2, 4.5)) { if (/partition/.test(w.mat)) { const u = this.phase(v, w, x) ?? 0.25, d = ((u * 2) % 1 + 1) % 1, e = matInfo(w.mat).size / 2; if (d * e < 0.2) x += 0.2 - d * e; else if ((1 - d) * e < 0.2) x += (1 - d) * e + 0.2; /* nobody sticks a sheet over the joint of two panels */ if (x > w.l - 0.25) break; } const y = q.range(1.3, 1.62); if (y + 0.3 < H && this.clear(w, x, y - 0.1, 0.5, 0.6, 0.1)) { on(m, w, () => traces(m, q, x, y)); n++; } } } if (n) count('traces', n); }
     // ---- sockets
     if (P.socket !== 'none') { let n = Math.max(1, Math.min(5, Math.round(high.reduce((s, w) => s + w.l, 0) / 9))); for (let i = 0; i < 24 && n > 0; i++) { const w = high[r.int(0, high.length - 1)]; if (!w || w.l < 1) continue; const x = r.range(0.35, w.l - 0.35), y = P.socket === 'sealed' ? 0.9 : 0.3; if (!foot.some((q) => q.ax === w.ax && q.n === w.n && Math.abs(q.plane - w.plane) < 0.01 && q.u(this.at(w, x, 0, 0)) > 0.1 && q.u(this.at(w, x, 0, 0)) < q.l - 0.1) || !this.clear(w, x, y, 0.2, 0.14, 0.12)) continue; on(m, w, () => { if (P.socket === 'round') round(m, x, y); else if (P.socket === 'sealed') sealed(m, r, x, y, true); else flush(m, x, y); }); n--; count('socket'); if (P.litter && r.next() < P.litter * 1.6 && P.socket !== 'sealed') { const d = [1, -1].map((s) => { for (let q = 0.2; q < 1.7; q += 0.1) { const X = x + s * q; if (X < 0.1 || X > w.l - 0.1) return null; if (!this.clear(w, X, 0.25, 0.08, 0.3, 0.3)) return q > 0.25 ? s * q : null; } return null; }).filter((q) => q !== null).sort((a, c) => Math.abs(a!) - Math.abs(c!))[0]; if (d) { on(m, w, () => lead(m, r, x, y, P.socket === 'round' ? 0.03 : 0.01, d)); count('lead'); } } } }
-    if (P.litter) { const e = size(v), N = Math.round(Math.min(26, e[0] * e[2] / 7) * P.litter); let k = 0; for (let i = 0; i < N * 6 && k < N; i++) { const x = r.range(v.min[0] + 0.25, v.max[0] - 0.25), z = r.range(v.min[2] + 0.25, v.max[2] - 0.25), near = this.busy.hit([x - 0.75, F + 0.02, z - 0.75], [x + 0.75, F + 0.8, z + 0.75]); /* paper falls off desks, it does not grow in the middle of a hall */ if (!near || !v.air || this.b.volAt([x, F + 0.1, z]) !== v || this.busy.hit([x - 0.2, F + 0.001, z - 0.2], [x + 0.2, F + 0.35, z + 0.2]) || doors.some((d) => Math.hypot(d.pos[0] - x, d.pos[2] - z) < 0.9)) continue; const n = r.next() < 0.3 ? r.int(2, 4) : 1; for (let q = 0; q < n; q++) leaf(m, r, x + r.range(-0.14, 0.14) * (n > 1 ? 1 : 0), F, z + r.range(-0.14, 0.14) * (n > 1 ? 1 : 0), 0.0012 + q * 0.0016); k++; } if (k) count('paper', k); }
+    if (P.litter) { const e = size(v), N = Math.round(Math.min(26, e[0] * e[2] / 7) * P.litter); let k = 0; for (let i = 0; i < N * 6 && k < N; i++) { const x = r.range(v.min[0] + 0.25, v.max[0] - 0.25), z = r.range(v.min[2] + 0.25, v.max[2] - 0.25), near = this.busy.hit([x - 0.75, F + 0.02, z - 0.75], [x + 0.75, F + 0.8, z + 0.75]); /* paper falls off desks, it does not grow in the middle of a hall */ if (!near || !v.air || (this.round && Math.hypot(x - this.round.x, z - this.round.z) > this.round.r - 0.3) || this.b.volAt([x, F + 0.1, z]) !== v || this.busy.hit([x - 0.2, F + 0.001, z - 0.2], [x + 0.2, F + 0.35, z + 0.2]) || doors.some((d) => Math.hypot(d.pos[0] - x, d.pos[2] - z) < 0.9)) continue; const n = r.next() < 0.3 ? r.int(2, 4) : 1; for (let q = 0; q < n; q++) leaf(m, r, x + r.range(-0.14, 0.14) * (n > 1 ? 1 : 0), F, z + r.range(-0.14, 0.14) * (n > 1 ? 1 : 0), 0.0012 + q * 0.0016); k++; } if (k) count('paper', k); }
     // ---- the way people go
     if (P.wear > 0.2 && v.o.space === 'corridor') { const e = size(v), t = e[2] > e[0], L = Math.max(e[0], e[2]); if (L > 2.5) lying(m, [t ? (v.min[0] + v.max[0]) / 2 : v.min[0], F, t ? v.max[2] : (v.min[2] + v.max[2]) / 2], t ? 90 : 0, () => mark(m, 'track', L / 2, 0, L, Math.min(1.1, Math.min(e[0], e[2]) * 0.6), false, L / 3.1, r.next(), 0.0014)); count('track'); }
     this.report.push({ room: v.o.name ?? '-', style, size: size(v).map((x) => x.toFixed(1)).join(' x '), got, tris: sum() - t0 });
@@ -281,7 +311,7 @@ export function skins(b: LevelBuilder, l: Skin[]) {
 }
 /** Everything a table asks for. A name that the level does not have is an error, so that no room stays bare unnoticed. */
 export function fitout(b: LevelBuilder, m: MeshBuilder, table: RoomTable, old: LevelBuilder, seed = 77): Kit {
-  if (table.skins) skins(b, table.skins); const k = new Kit(b, m, new Rng(seed), old), all = k.rooms(), names = new Set(b.vols.filter((v) => v.air && v.o.name).map((v) => v.o.name!)), wrong = Object.keys(table.rooms ?? {}).filter((n) => !names.has(n)); if (wrong.length) throw new Error(`rooms in the table that the level does not have: ${wrong.join(', ')}. It has: ${[...names].join(', ')}`);
+  if (table.skins) skins(b, table.skins); const k = new Kit(b, m, new Rng(seed), old, table.round), all = k.rooms(), names = new Set(b.vols.filter((v) => v.air && v.o.name).map((v) => v.o.name!)), wrong = Object.keys(table.rooms ?? {}).filter((n) => !names.has(n)); if (wrong.length) throw new Error(`rooms in the table that the level does not have: ${wrong.join(', ')}. It has: ${[...names].join(', ')}`);
   for (const v of all) { const e = (v.o.name && table.rooms?.[v.o.name]) || table.style, s = typeof e === 'string' ? e : e.style ?? table.style; if (!STYLES[s]) throw new Error(`no style called "${s}" (room ${v.o.name}); there are: ${Object.keys(STYLES).join(', ')}`); if (s === 'none' && typeof e === 'string') { k.report.push({ room: v.o.name ?? '-', style: 'none', size: '', got: {}, tris: 0 }); continue; } k.fit(v, typeof e === 'string' ? STYLES[s] : { ...STYLES[s], ...e }, s); }
   k.steps((v) => { const e = (v?.o.name && table.rooms?.[v.o.name]) || table.style, s = typeof e === 'string' ? e : e.style ?? table.style; return typeof e === 'string' ? STYLES[s] : { ...STYLES[s], ...e }; }); table.own?.(k); return k;
 }

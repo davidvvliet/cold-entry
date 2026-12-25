@@ -139,7 +139,8 @@ vec2 wounded(vec3 p){
 }
 #endif
 void main(){
-  vec2 u = mix(vUvP, vAff.xy / vAff.z, uAffine);
+  // the old wobble of textures, but not close by: a triangle that reaches behind the eye would turn the wall into a whirlpool
+  vec2 u = mix(vUvP, vAff.xy / vAff.z, uAffine * smoothstep(1.2, 3.5, 1. / gl_FragCoord.w));
   vec4 t = texture2D(map, u);
   #ifdef CUT
     if (t.a < .5) discard;

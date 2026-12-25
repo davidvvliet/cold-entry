@@ -1,6 +1,8 @@
 /** Things that exist only in this house. Pure: also runs in the offline baker. */
 import { props } from '../../props/index';
 import type { PropFn } from '../../props/kit';
+import { put } from '../../props/office';
+import { op_boxdoor } from '../../props/opera';
 import { AX, AZ, edge } from './plan';
 import { X } from './kit';
 
@@ -9,7 +11,7 @@ const reg = (n: string, f: PropFn) => { props[n] = f; };
 reg('m10_boxbacks', (b, o = {}) => {
   const real = new Set<number>((o as { doors?: number[] }).doors ?? []);
   for (let n = 1; n <= 20; n++) { if (real.has(n)) continue; const p = edge(n - 1).q, q = edge(n).q; let x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2, yaw = 0; if (Math.abs(p[0]) > AX - 0.01 && Math.abs(q[0]) > AX - 0.01) { x = Math.sign(x) * (AX - 0.03); yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; } else { /* the back wall, and the two corner boxes */ if (p[1] < AZ - 0.01 || q[1] < AZ - 0.01) x = Math.sign(x) * 8.2; z = AZ - 0.03; yaw = Math.PI; }
-    b.at([x, 0, z], [0, yaw, 0], () => { b.box(X.boxdoor, [0.92, 2.06, 0.04], [0, 1.03, 0], { uv: 'fit', skip: 'nz', tess: 2.2 }); for (const s of [-1, 1]) b.box(X.gold, [0.06, 2.12, 0.05], [s * 0.49, 1.06, 0.005], { tess: 2.2 }); b.box(X.gold, [1.04, 0.07, 0.05], [0, 2.12, 0.005], { tess: 2 }); }); }
+    put(b, op_boxdoor, x, 0, z, yaw, { mat: X.boxdoor }); }
 });
 /** Five folded theatre seats in a row, light enough for forty rows (the detailed one, for the realistic picture, is op_stalls, same size and place). */
 reg('m10_stalls', (b) => {

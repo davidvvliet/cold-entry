@@ -18,6 +18,7 @@ export function arrival(g: Game) {
   const place = (t: number) => { const k = Math.min(1, t / RIDE), u = k < 0.7 ? k * 1.18 : 0.826 + 0.174 * (1 - (1 - (k - 0.7) / 0.3) ** 2); WAY.getPointAt(Math.min(1, u), at); WAY.getTangentAt(Math.min(1, u), dir); boat.position.set(at.x, WL + Math.sin(g.time * 1.3) * 0.02, at.z); boat.rotation.set(Math.sin(g.time * 0.9) * 0.008, Math.atan2(dir.x, dir.z), Math.sin(g.time * 1.1) * 0.022); };
   if (v.ashore || g.restoring) { place(RIDE); g.every(1 / 30, () => place(RIDE), 0); return; }
   p.yaw = -1.25; p.pitch = 0.04;
+  place(0); // on the canal from the first moment: a still picture taken before the first step showed the boat in the middle of the stage
   g.every(1 / 120, () => {
     const t = g.time - t0; place(t); if (v.ashore) return;
     if (t < RIDE) { p.pos.set(at.x + dir.x * 0.5, WL + 0.3 + Math.sin(g.time * 1.3) * 0.02, at.z + dir.z * 0.5); p.vel.set(0, 0, 0); p.grounded = true; if (t > oar) { oar = t + 2.6; g.sound('water_splash', [at.x, WL, at.z], 0.16, { rate: 0.7 }); } }

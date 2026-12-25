@@ -44,6 +44,9 @@ const drape = (b: MeshBuilder, x0: number, w: number, n: number, d: number, z0: 
 };
 export const op_curtain: PropFn = (b, o) => { if (o?.half) drape(b, 0, 1.2, 9, 0.115, 0); else { drape(b, -2.55, 5.3, 21, 0.085, 0.03); drape(b, 2.55, 5.3, 21, 0.085, -0.09); } };
 
+/** Door at the back of a box, shut, seen from inside: 0.92 x 2.06 in a gilt frame, back on the wall. o.mat: the leaf */
+export const op_boxdoor: PropFn = (b, o = {}) => { b.box(o.mat ?? 'painted_door', [0.92, 2.06, 0.04], [0, 1.03, 0], { uv: 'fit', skip: 'nz', tess: 2.2 }); for (const s of [-1, 1]) b.box(G, [0.06, 2.12, 0.05], [s * 0.49, 1.06, 0.005], { tess: 2.2 }); b.box(G, [1.04, 0.07, 0.05], [0, 2.12, 0.005], { tess: 2 }); };
+
 export const op_chair: PropFn = (b) => {
   for (const s of [-1, 1]) { b.tube(GS, [[s * 0.205, 0.4, 0.2], [s * 0.225, 0.3, 0.225], [s * 0.205, 0.1, 0.215], [s * 0.222, 0.002, 0.235]], 0.017, { seg: 5 }); b.tube(GS, [[s * 0.175, 0.002, -0.262], [s * 0.175, 0.2, -0.225], [s * 0.178, 0.42, -0.205], [s * 0.155, 0.66, -0.235]], 0.018, { seg: 5 }); }
   bx(b, GS, 0.44, 0.06, 0.44, 0, 0.37, 0, { bevel: 0.015 }); soft(b, RED, [0.42, 0.085, 0.4], [0, 0.46, 0], { e: 0.35, seg: 12, rings: 5 }); b.at([0, 0.765, -0.258], [-0.157, 0, 0], () => { torus(b, GS, 0.17, 0.02, [0, 0, 0], { seg: 16, tube: 5 }); soft(b, RED, [0.32, 0.3, 0.05], [0, 0, 0], { seg: 12, rings: 6 }); soft(b, GS, [0.16, 0.05, 0.02], [0, 0.17, 0.005], { seg: 6, rings: 3 }); }); col(b, 0.46, 0.48, 0.46, 0, 0, 0, WOODF); col(b, 0.4, 0.47, 0.06, 0, 0.48, -0.25, WOODF);

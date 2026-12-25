@@ -103,6 +103,8 @@ The guards see by the classic light, so the realistic picture must be as dark wh
 
 `tools/hd-bake.ts` finishes with two repairs by itself; run them by hand only on a light made elsewhere: `tools/hd-lift.ts` raises bounced light where a place shows less than in classic (never above it), `tools/hd-mend.ts` gives points of the light grid that lie inside a thing the light of their neighbours. Shadows are thrown as wide as the lamp glows: a hard, blotchy shadow from a shaded lamp means that its width is too small in `lamps.ts`, not that the bake is wrong.
 
+Fields of a lamp that only this picture reads: `real` (its direct light times this) and `realAngle` (a narrower cone), for a lamp that burns out a face or spills on something in front. Neither the bake nor the guards see them. The size of a lamp (`radius`) is read by both bakes but is not in the fingerprint that tells an old light from a new one: bake both again by hand after changing it.
+
 ### A world that moves
 A mission whose sky says `curved: true` gets materials that follow `G.uBend` (`src/core/hd/bend.ts`): a train is drawn in a curve beyond 24 metres. Lamps, baked light and shadows stay straight; whoever adds a pass that asks for light from a place read out of the depth takes the shift back with `bentBy`. Other missions get exactly the materials they had.
 Moonlight or lamps that pass, set by the mission every step: `scene.userData.moon` is what of the flash is direct moonlight (sRGB-like, raised to 2.2), `scene.userData.flashReal` what all flash layers are worth in this picture (linear). Without them `uFlash` counts, as in classic.

@@ -15,7 +15,7 @@ import { bumpOf, FLAT, guessLook, KIND, type MapSet, type TextureLibrary } from 
 export type Way = 'solid' | 'decal' | 'glass' | 'air';
 export interface Twin { mat: THREE.NodeMaterial; way: Way; name: string; sets: MapSet[]; /** its detail picture is in */ fine?: Promise<void> }
 /** What every shader reads. Textures are repointed, never rebuilt. */
-export interface Shared { F: THREE.Texture; lit: N; dir: N; shS: N; shD: N; sun: N; torch: N; env: N; /** height of the first thing under the open sky, from the game's own weather */ roof: N; depth: N; /** the same, for things drawn while the depth itself is in use */ depthCopy: N }
+export interface Shared { F: THREE.Texture; lit: N; dir: N; shS: N; shD: N; sun: N; torch: N; env: N; /** height of the first thing under the open sky, from the game's own weather */ roof: N; depth: N; /** the same, for things drawn while the depth itself is in use */ depthCopy: N; /** colour (its root), normal and finish of what is seen, for light laid on after the lamps (candles in fire.ts) */ gA: N; gN: N; gM: N }
 
 export const surface = T.code(/* wgsl */`
 var<private> gN: vec4f; var<private> gM: vec4f; var<private> gL: vec4f; var<private> gV: vec4f;
@@ -60,7 +60,7 @@ fn rained(R: texture_2d<f32>, F: texture_2d<f32>, P: vec3f, n0: vec3f, n: vec3f,
 }
 `, [common]);
 
-const solidSrc = /* wgsl */`fn solid(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec4f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, cur: vec4f, prv: vec4f, gun: f32, gain: f32, fine: f32, pa: vec4f, pk: vec4f, pd: vec4f, Pl: vec3f, hot: vec4f, matt: f32) -> vec4f {
+const solidSrc = /* wgsl */`fn solid(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec4f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, cur: vec4f, prv: vec4f, gun: f32, gain: f32, fine: f32, pa: vec4f, pk: vec4f, pd: vec4f, Pl: vec3f, hot: vec4f, hang: f32, matt: f32) -> vec4f {
   // matt: how matt this is made against its own gloss map; whitewash and plaster overhead always are
   // a: rough, metal, coat, sheen   b: glow, emission strength, normal map (0 none, 1 xyz, 2 two channels), has ORM   c: kind, tile breaking, detail repeats per uv, bump strength
   let bias = fr(F, MISC).x; let t = tiler(uv, c.y, bias); var A = pick(mA, s, t); let cutw = abs(col.a);
@@ -68,6 +68,8 @@ const solidSrc = /* wgsl */`fn solid(F: texture_2d<f32>, mA: texture_2d<f32>, mN
   var n0 = normalize(Ng) * select(-1., 1., front > .5); let fm = frame(n0, P, uv); var n = n0; var rough = a.x; var metal = a.y; var ao = 1.;
   if (b.z > .5) { var m = bumps(pick(mN, s, t), b.z); m = vec3f(m.xy * c.w, max(m.z, .1)); let px = max(dot(t.dx, t.dx), dot(t.dy, t.dy)) * c.z * c.z; /* share of the detail picture in one pixel, squared: gone where nobody could see it */ if (c.z > 0. && px < .001) { let q = textureSampleGrad(mD, s, uv * c.z, t.dx * c.z, t.dy * c.z).xyz * 2. - 1.; m = vec3f(m.xy + q.xy * fine * smoothstep(.001, .0004, px), m.z); } n = normalize(fm * m); }
   if (b.w > .5) { let o = pick(mO, s, t).rgb; ao = o.r; rough = o.g; metal = o.b; } if (matt > 0.) { rough = mix(rough, max(rough, .92), select(matt, 1., n0.y < -.7)); }
+  if (hang > 0.) { // cloth that hangs: folds by the place in the level, narrower and wider, gone where they would be finer than a pixel
+    let h = normalize(vec3f(-n0.z + 1e-4, 0., n0.x)); let x = dot(P, h) / hang; let q = (x + .42 * sin(x * 1.37 + 1.3) + .24 * sin(x * .53 + P.y * .16)) * 6.2832; let on = smoothstep(2.6, .9, fwidth(q)) * step(abs(n0.y), .5); let d = .5 + .5 * sin(q); n = normalize(n - h * cos(q) * .85 * on); ao *= mix(1., .3 + .7 * d * d, on); }
   let V = normalize(fr(F, CAM).xyz - P); if (dot(n, V) < .02 && gun < .5) { n = normalize(n + V * (.02 - dot(n, V))); }
   // slow variation nothing real is without: cloudy dirt in tone, polish and dust in gloss
   if (lit.w < 1.5 && gun < .5) { let w = fbm3(P * .55) - .5; let w2 = vnoise(P * 3.1) - .5; A = vec4f(A.rgb * (1. + w * .26 + w2 * .08), A.a); rough = rough * (1. + w * .35 + w2 * .12); }
@@ -136,7 +138,9 @@ const clearFn = T.wgslFn(/* wgsl */`fn seeThrough(F: texture_2d<f32>, mA: textur
 }`, [common, surface, surfaceLib]);
 
 /** Walls and ceilings whose sets shine more than paper and whitewash do, and how far they are taken back; the names also serve things of plastic, so only what is built into the level. */
-const MATT: [RegExp, number][] = [[/^wallpaper/, 0.6], [/^(plastic_white|plaster|ceiling)/, 0.01]];
+/** Classic pictures without a finer twin that are too bright in true light: the crowd in the stalls has skin of one flat tone. */
+const DIM: Record<string, number> = { opera_people: 0.5 };
+const MATT: [RegExp, number][] = [[/^stage_black$/, 0.85], [/^wallpaper/, 0.6], [/^(plastic_white|plaster|ceiling)/, 0.01]];
 /** water that lies open */ const WAVES = /^canal_water$/;
 const GLASS = /glass|water|ice_clear|window/, VEIL = /curtain_net/, AIR = /smoke|puff|steam|fog|dust|breath|spark|flame|fire|beam|halo|glow|cone|mist|spray|flash/;
 let frameNo = 0; export const nextFrame = () => { frameNo++; }; export const pass = { gun: 0 };
@@ -173,9 +177,9 @@ export class Twins {
     if (way === 'solid') {
       const litN = lit ? T.attribute('lit', 'vec4').toVarying() : T.vec4(W.add(Ng.mul(0.12)), 2);
       const mats = T.wgslFn('fn clipOf(F: texture_2d<f32>, p: vec3f, i: i32, j: i32, gun: f32) -> vec4f { return frm(F, select(i, j, gun > .5)) * vec4f(p, 1.); }', [common]);
-      const gain = set?.hd !== undefined ? T.wgslFn('fn toneOf(m: texture_2d<f32>, s: sampler, want: f32) -> f32 { if (want <= 0.) { return 1.; } let c = textureSampleLevel(m, s, vec2f(.5), 20.); return clamp(want / max(lum(c.rgb), .003), .55, 4.); }', [common])({ m: mA, s, want }).toVarying() : T.float(1);
+      const gain = set?.hd !== undefined ? T.wgslFn('fn toneOf(m: texture_2d<f32>, s: sampler, want: f32) -> f32 { if (want <= 0.) { return 1.; } let c = textureSampleLevel(m, s, vec2f(.5), 20.); return clamp(want / max(lum(c.rgb), .003), .55, 4.); }', [common])({ m: mA, s, want }).toVarying() : T.float(DIM[name] ?? 1);
       const cur = mats({ F, p: T.modelWorldMatrix.mul(T.vec4(T.positionLocal, 1)).xyz, i: T.int(0), j: T.int(16), gun }).toVarying(), prv = mats({ F, p: lastBend(F, old.mul(T.vec4(T.positionPrevious, 1)).xyz), i: T.int(4), j: T.int(20), gun }).toVarying();
-      m.fragmentNode = T.outputStruct((p.drift ? GROUNDS[p.drift] : p.cut ? cutFn : WAVES.test(name) ? waterFn : solidFn)({ F, mA, mN, mO, mD, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, uv, P: W, Ng, lit: litN, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, cur, prv, gun, gain, fine: (m.userData.look = C, m.userData.fine = T.uniform((e?.detailStrength as number) ?? 0.6)), pa: game('uAmb'), pk: game('uKeyCol'), pd: game('uKeyDir'), ...(WAVES.test(name) && !p.drift && !p.cut ? { gl: GLEAMS } : {}), matt: T.float(lit ? MATT.find(([q]) => q.test(name))?.[1] ?? 0 : 0), Pl: T.positionLocal.toVarying(), hot: T.uniform(new THREE.Vector4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const l = object.userData.hdHot as THREE.Sphere | undefined; if (l) self.value.set(l.center.x, l.center.y, l.center.z, l.radius); else self.value.w = 0; }) }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending;
+      m.fragmentNode = T.outputStruct((p.drift ? GROUNDS[p.drift] : p.cut ? cutFn : WAVES.test(name) ? waterFn : solidFn)({ F, mA, mN, mO, mD, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, uv, P: W, Ng, lit: litN, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, cur, prv, gun, gain, fine: (m.userData.look = C, m.userData.fine = T.uniform((e?.detailStrength as number) ?? 0.6)), pa: game('uAmb'), pk: game('uKeyCol'), pd: game('uKeyDir'), ...(WAVES.test(name) && !p.drift && !p.cut ? { gl: GLEAMS } : {}), hang: T.float((e?.folds as number) ?? 0), matt: T.float(lit ? MATT.find(([q]) => q.test(name))?.[1] ?? 0 : 0), Pl: T.positionLocal.toVarying(), hot: T.uniform(new THREE.Vector4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const l = object.userData.hdHot as THREE.Sphere | undefined; if (l) self.value.set(l.center.x, l.center.y, l.center.z, l.radius); else self.value.w = 0; }) }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending;
     } else if (way === 'decal') {
       m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
       m.fragmentNode = T.outputStruct(decalFn({ mA, mN, mO, s, uv, P: W, Ng, front, col: colr, a: A, b: B, c: C }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4'));

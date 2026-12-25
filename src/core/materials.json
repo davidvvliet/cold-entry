@@ -249,6 +249,8 @@
   "opera_damask": {"size": 1, "surface": "fabric", "alpha": false},
   "opera_gilt": {"size": 1, "surface": "wood", "alpha": false},
   "opera_people": {"size": 1, "surface": "fabric", "alpha": false},
+  "opera_slate_box14": {"size": 1, "surface": "wood", "alpha": false},
+  "opera_slate_tonight": {"size": 1, "surface": "wood", "alpha": false},
   "opera_stucco": {"size": 2.6, "surface": "stone", "alpha": false},
   "opera_stucco_low": {"size": 2.6, "surface": "stone", "alpha": false},
   "opera_terrazzo": {"size": 1.2, "surface": "stone", "alpha": false},

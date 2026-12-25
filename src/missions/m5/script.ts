@@ -11,6 +11,7 @@ import { chain } from '../../props/kit';
 import { rng } from '../../core/rng';
 import { BINS, CHAND, Y0, Y1, Y2, Y3, land } from './castle';
 import { cullStoreys } from './cull';
+import { fromTheIce } from './end';
 import { openDiary } from './diary';
 import { holdStill } from '../../core/psmaterial';
 import { surround } from './world';
@@ -225,7 +226,7 @@ export function start(g: Game): void {
   // ---- ways out
   const EXIT: Record<string, string> = { ice: 'You went back over the ice. The snow had your tracks before morning.', car: 'You rode the last car down the mountain and left it swinging at the bottom.', sled: 'You took the red snowmobile out through the gate. Nobody stops a man in a hurry on a night like that.' };
   const HOW: Record<How, string> = { chandelier: 'Four hundredweight of iron fell on King Aurel between the fish and the meat. The inquest blamed the chain.', wine: "King Aurel's heart stopped over a glass of the '61. His doctor had warned him about red wine.", balcony: 'The balustrade was four hundred years old, said the court bulletin, and His Majesty had insisted on smoking outside.', confession: 'They found King Aurel on his knees. It was morning before anybody dared to interrupt him.', crypt: 'King Aurel died behind his iron door, with food for a month and the lamps full.', pistol: 'King Aurel was buried with a nine-millimetre bullet in him. Everybody knows. Nobody can prove which country.', hands: 'Somebody got behind King Aurel after all. The papers said a seizure. The doctor said nothing.' };
-  const leave = (k: string) => { if (!v.deadReal) return; g.complete('out'); g.win([HOW[v.how ?? 'pistol'], EXIT[k], v.wrong && v.wrong !== 'wine' ? 'Under the other mask was Pavel Lind, an actor with two children.' : v.wrong ? 'They had to unmask the dead guest to learn his name. It was General Reuss, and he had only come for the wine.' : '', v.calm ? 'There was no war that spring.' : 'The Regiment was never here.'].filter(Boolean).join(' ')); };
+  const leave = (k: string) => { if (!v.deadReal) return; g.complete('out'); fromTheIce(g, !!v.calm && !g.alarmed, [HOW[v.how ?? 'pistol'], EXIT[k], v.wrong && v.wrong !== 'wine' ? 'Under the other mask was Pavel Lind, an actor with two children.' : v.wrong ? 'They had to unmask the dead guest to learn his name. It was General Reuss, and he had only come for the wine.' : '', v.calm ? 'There was no war that spring.' : 'The Regiment was never here.'].filter(Boolean).join(' ')); };
   g.zone([-16, -0.5, 38], [52, 3, 58], () => leave('ice'), { once: false, when: () => !!v.deadReal });
   const hoist = () => { g.loop('chain_hoist', [34.65, Y3 + 2.9, -3.7], 0.7); };
   g.interact({ id: 'carlever', word: 'start the cable car', pos: [33.35, Y3 + 1.1, -4.0], r: 0.5, hold: 2.5, sound: 'power_up', noise: 9, when: () => !!v.deadReal, use: () => { v.car = g.time; hoist(); g.noise(ph3([34.65, Y3 + 2, -3.7]), 15, 'odd'); g.note('The wheel is turning. The car goes in a few seconds: get in.'); } });

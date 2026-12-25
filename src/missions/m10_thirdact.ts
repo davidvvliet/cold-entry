@@ -26,7 +26,7 @@ export const info: MissionInfo = {
     'Leave by the gondola at the water gate. Or put on a cloak and mask and take a bow with the chorus before the curtain.',
   ],
   notes: ['The general: uniform, cap, no mask. Box 14, and in the masked ball on the throne.', 'His men: suits, bare faces. Racz never leaves his door. Dobos, in grey, walks between salon and foyer.', 'Foreman Bassan: hat, clipboard. Knows the stagehands.', 'Corti: grey suit, by the pit. Knows the musicians.', 'Orsini: black suit, at the salon door. Knows the waiters.', 'The Contessa: evening dress, in the salon. Has greeted every guest.'],
-  fog: { color: '#0b0d14', near: 26, far: 120, max: 0.8 }, sky: { top: '#05070d', horizon: '#1a1c28', stars: 0.35, clouds: 0.35 }, pistol: { mags: [8, 8], chambered: true, suppressor: 'good', jams: 0.4 }, start: 'start', par: 620, canStow: true,
+  fog: { color: '#0b0d14', near: 26, far: 120, max: 0.8, air: 0.16 }, sky: { top: '#05070d', horizon: '#1a1c28', stars: 0.35, clouds: 0.35 }, pistol: { mags: [8, 8], chambered: true, suppressor: 'good', jams: 0.4 }, start: 'start', par: 620, canStow: true,
   expertNote: 'Every costume works once: what you take off has been seen.', strictNote: 'Guards ask before they shoot. Be gone, or be in place, before they ask twice.', tip: 'The tenor\'s pistol: an overall from the lockers, the stage manager\'s book, then the blanks under the stage.',
 };
 export function build(b: LevelBuilder) { house(b); lamps(b); dress(b); marks(b); }

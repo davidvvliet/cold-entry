@@ -132,7 +132,7 @@ python3 docs.py             # this section
 | [Poly Haven: worn_brick_wall](https://polyhaven.com/a/worn_brick_wall) | 2K maps | stage_black |
 | [Poly Haven: rusty_metal_02](https://polyhaven.com/a/rusty_metal_02) | 2K maps | rig_cladding, rig_wall |
 | [Poly Haven: yellow_brick](https://polyhaven.com/a/yellow_brick) | 2K maps | brick_stock |
-| [Poly Haven: red_bricks_04](https://polyhaven.com/a/red_bricks_04) | 2K maps | brick_works |
+| [Poly Haven: red_bricks_04](https://polyhaven.com/a/red_bricks_04) | 2K maps | brick_works; bare brick under fallen plaster (`wall_falls`); bare brick on the house fronts along the canal (`front_marks`, the rest of that sheet is drawn by `tools/hd-textures/falls_hd.py`) |
 | [Poly Haven: hansaplatz](https://polyhaven.com/a/hansaplatz) | sky, 4K | sky_embassy |
 | [Poly Haven: kloppenheim_02_puresky](https://polyhaven.com/a/kloppenheim_02_puresky) | sky, 4K | sky_harbour |
 | [Poly Haven: kloppenheim_07_puresky](https://polyhaven.com/a/kloppenheim_07_puresky) | sky, 4K | sky_storm |
@@ -192,8 +192,12 @@ All names, places, flags, arms and makers shown are invented.
 | Source | Used for |
 |---|---|
 | [MakeHuman base mesh hm08, shape targets, default skeleton and weights](https://github.com/makehumancommunity/makehuman) (CC0) | the body under the clothes, eye region, eyeballs and hands; same body as the classic people |
+| [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) (CC0, said in each file): skins `young_caucasian_female`, `young_caucasian_female2`, `middleage_caucasian_female`, `young_caucasian_male`, `middleage_caucasian_male`, `old_caucasian_male`, `middleage_african_male`, `eyebrow001`, hair `short01`-`short04` and `ponytail01`, clothes `female_elegantsuit01` | bare faces and shoulders, eyebrows, men's hair, pinned-up hair and ponytail, blouse and skirt |
+| [MakeHuman asset pack Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html): `toigo_curled_under_bob` by Margaret Toigo (CC0, said in the file and on the page) | a lady's loose hair |
 
 Clothes, helmets, straps, pouches, gloves, boots and all their maps are made in code (`tools/hd-people`); folds come from a cloth simulation in Blender. No real maker's or force's insignia.
+
+Not used on purpose: `rehmanpolanski_hair_bun_brown` from Hair 01. The page says CC0, the file itself says AGPL3. The coil of pinned-up hair is made in code.
 
 ## Landscape (`public/hd/land`)
 Made from numbers alone by the scripts in `tools/hd-land`: ridges, water, frost, scree, stones and snow, starting from the shapes of the classic level. No height data of real places, no scans. The materials on it are those of the first section.

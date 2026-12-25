@@ -370,6 +370,10 @@ class Engine {
   async preload(names: string[]): Promise<void> {
     await Promise.all(names.flatMap(n => DEFS[n]?.files ?? []).map(f => this.clip(f).then(() => {}, () => {})));
   }
+  /** (+) A sound worked out by code instead of a recording: `fill` writes it once, at the first call. Then play it by its name. */
+  make(name: string, def: Omit<SoundDef, 'files'>, seconds: number, fill: (x: Float32Array, rate: number) => void): void {
+    const c = this.ctx, f = 'made:' + name; if (!c || this.clips.has(f)) return; const r = 24000, buf = c.createBuffer(1, Math.ceil(seconds * r), r); fill(buf.getChannelData(0), r); this.clips.set(f, { buf, offset: 0 }); DEFS[name] = { ...def, files: [f] };
+  }
   /** (+) Forget decoded beds that are not playing. Call between missions. */
   unload(): void {
     const busy = new Set(this.voices.map(v => v.name));

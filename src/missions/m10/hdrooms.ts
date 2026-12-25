@@ -3,8 +3,10 @@ import { rose } from '../../core/hd/joinery';
 import type { Flight } from '../../core/hd/layout';
 import { fuseBox, on } from '../../core/hd/rooms';
 import { brassRail, buckets, doorcase, fields, galaLeaf, GOLD, letters, litWindow, PAINT, place, ring, SHINE, stairCarpet, stencil, switchboard, way } from '../../core/hd/gala';
+import { dressFronts, dressStone, plinths } from '../../core/hd/fronts';
 import type { V3 } from '../../core/mesh';
-import { FZ, LIT, PANES, WL } from './canal';
+import { bridge, bridgeFronts } from './bridge';
+import { FRONTS, FZ, LIT, PANES, WL } from './canal';
 import { B, C, DESK, edge, F, G_, S, T3, T4, U } from './plan';
 
 const gala: Partial<Parts> = { foot: 'high', top: 'cornice', case: 'none', sill: 'none', supply: 'none', switch: 'none', socket: 'none', wear: 0.12, paint: PAINT, gild: true };
@@ -24,7 +26,7 @@ export default {
   own,
 } satisfies RoomTable;
 
-function own(k: Kit) { front(k); canalWindows(k); house(k); behind(k); water(k); }
+function own(k: Kit) { front(k); canalWindows(k); bridge(k); { const l = [...FRONTS, ...bridgeFronts()]; plinths(k.m, FRONTS, 'istria', 'waterline_concrete'); dressFronts(k.m, l); dressStone(k.m, l); } house(k); behind(k); water(k); }
 const boxes = (k: Kit, name: string) => k.b.vols.filter((v) => v.air && v.o.name === name);
 
 /** Foyer, salon, box corridor. */

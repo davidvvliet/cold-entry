@@ -11,7 +11,7 @@ import { bent, curve, lastBend, straight } from './bend';
 import { smp, T, tex, type N } from './gpu';
 import { recordable } from './still';
 import { best, choose, type Piece } from './pieces';
-import { burning, flames, type Fire } from './fire';
+import { burning, flames, shine, type Fire } from './fire';
 import { bumpOf, FLAT, guessLook, KIND, type TextureLibrary } from './textures';
 
 interface Variant { opts: Record<string, unknown>; /** versions that look the same share a file */ file: string; bytes: number; node: string; mats?: string[]; lo: number[]; hi: number[]; tris: number[]; /** body colour of a shape that several colours share */ paint?: string; /** moves the writing to another field of its sheet */ shift?: [number, number]; /** metres from which the middle and the coarse size are enough, instead of the rule by size */ far?: [number, number]; /** places where it burns while it is on */ fires?: Fire[] }
@@ -132,11 +132,11 @@ export class HdProps {
   group(ps: Placed[]): PropGroup {
     const n = ps.length, a = ps[0], box = new THREE.Box3(), one = new THREE.Box3(), lo = new Float32Array(n * 3), hi = new Float32Array(n * 3); ps.forEach((p, i) => { one.min.fromArray(p.variant.lo); one.max.fromArray(p.variant.hi); box.union(one.applyMatrix4(p.m)); lo.set(p.lo, i * 3); hi.set(p.hi, i * 3); });
     const s = box.getBoundingSphere(new THREE.Sphere()), size = Math.hypot(...a.variant.hi.map((x, i) => x - a.variant.lo[i])), La = new THREE.InstancedBufferAttribute(lo, 3), Ha = new THREE.InstancedBufferAttribute(hi, 3);
-    const fire = a.variant.fires && a.on ? flames(ps.map((p) => ({ m: p.m, fires: p.variant.fires! })), this.sh, this.mission, a.name) : null;
+    const fire = a.variant.fires && a.on ? flames(ps.map((p) => ({ m: p.m, fires: p.variant.fires! })), this.sh, this.mission, a.name) : null, light = fire ? shine(ps.map((p) => ({ m: p.m, fires: p.variant.fires! })), this.sh, this.mission, a.name) : null;
     return { c: s.center.clone(), r: s.radius, size, box, far: a.skip && a.variant.far ? [a.variant.far[1], a.variant.far[1]] : a.variant.far, lods: this.lods(a).slice(a.skip ?? 0).map((L) => [...L.map((q) => {
       const g = new THREE.BufferGeometry(); for (const [k, x] of Object.entries(q.geo.attributes)) g.setAttribute(k, x); g.setIndex(q.geo.index); g.setAttribute('roomLo', La); g.setAttribute('roomHi', Ha); g.boundingSphere = q.geo.boundingSphere; g.boundingBox = q.geo.boundingBox;
       const t = this.twin(q.mat, a.on), m = new THREE.InstancedMesh(g, t.mat, n); ps.forEach((p, i) => m.setMatrixAt(i, p.m)); m.boundingSphere = s.clone(); m.matrixAutoUpdate = false; m.name = `${a.name} ${q.mat}`; m.userData.hdWay = t.way; return { mesh: m, way: t.way };
-    }), ...(fire ? [fire] : [])]) };
+    }), ...(light ? [light] : []), ...(fire ? [fire] : [])]) };
   }
   /** Something the mission can move or switch: the same shapes, one instance, following the classic object. */
   loose(name: string, o: Record<string, unknown> | undefined): PropGroup | null {

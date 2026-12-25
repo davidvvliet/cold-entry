@@ -2,6 +2,10 @@
 
 Maps are small and dense (roughly 35 x 45 m, two or three storeys), 8-15 minutes for someone who knows them, much longer the first time.
 
+**One hint in every place, in the world, never on the screen.** Walk the first three minutes as somebody who has not read the briefing, and look at a picture of each place: what does he see, and what does it tell him to do?
+Where the answer is nothing, hang up what such a place really has: a door plate, the board of the evening, a slate with an order, a work rule. It says what is so, not what to do ("Nobody lets go of this line"), and it hangs in the light.
+How: `src/missions/m10/signs.ts`. Plates are drawn when the mission starts and lit like things that move, so neither geometry nor baked light changes. Look at them from where the player stands, in both pictures.
+
 ## 1. THE CHECK-IN  `m1_checkin`
 Frankfurt, November 1984, 02:10, rain. The 14th floor of Halberg Treuhand, a private bank that launders for a weapons broker. Copy the client ledger; nobody may know until morning.
 
@@ -100,7 +104,7 @@ The dam of Agua Honda, republic of Valcora (invented), August 1983, 22:40, the r
 **Exit:** both gates open, the launch floats on the apron, down the spillway. **Expert:** the rain closes the low levels one after another (4, 7 and 11 minutes).
 **For whoever builds on it:** `water.ts` owns every surface (`planes`) and the shape of the vessel at any height is cut from the volumes, so a new room below y 12 inside the dam floods by itself. `pour.ts` draws moving water, the wet edge and the light on the bottom. `people.ts` holds one round for each level per man. The robot `levels` proves that no level is a dead end.
 
-## 8. THE THIRD ACT  `m10_thirdact`
+## 10. THE THIRD ACT  `m10_thirdact`
 Teatro San Zenobio, Venice, carnival, 11 February 1986, 22:59. General Sarkany sold the lists of the network in Moravan. He sits in box 14 with six guards; at ten past eleven his boat leaves.
 
 **The idea: to be seen is not the trouble, to be out of place is.** Clothes, place and behaviour have to fit (`m10/belong.ts`). If they do, nobody reacts, however close. If not, a guard asks first, then he comes for the man in these clothes, then he shoots. Changing out of sight makes them lose him.

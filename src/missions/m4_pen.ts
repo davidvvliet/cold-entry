@@ -1,4 +1,5 @@
 // ONE ROUND. The paper plan (levels, routes, the Commodore's timetable, light, tools) is the comment at the top of ./m4/plan.ts
+import { lastCall } from './m4/end';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo, Shot } from '../game';
 import type { Bot } from '../bot';
@@ -61,17 +62,18 @@ export function start(g: Game) {
     const p = g.player.pos, t = pp.varga, at = t.d.route![t.stop].p, store = p.x < -12.9 && p.z > 4 && p.z < 10.7, crawl = p.x < -12.9 && p.z >= 10.7 && p.z < 19.2;
     if (v.killed) return store ? 'Down the well in this store. It leads under the quay into the dock.' : p.y < -1 ? 'North along the dock, under her stern, and out by the outfall.' : 'Varga is dead. Back to the divers\' store. The well in there leads into the dock, and the outfall is at its north end.';
     if (v.torp) return null; if (v.spent || at === 'v_brow') return 'He still has to walk up the brow after the bell at 11. A torpedo hangs over it. The hoist release is on the upper catwalk, on the spur above the brow.';
-    if (crawl) return at === 'v_chapel' ? 'There he is. Wait for the red lamp. It turns for six seconds. Aim at his head and fire as the horn begins.' : 'The crawlway to the chapel. Open the far grille and stay back in the dark. After the bell at 8 he comes and stands here alone.';
-    if (store) return `${v.set ? '' : 'The breathing set on the bench is worth taking. '}A grille in the south wall opens into the crawlway to the chapel.`;
+    /* the clock can be put forward from here: nobody has to lie in the crawlway for six minutes */ const bells = (v.clock as number) < 226 ? 2 : (v.clock as number) < 466 && at !== 'v_chapel' && at !== 'v_land' ? 1 : 0;
+    if (crawl) return at === 'v_chapel' ? 'There he is. Wait for the red lamp. It turns for six seconds. Aim at his head and fire as the horn begins.' : 'The crawlway to the chapel. Open the far grille and stay back in the dark. After the bell at 8 he comes and stands here alone.' + (bells ? ' You need not wait for it: the push in the store strikes the bell.' : '');
+    if (store) return `${v.set ? '' : 'The breathing set on the bench is worth taking. '}${bells ? `The push beside the grille in the south wall strikes the pen's bell, and everybody here lives by it: ${bells === 2 ? 'strike it twice, for 4 and for 8,' : 'strike it once'} and Varga goes to the chapel now. ` : ''}The grille opens into the crawlway to the chapel.`;
     if (p.y < -1) return p.z < -27 ? 'Up the outfall into the dry dock. Then along the dock floor beneath the boat, on the right as you walk, to the stair near her bow.' : 'South along the dock floor beneath the boat. The stair up to the west quay is near her bow.';
     return p.z > 0 ? 'Straight across the west quay is the divers\' store. Wait until nobody looks this way, cross, and shut the door behind you.' : 'To the divers\' store, in the west wall towards the south end of the quay.';
   });
 
   // ---- ways out -----------------------------------------------------------------------------------------------------
-  const gone = () => !!v.killed && !g.over;
-  g.zone([1.6, F - 1, -70], [4.4, -2, -27.4], () => g.win('Out through the outfall, the way you came in.'), { when: gone });
-  g.every(0.2, () => { const p = g.player.pos; if (gone() && w.depth > 0.4 && w.level > F + 1.6 && p.x > 1.2 && p.x < 4.8 && p.z < -25.2 && inDock(p.x, p.z)) g.win('One breath, and down through the outfall under her stern.'); });
-  g.interact({ id: 'trunk', word: 'into the escape trunk', pos: [0, BOAT + 1.62, 14.5], r: 0.6, hold: 2.6, holdSound: 'valve_turn', when: gone, use: () => g.win('Into her escape trunk, flood, and out through the bottom of the dock.') });
+  const gone = () => !!v.killed && !g.done;
+  g.zone([1.6, F - 1, -70], [4.4, -2, -27.4], () => lastCall(g, 'Out through the outfall, the way you came in.'), { when: gone });
+  g.every(0.2, () => { const p = g.player.pos; if (gone() && w.depth > 0.4 && w.level > F + 1.6 && p.x > 1.2 && p.x < 4.8 && p.z < -25.2 && inDock(p.x, p.z)) lastCall(g, 'One breath, and down through the outfall under her stern.'); });
+  g.interact({ id: 'trunk', word: 'into the escape trunk', pos: [0, BOAT + 1.62, 14.5], r: 0.6, hold: 2.6, holdSound: 'valve_turn', when: gone, use: () => lastCall(g, 'Into her escape trunk, flood, and out through the bottom of the dock.') });
 
   // ---- checkpoints: the first quiet corners, and only while the round is still yours ----------------------------------
   const safe = (min: [number, number, number], max: [number, number, number]) => g.zone(min, max, () => g.after(0.4, () => { if (!v.spent && !g.alarmed) g.saveCheckpoint(); }), { when: () => clock() > 40 && !v.spent });

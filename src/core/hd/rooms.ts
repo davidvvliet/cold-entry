@@ -117,6 +117,13 @@ export function mark(m: MeshBuilder, f: keyof typeof F, x: number, y: number, w:
   const [a, b, c, d] = F[f], u0 = (a + 1.5) / 1024, u1 = (a + c - 1.5) / 1024, long = c === 1024, A = long ? u : flip ? u1 : u0, B = long ? u + turns : flip ? u0 : u1, v0 = 1 - (b + d - 1.5) / 1024, v1 = 1 - (b + 1.5) / 1024;
   m.quad('room_marks#blend', [x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z], { uv: [[A, v0], [B, v0], [B, v1], [A, v1]] });
 }
+/** Fields of wall_falls (tools/hd-textures/falls_hd.py), in points of 2048 for 2 m: x, y from the top, width, height. corner is open at its left edge, leak at the top, foot at the bottom. */
+export const FALLS = { corner: [0, 0, 512, 1024], pipe: [512, 0, 512, 1024], leak: [1024, 0, 1024, 512], brick: [1024, 512, 512, 512], lath: [1536, 512, 512, 512], small_a: [0, 1024, 256, 512], small_b: [256, 1024, 256, 512], small_c: [512, 1024, 256, 512], small_d: [768, 1024, 256, 512], crack: [1024, 1024, 1024, 512], foot_a: [0, 1536, 1024, 512], foot_b: [1024, 1536, 1024, 512] } as const;
+/** A piece of plaster that has come off the wall z = 0, at its true size times k. x, y: its middle. */
+export function fall(m: MeshBuilder, f: keyof typeof FALLS, x: number, y: number, k = 1, flip = false, tint = 1) {
+  const [a, b, c, d] = FALLS[f], N = 2048, u0 = (a + 1) / N, u1 = (a + c - 1) / N, A = flip ? u1 : u0, B = flip ? u0 : u1, v0 = 1 - (b + d - 1) / N, v1 = 1 - (b + 1) / N, w = c / 2048 * k, h = d / 2048 * k, z = 0.0009;
+  m.quad('wall_falls#blend', [x - w, y - h, z], [x + w, y - h, z], [x + w, y + h, z], [x - w, y + h, z], { uv: [[A, v0], [B, v0], [B, v1], [A, v1]], tint });
+}
 /** On the floor: x along, y away from the viewer who stands at the wall's right angle. */
 export const lying = (m: MeshBuilder, at: V3, yaw: number, fn: () => void) => m.at(at, [0, yaw * D, 0], () => m.at([0, 0, 0], [-Math.PI / 2, 0, 0], fn));
 /** Walls painted in two colours start at the floor of their own room and end under its ceiling: the picture is 2.6 m high and repeated from the height 0, which put a green strip under every ceiling and, on the mound, the cream at the bottom. */
