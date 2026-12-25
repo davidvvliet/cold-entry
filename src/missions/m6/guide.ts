@@ -21,6 +21,7 @@ export function guide(g: Game, w: World, pp: People) {
       return `She climbs at ${hm(ramp.at)}, at walking pace. ${i === 7 ? 'Be on the platform at the tail by then.' : 'Be in the pocket between two coaches by then, on the outside step.'} In a tunnel stay close in.`;
     }
     if (i === 0 && !gap && !out) {
+      const bm = g.get('toller'); if (u < 9.3 && bm?.alive && bm.mode === 'routine' && (bm.stop === 3 || bm.stop === 4)) return 'The baggage master comes through the hold with his torch. Crouch behind the crates by the window and keep still until he has gone back.';
       if (t < 52) return 'Look out of the window beside you, at the lantern on its hook. The first tunnel comes in under a minute. See what it does.';
       if (v.twin === 'hold') return 'An empty case like Rehm\'s stands on the floor a few steps further along this wall. Take it with you.';
       return u < 9.3 ? 'The baggage master has the office. Wait until he sits at his desk, then walk past behind him, through both sliding doors.' : 'Through the end door, out of the van.';

@@ -1,6 +1,6 @@
 # Textures
 
-346 textures in `public/tex`, described by `src/core/materials.json`. 222 use at least one external source, 124 are drawn entirely in code.
+379 textures in `public/tex`, described by `src/core/materials.json`. 224 use at least one external source, 155 are drawn entirely in code.
 
 Every external source below is **CC0 1.0 (public domain dedication)**: free to use, change and redistribute, no attribution required.
 - Poly Haven licence: https://polyhaven.com/license
@@ -30,7 +30,7 @@ Needs Python 3 with numpy and Pillow. Lettering uses the fonts installed on macO
 | Source | Used in |
 |---|---|
 | [Poly Haven: plastered_wall](https://polyhaven.com/a/plastered_wall) | computer_front, keyboard, light_switch, office_wall, office_wall_lower, plaster_moulding, plastic_cream, plastic_white, terracotta |
-| [Poly Haven: painted_plaster_wall](https://polyhaven.com/a/painted_plaster_wall) | military_wall_two_tone, military_wall_two_tone_b, office_wall_b, office_wall_lower_b |
+| [Poly Haven: painted_plaster_wall](https://polyhaven.com/a/painted_plaster_wall) | military_wall_two_tone, military_wall_two_tone_b, office_wall_b, office_wall_lower_b, stucco_london |
 | [Poly Haven: beige_wall_001](https://polyhaven.com/a/beige_wall_001) | office_wall_c |
 | [Poly Haven: worn_plaster_wall](https://polyhaven.com/a/worn_plaster_wall) | plaster_cracked |
 | [Poly Haven: damaged_plaster](https://polyhaven.com/a/damaged_plaster) | plaster_cracked_b |
@@ -98,7 +98,7 @@ Needs Python 3 with numpy and Pillow. Lettering uses the fonts installed on macO
 | [Poly Haven: brown_mud](https://polyhaven.com/a/brown_mud) | mud |
 | [Poly Haven: brown_mud_02](https://polyhaven.com/a/brown_mud_02) | mud_b |
 | [Poly Haven: asphalt_02](https://polyhaven.com/a/asphalt_02) | asphalt_b |
-| [Poly Haven: asphalt_04](https://polyhaven.com/a/asphalt_04) | asphalt, asphalt_wet |
+| [Poly Haven: asphalt_04](https://polyhaven.com/a/asphalt_04) | asphalt, asphalt_damp, asphalt_wet |
 | [Poly Haven: rough_linen](https://polyhaven.com/a/rough_linen) | banquet_cloth, bed_linen, curtain_net, flag_fictional, shirt_blue, shirt_white, tarpaulin, tarpaulin_b |
 | [Poly Haven: hessian_230](https://polyhaven.com/a/hessian_230) | sandbag |
 | [Poly Haven: hessian_380](https://polyhaven.com/a/hessian_380) | canvas_olive, uniform_soldier, uniform_winter, webbing |
@@ -147,6 +147,6 @@ Needs Python 3 with numpy and Pillow. Lettering uses the fonts installed on macO
 | [Cleveland Museum of Art 169651: Andrea Appiani, Portrait of a Musician, c. 1800 (frame only)](https://openaccess-api.clevelandart.org/api/artworks/169651) | gold_frame |
 
 ## Drawn entirely in code
-alps, bare_branch, bare_branch_b, bathroom_tile, bathroom_tile_green, binders, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, bone_china, book_old, books, bottle_glass, bullet_hole_glass, bullet_hole_metal, bullet_hole_wood, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, carpet_blue, ceiling_tile, ceiling_tile_b, ceiling_vent, chain_link, chrome, clock_face, coach_laminate, coach_notices, coach_painted, coach_plates, coach_roof, coach_skin_blue, coach_skin_ochre, coach_skin_red, coach_tiles, crt_cam_a, crt_cam_b, crt_cam_c, crt_static, crt_text, dust, facade_night, face_a, face_b, face_c, face_d, face_e, face_f, fir_snow, fog_wisp, footprint_snow, frost_pane, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, hair_blond, hair_dark, hair_grey, lamp_panel_off, lamp_panel_on, leaf, light_cone, light_glow, m7_acoustic, m7_alu, m7_bay, m7_card, m7_carpet, m7_cyc, m7_door, m7_door_t, m7_emblem, m7_enamel, m7_hammer, m7_label, m7_laminate, m7_leatherette, m7_louvre, m7_poster, m7_rota, m7_rounds, m7_signs, m7_slats, m7_spines, m7_terrazzo, m7_veneer, m7_vtr, map_wall, muzzle_flash_a, muzzle_flash_b, newspaper, paper_stack, plush_blue, poster_a, poster_b, poster_c, poster_d, radar_screen, raindrop, raised_floor, scorch, shadow_blob, sign_exit, sign_restricted, skin_base, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, wall_partition, water_dark, window_city_night, woodchip
+alps, backdrop_ball, bare_branch, bare_branch_b, bathroom_tile, bathroom_tile_green, binders, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, bone_china, book_old, books, bottle_glass, box_door, bullet_hole_glass, bullet_hole_metal, bullet_hole_wood, cable_bundle, canal_brick, canal_ochre, canal_red, canal_rose, canal_shutter, canal_steps, canal_window, canal_window_lit, candle_wax, car_paint_blue, car_paint_silver, carpet_blue, ceiling_tile, ceiling_tile_b, ceiling_vent, chain_link, chrome, clock_face, coach_laminate, coach_notices, coach_painted, coach_plates, coach_posters, coach_roof, coach_skin_blue, coach_skin_ochre, coach_skin_red, coach_tiles, crt_cam_a, crt_cam_b, crt_cam_c, crt_static, crt_text, dust, facade_night, face_a, face_b, face_c, face_d, face_e, face_f, fir_snow, fog_wisp, footprint_snow, frost_pane, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, gridiron, hair_blond, hair_dark, hair_grey, house_curtain, istria, lamp_panel_off, lamp_panel_on, leaf, light_cone, light_glow, m7_acoustic, m7_alu, m7_bay, m7_card, m7_carpet, m7_cyc, m7_door, m7_door_t, m7_emblem, m7_enamel, m7_hammer, m7_label, m7_laminate, m7_leatherette, m7_louvre, m7_poster, m7_rota, m7_rounds, m7_signs, m7_slats, m7_spines, m7_terrazzo, m7_veneer, m7_vtr, map_wall, muzzle_flash_a, muzzle_flash_b, newspaper, opera_ceiling, opera_damask, opera_gilt, opera_people, opera_stucco, opera_stucco_low, opera_terrazzo, opera_velvet, paper_stack, plush_blue, poster_a, poster_b, poster_c, poster_d, radar_screen, raindrop, raised_floor, scene_canvas, scorch, score_page, shadow_blob, sign_exit, sign_restricted, skin_base, smoke_puff, snowflake, spark, stage_black, stage_boards, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, wall_marks, wall_partition, wall_signs_de, wall_signs_en, wall_signs_ru, water_dark, water_gate, window_city_night, woodchip
 
 All names, brands, places, arms, flags and faces are invented.

@@ -27,6 +27,7 @@ import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
 import { shell } from './m1/shell';
 import { city } from './m1/city';
+import { outsides } from './m1/outside';
 import { dress } from './m1/dress';
 import { light } from './m1/light';
 import { marks } from './m1/marks';
@@ -51,5 +52,5 @@ export const info: MissionInfo = {
   tip: 'Take the duct to the grille over the staff room and read the duty sheet there: it says which tune is whose. Dorn goes to the washroom alone, right after his call, and turns his back. His radio is the easiest to take, and the easiest to answer. Leave the control room alone. The safe is in the north-west corner. Its numbers are behind the photograph on the desk there.',
   expertNote: 'The round comes every 60 seconds. The order and the tunes change every time.',
 };
-export function build(b: LevelBuilder) { shell(b); city(b); dress(b); light(b); marks(b); }
+export function build(b: LevelBuilder) { shell(b); city(b); dress(b); light(b); marks(b); outsides(b); }
 export function start(g: Game) { rules(g); }

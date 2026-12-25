@@ -85,3 +85,28 @@ Body text of the newspaper and log lines of the form are single words in random 
 | newspaper | en | der = the, die = a, das = this, Sturm = strike, Stadt = city, Wasser = water, Strom = power, Hafen = harbour, Bahn = railway, steht = stands, Nacht = night, Polizei = union, meldet = report, am = at, Abend = evening, wurden = were, mehrere = several, Leitungen = lines, durch = by, umgestürzte = stopped, Bäume = trains, beschädigt = delayed, nach = after, Angaben = word, Behörden = council, bleibt = remains, Verkehr = traffic, eingestellt = halted, bis = until, morgen = morning, Haushalte = homes, ohne = without, Licht = service, Helfer = crews, im = at, Einsatz = work, Schnee = talks, erwartet = expected, Brücke = station, gesperrt = closed, Fluss = fares, steigt = rising, weiter = further, Lage = outlook, ruhig = calm |
 | paper_form | ru | Streife = Обход, ohne = без, Vorkommnisse = происшествий, Tür = дверь, geprüft = проверена, Etage = этаж, Uhr = час, Licht = свет, aus = выкл, Schlüssel = ключ, an = вкл, Posten = пост, gemeldet = доложил, Lager = склад, Fenster = окно, zu = закрыто |
 | paper_form | en | Streife = Patrol, ohne = no, Vorkommnisse = incidents, Tür = door, geprüft = checked, Etage = floor, Uhr = hours, Licht = lights, aus = off, Schlüssel = keys, an = on, Posten = post, gemeldet = reported, Lager = store, Fenster = window, zu = shut |
+
+## Outside walls
+
+Painted names, plates and stencils on the outside of buildings, in both pictures. Written by hand; the words are in `tools/outside/paint.py`. Firms, the mine and the mews are invented. Not read by a native speaker either. A set holds more than a mission uses.
+
+| Set | Mission | Text as printed | English meaning |
+|---|---|---|---|
+| wall_signs_ru | Thunder | БДИТЕЛЬНОСТЬ - НАШЕ ОРУЖИЕ | Vigilance is our weapon |
+| wall_signs_ru | Thunder | ЭЛЕКТРОСТАНЦИЯ | Power station |
+| wall_signs_ru | Thunder | УЗЕЛ СВЯЗИ | Signals centre |
+| wall_signs_ru | Thunder | ВЫСОКОЕ НАПРЯЖЕНИЕ / ОПАСНО ДЛЯ ЖИЗНИ | High voltage, danger to life |
+| wall_signs_ru | Thunder | ОГНЕОПАСНО / НЕ КУРИТЬ | Flammable, no smoking |
+| wall_signs_ru | Thunder | ПОСТ 1 / КАЗАРМА / ПОЖАРНЫЙ ЩИТ | Post 1. Barracks. Fire point |
+| wall_signs_ru | not used yet | ПГ 2,5 1,2 | Hydrant, distances in metres |
+| wall_signs_ru | Thunder | ШАХТА № 7 / УТРЕННЯЯ ЗВЕЗДА | Mine no. 7, Morning Star (invented; faded, older than the post) |
+| wall_signs_de | not used yet | ZUFAHRT TAG UND NACHT FREIHALTEN | Keep access clear day and night |
+| wall_signs_de | not used yet | KESSELHAUS / WIRTSCHAFTSHOF / REMISE / TOR 1 | Boiler house. Service yard. Coach house. Gate 1 |
+| wall_signs_de | not used yet | HOCHSPANNUNG / LEBENSGEFAHR | High voltage, danger to life |
+| wall_signs_de | not used yet | FEUERGEFAHR / RAUCHEN VERBOTEN / FEUERLÖSCHER | Fire hazard, no smoking. Fire extinguisher |
+| wall_signs_de | not used yet | H 2,5 1,2 | Hydrant, distances in metres |
+| wall_signs_de | not used yet | KOHLEN - HOLZ / HARTWIG & SÖHNE | Coal and wood, Hartwig & Sons (invented) |
+| wall_signs_en | not used yet | NO PARKING IN FRONT OF THIS GATE / TRADESMEN / GOODS ENTRANCE / DANGER HIGH VOLTAGE / PETROLEUM SPIRIT NO SMOKING / No 1 / ALDER MEWS W / FIRE POINT / H 4 6 / HOLLIS & SONS COAL MERCHANTS | (English) |
+| neon letters (`far.neon`) | Check-In | INTERKOM, VELMIRA | Two invented firms on Frankfurt's roofs |
+
+The sets also hold the figures 0 to 9, stencilled.

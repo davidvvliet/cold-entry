@@ -1,7 +1,7 @@
 // Machine-wide limit on heavy jobs (headless browsers, bakes), shared by everyone working in this checkout. First come, first served.
 // Kinds: 'sim' (3, robots without a browser), 'browser' (2), 'bake' (1, old-school light bakes), 'real' (1, realistic light bakes and Blender).
-import { mkdirSync, writeFileSync, readFileSync, unlinkSync, readdirSync } from 'node:fs';
-const dir = '/private/tmp/cold-entry-slots'; mkdirSync(dir, { recursive: true });
+import { tmpdir } from 'node:os'; import { mkdirSync, writeFileSync, readFileSync, unlinkSync, readdirSync } from 'node:fs';
+const dir = process.platform === 'win32' ? `${tmpdir()}/cold-entry-slots` : '/private/tmp/cold-entry-slots'; mkdirSync(dir, { recursive: true });
 const alive = (p) => { try { process.kill(p, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const rm = (f) => { try { unlinkSync(f); } catch { /* gone */ } };
 const mineNow = new Map(); // a program that asks again while it still holds a place keeps that place, so it cannot wait for itself

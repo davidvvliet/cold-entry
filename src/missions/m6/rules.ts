@@ -8,6 +8,7 @@ import { DOORS, type Room } from './build';
 import { BODY, BORDER, BORES, GAP, GROUND, KM0, LIST, NAVZ, NOSE, P, PART, RAMPS, STATIONS, STEP, SUPPER, TAIL, X, clock, where } from './plan';
 import type { People } from './people';
 import { World, onBridge } from './world';
+import { busy } from './chance';
 
 export interface Vars {
   late: number; /** what is in the notebook, oldest first */ facts: string[]; key: boolean; /** the courier's case */ mine: boolean; /** its double */ twin: 'hold' | 'mine' | 'laid' | 'gone'; chainkey: boolean; chain: 'on' | 'off'; /** the ring in the bed frame was loosened while he was at supper */ ring?: boolean;
@@ -156,7 +157,7 @@ export function rules(g: Game, w: World, pp: People) {
   g.every(0.1, () => {
     const p = pl.pos; if (p.distanceTo(at0) > 0.06 || !g.input.held.has('notebook') || pl.crouchT < 0.5) { at0.copy(p); still = 0; } else still += 0.1;
     const next = RAMPS.find((r) => r.at > w.time()), near = g.npcs.some((n) => n.alive && !n.d.passive && Math.abs(n.pos.y - p.y) < 3 && Math.abs(n.pos.x - p.x) < (w.outside(p) ? 3 : n.state.speed > 0.1 ? 13 : 7) && (n.state.speed > 0.1 || n.mode !== 'routine')), low = World.safe(p, pl.height);
-    const ok = still > 1.6 && !g.over && !g.alarmed && !pp.hunt && !w.loose && !near && (w.bore ? low : w.until(p.x) > (low ? 8 : 16)) && (!v.mine || (w.v > 9 && !(next && next.at - w.time() < 18)));
+    const ok = still > 1.6 && g.time > busy.until && !g.over && !g.alarmed && !pp.hunt && !w.loose && !near && (w.bore ? low : w.until(p.x) > (low ? 8 : 16)) && (!v.mine || (w.v > 9 && !(next && next.at - w.time() < 18)));
     fast = ok ? Math.min(6, fast + 0.8) : 1; if (g.timeScale !== fast && (ok || g.timeScale > 1)) g.timeScale = fast;
   });
 

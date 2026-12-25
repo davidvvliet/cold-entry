@@ -11,10 +11,10 @@ export function city(b: LevelBuilder) {
   /** Upright wall from (x0,z0) to (x1,z1), seen from the side where that runs left to right. */
   const wall = (m: string, x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, u = 0, tint = 1) => { const L = Math.hypot(x1 - x0, z1 - z0), U = Math.round(u * 8) / 8; D.quad(m, [x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0], { uv: [[U, 0], [U + Math.round(L / 1.5) / 8, 0], [U + Math.round(L / 1.5) / 8, Math.round((y1 - y0) / 3.2) / 8], [U, Math.round((y1 - y0) / 3.2) / 8]], tess: 60, tint }); };
   const flat = (m: string, x0: number, z0: number, x1: number, z1: number, y: number, o: Record<string, unknown> = {}) => D.quad(m, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { tess: 40, ...o });
-  const block = (x0: number, z0: number, x1: number, z1: number, top: number, u: number, tint = 1) => {
+  const block = (x0: number, z0: number, x1: number, z1: number, top: number, u: number, tint = 1) => b.hull(() => { // drawn by outside.ts
     wall(F, x1, z0, x0, z0, LOW, top, u, tint); wall(F, x0, z1, x1, z1, LOW, top, u + 0.4, tint); wall(F, x0, z0, x0, z1, LOW, top, u + 0.2, tint); wall(F, x1, z1, x1, z0, LOW, top, u + 0.7, tint);
     flat('gravel_b', x0, z0, x1, z1, top); const w = Math.min(6, (x1 - x0) * 0.4), cx = x0 + (x1 - x0) * (0.3 + u * 0.4 % 0.4), cz = (z0 + z1) / 2; D.box('concrete_wall_c', [w, 3, 4], [cx, top + 1.5, cz], { tess: 9 }); D.box('galvanised', [2.4, 1.4, 1.8], [cx + w * 0.8, top + 0.7, cz + 3], { tess: 9 });
-  };
+  });
   const glow = (x: number, y: number, z: number, r: number, tint: number, m = 'glow_sodium#add') => flat(m, x - r, z - r, x + r, z + r, y, { uv: [[0, 0], [1, 0], [1, 1], [0, 1]], tint });
 
   // our own tower below the modelled wall, and the flank above the neighbour
@@ -32,7 +32,7 @@ export function city(b: LevelBuilder) {
   // traffic, frozen at the lights
   for (const [x, z, s] of [[-30, -11, 1], [-23, -11, 1], [4, -13.5, -1], [11, -13.4, -1], [31, -11, 1], [-52, -13.5, -1]] as const) for (const k of [-0.7, 0.7]) { glow(x, LOW + 0.9, z + k, 0.7, s > 0 ? 2 : 1.4, s > 0 ? 'light_glow#add' : 'glow_red#add'); if (s > 0) glow(x + 5, LOW + 0.2, z + k, 2.4, 0.5, 'light_glow#add'); }
   // aircraft warning lamps on the two highest roofs
-  for (const p of [[34, 27, -84], [-4, 13, -79], [75, 25, 45]] as V3[]) { D.tube('hull_black', [[p[0], p[1] - 5, p[2]], p], 0.1, { seg: 4 }); D.box('painted_metal_red#glow1.6', [0.5, 0.5, 0.5], p, { tess: 9 }); }
+  b.hull(() => { for (const p of [[34, 27, -84], [-4, 13, -79], [75, 25, 45]] as V3[]) { D.tube('hull_black', [[p[0], p[1] - 5, p[2]], p], 0.1, { seg: 4 }); D.box('painted_metal_red#glow1.6', [0.5, 0.5, 0.5], p, { tess: 9 }); } });
 
   // ---- the street outside the ramp ----------------------------------------------------------------
   const S = GY + 2.5, up = 1.9, box = (m: string, w: number, h: number, d: number, x: number, y: number, z: number, o = {}) => D.box(m, [w, h, d], [x, y + h / 2, z], { tess: 2.5, ...o });

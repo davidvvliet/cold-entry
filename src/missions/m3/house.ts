@@ -125,7 +125,7 @@ export function house(b: LevelBuilder) {
   for (const y of [B, 0, F]) { b.detail.box('desk_wood', [1.3, 0.05, 0.42], [16.7, y + 0.775, 1.4], { bevel: 0.01, tess: 0.6 }); for (const s of [-1, 1]) b.detail.box('desk_wood', [0.06, 0.75, 0.34], [16.7 + s * 0.58, y + 0.375, 1.38], { tess: 0.6 }); b.detail.collide([1.3, 0.8, 0.4], [16.7, y + 0.4, 1.4], { surface: 'wood' }); }
 
   b.dynProp('lift', 'm3_lift', 16.7, F + 0.8, 0.5, 0); b.dynProp('mirror', 'm3_mirror', 23.8, F + 1.1, 13.6, 0);
-  mouldings(b); facades(b);
+  mouldings(b); b.hull(() => facades(b));
 }
 
 function mouldings(b: LevelBuilder) {

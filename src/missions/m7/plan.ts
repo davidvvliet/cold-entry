@@ -18,18 +18,18 @@
  *   P  y 12.8 AERIAL PLATFORM in the wind; the window cleaners' davit in the east: EXIT
  *
  * WAYS. Stair in the core: doors under cameras 3 and 5. Cable riser: ladder from the cable floor to the crawlways over both corridors and to the restaurant kitchen; from the crawl grilles
- *       lead down to the west corridor, the plant, the lobby and the washroom, and a trolley and a shelf help back up. The plate in the archive cage opens from inside, down to the cable floor.
+ *       lead down to the west corridor, the plant, the lobby and the washroom, and a trolley and a shelf help back up. The plate in the archive cage and the pit in the transmitter hall open from inside, down to the cable floor.
  *       Outside: ledge and stair, no camera, but the way to the ledge leads past camera 2, or through the plant. No tape is needed for the riser, the restaurant and the outside stair.
  *
  * CAMERAS (desks: officer all six, hall guard 1-3 while he sits, major in the control room 4 and 5)
  *   1 T north, 2 T east, 3 T south, 4 S lobby, 5 S south (no clock in the picture), 6 S west. T west and S east have none.
  *
- * TIMES (seconds). Engineer: 14 records camera 2, 6 patches it to the desks, about 70 away for a cigarette on the ledge, 5 pulls his cords, 34 at his desk: the player sees the trick done, from under the floor.
- *   Rover T: ring in about 75, turns his key under cameras 1 and 3. Rover S: ring in about 70, keys under 4, 5, 6. A tape of a corridor with a key box therefore holds until he comes round.
+ * TIMES (seconds). Engineer: 14 records camera 2, 6 patches it to the desks, about 80 away for a cigarette on the ledge, 5 pulls his cords, 22 at his desk: the player sees the trick done, from under the floor.
+ *   Rover T: ring in about 60, 12 of them at the boiler in the plant, turns his key under camera 3 only, so a tape of the north corridor holds until the clock gives it away. Rover S: ring in about 70, keys under 4, 5, 6. A tape of a corridor with a key box therefore holds until he comes round.
  *   Officer: 60 at the monitors, 9 at the coffee machine with his back to them. Hall guard: 50 sitting, 28 round his transmitters.
- *   General: 16 desk, 24 at the balcony, 14 studio. Announcer: 32 make-up, 40 studio, and after each of them 22 at the basin in the washroom: he has been sick with nerves all night.
+ *   General: 16 desk, 24 at the balcony, 14 studio. Announcer: 20 make-up, 24 studio, and after each of them 22 at the basin in the washroom: he has been sick with nerves all night.
  *
- * GOALS, any one: the general | the announcer | both transmitters | the rehearsal tape from the archive cage on the air line, set to start at six. Then the rope.
+ * GOALS, any one: the general and the only copy of the proclamation on his desk | the announcer | both transmitters | the rehearsal tape from the archive cage on the air line, set to start at six. Then the rope.
  */
 import type { V3 } from '../../core/mesh';
 
@@ -43,7 +43,7 @@ export const ring = (k: number, r: number): [number, number] => [Math.cos(k * Ma
 
 export interface Cam { id: number; pos: V3; at: V3; fov: number; name: string; /** a clock is in the picture */ clock: boolean; /** where the rover turns his key */ key?: V3 }
 export const CAMS: Cam[] = [
-  { id: 1, pos: [-5.95, 2.4, -4.55], at: [1.6, 0.6, -5.5], fov: 62, name: 'CHODBA T SEVER', clock: true, key: [3.6, 1.25, -6.2] },
+  { id: 1, pos: [-5.95, 2.4, -4.55], at: [1.6, 0.6, -5.5], fov: 62, name: 'CHODBA T SEVER', clock: true },
   { id: 2, pos: [4.5, 2.4, -5.95], at: [5.4, 0.5, 1.2], fov: 62, name: 'CHODBA T VÝCHOD', clock: true },
   { id: 3, pos: [5.95, 2.4, 4.55], at: [-1.6, 0.6, 5.5], fov: 62, name: 'CHODBA T JIH', clock: true, key: [-1.4, 1.25, 6.2] },
   { id: 4, pos: [3.95, S + 2.45, -4.6], at: [-1.6, S + 0.7, -6.9], fov: 72, name: 'VESTIBUL S', clock: true, key: [-4.2, S + 1.25, -6.6] },

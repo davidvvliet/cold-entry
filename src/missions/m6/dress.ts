@@ -8,6 +8,7 @@ export function dress(b: LevelBuilder) {
   // 0 van: goods in the hold, a passage along the north side
   at('crate_stack', 0, 3.75, 0.72, 90, { kind: 'wood' }); at('crate', 0, 0.75, -0.95, 0, { kind: 'wood', seed: 2 }); at('crate', 0, 0.8, -0.95, 8, { kind: 'wood', seed: 3 }, 0.62); at('crate_stack', 0, 6.75, 0.72, 90, { kind: 'wood', tarp: true }); at('mail_sacks', 0, 8.6, 0.75, 90, { n: 5 }); at('footlocker', 0, 5.25, 1.12, 180); at('holdall', 0, 4.75, 1.2, 30);
   for (let k = 0; k < 3; k++) at('crate', 0, 2.85, -0.02, [4, -7, 12][k], { kind: 'wood', seed: 5 + k }, k * 0.62); // between the start and the man on his round
+  for (let k = 0; k < 3; k++) b.dynProp(`cover${k}`, 'crate', X(0, 2.92), k * 0.62, 0.57, [-3, 2, -1][k], { kind: 'wood', seed: 11 + k }); // closes the sight line from the hold's door to the start. A loose prop: the baked light does not know it
   b.dynProp('double', 'courier_case', X(0, 5.25), 0.42, 1.08, 166);
   at('desk', 0, 11.55, 1.05, 180, {}); at('office_chair', 0, 11.55, 0.55, 0); at('telephone', 0, 11.05, 1.1, 180, {}, 0.76); at('stove', 0, 9.85, 1.08, 90, { flue: 2.5 }); at('steel_shelving', 0, 12.35, -0.18, -90, { w: 0.8 }); at('station_clock', 0, 10.45, IN - 0.01, 180, {}, 1.95); b.dynProp('squarekey', 'keys_ring', X(0, 12.55), 1.5, 0.75, -90, {}, false);
   b.dynProp('lantern', 'signal_lantern', X(0, 2.45), 1.72, 1.82, 0, {}, false); // hangs outside the window until the first tunnel
@@ -41,6 +42,10 @@ export function dress(b: LevelBuilder) {
     if (i > 1) at('emergency_brake', i, 1.36, -0.52, -90, {}, 2.0);
     if (i > 0 && i < 7) at('coach_drift', i, 14.42, IN - 0.04, 180, { seed: i, w: 0.5, h: 0.05, d: 0.3 }); if (i > 1) at('coach_drift', i, 0.5, -IN + 0.04, 0, { seed: i + 9, w: 0.7, h: 0.07, d: 0.34 });
   }
+  // no two vestibules alike: what hangs on the wall to the corridor
+  const SHEETS: Record<number, [[number, number], [number, number]]> = { 2: [[0, 1], [4, 2]], 3: [[3, 0], [7, 5]], 4: [[2, 6], [0, 5]], 5: [[5, 1], [4, 3]], 6: [[6, 2], [0, 7]], 7: [[0, 0], [0, 0]] };
+  for (const i of [2, 3, 4, 5, 6, 7]) for (const [e, l] of SHEETS[i].entries()) { if (i === 7 && e) continue; const u = e ? 14.061 : 1.339, yaw = e ? 90 : -90, mat = i === 2 || i === 4 || i === 6 ? 'galvanised#spec0.4' : undefined; const wide = i === 5 && !e /* its door is in the middle */; at('coach_poster', i, u, wide ? 0.68 : 0.28, yaw, { n: l[0], mat }, 1.52); if (i < 7) at('coach_poster', i, u, wide ? 1.1 : 0.72, yaw, { n: l[1], mat }, 1.52); }
+  for (const [i, u, yaw, k] of [[2, 1.339, -90, 0], [4, 14.061, 90, 1], [6, 14.061, 90, 0], [5, 1.339, -90, 2]] as const) at(k === 1 ? 'first_aid_kit' : 'fire_extinguisher', i, u, k === 2 ? -0.75 : 1.16, yaw, {}, k === 1 ? 1.45 : 0.62);
   for (let i = 0; i < 7; i++) for (const z of [-1, 1]) b.prop('coach_drift', X(i, BODY + GAP / 2), 0.003, z * 0.53, z > 0 ? 180 : 0, { seed: i * 3 + z, w: 1.2, h: 0.1, d: 0.26 });
   for (const i of [2, 3, 6]) for (const u of [4.4, 8.75, 11.4]) at('train_heater', i, u, -IN, 0, { w: 0.9, mat: i === 3 ? undefined : 'galvanised#spec0.4' });
   for (const i of [2, 3, 6]) at('coach_notice', i, 9.63, -IN + 0.001, 0, { n: 0, w: 0.3 }, 0.84); at('coach_notice', 3, 12.0, PART - 0.062, 180, { n: 7, w: 0.22 }, 1.62); at('coach_notice', 4, 1.38, -0.2, 90, { n: 3 }, 1.6); at('train_ashtray', 6, 2.95, -1.3, 0, { stand: true }); at('train_ashtray', 6, 6.9, 1.2, 0, {}, 0.755);
@@ -51,7 +56,9 @@ export function dress(b: LevelBuilder) {
   for (let k = 0; k < 6; k++) swing(k % 3 === 2 ? 'hanging_ladle' : 'hanging_pan', 4, 5.55 + k * 0.29, 2.02, 1.2, k % 3 === 2 ? {} : { copper: k < 3, r: 0.12 - (k % 3) * 0.02 }, { k: 0.8 });
   for (const u of [4.9, 7, 11.2]) { swing('table_glasses', 5, u, 0.752, -0.98, {}, { shiver: true }); swing('table_glasses', 5, u, 0.752, 0.92, {}, { shiver: true }); } swing('table_glasses', 7, 6.05, 0.75, 1.15, {}, { shiver: true });
   swing('hanging_coat', 6, 5.95, 1.72, -0.36, { mat: 'wool_olive', cap: true }, { k: 0.4 }); swing('hanging_coat', 6, 7.42, 1.72, 0.2, { mat: 'leather_black' }, { k: 0.4, yaw: -90 }); for (const u of [3.9, 5.7, 7.5, 9.3, 11.1]) swing('hanging_strap', 6, u, 2.05, -1.2, {}, { k: 1.1 }); for (const u of [3.9, 7.5, 11.1]) swing('hanging_strap', 2, u, 2.05, -1.2, {}, { k: 1.1 });
-  // running gear
+  // running gear and what is on the roofs, over the sides and at the doors
+  const KIND = ['van', 'van', 'sleeper', 'sleeper', 'diner', 'dining', 'sleeper', 'saloon'];
+  for (let i = 0; i < 8; i++) { b.prop('coach_underframe', X(i), 0, 0, 0, { kind: KIND[i], first: i === 0, last: i === 7 }); b.prop('coach_roof_gear', X(i), 0, 0, 0, { kind: i === 1 ? 'mail' : KIND[i], len: i === 7 ? 13.3 : 15.4, seed: i + 1, ...(i === 6 ? { hole: [8.55, 9.65, 0.5] } : {}) }); for (const u of i === 7 ? [0.7] : [0.7, 14.7]) for (const z of [-1, 1]) at('coach_door_gear', i, u, z * 1.5, z > 0 ? 0 : 180, { lamp: i === 0 && u < 1 }); }
   for (let i = 0; i < 8; i++) for (const u of [2.7, 12.7]) b.prop('rail_bogie', X(i, Math.min(u, i === 7 ? 12.7 : 99)), -1.25, 0, 0); for (const u of [-12.5, -4.3]) b.prop('rail_bogie', u, -1.25, 0, 0);
   for (let i = 0; i < 6; i++) { b.prop('screw_coupling', X(i, BODY + GAP / 2), -0.75, 0, 0); b.prop('air_hose', X(i, BODY + GAP / 2), -0.5, 0.78, 0); } for (const z of [-0.85, 0.85]) b.prop('rail_buffer', TAIL, -0.75, z, 0);
   // the coupling one can work on

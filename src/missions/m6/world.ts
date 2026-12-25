@@ -12,7 +12,7 @@ import { audio } from '../../audio/audio';
 import { Alps } from './alps';
 import { BEND, BODY, BORES, BRIDGES, FAST, GAP, KM0, LIST, NOSE, RAIL, RAMPS, STATIONS, TAIL, W, X, boreAt, clock, dist, nextBore, speedAt, where, type Bore } from './plan';
 
-const SPAN = { behind: 90, ahead: 180 }, CH = 24, END = 66000;
+const SPAN = { behind: 90, ahead: 180 }, CH = 24, END = 66000, /** there is line behind the last coach too when the mission begins */ FROM = -288;
 interface Kind { name: string; at: Float64Array; meshes: THREE.InstancedMesh[]; /** per place: yaw, z, scale x, scale */ form: Float32Array; /** metres over the rail */ up: Float32Array; pad: number }
 /** Extra lamps beside the line, by their distance: they sweep through the windows. */
 interface Sweep { d: number; z: number; y: number; c: THREE.Color; k: number }
@@ -23,19 +23,22 @@ export const onBridge = (x: number, s: number) => !!inside(BR, NOSE + s - x, 4);
 /** 0 open snow .. 1 thick forest. Ramps climb through woods and clearings where one can jump. */
 const forest = (d: number) => { const k = Math.sin(d / 390) * 0.5 + Math.sin(d / 131 + 2) * 0.35 + 0.3; return Math.max(0, Math.min(1, k)); };
 
+/** Moonlight in the realistic picture, tuned by eye against the lamps in the corridor; the classic one keeps `night` */
+export const REAL_MOON = new THREE.Color(0.45, 0.485, 0.545);
 export class World {
   /** metres run, and m/s */ s = 0; v = FAST; /** seconds by which tonight's train is late */ late: number; readonly night = new THREE.Color(0.62, 0.74, 1);
   /** the tunnel round the player, if any */ bore: Bore | null = null; /** 0 open .. 1 in the tunnel, quick but not instant */ dark = 0;
   /** coach 7 rolls alone since this moment */ loose: { t: number; s: number; v: number; a: number } | null = null; /** the rest of the train has gone this far ahead */ gone = 0;
   private kinds: Kind[] = []; private sweeps: Sweep[] = []; private k = 0; private key = { value: new THREE.Color(0.2, 0.24, 0.34) }; private keyDir = { value: new THREE.Vector3(-0.3, 0.66, -0.78).normalize() }; root = new THREE.Group();
-  private whistled = new Set<number>(); private eared = 0; private station = 0; private wasIn = false; onEnter: (b: Bore) => void = () => {};
+  private whistled = new Set<number>(); private eared = 0; private station = 0; private wasIn = false; huts: [number, number][] = []; posts: number[] = []; onEnter: (b: Bore) => void = () => {};
   private tick = 0; private paceK = -1; private noise: Record<string, ReturnType<Game['loop']>> = {};
 
   constructor(private g: Game) {
     this.late = g.vars.late as number ?? 0; const L = g.level.scene; L.add(this.root);
-    const chunk = (f: (d: number) => boolean) => { const o: number[] = []; for (let d = 0; d < END; d += CH) if (f(d)) o.push(d); return o; };
+    const chunk = (f: (d: number) => boolean) => { const o: number[] = []; for (let d = FROM; d < END; d += CH) if (f(d)) o.push(d); return o; };
     const open = (d: number) => !BORES.some((q) => d - CH / 2 > q.d0 - 2 && d + CH / 2 < q.d1 + 2), bridge = (d: number) => !!inside(BR, d, -4), stop = (d: number) => !!inside(ST, d, 12);
-    this.add('rail_track', {}, Array.from({ length: END / 12 }, (_, i) => i * 12), 6, 'dim');
+    this.add('rail_track', {}, Array.from({ length: (END - FROM) / 12 }, (_, i) => FROM + i * 12), 6, 'dim');
+    for (const n of [0, 1]) this.add('rail_track_snow', { seed: 1 + n }, Array.from({ length: (END - FROM) / 12 }, (_, i) => FROM + i * 12).filter((d) => ((d / 12) & 1) === n && !BORES.some((q) => d + 6 > q.d0 && d - 6 < q.d1)), 6, 'open');
     // how the land lies at every 24 m: long stretches of cutting, of open snow, of slope falling away. Stations and portals stand on open ground
     const land = (d: number) => { if (stop(d) || BORES.some((q) => Math.abs(d - q.d0) < 40 || Math.abs(d - q.d1) < 40)) return 0; const k = Math.sin(d / 230 + 0.8) + 0.5 * Math.sin(d / 97); return Math.max(-1, Math.min(1, Math.sign(k) * Math.round(Math.max(0, Math.abs(k) - 0.45) * 4) / 2)); };
     const g0 = chunk((d) => open(d) && !bridge(d)), ends = (d: number) => [land(d + CH / 2), land(d - CH / 2)] as const; /* +X in a piece is towards the tail: less distance */ const sorts = new Map<string, number[]>();
@@ -53,7 +56,18 @@ export class World {
     // one man on each platform, a little past the station house. He sees what sticks out, as the tunnel does
     this.men = ST.map(([a, e]) => (a + e) / 2 + 9); this.add('station_master', {}, this.men, 2, 'lamps', () => [0, -3.4, 1, 1], () => 0.25);
     this.add('rail_village', {}, BORES.filter((_, i) => i % 5 === 3).map((q) => q.d0 - 330), 16, 'open', () => [0, 44, 1, 1], (i) => ground(BORES.filter((_, j) => j % 5 === 3)[i].d0 - 330, 44));
-    const tr: number[] = [], tf: [number, number, number, number][] = []; for (const d of g0) { if (stop(d)) continue; const n = Math.round(forest(d) * 24); for (let i = 0; i < n; i++) { const h = hash(d * 0.37 + i * 3.1), z = 5 + 30 * h * h, side = hash(d + i * 7.7) < 0.55 ? 1 : -1; const x = d + (hash(d * 1.3 + i) - 0.5) * CH; if (side > 0 && land(x) > 0.2 && z < 11) continue; tr.push(x); tf.push([hash(i + d) * 6, side * z, 1, 0.7 + hash(i * 5 + d) * 0.7]); } }
+    // what the railway itself has put beside its line, each where it is needed: poles for its telephone, huts for the men who keep it clear, fences where snow drifts, a signal before every station and every tunnel
+    const flat = (d: number, r = 1) => { const c = Math.round(d / CH) * CH; for (let i = -r; i <= r; i++) if (!open(c + i * CH) || bridge(c + i * CH) || stop(c + i * CH) || land(c + i * CH) !== 0) return false; return true; };
+    const up = (l: number[], z: number) => (i: number) => ground(l[i], z) + 0.72, row = new Set(chunk((d) => d % 48 === 24 && open(d) && !stop(d) && !bridge(d) && land(d) >= 0 && land(d + CH) >= 0 && land(d - CH) >= 0)), wired = [...row].filter((d) => row.has(d - 48) && open(d - 24) && !bridge(d - 24)), ends_ = [...row].filter((d) => !wired.includes(d) && row.has(d + 48));
+    for (const n of [0, 1]) this.add('rail_rocks', { seed: 5 + n }, g0.filter((d) => land(d - CH / 2) === 1 && land(d + CH / 2) === 1 && ((d / CH) & 1) === n), 13, 'open');
+    this.add('rail_telegraph', {}, wired, 30, 'open'); this.add('rail_telegraph', { last: true }, ends_, 4, 'open');
+    const huts = chunk((d) => flat(d) && hash(d * 0.71) < 0.16).filter((d, i, l) => !i || d - l[i - 1] > 260), side = (d: number) => (hash(d * 1.9) < 0.5 ? 1 : -1); this.huts = huts.map((d) => [d, side(d)]);
+    for (const s of [1, -1]) for (const lit of [true, false]) { const l = huts.filter((d) => side(d) === s && (hash(d * 0.13) < 0.4) === lit); this.add('rail_hut', { side: s, lit, seed: s + 2 }, l, 4, 'open', undefined, up(l, s * 7.2)); }
+    for (const s of [1, -1]) { const l = g0.filter((d) => flat(d, 0) && forest(d) < 0.3 && (hash(Math.floor(d / 120) * 3.3) < 0.5 ? 1 : -1) === s && hash(Math.floor(d / 120) * 1.7) < 0.7); this.add('rail_snow_fence', { side: s, seed: s + 3 }, l, 13, 'open', undefined, up(l, s * 15)); }
+    const posts = [...ST.map(([a]) => a - 170), ...BORES.map((q) => q.d0 - 260)].map((d) => Math.round(d)).filter((d, i, l) => open(d) && !bridge(d) && !stop(d) && l.findIndex((q) => Math.abs(q - d) < 200) === i).sort((a, b) => a - b); this.add('rail_signal', { lit: 'green' }, posts, 2, 'open'); this.posts = posts;
+    const tr: number[] = [], tf: [number, number, number, number][] = []; for (const d of g0) { if (stop(d)) continue; const n = Math.round(forest(d) * 24); for (let i = 0; i < n; i++) { const h = hash(d * 0.37 + i * 3.1), z = 5 + 30 * h * h, side = hash(d + i * 7.7) < 0.55 ? 1 : -1; const x = d + (hash(d * 1.3 + i) - 0.5) * CH; if (side > 0 && land(x) > 0.2 && z < 8.4) continue; if (z < 9.5 && side < 0 && land(x) >= 0) continue; /* the strip under the wires is kept clear */ if (z < 13 && this.huts.some(([q, e]) => e === side && Math.abs(q - x) < 5)) continue; tr.push(x); tf.push([hash(i + d) * 6, side * z, 1, 0.7 + hash(i * 5 + d) * 0.7]); }
+      // along the crest of a cutting the wood stands close: that is what one sees out of a compartment
+      if (land(d) > 0.4) for (let i = 0; i < 9; i++) { const h = hash(d * 0.53 + i * 2.3); tr.push(d + (i + hash(d + i * 1.7) - 5) * CH / 9); tf.push([hash(i * 3 + d) * 6, 8.6 + h * h * 9, 1, 0.55 + hash(i * 7 + d) * 0.6]); } }
     const order = tr.map((_, i) => i).sort((a, b) => tr[a] - tr[b]); this.add('fir_far', { seed: 3 }, order.map((i) => tr[i]), 4, 'open', (i) => tf[order[i]], (i) => ground(tr[order[i]], tf[order[i]][1]) - 0.15);
     this.boards = Array.from({ length: Math.floor(END / 500) }, (_, i) => i * 500 + 600).filter((d) => open(d) && !bridge(d) && !stop(d)); this.add('rail_km_board', {}, this.boards, 2, 'lamps'); for (let i = 0; i < 2; i++) this.number();
     for (const q of pl) for (const u of [-6, 6]) this.sweeps.push({ d: q.d + u, z: -3.6, y: 4.5 + RAIL, c: new THREE.Color(2.6, 1.5, 0.62), k: 1 }); for (const d of lampR) this.sweeps.push({ d, z: -2.0, y: 2.5 + RAIL, c: new THREE.Color(1.3, 1.0, 0.6), k: 0.28 }); this.sweeps.sort((a, b) => a.d - b.d);
@@ -65,7 +79,7 @@ export class World {
       const grp = toDynamic(b); for (const c of grp.children as THREE.Mesh[]) { c.material = m; c.frustumCulled = false; c.renderOrder = 2; c.name = 'line:windows'; this.panes = c; } L.add(grp); }
     // the engine's three lamps: on the snow and the sleepers in front of it, seen from the roofs as a glow
     { const m = psMaterial({ tex: 'light_glow', add: true, light: 'dynamic', depthWrite: false, double: true, glow: 1, color: '#ffe9c0', opacity: 1 }), b = new MeshBuilder(), uv: [[number, number], [number, number], [number, number], [number, number]] = [[0.1, 0.5], [0.9, 0.5], [1, 0], [0, 0]];
-      b.quad('light_glow#add#two', [NOSE - 1, -1.7, 1.6], [NOSE - 1, -1.7, -1.6], [NOSE - 75, -1.6, -9], [NOSE - 75, -1.6, 9], { uv, tess: 12 }); for (const [y, z] of [[-0.1, -0.85], [-0.1, 0.85], [2.7, 0]]) b.quad('light_glow#add#two', [NOSE - 0.4, y - 0.9, z - 0.9], [NOSE - 0.4, y - 0.9, z + 0.9], [NOSE - 0.4, y + 0.9, z + 0.9], [NOSE - 0.4, y + 0.9, z - 0.9], { uv: [[0, 0], [1, 0], [1, 1], [0, 1]], tess: 9 });
+      b.quad('light_glow#add#two', [NOSE - 1, -1.7, 1.6], [NOSE - 1, -1.7, -1.6], [NOSE - 75, -1.6, -9], [NOSE - 75, -1.6, 9], { uv, tess: 12 }); for (const [y, z, x] of [[-0.1, -0.85, NOSE - 0.14], [-0.1, 0.85, NOSE - 0.14], [2.7, 0, NOSE + 0.17]]) b.quad('light_glow#add#two', [x, y - 0.7, z - 0.7], [x, y - 0.7, z + 0.7], [x, y + 0.7, z + 0.7], [x, y + 0.7, z - 0.7], { uv: [[0, 0], [1, 0], [1, 1], [0, 1]], tess: 9 });
       const grp = toDynamic(b); for (const c of grp.children as THREE.Mesh[]) { c.material = m; c.frustumCulled = false; c.renderOrder = 2; c.name = 'line:lamps'; this.beam = c; } L.add(grp); }
     const before = L.onBeforeRender; L.onBeforeRender = (...a) => { before.apply(L, a); this.place(this.run()); };
     // everyone after this mission gets a dark uniform back
@@ -86,7 +100,7 @@ export class World {
 
   private panes: THREE.Mesh | null = null; private beam: THREE.Mesh | null = null; private arc = -1;
   /** Joints in the wire where the shoe jumps: always the same places on the line. Blue-white over the engine, a crackle, and for a moment the snow is lit. */
-  private spark(d: number) { const n = Math.floor(d / 70); if (n === this.arc) return; const first = this.arc < 0; this.arc = n; const g = this.g; if (first || this.loose || hash(n * 3.7) > 0.3 || this.v < 5) return; const at = new THREE.Vector3(-8.6, 6.5 + RAIL, 0), far = Math.abs(g.player.pos.x - at.x); for (let i = 0; i < 9; i++) g.fx.puff('spark', at, new THREE.Vector3(9 + hash(n + i) * 9, 0.5 - hash(n * 2 + i) * 4, (hash(n * 5 + i) - 0.5) * 3), 0.07, 0.35 + hash(i + n) * 0.4, { add: true, glow: 1, g: 5 }); g.fx.puff('light_glow', at, new THREE.Vector3(), 7, 0.13, { add: true, glow: 1, op: 0.9, grow: 0.4 }); if (far < 60) g.sound('spark_burst', at.toArray() as [number, number, number], 0.6, { ref: 5, bus: 'amb' }); }
+  private spark(d: number) { const n = Math.floor(d / 70); if (n === this.arc) return; const first = this.arc < 0; this.arc = n; const g = this.g; if (first || this.loose || hash(n * 3.7) > 0.3 || this.v < 5) return; const at = new THREE.Vector3(-8.6, 6.5 + RAIL, 0), far = Math.abs(g.player.pos.x - at.x); for (let i = 0; i < 9; i++) g.fx.puff('spark', at, new THREE.Vector3(9 + hash(n + i) * 9, 0.5 - hash(n * 2 + i) * 4, (hash(n * 5 + i) - 0.5) * 3), 0.07, 0.35 + hash(i + n) * 0.4, { add: true, glow: 1, g: 5 }); g.fx.puff('light_glow', at, new THREE.Vector3(), 3.6, 0.13, { add: true, glow: 1, op: 0.9, grow: 0.4 }); if (far < 60) g.sound('spark_burst', at.toArray() as [number, number, number], 0.6, { ref: 5, bus: 'amb' }); }
   /** The same moment the picture shows, between two ticks. */
   run(): number { const g = this.g, u = G.uTime.value; let t = u + this.k; if (t < g.time - 0.002 || t > g.time + DT + 0.002) { this.k = g.time - u + DT / 2; t = u + this.k; } return this.loose ? this.s : this.s + (t - g.time) * this.v; }
   /** Kilometre boards, by their distance. Two plates with a number are enough: they stand half a kilometre apart. */
@@ -97,7 +111,7 @@ export class World {
   private alps: Alps | null = null; private bend(s: number) { this.alps ??= new Alps(this.g.level.scene); this.alps.place(this.g.cam.position, NOSE + s, 1 - this.dark); const p = this.g.cam.position.x, d = NOSE + s - p; G.uBend.value.set(this.loose ? G.uBend.value.x : (Math.sin(d / 520) * 0.7 + Math.sin(d / 233 + 1) * 0.3) / BEND, p, 24, 0); }
   /** Put everything where it is after `s` metres. */
   place(s: number) {
-    this.bend(s);
+    this.bend(s); { const f = this.g.fx.weather; if (f) { f.m.visible = this.dark < 0.6; const t = Math.max(1, G.uTime.value); ((f.m.material as THREE.ShaderMaterial).uniforms.wind.value as THREE.Vector3).x = 1.6 + s / t; } } // the train runs through standing snow: what the shader multiplies by the time is the way run so far
     const from = NOSE + s - (TAIL + SPAN.behind), to = NOSE + s + SPAN.ahead + 16;
     for (const k of this.kinds) {
       let a = 0, b = k.at.length; const lo = from - k.pad; while (a < b) { const m = (a + b) >> 1; if (k.at[m] < lo) a = m + 1; else b = m; }
@@ -120,15 +134,18 @@ export class World {
     // light from outside: moon between the trees, lamps of a station
     const d = NOSE + s - p.x, wood = forest(d), cut = wood * (0.5 + 0.5 * Math.sin(d * 0.9) * Math.sin(d * 0.37 + 1)) * 0.55, m = (1 - this.dark) * (inside(ST, d, 0) ? 0.35 : 0.95 - cut); let lamp = 0; const near: Sweep[] = [];
     { let a = 0, e = this.sweeps.length; while (a < e) { const q = (a + e) >> 1; if (this.sweeps[q].d < d - 16) a = q + 1; else e = q; } for (let i = a; i < this.sweeps.length && this.sweeps[i].d < d + 16; i++) { const w = this.sweeps[i], q = (w.d - d) / 3.4; near.push(w); lamp += w.k * Math.exp(-q * q) * (w.k < 1 ? 0.25 : 1.15); } }
+    // realistic picture: a moonlit slope is dark blue-grey beside a lamp. `moon` is the direct light (raised to 2.2 there), `flashReal` what the snow throws in at the windows, together with the lamps that pass
+    const u = g.level.scene.userData, M = REAL_MOON; (u.moon ??= new THREE.Color()).setRGB(M.r * m, M.g * m, M.b * m); (u.flashReal ??= new THREE.Color()).setRGB((M.r * m) ** 2.2 + (lamp * 1.25) ** 2.2, (M.g * m) ** 2.2 + (lamp * 0.8) ** 2.2, (M.b * m) ** 2.2 + (lamp * 0.38) ** 2.2);
     G.uFlash.value.setRGB(this.night.r * m + lamp * 1.25, this.night.g * m + lamp * 0.8, this.night.b * m + lamp * 0.38);
     near.sort((a, e) => Math.abs(a.d - d) - Math.abs(e.d - d)); const sp = g.extraSpots, n = near[0]?.k === 1 ? Math.min(2, near.length) : Math.min(1, near.length); while (sp.length > n) sp.pop();
-    for (let i = 0; i < n; i++) { const w = near[i], q = sp[i] ??= { pos: new THREE.Vector3(), dir: new THREE.Vector3(), color: new THREE.Color(), angle: 0.62, range: 15 }; q.pos.set(NOSE + s - w.d, w.y, w.z); q.dir.set(0, -0.42, 1).normalize(); q.angle = w.k < 1 ? 0.9 : 0.7; q.range = w.k < 1 ? 9 : 15; q.color.copy(w.c).multiplyScalar(w.k < 1 ? 0.6 : 1); }
+    for (let i = 0; i < n; i++) { const w = near[i], q = sp[i] ??= { pos: new THREE.Vector3(), dir: new THREE.Vector3(), color: new THREE.Color(), angle: 0.62, range: 15 }; q.pos.set(NOSE + s - w.d, w.y, w.z); if (w.k < 1) q.dir.set(0, -0.42, 1).normalize(); else q.dir.set(0, -1, 0.55).normalize(); /* platform lamps hang over the platform and reach in at the windows */ q.angle = w.k < 1 ? 0.9 : 0.95; q.range = w.k < 1 ? 9 : 15; q.color.copy(w.c).multiplyScalar(w.k < 1 ? 0.6 : 1); }
     if (g.skill.expert && !this.loose && (this.tick = (this.tick + 1) % 20) === 0) this.look(); this.warn(t); this.rule(b); this.platform(); this.spark(NOSE + s + 8.6); if (this.beam) this.beam.visible = !this.loose; if (this.panes) { const q = (this.panes.material as PsMaterial).uniforms.uOpacity; q.value = 0.5 * (1 - this.dark) * (this.loose ? 0 : 1); this.panes.visible = q.value > 0.02; } this.mix(b, inside(ST, d) ? 1 : 0, inside(BR, d) ? 1 : 0);
   }
 
   /** the brakes have gone on because a hose was parted with a cock open: from then on the train is late */
   brakes = -99;
-  private braking() { const a = this.g.time - this.brakes; return a < 0 || a > 34 ? 1 : a < 8 ? 1 - 0.8 * a / 8 : a < 22 ? 0.2 : 0.2 + 0.8 * (a - 22) / 12; }
+  /** a signal at caution (chance.ts), since when */ slow = -99;
+  private braking() { const e = this.g.time - this.slow; if (e >= 0 && e < 42) return e < 9 ? 1 - 0.67 * e / 9 : e < 29 ? 0.33 : 0.33 + 0.67 * (e - 29) / 13; const a = this.g.time - this.brakes; return a < 0 || a > 34 ? 1 : a < 8 ? 1 - 0.8 * a / 8 : a < 22 ? 0.2 : 0.2 + 0.8 * (a - 22) / 12; }
   /** Let the last coach go: it rolls out and comes to rest in the open. */
   letGo(from?: { s: number; v: number }) {
     const s = from?.s ?? this.s, v = Math.max(3, from?.v ?? this.v), ok = (q: number) => [X(7) - 8, TAIL + 8].every((x) => { const d = NOSE + q - x; return !BORES.some((b) => d > b.d0 - 25 && d < b.d1 + 25) && !inside(BR, d, 20) && !inside(ST, d, 30); }); let D = v * v * 1.35; while (!ok(s + D) && D < 4000) D += 5; this.loose = { t: this.g.time, s, v, a: v * v / (2 * D) };

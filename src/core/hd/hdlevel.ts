@@ -19,14 +19,17 @@ export interface StaticMesh { key: string; /** the room or piece of ground it be
 /** `fn` with every new builder replaced by the fine one. */
 export function withFine<X>(fn: () => X): X { const old = LevelBuilder.newMesh; LevelBuilder.newMesh = () => new FineBuilder(); try { return fn(); } finally { LevelBuilder.newMesh = old; } }
 
+/** Models that stand in for what a mission draws by hand (models() in src/missions/m2/kit.ts). */
+const MODELS = { rain_cape: 1, army_boots: 1 };
 const CELL = 14;
 export class HdLevel {
   b: LevelBuilder; light: BakedLight; meshes: StaticMesh[] = []; /** things that block light, positions only */ casters: THREE.Mesh[] = []; cutCasters: StaticMesh[] = []; tris = 0; props: PropGroup[] = []; private placed: Placed[] = []; private wants: string[] = []; private ones = 0; private fineCache = new WeakMap<object, Map<string, THREE.BufferGeometry> | null>();
   constructor(public level: Level, private lib: HdProps, private land: Land | null = null, readonly arch: Arch | null = null) {
     const moved = (nudge as unknown as Record<string, Record<string, number[] | { d?: number[]; name?: string; o?: Record<string, unknown> }>>)[lib.mission.split('_')[0]] ?? {};
     this.b = withFine(() => hdBuilder(level.source!, (b) => {
-      if (land) (b as LevelBuilder & { hasLand?: (n: string) => boolean }).hasLand = (n) => land.leaves.has(n); // the classic mountains stay away where there are better ones
+      (b as LevelBuilder & { hasLand?: (n: string) => boolean }).hasLand = (n) => !!land?.leaves.has(n) || (n in MODELS && !!lib.place(n, { seed: 1 })); // the classic mountains stay away where there are better ones
       const plain = b.prop.bind(b); b.prop = (name, x, y, z, yaw = 0, o) => {
+        if (/chandelier/.test(name)) o = { ...o, noshadow: true }; // its own lamp hangs in the middle of it: its arms would throw a black star over ceiling and walls, where a ring of small flames leaves no shadow of its own frame
         const c = b as unknown as { seed: number }, mv = moved[[name, ...[x, y, z].map((q) => +q.toFixed(2))].join(' ')], as = Array.isArray(mv) ? { d: mv } : mv ?? {}, ps = lib.place(as.name ?? name, { seed: c.seed, ...o, ...as.o }); if (!ps) return plain(name, x, y, z, yaw, o); const t = o?.noshadow ? b.noshadow : b.detail, d = as.d ?? [0, 0, 0]; t.push([x + d[0], y + d[1], z + d[2]], [0, yaw * Math.PI / 180, 0]); const m = t.m.clone() as unknown as THREE.Matrix4; t.pop(); c.seed++;
         const one = ps.some((p) => p.variant.far) ? ++this.ones : 0; for (const p of ps) this.placed.push({ one, name: p.name, variant: p.variant, on: (p.o.on ?? o?.on) !== false, m: m.clone().multiply(p.m), lo: [], hi: [], shadow: !o?.noshadow }); return b;
       };
@@ -49,8 +52,8 @@ export class HdLevel {
     const cell = (key: string, at: string) => { const k = `${key}|${at}`; let c = cells.get(k); if (!c) cells.set(k, (c = { key, at, pos: [], nor: [], uv: [], lit: [], tint: [], idx: [] })); return c; };
     const caster = (x: number, z: number) => { const k = `${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`; let c = cast.get(k); if (!c) cast.set(k, (c = [])); return c; };
     const twice = b.doubled(), inner = (f: (typeof b.faces)[number]) => b.volAt([0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3), sheet = new Set(this.arch ? b.faces.flatMap((f) => { const v = f.mat.startsWith('vent') ? inner(f) : null; return v?.o.space === 'vent' ? [v] : []; }) : []); // as tools/hd-arch/export.mts has it: a lift car and a crawlway of concrete count as ducts for the ear only
-    for (const [i, f] of b.faces.entries()) {
-      if (f.mat.startsWith('sky') || twice.has(i)) continue; const fm = [0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3, vol = b.volAt(fm); if (vol && sheet.has(vol)) { caster(f.a[0], f.a[2]).push(...f.a, ...f.b, ...f.c, ...f.a, ...f.c, ...f.d); continue; } /* built sheet metal is seen instead; this only throws shadows */ const c = cell(f.mat, where(vol, fm[0], fm[2])), v = c.pos.length / 3, q = b.charts[f.chart];
+    for (const [i, f0] of b.faces.entries()) for (const f of f0.mat.startsWith('sky') || twice.has(i) ? [] : b.skinned(f0)) {
+      const fm = [0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3, vol = b.volAt(fm); if (vol && sheet.has(vol)) { caster(f.a[0], f.a[2]).push(...f.a, ...f.b, ...f.c, ...f.a, ...f.c, ...f.d); continue; } /* built sheet metal is seen instead; this only throws shadows */ const c = cell(f.mat, where(vol, fm[0], fm[2])), v = c.pos.length / 3, q = b.charts[f.chart];
       [f.a, f.b, f.c, f.d].forEach((p, k) => { c.pos.push(...p); c.nor.push(...f.n); c.uv.push(...f.uv[k]); c.lit.push((q.x + 0.5 + f.l[k][0] * (q.tw - 1)) / lay.w, (q.y + 0.5 + f.l[k][1] * (q.th - 1)) / lay.h, -1, 0); c.tint.push(1); });
       c.idx.push(v, v + 1, v + 2, v, v + 2, v + 3); if (!isAlphaName(f.mat)) caster(f.a[0], f.a[2]).push(...f.a, ...f.b, ...f.c, ...f.a, ...f.c, ...f.d);
     }
@@ -58,12 +61,12 @@ export class HdLevel {
     // furniture takes light from the grid: each vertex remembers where to read, kept inside its own room so light never leaks through a wall
     const g = lay.grid, vols = new Map<number, ReturnType<LevelBuilder['volAt']>>(), volAt = (p: V3) => { const k = Math.round(p[0] * 4) * 73856093 ^ Math.round(p[1] * 4) * 19349663 ^ Math.round(p[2] * 4) * 83492791; let v = vols.get(k); if (v === undefined) vols.set(k, (v = b.volAt(p))); return v; };
     const spot: V3 = [0, 0, 0]; let done = 0;
-    for (const [src, shadow] of [[b.detail, true], [b.noshadow, false]] as const) for (const [key, p] of src.parts) {
-      const n = p.pos.length / 3; if (!p.idx.length || (this.arch && key.startsWith('vent_seam'))) continue; const map = new Map<string, { c: ReturnType<typeof cell>; m: Map<number, number> }>(), solid = shadow && !/#glow|#blend|#add/.test(key), cut = isAlphaName(key);
+    for (const [src, shadow, shell] of [[b.detail, true, 1], [b.noshadow, false, 1], [b.outer, true, 0], [b.outerFlat, false, 0]] as const) for (const [key, p] of src.parts) {
+      const n = p.pos.length / 3, idx = shell ? b.seen(!shadow, key, p.idx) : p.idx; if (!idx.length || (this.arch && key.startsWith('vent_seam'))) continue; const map = new Map<string, { c: ReturnType<typeof cell>; m: Map<number, number> }>(), solid = shadow && !/#glow|#blend|#add/.test(key), cut = isAlphaName(key);
       const at = new Float32Array(n * 3), home: string[] = []; for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) spot[k] = p.pos[i * 3 + k] + p.nor[i * 3 + k] * 0.12; const v = volAt(spot); home.push(where(v, spot[0], spot[2])); for (let k = 0; k < 3; k++) { let x = spot[k]; if (v) { const h = (v.max[k] - v.min[k]) / 2, s = Math.min(h, (k === 1 ? g.sy : g.sx) * 0.75); x = Math.min(v.max[k] - s, Math.max(v.min[k] + s, x)); } at[i * 3 + k] = x; } }
-      for (let t = 0; t < p.idx.length; t += 3) {
-        const x = p.pos[p.idx[t] * 3], z = p.pos[p.idx[t] * 3 + 2], ck = home[p.idx[t]]; let q = map.get(ck); if (!q) map.set(ck, (q = { c: cell(key, ck), m: new Map() })); const C = solid && !cut ? caster(x, z) : null;
-        for (let k = 0; k < 3; k++) { const i = p.idx[t + k]; let j = q.m.get(i); if (j === undefined) { j = q.c.pos.length / 3; q.m.set(i, j); q.c.pos.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); q.c.nor.push(p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]); q.c.uv.push(p.uv[i * 2], p.uv[i * 2 + 1]); q.c.lit.push(at[i * 3], at[i * 3 + 1], at[i * 3 + 2], 1); q.c.tint.push(p.tint[i]); } q.c.idx.push(j); C?.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); }
+      for (let t = 0; t < idx.length; t += 3) {
+        const x = p.pos[idx[t] * 3], z = p.pos[idx[t] * 3 + 2], ck = home[idx[t]]; let q = map.get(ck); if (!q) map.set(ck, (q = { c: cell(key, ck), m: new Map() })); const C = solid && !cut ? caster(x, z) : null;
+        for (let k = 0; k < 3; k++) { const i = idx[t + k]; let j = q.m.get(i); if (j === undefined) { j = q.c.pos.length / 3; q.m.set(i, j); q.c.pos.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); q.c.nor.push(p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]); q.c.uv.push(p.uv[i * 2], p.uv[i * 2 + 1]); q.c.lit.push(at[i * 3], at[i * 3 + 1], at[i * 3 + 2], 1); q.c.tint.push(p.tint[i]); } q.c.idx.push(j); C?.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); }
       }
       if ((done += n) > 60000) { done = 0; await breath(); }
     }

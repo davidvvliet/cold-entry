@@ -92,6 +92,8 @@ export class Player {
       const fl = ph.floor(up, 0.05, 0.16); if (!fl || fl.ny < 0.7) continue; up.y = fl.y + 0.01; if (up.y - this.pos.y < 0.38) continue;
       if (ph.overlaps(up, R - 0.03, CROUCH, 0.06)) continue;
       tmp.set(this.pos.x, up.y + 0.45, this.pos.z); tmp2.copy(up).setY(up.y + 0.45); if (!ph.clear('move', tmp, tmp2)) continue;
+      // never through a floor: free straight up over his own head, or free up under the place he climbs to
+      const free = (x: number, z: number) => { tmp.set(x, this.pos.y + 0.5, z); tmp2.set(x, up.y + 0.45, z); return tmp2.y <= tmp.y || this.level.b.isAir([x, tmp.y, z]) && ph.clear('move', tmp, tmp2); }; if (!free(this.pos.x, this.pos.z) && !free(up.x, up.z)) continue;
       const over = m.walk ? null : this.behind(up, fx, fz), rise = up.y - this.pos.y, dur = 0.52 + rise * 0.28 + (over ? 0.28 : 0), way = Math.hypot(up.x - this.pos.x, up.z - this.pos.z) + (over ? Math.hypot(over.x - up.x, over.z - up.z) : 0);
       this.mantle = { from: this.pos.clone(), to: up.clone(), over, t: 0, dur, low: this.crouchT, slope: Math.min(2.6, EXIT * dur * FORE / Math.max(0.2, way)) }; this.events.push({ type: 'mantle', dur, over: !!over, rise }); this.vel.set(0, 0, 0); this.grounded = true; return true;
     }

@@ -27,7 +27,7 @@ const at = (x: number, y: number, z: number, k = 1, ky = k) => new Matrix4().mak
 type Rule = (o: Opts, l: Listener) => { name: string; o: Opts; m: Matrix4 }[];
 const RULES: Record<string, Rule> = {
   barrel_group: (_, l) => l.kids,
-  crate_stack: (_, l) => [{ name: 'pallet', o: { n: 1 }, m: new Matrix4() }, ...l.kids.map((k) => (k.o.w === 0.42 ? { ...k, o: { ...k.o, w: 0.5, h: 0.42, d: 0.45 }, m: k.m.multiply(at(0, 0, 0, 0.83)) } : k))], // the smallest crate is the next one, a little smaller
+  crate_stack: (o, l) => [{ name: 'pallet', o: { n: 1 }, m: new Matrix4() }, ...l.kids.map((k, i) => (o.house && k.o.kind === 'mil' ? { ...k, o: { kind: 'tea', w: 0.9, ...(i % 2 ? { look: 1 } : {}) } } : k.o.w === 0.42 ? { ...k, o: { ...k.o, w: 0.5, h: 0.42, d: 0.45 }, m: k.m.multiply(at(0, 0, 0, 0.83)) } : k))], // the smallest crate is the next one, a little smaller
   pallet: (o, l) => l.spots.slice(0, (o.n as number) ?? 1).map((m) => ({ name: 'pallet', o: { n: 1 }, m })),
   filing_cabinet: (o, l) => { const n = (o.n as number) ?? 1, d = (o.drawers as number) ?? 4, open = o.open as number | undefined; return [...Array.from({ length: n }, (_, i) => ({ name: 'filing_cabinet', o: { drawers: d, n: 1, ...(open !== undefined && Math.floor(open / d) === i ? { open: open % d } : {}) }, m: at((i - (n - 1) / 2) * 0.464, 0, 0) })), ...l.kids]; },
   lockers: (o) => { const n = (o.n as number) ?? 3; return Array.from({ length: n }, (_, i) => ({ name: 'lockers', o: o.open === i ? { n: 1, open: 0, coat: o.coat !== false, wide: o.angle !== undefined } : { n: 1, look: i % 3 }, m: at((i - (n - 1) / 2) * 0.38, 0, 0) })); },
@@ -59,6 +59,14 @@ RULES.steel_shelving = (o) => { const { seed, ...q } = o as Opts & { seed?: numb
 /** What stands on the guard's console comes from the classic function, but not its keyboard's place for a monitor: those belong to the console. */
 RULES.security_console = (o, l) => [{ name: 'security_console', o: { part: 'console', w: o.w ?? 2.4, on: o.on !== false }, m: new Matrix4() }, ...l.kids.filter((k) => k.name !== 'crt')];
 RULES.m1_compact = (o) => [{ name: 'm1_compact', o: { part: 'shelf', l: o.l ?? 4.6, ...(((o.seed as number) ?? 1) % 2 ? {} : { seed: 2 }) }, m: new Matrix4() }, { name: 'm1_compact', o: { part: 'wheel' }, m: new Matrix4().makeRotationZ((o.turn as number) ?? 0.3).setPosition(0, 1.05, 0.055) }];
+/** Papers on the floors of a searched house: folders are only some of them. The number the mission gives says which. */
+const LITTER = [1, 0, 2, 4, 1, 3, 6, 0, 5, 2, 1, 7, 4, 8, 0, 3, 6];
+RULES.folder = (o) => { const { seed, loose, ...q } = o as Opts & { seed?: number; loose?: boolean }, look = loose ? LITTER[Math.abs(seed ?? 0) * 7 % LITTER.length] : 0; return [{ name: 'folder', o: { ...q, ...(look ? { look } : {}) }, m: new Matrix4() }]; };
+/** Torpedoes on their trolley and in the rack: each where the classic function puts one down. */
+RULES.torpedo_trolley = (o) => [{ name: 'torpedo_trolley', o: {}, m: new Matrix4() }, ...(o.loaded ? [{ name: 'torpedo', o: {}, m: at(0, 0.395, 0) }] : [])];
+RULES.m4_cart = () => [...RULES.torpedo_trolley({ loaded: true }, null as never), { name: 'm4_cart', o: { part: 'chock' }, m: new Matrix4() }];
+RULES.m4_rack = (_, l) => [{ name: 'm4_rack', o: { part: 'frame' }, m: new Matrix4() }, ...l.spots.filter((m) => [0.3, 1.16, 2.02].some((y) => Math.abs(m.elements[13] - y) < 1e-3) && Math.abs(Math.abs(m.elements[12]) - 0.34) < 1e-3 && Math.abs(m.elements[14]) < 1e-3).map((m) => ({ name: 'torpedo', o: {}, m }))];
+RULES.ornate_desk = (o) => [{ name: 'exec_desk', o, m: new Matrix4() }];
 RULES.vase = (_, l) => [{ name: 'vase', o: [...l.parts.keys()].some((k) => /leaf/.test(k)) ? { flowers: true } : {}, m: new Matrix4() }];
 /** Slats of one length, stretched along; as many as the height needs, turned as asked, the drawn-up ones flat on each other above the bottom rail. */
 RULES.venetian_blind = (o) => {
@@ -95,8 +103,8 @@ for (const n of ['control_desk', 'radar_console', 'coffee_table']) RULES[n] = (o
 
 export type Box = [number[], number[]];
 const empty = (): Box => [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], grow = (b: Box, p: number[]) => { for (let k = 0; k < 3; k++) { b[0][k] = Math.min(b[0][k], p[k]); b[1][k] = Math.max(b[1][k], p[k]); } };
-/** Outline of the classic prop, or null if there is none of that name. */
-export function outline(name: string, o: Opts): Box | null { const f = classic[name]; if (!f) return null; const b = new MeshBuilder(), q = empty(); f(b, o); for (const p of b.parts.values()) for (let i = 0; i < p.pos.length; i += 3) grow(q, [p.pos[i], p.pos[i + 1], p.pos[i + 2]]); return q; }
+/** Outline of the classic prop, or null if there is none of that name. Tea chests stand where classic has an army crate. */
+export function outline(name: string, o: Opts): Box | null { const f = classic[name]; if (!f) return null; if (name === 'crate' && o.kind === 'tea') o = { ...o, kind: 'mil' }; const b = new MeshBuilder(), q = empty(); f(b, o); for (const p of b.parts.values()) for (let i = 0; i < p.pos.length; i += 3) grow(q, [p.pos[i], p.pos[i + 1], p.pos[i + 2]]); return q; }
 /** Realistic minus classic, in cm, on the sides that are off by more than is accepted; positive: the realistic one reaches further. */
 export function compare(name: string, real: Box, old: Box, all = false): string[] { const ok = (harmless as unknown as Record<string, Record<string, number | string>>)[name] ?? {}; return SIDES.flatMap((s, i) => { const k = i >> 1, d = (i % 2 ? real[1][k] - old[1][k] : old[0][k] - real[0][k]) * 100; return Math.abs(d) > (all ? LIMIT : Math.max(LIMIT, Number(ok[s] ?? 0))) ? [`${s} ${d.toFixed(0)}`] : []; }); }
 

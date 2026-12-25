@@ -10,7 +10,7 @@ import { Blood } from './blood';
 export class Fx {
   private decals: { m: THREE.Mesh; t: number }[] = []; private di = 0; private puffs: { m: THREE.Mesh; t: number; life: number; v: THREE.Vector3; grow: number; g: number }[] = [];
   private cases: { m: THREE.Object3D; v: THREE.Vector3; w: THREE.Vector3; t: number; n: number; heavy: boolean; kind: string; done: ((p: THREE.Vector3, s: Surface) => void) | null }[] = []; private mats = new Map<string, PsMaterial>(); private plane = new THREE.PlaneGeometry(1, 1);
-  onBounce: (p: THREE.Vector3, s: Surface, v: number, first: boolean) => void = () => {}; private weather: { m: THREE.Points; kind: 'snow' | 'rain'; box: number } | null = null;
+  onBounce: (p: THREE.Vector3, s: Surface, v: number, first: boolean) => void = () => {}; /** a mission may change its wind */ weather: { m: THREE.Points; kind: 'snow' | 'rain'; box: number } | null = null;
   private bleeding: Blood; constructor(private level: Level) { this.bleeding = new Blood(level); level.scene.userData.fx = this; }
   /** A man is hit at `point` by something going along `dir`: what flies, what lands, what soaks into his clothes. `blade`: a stab. `quiet`: nothing in the air. */
   blood(point: THREE.Vector3, dir: THREE.Vector3, part: 'head' | 'torso' | 'limb', model: CharacterModel, opts?: { blade?: boolean; quiet?: boolean }) { this.bleeding.hit(point, dir, part, model, opts); }

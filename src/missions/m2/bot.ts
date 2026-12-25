@@ -101,14 +101,14 @@ class Player {
   *away(): G {
     const b = this.b, g = this.g;
     yield* b.to([19, 0, 36.6], { mode: 'crouch' }); yield* this.line([[19, 0, 34], [19, 0, 28], [36.4, 0, 28]]); b.say('under the grating, waiting for them to spread out'); yield* this.under(Math.max(20, Math.min(g.skill.expert ? 265 : 185, 1490 - this.t.v.T)), () => true);
-    const out: V3 = [36.6, 0, 28.9]; yield* this.under(0, () => this.dark() > 5 && Math.abs(g.player.pos.x - 36.4) < 0.5 && !this.watched(out, [40.8, 0, 28.9], 15)); yield* this.lid([36, 0, 28], 'lid_jeep', out);
+    const out: V3 = [36.2, 0, 28.9]; yield* this.under(0, () => this.dark() > 5 && Math.abs(g.player.pos.x - 36.4) < 0.5 && !this.watched(out, [40.8, 0, 28.9], 15)); yield* this.lid([36, 0, 28], 'lid_jeep', out);
     b.say('out of the trench'); yield* this.shadow([56.3, 0, 54]); yield* b.go([56.4, 0, 54.1], { mode: 'crouch' }); b.failed = null; yield* b.use([56.7, 0.35, 54.9], () => !!g.over, 2.4);
   }
   *home(from: 'hall' | 'house'): G {
     const b = this.b;
     // From the trench: four metres in the open, then the tower's own platform hides him.
     if (from === 'hall') { yield* b.go([20.4, 0, 36.6], { mode: 'crouch' }); return yield* this.away(); } // the whole post is in the yard now: under the floor until they have spread out
-    const out: V3 = [36.6, 0, 28.9]; yield* this.line([[44, 0, 28], [36.4, 0, 28]]); yield* b.wait(3); yield* b.wait(() => this.dark() > 6 && !this.watched(out, [40.8, 0, 28.9], 14), 240); yield* this.lid([36, 0, 28], 'lid_jeep', out); yield* this.shadow([56.3, 0, 54]);
+    const out: V3 = [36.2, 0, 28.9]; yield* this.line([[44, 0, 28], [36.4, 0, 28]]); yield* b.wait(3); yield* b.wait(() => this.dark() > 6 && !this.watched(out, [40.8, 0, 28.9], 14), 240); yield* this.lid([36, 0, 28], 'lid_jeep', out); yield* this.shadow([56.3, 0, 54]);
     if (b.failed) return; yield* b.go([56.4, 0, 54.1], { mode: 'crouch' }); b.failed = null; yield* b.use([56.7, 0.35, 54.9], () => !!this.g.over, 2.4);
   }
   *careful(): G { yield* this.into(); yield* this.radar(); yield* this.backDown(); yield* this.house(); yield* this.orlov(); yield* this.radio(); yield* this.toTrench(); yield* this.power(); yield* this.home('hall'); }

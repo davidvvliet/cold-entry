@@ -33,7 +33,7 @@ export class Cctv {
     for (const c of CAMS) { const st = this; g.targets.push({ pos: new THREE.Vector3(...c.pos), r: 0.2, on: !this.s.dead.includes(c.id), hit(p) { this.on = false; st.smash(c.id, p); } }); }
     g.every(0.25, () => this.step(0.25), 0);
   }
-  get limitClock() { return this.g.skill.easy ? 300 : this.g.skill.expert ? 120 : 180; }
+  get limitClock() { return this.g.skill.easy ? 300 : this.g.skill.expert ? 150 : 180; }
   get limitSlips() { return this.g.skill.easy ? 4 : this.g.skill.expert ? 2 : 3; }
   private smash(n: number, p: THREE.Vector3) { const g = this.g; this.s.dead.push(n); this.s.known = this.s.known.filter((q) => q !== n); g.sound('spark_burst', p, 0.8); g.sound('glass_break', p, 0.4); g.noise(p, 7, 'break'); }
 

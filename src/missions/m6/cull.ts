@@ -6,7 +6,7 @@ import { BODY, GAP, PITCH, ROOF, X } from './plan';
 /** Which coach this belongs to; the engine and everything beside the line is -1. */
 const coach = (x: number) => (x < -GAP / 2 ? -1 : Math.max(0, Math.min(7, Math.floor((x + GAP / 2) / PITCH))));
 /** Skin, roof, running gear and gangways are seen from outside; everything else only from within, or through a window beside you. */
-const skin = (x: number, y: number, z: number) => Math.abs(z) > 1.435 || y > 2.62 || y < -0.03 || (() => { const u = x - Math.floor((x + GAP / 2) / PITCH) * PITCH; return u < 0.05 || u > BODY - 0.05; })();
+const skin = (x: number, y: number, z: number) => x < -GAP / 2 || Math.abs(z) > 1.435 || y > 2.62 || y < -0.03 || (() => { const u = x - Math.floor((x + GAP / 2) / PITCH) * PITCH; return u < 0.05 || u > (x > X(7) ? 13.25 : BODY - 0.05); })();
 interface Part { m: THREE.Object3D; c: number; out: boolean; /** running gear */ low?: boolean }
 const pids = new WeakMap<object, number>(); let pn = 0; const pid = (o: object) => { let i = pids.get(o); if (i === undefined) pids.set(o, (i = ++pn)); return i; };
 

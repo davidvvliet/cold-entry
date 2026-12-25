@@ -68,8 +68,6 @@ Measured with `node tools/test-rules.mjs`. Standing / crouched:
 | 0.13 dark | 0.4 / 2.5 s | 3.6 s / never | never | never |
 
 ## To do with the next bake
-- Thunder: helmet and gas mask on the crate stack in the store (`src/missions/m2/build.ts`): today both are inside the crates (y 1.2; measured crate tops 1.40, so the helmet cannot be seen at all). New places: helmet 46.8, 1.405, 9.65; gas mask 46.8, 1.405, 10.05 (clear of the ammunition box at x 46.2 to 46.45, z 9.6 to 9.85, and of the gap between the crates at x 46.6). Changes the fingerprint, so bake both looks again with it.
-- Thunder: helmet over the upper bunk (`b.prop('helmet', 33.3, 1.75, 5.7, 20)`): it floats 22 cm above the pillow (1.53). Put it on the foot end of that bunk; measure the top of the blanket there first.
 - Submarine pen: the ropes from the casing (`src/missions/m4/dress.ts`, "moorings") end in the air between the two posts of each bollard. Let them go round one post; both looks.
 - Pen, workshop: `dress.ts` lays the same torpedo twice at -15.9, -9.3 (as the load of the trolley and once more 2.5 cm higher). Take out the single `torpedo`; nothing refers to it (searched 24 Dec).
 - Embassy, ballroom: the curtains of `sash()` (`m3/kit.ts`, called in `house.ts`) cut through the window sill and the skirting and end in a stair-stepped edge. Hang them in front of the sill (at least 6 cm clear of the wall) and let them end 2 cm above the floor.

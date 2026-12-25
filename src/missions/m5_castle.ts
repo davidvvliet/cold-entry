@@ -42,6 +42,7 @@
  */
 import type { MissionInfo } from '../game';
 import { build as castle } from './m5/castle';
+import { outsides } from './m5/outside';
 import type { LevelBuilder } from '../world/builder';
 export { start } from './m5/script';
 export { bot } from './m5/bots';
@@ -61,4 +62,4 @@ export const info: MissionInfo = {
   fog: { color: '#10151f', near: 26, far: 135, max: 0.92 }, sky: { top: '#0a1120', horizon: '#1b2434', stars: 0.5, moon: [-0.62, 0.62, 0.5], clouds: 0.85 }, weather: 'snow', weatherAmount: 1,
   pistol: { mags: [13, 13], chambered: true, suppressor: 'good', jams: 1 }, cold: 1, start: 'start',
 };
-export function build(b: LevelBuilder) { castle(b); }
+export function build(b: LevelBuilder) { castle(b); outsides(b); }

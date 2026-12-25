@@ -4,17 +4,36 @@ import { buildCollision, layoutSamples, fingerprint, type SampleLayout } from '.
 import { Physics, dynBox, type DynBox } from './physics';
 import { Nav } from './nav';
 import { SoundGraph } from './soundgraph';
-import { MeshBuilder, matInfo, type V3 } from '../core/mesh';
+import { MeshBuilder, matInfo, type Part, type V3 } from '../core/mesh';
+import { OuterLight } from './outerlight';
 import { materialFromKey, setProbe, G, type Probe, type PsMaterial } from '../core/psmaterial';
 import { toDynamic } from '../core/toMesh';
 import { url } from '../core/assets';
 import { props } from '../props/index';
 
 interface Layer { name: string; max: number; mono: boolean; runs: Uint8Array; data: Uint8Array; count: number; w: number }
-export interface SkyDef { top: string; horizon: string; ground?: string; stars?: number; moon?: V3; clouds?: number; glow?: string; glowDir?: V3 }
+export interface SkyDef { top: string; horizon: string; ground?: string; stars?: number; moon?: V3; clouds?: number; glow?: string; glowDir?: V3; /** the picture bends far ahead (G.uBend): a train on its line */ curved?: boolean }
 
 /** Which built leaf (tools/hd-props/sets/doors.py) the realistic picture shows for a door finish; the classic picture does not use it. */
 const LEAF: Record<string, string> = { door_office: 'leaf_office', door_steel: 'leaf_steel', door_steel_b: 'leaf_steel_b', painted_metal_grey: 'leaf_metal', painted_metal_grey_b: 'leaf_metal', painted_door: 'leaf_painted', painted_door_b: 'leaf_painted_b', painted_door_c: 'leaf_painted_c', castle_door: 'leaf_castle' };
+/** A portal's ironwork: three bands with a pair of scrolls each and rows of studs. It lies over the straps of the built leaf, so it fits both pictures. */
+function ironwork(d: DoorDef, s: 1 | -1): [MeshBuilder, (b: MeshBuilder) => void] {
+  const w = d.w, h = d.h, z = s * 0.03, M = 'hull_black';
+  const make = (b: MeshBuilder) => {
+    const bands = b.fine ? [0.3, h * 0.54, h - 0.3] : [h * 0.158, h * 0.518, h * 0.84]; // the classic leaf has its bands in the picture
+    const bar = (x0: number, y0: number, x1: number, y1: number, k: number, t = 0.014) => b.box(M, [Math.hypot(x1 - x0, y1 - y0) + k * 0.4, k, t], [(x0 + x1) / 2, (y0 + y1) / 2, z], { rot: [0, 0, Math.atan2(y1 - y0, x1 - x0)], tess: 9 });
+    const stud = (x: number, y: number, r = 0.013) => b.cyl(M, r, r * 0.45, 0.014, [x, y, z + s * 0.009], { rot: [s * Math.PI / 2, 0, 0], seg: 6 });
+    for (const y of bands) {
+      if (b.fine) bar(0.01, y, w - 0.07, y, 0.07, 0.02); if (b.fine) bar(w - 0.12, y - 0.035, w - 0.045, y, 0.03); if (b.fine) bar(w - 0.12, y + 0.035, w - 0.045, y, 0.03);
+      if (b.fine) for (let i = 0; i < 6; i++) stud(0.06 + i * (w - 0.2) / 5, y);
+      for (const v of [1, -1]) for (const at of [0.16, 0.52]) { // scroll: leaves the band, runs along it and curls back
+        const c: [number, number][] = [[0, 0.03], [0.07, 0.115], [0.16, 0.15], [0.225, 0.115], [0.215, 0.065], [0.165, 0.07]];
+        for (let i = 0; i < c.length - 1; i++) bar(w * at + c[i][0], y + v * c[i][1], w * at + c[i + 1][0], y + v * c[i + 1][1], 0.026 - i * 0.002);
+      }
+    }
+    if (!b.fine) return; const n = Math.max(4, Math.round(w / 0.24)); for (const y of [0.09, (bands[0] + bands[1]) / 2, (bands[1] + bands[2]) / 2, h - 0.09]) for (let i = 0; i < n; i++) { const x = (i + 0.5) * w / n; if (Math.abs(y - 1.03) > 0.14 || x < w - 0.2) stud(x, y, 0.021); }
+  }, b = new MeshBuilder(); make(b); return [b, make];
+}
 export class Door {
   group = new THREE.Group(); box: DynBox; angle = 0; target = 0; speed = 2.6; locked: boolean; leaf: THREE.Group; private pivot = new THREE.Vector3(); private yaw0: number; private closedAt = 0;
   lastProbe = -1;
@@ -32,6 +51,7 @@ export class Door {
     // leaf geometry runs from the hinge along local +X
     if (d.axis === 'x') { this.pivot.set(d.pos[0] + (lo ? -half : half), d.pos[1] + 0.008, d.pos[2]); this.yaw0 = lo ? 0 : Math.PI; }
     else { this.pivot.set(d.pos[0], d.pos[1] + 0.008, d.pos[2] + (lo ? -half : half)); this.yaw0 = lo ? -Math.PI / 2 : Math.PI / 2; }
+    if (d.iron) this.group.add(toDynamic(...ironwork(d, d.iron * (d.axis === 'x' ? Math.cos(this.yaw0) : Math.sin(this.yaw0)) > 0 ? 1 : -1)));
     this.box = dynBox([w / 2 + 0.018, d.h / 2, d.t / 2 + 0.01] /* a little into the frame: else men see, and bullets pass, through a 1 cm crack each side of a shut door */, d.metal ? 'metal' : 'wood', { tag: this, sight: !d.glass });
     if (d.open) { this.angle = this.target = 1; }
     this.place();
@@ -140,8 +160,9 @@ export class Level {
     for (const c of this.b.charts) for (let j = 0; j < c.th; j++) { let s = c.first + j * c.tw, o = ((c.y + j) * W + c.x) * 4; for (let i = 0; i < c.tw; i++, s++, o += 4) { bytes[o] = toByte(lin[s * 3]); bytes[o + 1] = toByte(lin[s * 3 + 1]); bytes[o + 2] = toByte(lin[s * 3 + 2]); bytes[o + 3] = toByte(flash[s]); } }
     this.lm.needsUpdate = true;
     for (const v of this.vertAttr) { const a = v.attr.array as Uint8Array; for (let i = 0, s = v.first; i < v.count; i++, s++) { a[i * 4] = toByte(lin[s * 3]); a[i * 4 + 1] = toByte(lin[s * 3 + 1]); a[i * 4 + 2] = toByte(lin[s * 3 + 2]); a[i * 4 + 3] = toByte(flash[s]); } v.attr.needsUpdate = true; }
+    for (const o of this.outerLight) o.fill(lin, flash, toByte);
   }
-  private dirty = false;
+  private outerLight: OuterLight[] = []; private dirty = false;
   /** Switch a lamp or a whole group. */
   setLight(idOrGroup: string, on: boolean, broken = false) {
     for (const l of this.lamps) {
@@ -203,30 +224,30 @@ export class Level {
     const { b } = this, W = b.atlas.w, H = b.atlas.h;
     this.bytes = new Uint8Array(W * H * 4); this.lm = new THREE.DataTexture(this.bytes, W, H, THREE.RGBAFormat); this.lm.magFilter = this.lm.minFilter = THREE.LinearFilter; this.lm.colorSpace = THREE.NoColorSpace; this.lm.generateMipmaps = false;
     const cell = 14, bucket = new Map<string, { mat: string; f: number[] }>();
-    const twice = b.doubled(); b.faces.forEach((f, i) => { if (f.mat.startsWith('sky') || twice.has(i)) return; const k = `${f.mat}|${Math.floor(f.a[0] / cell)}|${Math.floor(f.a[2] / cell)}`; let q = bucket.get(k); if (!q) bucket.set(k, (q = { mat: f.mat, f: [] })); q.f.push(i); });
+    const twice = b.doubled(); const shell = b.faces.flatMap((f, i) => (f.mat.startsWith('sky') || twice.has(i) ? [] : b.skinned(f))); shell.forEach((f, i) => { const k = `${f.mat}|${Math.floor(f.a[0] / cell)}|${Math.floor(f.a[2] / cell)}`; let q = bucket.get(k); if (!q) bucket.set(k, (q = { mat: f.mat, f: [] })); q.f.push(i); });
     const mats = new Map<string, PsMaterial>(), mat = (k: string, l: 'lightmap' | 'vertex') => { const id = l + k; let m = mats.get(id); if (!m) mats.set(id, (m = materialFromKey(k, l, this.lm))); return m; };
     for (const { mat: mk, f } of bucket.values()) {
       const n = f.length * 4, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), lu = new Float32Array(n * 2), idx: number[] = []; let v = 0;
       for (const i of f) {
-        const q = b.faces[i], c = b.charts[q.chart];
+        const q = shell[i], c = b.charts[q.chart];
         [q.a, q.b, q.c, q.d].forEach((p, k) => { pos.set(p, v * 3); nor.set(q.n, v * 3); uv.set(q.uv[k], v * 2); lu[v * 2] = (c.x + 0.5 + q.l[k][0] * (c.tw - 1)) / W; lu[v * 2 + 1] = (c.y + 0.5 + q.l[k][1] * (c.th - 1)) / H; v++; });
         idx.push(v - 4, v - 3, v - 2, v - 4, v - 2, v - 1);
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('lmuv', new THREE.BufferAttribute(lu, 2)); g.setIndex(idx);
       const m = new THREE.Mesh(g, mat(mk, 'lightmap')); m.matrixAutoUpdate = false; m.userData.classicOnly = true; this.scene.add(m);
     }
-    const parts = [...b.detail.parts.entries(), ...b.noshadow.parts.entries()];
-    parts.forEach(([mk, p], k) => {
-      const lay = this.lay.verts[k]; if (!p.idx.length) return;
-      const pos = new THREE.BufferAttribute(new Float32Array(p.pos), 3), nor = new THREE.BufferAttribute(new Float32Array(p.nor), 3), uv = new THREE.BufferAttribute(new Float32Array(p.uv), 2), tint = new THREE.BufferAttribute(new Float32Array(p.tint), 1), light = new THREE.BufferAttribute(new Uint8Array(lay.count * 4), 4, true);
-      this.vertAttr.push({ attr: light, first: lay.first, count: lay.count });
-      const cells = new Map<string, number[]>(); for (let i = 0; i < p.idx.length; i += 3) { const a = p.idx[i] * 3, key = `${Math.floor(p.pos[a] / cell)}|${Math.floor(p.pos[a + 2] / cell)}`; let c = cells.get(key); if (!c) cells.set(key, (c = [])); c.push(p.idx[i], p.idx[i + 1], p.idx[i + 2]); }
+    const parts = [...b.detail.parts.entries(), ...b.noshadow.parts.entries()], own = b.detail.parts.size, out = [...b.outer.parts].map((q) => [...q, false] as const).concat([...b.outerFlat.parts].map((q) => [...q, true] as const) as never);
+    const put = (mk: string, p: Part, idx0: number[], light: THREE.BufferAttribute) => {
+      const pos = new THREE.BufferAttribute(new Float32Array(p.pos), 3), nor = new THREE.BufferAttribute(new Float32Array(p.nor), 3), uv = new THREE.BufferAttribute(new Float32Array(p.uv), 2), tint = new THREE.BufferAttribute(new Float32Array(p.tint), 1);
+      const cells = new Map<string, number[]>(); for (let i = 0; i < idx0.length; i += 3) { const a = idx0[i] * 3, key = `${Math.floor(p.pos[a] / cell)}|${Math.floor(p.pos[a + 2] / cell)}`; let c = cells.get(key); if (!c) cells.set(key, (c = [])); c.push(idx0[i], idx0[i + 1], idx0[i + 2]); }
       for (const idx of cells.values()) {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('uv', uv); g.setAttribute('tint', tint); g.setAttribute('light', light); g.setIndex(idx);
         const bb = new THREE.Box3(); for (const i of idx) bb.expandByPoint(tmp.set(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2])); g.boundingBox = bb; g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
         const m = new THREE.Mesh(g, mat(mk, 'vertex')); m.matrixAutoUpdate = false; m.userData.classicOnly = true; if (mk.includes('#blend') || mk.includes('#add')) m.renderOrder = 2; this.scene.add(m);
       }
-    });
+    };
+    parts.forEach(([mk, p], k) => { const lay = this.lay.verts[k], idx = b.seen(k >= own, mk, p.idx); if (!idx.length) return; const light = new THREE.BufferAttribute(new Uint8Array(lay.count * 4), 4, true); this.vertAttr.push({ attr: light, first: lay.first, count: lay.count }); put(mk, p, idx, light); });
+    for (const [mk, p, flat] of out) if (p.idx.length) { const o = new OuterLight(b, this.lay, p, b.outerOn.filter((q) => q.flat === flat && q.mat === mk)); this.outerLight.push(o); put(mk, p, p.idx, o.attr); }
     this.compose();
   }
 

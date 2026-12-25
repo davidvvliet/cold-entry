@@ -4,6 +4,7 @@ import type { Game, MissionInfo, Shot } from '../game';
 import type { Bot } from '../bot';
 import { build as pen } from './m4/build';
 import { machines } from './m4/machines';
+import { outsides } from './m4/outside';
 import { people, PLACE, timetable } from './m4/people';
 import { water, inDock } from './m4/water';
 import { play } from './m4/bot';
@@ -29,7 +30,7 @@ export const info: MissionInfo = {
   fog: { color: '#1f160c', near: 12, far: 92, max: 0.8 }, grade: { sat: 0.94, contrast: 1.05, tint: [1.02, 1, 0.96] }, cold: 0.4,
   pistol: { mags: [], chambered: true, suppressor: 'good', jams: 0 }, start: 'start', par: 560,
 };
-export function build(b: LevelBuilder) { pen(b); }
+export function build(b: LevelBuilder) { pen(b); outsides(b); }
 
 export function start(g: Game) {
   const v = g.vars, X = g.skill.expert; v.clock ??= 0;

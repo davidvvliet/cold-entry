@@ -4,6 +4,7 @@
   "armor_steel": {"size": 0.5, "surface": "metal", "alpha": false},
   "asphalt": {"size": 3, "surface": "concrete", "alpha": false},
   "asphalt_b": {"size": 3, "surface": "concrete", "alpha": false},
+  "asphalt_damp": {"size": 3, "surface": "concrete", "alpha": false},
   "asphalt_wet": {"size": 3, "surface": "concrete", "alpha": false},
   "backdrop_ball": {"size": 13, "surface": "fabric", "alpha": false, "fit": [13, 7]},
   "balaclava": {"size": 0.3, "surface": "fabric", "alpha": false},
@@ -90,6 +91,7 @@
   "coach_notices": {"size": 0.4, "surface": "metal", "alpha": false},
   "coach_painted": {"size": 2.6, "surface": "wood", "alpha": false},
   "coach_plates": {"size": 0.4, "surface": "metal", "alpha": false},
+  "coach_posters": {"size": 1.2, "surface": "fabric", "alpha": false},
   "coach_roof": {"size": 5.6, "surface": "metal", "alpha": false},
   "coach_skin_blue": {"size": 3.3, "surface": "metal", "alpha": false},
   "coach_skin_green": {"size": 3.3, "surface": "metal", "alpha": false},
@@ -290,6 +292,7 @@
   "poster_b": {"size": 0.6, "surface": "fabric", "alpha": false, "fit": [0.6, 0.85]},
   "poster_c": {"size": 0.6, "surface": "fabric", "alpha": false, "fit": [0.6, 0.85]},
   "poster_d": {"size": 0.6, "surface": "fabric", "alpha": false, "fit": [0.6, 0.85]},
+  "puddle": {"size": 3, "surface": "water", "alpha": false},
   "radar_screen": {"size": 0.5, "surface": "glass", "alpha": false, "fit": [0.5, 0.5]},
   "raindrop": {"size": 0.02, "surface": "water", "alpha": true},
   "raised_floor": {"size": 2.4, "surface": "tile", "alpha": false},
@@ -327,6 +330,7 @@
   "stage_black": {"size": 2.4, "surface": "stone", "alpha": false},
   "stage_boards": {"size": 2.4, "surface": "wood", "alpha": false},
   "stained_glass": {"size": 1.4, "surface": "glass", "alpha": false, "fit": [1.4, 2.6]},
+  "stucco_london": {"size": 2, "surface": "concrete", "alpha": false},
   "suit_black": {"size": 0.6, "surface": "fabric", "alpha": false},
   "suit_brown": {"size": 0.6, "surface": "fabric", "alpha": false},
   "suit_grey": {"size": 0.6, "surface": "fabric", "alpha": false},
@@ -370,5 +374,9 @@
   "wine_label": {"size": 0.09, "surface": "fabric", "alpha": false, "fit": [0.09, 0.09]},
   "woodchip": {"size": 1.6, "surface": "concrete", "alpha": false},
   "wool_navy": {"size": 0.5, "surface": "fabric", "alpha": false},
-  "wool_olive": {"size": 0.6, "surface": "fabric", "alpha": false}
+  "wool_olive": {"size": 0.6, "surface": "fabric", "alpha": false},
+  "wall_marks": {"size": 1, "surface": "dirt", "alpha": true},
+  "wall_signs_ru": {"size": 1, "surface": "dirt", "alpha": true},
+  "wall_signs_de": {"size": 1, "surface": "dirt", "alpha": true},
+  "wall_signs_en": {"size": 1, "surface": "dirt", "alpha": true}
 }

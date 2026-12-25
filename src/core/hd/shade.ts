@@ -56,7 +56,7 @@ fn through(q: vec3f, col: vec3f, range: f32) -> f32 { let d2 = dot(q, q); return
 struct Beam { e: vec3f, l: vec3f, q: f32, d: f32 };
 fn beam(l: ptr<function, Lamp>, P: vec3f) -> Beam {
   var b: Beam; let t = (*l).pos - P; let d2 = dot(t, t); b.d = sqrt(d2); b.l = t / max(b.d, 1e-4); b.q = -dot(b.l, (*l).dir); var f = 1. / (d2 + .12);
-  if ((*l).kind > 1.5) { f *= max(b.q, 0.) * .9 + .06 * smoothstep(-1.2, .1, b.q); } else if ((*l).kind > .5) { f *= smoothstep((*l).co, (*l).ci, b.q); } else if ((*l).fire > .5) { f = mix(.22, 1., smoothstep(-.98, .05, -b.l.y)) / (d2 + .3); }
+  if ((*l).kind > 1.5) { f *= max(b.q, 0.) * .9 + .06 * smoothstep(-1.2, .1, b.q); } else if ((*l).kind > .5) { f *= smoothstep((*l).co, (*l).ci, b.q); } else if ((*l).fire > .5) { f = mix(.22, 1., smoothstep(-.98, .05, -b.l.y)) / (d2 + .3); } else if ((*l).fire > .3 && (*l).fire < .38) { f *= d2 / (d2 + .1); /* a wall lamp: its cloth shades spread the light, so the wall a hand's breadth behind it does not burn out */ }
   f *= max(0., 1. - sq(b.d / (*l).range)); b.e = (*l).col * f; return b;
 }
 struct Surf { alb: vec3f, n: vec3f, v: vec3f, f0: vec3f, rough: f32, metal: f32, coat: f32, sheen: f32, kind: i32, nv: f32 };
@@ -73,10 +73,11 @@ fn lobe(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f {
   return s.alb * (1. - s.metal) * e * wrap + spec(s, L, e, solid) * max(nl, 0.);
 }
 fn velvet(s: Surf, nh: f32, nl: f32) -> vec3f { let q = 1. / .45; return mix(vec3f(1.), s.alb, .6) * s.sheen * (2. + q) * pow(max(1. - nh * nh, 1e-4), q * .5) / 6.2831853 / (4. * (nl + s.nv - nl * s.nv)) * .5; }
-fn spec(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f {
-  let nl = max(dot(s.n, L), 1e-3); let H = normalize(L + s.v); let nh = sat(dot(s.n, H)); let vh = sat(dot(s.v, H)); let a = max(s.rough * s.rough, .006); let wide = a * a / (a * a + solid * .0796);
+fn spec(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f { return specWide(s, L, e, solid, 0.); }
+fn specWide(s: Surf, L: vec3f, e: vec3f, solid: f32, blur: f32) -> vec3f {
+  let nl = max(dot(s.n, L), 1e-3); let H = normalize(L + s.v); let nh = sat(dot(s.n, H)); let vh = sat(dot(s.v, H)); let a = min(sqrt(sq(max(s.rough * s.rough, .006)) + blur * blur), 1.); let wide = a * a / (a * a + solid * .0796); let ac = min(sqrt(.0036 + blur * blur), 1.);
   var o = fres(s.f0, vh) * dggx(nh, a) * vsmith(s.nv, nl, a) * wide;
-  if (s.coat > 0.) { let k = (.04 + .96 * pow(1. - vh, 5.)) * s.coat; let w2 = .0036 / (.0036 + solid * .0796); o = o * (1. - k) + k * dggx(nh, .06) * vsmith(s.nv, nl, .06) * w2; }
+  if (s.coat > 0.) { let k = (.04 + .96 * pow(1. - vh, 5.)) * s.coat; let w2 = ac * ac / (ac * ac + solid * .0796); o = o * (1. - k) + k * dggx(nh, ac) * vsmith(s.nv, nl, ac) * w2; }
   if (s.sheen > 0.) { o += velvet(s, nh, nl); }
   return min(o * PI, vec3f(60.)) * e;
 }
@@ -95,7 +96,7 @@ fn lampLit(l: ptr<function, Lamp>, P: vec3f, s: Surf, b: Beam) -> vec3f {
     if (s.sheen > 0.) { o += velvet(s, nh, max(nl, 1e-3)) * nl; }
     return matte(s, b.l, b.e) + min(o * PI, vec3f(60.)) * b.e;
   }
-  let shade = (*l).fire > .3 && (*l).fire < .5; let rad = select((*l).rad, .17, shade); let cr = dot(to, r) * r - to; let near = to + cr * sat(rad / max(length(cr), 1e-4)); let solid = PI * rad * rad / max(b.d * b.d, 1e-3); let L = normalize(near); var q = s; var weak = 1.; if ((*l).fire > .5) { q.rough = max(q.rough, .62); q.coat = 0.; q.f0 *= .5; } else if (shade) { q.rough = max(q.rough, .5); q.coat *= .04; q.f0 *= .6; weak = .3; } else if ((*l).fire > .1) { q.coat = 0.; q.rough = max(q.rough, .6); weak = .1; /* light that stands for what comes from elsewhere: there is no lamp to be mirrored */ } /* a shade of cloth is far less bright than the bulb in it; flames are no ball of light: in polished wood they are a broad warm sheen */ return matte(s, b.l, b.e) + spec(q, L, b.e * weak, solid) * max(dot(s.n, L), 0.);
+  let shade = (*l).fire > .3 && (*l).fire < .5; let rad = select((*l).rad, .17, shade); /* a third of the lamp is mirrored as a ball, the rest widens the highlight like a bell: a chandelier is many small flames and no plate with an edge */ let core = rad * .35; let blur = rad * .325 / max(b.d, .05); let cr = dot(to, r) * r - to; let near = to + cr * sat(core / max(length(cr), 1e-4)); let solid = PI * core * core / max(b.d * b.d, 1e-3); let L = normalize(near); var q = s; var weak = 1.; if ((*l).fire > .5) { q.rough = max(q.rough, .62); q.coat = 0.; q.f0 *= .5; } else if (shade) { q.rough = max(q.rough, .5); q.coat *= .04; q.f0 *= .6; weak = .3; } else if ((*l).fire > .1) { q.coat = 0.; q.rough = max(q.rough, .6); weak = .1; /* light that stands for what comes from elsewhere: there is no lamp to be mirrored */ } /* a shade of cloth is far less bright than the bulb in it; flames are no ball of light: in polished wood they are a broad warm sheen */ return matte(s, b.l, b.e) + specWide(q, L, b.e * weak, solid, blur) * max(dot(s.n, L), 0.);
 }
 // ---- torches carried by people: hot core, ring, wide spill, like a real reflector
 fn torch(F: texture_2d<f32>, W: texture_depth_2d_array, i: i32, P: vec3f, N: vec3f, noise: f32, taps: i32) -> vec4f {

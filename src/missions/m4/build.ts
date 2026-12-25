@@ -13,7 +13,9 @@ function deck(b: LevelBuilder, x0: number, z0: number, x1: number, z1: number, y
   m.quad('grating_floor#two', [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { tess: 1.2 });
   for (const x of [x0, x1]) m.box(st, [0.07, 0.2, l], [x, y - 0.11, cz], { tess: 1.6 });
   for (const z of [z0, z1]) m.box(st, [w, 0.2, 0.07], [cx, y - 0.11, z], { tess: 1.6 });
-  if (l >= w) for (let z = z0 + 0.8; z < z1; z += 1) m.box(st, [w, 0.1, 0.05], [cx, y - 0.08, z], { tess: 1.6 }); else for (let x = x0 + 0.8; x < x1; x += 1) m.box(st, [0.05, 0.1, l], [x, y - 0.08, cz], { tess: 1.6 });
+  // the joists lie inside the clip slab, where the bake finds no light at all: they keep their place in it, but are drawn in the outer layer, which is lit by the air round it
+  const joists = (q: MeshBuilder) => { if (l >= w) for (let z = z0 + 0.8; z < z1; z += 1) q.box(st, [w, 0.1, 0.05], [cx, y - 0.08, z], { tess: 1.6 }); else for (let x = x0 + 0.8; x < x1; x += 1) q.box(st, [0.05, 0.1, l], [x, y - 0.08, cz], { tess: 1.6 }); };
+  b.hull(() => joists(m)); joists(b.outer);
   b.clipBox([w, 0.12, l], [cx, y - 0.06, cz], 0, { surface: 'metal' }); // from a lit floor nobody sees up through a grating into the dark
   for (const [a, c, d, e] of rails) railing(m, [[a, y, c], [d, y, e]]);
 }

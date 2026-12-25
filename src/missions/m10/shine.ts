@@ -19,7 +19,7 @@ export function shine(g: Game) {
   const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8), idx: number[] = [];
   for (let i = 0; i < n; i++) { for (let k = 0; k < 4; k++) nor[i * 12 + k * 3 + 1] = 1; uv.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); const o = i * 4; idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   const geo = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(pos, 3); P.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('position', P); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
-  const m = psMaterial({ tex: 'light_glow', add: true, light: 'dynamic', depthWrite: false, double: true, glow: 1, color: '#ffa850', opacity: 1 }), mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 3; g.level.scene.add(mesh);
+  const m = psMaterial({ tex: 'light_glow', add: true, light: 'dynamic', depthWrite: false, double: true, glow: 1, color: '#ffa850', opacity: 1 }), mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.userData.classicOnly = true; mesh.userData.gleams = [...LIGHTS]; /* the realistic water mirrors lamps by itself and gets the windows from this list */ g.level.scene.add(mesh);
   g.every(1 / 60, () => {
     const p = g.player.pos, near = p.z < -13 && p.y < 1; mesh.visible = near; if (!near) return;
     const ey = Math.max(0.5, p.y + 1.6 - WL), t = g.time; let q = 0;

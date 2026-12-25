@@ -1,4 +1,5 @@
 /** The tower itself: rooms, round walls, stairs, ledge, crawlways, doors. Furniture is in dress.ts, lamps in lamps.ts. */
+import { flight } from './stairs';
 import type { LevelBuilder, VolMats, VolOpts } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
 import { trim, type Room } from '../m3/kit';
@@ -100,9 +101,9 @@ export function build(b: LevelBuilder) {
   // ---- stair in the core, one shaft from the technical floor to the roof
   b.solid(-C0, P, -C0, C0, P + 2.9, C0, { wall: 'corrugated_c', floor: 'asphalt_b' }, { density: 2.5 });
   b.air(-3, T, 0.7, 3, P + 2.6, 3.7, { wall: 'brick_painted_b', floor: 'concrete_floor_b', ceil: 'concrete_stained' }, { space: 'stairwell', name: 'stair' });
-  const st = { wall: 'concrete_stained', floor: 'concrete_floor_b', ceil: 'concrete_stained' }, fl = { mat: 'concrete_stained', solid: false };
-  const flight = (y: number, h: number) => { b.solid(-3, y + h / 2 - 0.2, 0.7, -1.6, y + h / 2, 3.7, st); b.solid(1.6, y + h - 0.2, 0.7, 3, y + h, 3.7, st); b.stairs(1.6, y, 2.97, 90, 1.4, h / 2, 3.2, fl); b.stairs(-1.6, y + h / 2, 1.43, 270, 1.4, h / 2, 3.2, fl); const m = 'painted_metal_green'; handrail(b, [[1.6, y, 2.24], [-1.6, y + h / 2, 2.24]], m); handrail(b, [[-1.6, y + h / 2, 2.16], [1.6, y + h, 2.16]], m); };
-  flight(T, 4.4); flight(S, 4.4); flight(R, 4.0); handrail(b, [[1.62, P, 0.75], [1.62, P, 2.2]], 'painted_metal_green'); 
+  const st = { wall: 'concrete_stained', floor: 'concrete_floor_b', ceil: 'concrete_stained' }, fl = { mat: 'concrete_stained', side: 'concrete_stained', slab: 0.2 };
+  const pair = (y: number, h: number) => { b.solid(-3, y + h / 2 - 0.2, 0.7, -1.6, y + h / 2, 3.7, st); b.solid(1.6, y + h - 0.2, 0.7, 3, y + h, 3.7, st); flight(b, 1.6, y, 2.97, 90, 1.4, h / 2, 3.2, { ...fl, foot: y === T }); flight(b, -1.6, y + h / 2, 1.43, 270, 1.4, h / 2, 3.2, fl); const m = 'painted_metal_green'; handrail(b, [[1.6, y, 2.24], [-1.6, y + h / 2, 2.24]], m); handrail(b, [[-1.6, y + h / 2, 2.16], [1.6, y + h, 2.16]], m); };
+  pair(T, 4.4); pair(S, 4.4); pair(R, 4.0); handrail(b, [[1.62, P, 0.75], [1.62, P, 2.2]], 'painted_metal_green'); 
 
   // ---- cable riser: ladder between the cable floor and the two crawlways
   b.air(-3.6, K, -3.6, -2.2, R + 1.0, -2.2, { wall: 'concrete_stained', floor: 'concrete_floor_c', ceil: 'concrete_stained' }, { space: 'vent', name: 'riser' });
@@ -120,6 +121,8 @@ export function build(b: LevelBuilder) {
   b.air(8.0, -0.46, -4.0, 8.9, 0.01, -3.1, { wall: 'galvanised' }, { space: 'vent', name: 'vent' }); b.grate('peep', [8.45, -0.02, -3.55], [0, 1, 0], [0.9, 0.9], 'vent_grate_b');
 
   // cable plate in the cage: bolted from above, the short way home
+  // cable pit in the floor of the transmitter hall, where the feeders come up: likewise
+  b.air(-1.9, K, -8.0, -0.9, -0.45, -5.85, cable, cs); b.air(-1.85, -0.46, -7.9, -0.95, 0.01, -7.0, { wall: 'galvanised' }, { space: 'vent', name: 'vent' }); b.grate('pit', [-1.4, -0.02, -7.45], [0, 1, 0], [0.9, 0.9], 'tread_plate');
   b.air(6.9, K, 3.6, 7.9, -0.45, 8.1, cable, cs); b.air(6.95, -0.46, 7.15, 7.85, 0.01, 8.05, { wall: 'galvanised' }, { space: 'vent', name: 'vent' }); b.grate('plate', [7.4, -0.02, 7.6], [0, 1, 0], [0.9, 0.9], 'tread_plate');
 
   // ---- doors
@@ -167,8 +170,8 @@ function outside(b: LevelBuilder) {
   const X0 = -17.2, X1 = -14.6; land(X0, T, -2.6, -14.05, 0.12);
   handrail(b, [[X0, T, 0.12], [X0, T, -2.6]], m); handrail(b, [[X0, T, 0.12], [-15.6, T, 0.12]], m); handrail(b, [[X0, T, -2.6], [-15.95, T, -2.6]], m);
   for (const [y, h] of [[T, S], [S, S], [R, 4.0]]) {
-    const o = { mat: 'tread_plate', solid: false, side: 'painted_metal_grey', surface: 'metal' as const, riser: 'painted_metal_grey' };
-    b.stairs(-15.25, y, -2.6, 0, 1.2, h / 2, 3.2, o); land(X0, y + h / 2, -7.0, X1, -5.8); b.stairs(-16.55, y + h / 2, -5.8, 180, 1.2, h / 2, 3.2, o); land(X0, y + h, -2.6, -13.9, -1.1);
+    const o = { mat: 'tread_plate', side: 'painted_metal_grey', riser: 'painted_metal_grey', slab: 0.09, cheek: 0.05 };
+    flight(b, -15.25, y, -2.6, 0, 1.2, h / 2, 3.2, o); land(X0, y + h / 2, -7.0, X1, -5.8); flight(b, -16.55, y + h / 2, -5.8, 180, 1.2, h / 2, 3.2, o); land(X0, y + h, -2.6, -13.9, -1.1);
     handrail(b, [[-14.62, y, -2.6], [-14.62, y + h / 2, -5.8]], m); handrail(b, [[-15.9, y, -2.6], [-15.9, y + h / 2, -5.8]], m); handrail(b, [[-17.18, y + h / 2, -5.8], [-17.18, y + h, -2.6]], m); handrail(b, [[X1, y + h / 2, -5.8], [X1, y + h / 2, -7.0], [X0, y + h / 2, -7.0], [X0, y + h / 2, -5.8]], m);
     handrail(b, y + h > 12 ? [[X0, y + h, -2.6], [X0, y + h, -1.1], [-14.2, y + h, -1.1]] : [[X0, y + h, -2.6], [X0, y + h, -1.1], [-14.3, y + h, -1.1]], m); if (y + h > 12) handrail(b, [[-15.9, y + h, -2.6], [-14.0, y + h, -2.6]], m);
   }
@@ -188,9 +191,9 @@ function below(b: LevelBuilder) {
   const w = 3.6; d.quad('hull_black', [-w, down + 0.1, w], [w, down + 0.1, w], [w, down + 0.1, -w], [-w, down + 0.1, -w], { tess: 9, tint: 0.2 }); for (const [p, q] of [[[-w, -w], [w, -w]], [[w, -w], [w, w]], [[w, w], [-w, w]], [[-w, w], [-w, -w]]]) d.quad('concrete_wall_b', [p[0], down, p[1]], [q[0], down, q[1]], [q[0], -12, q[1]], [p[0], -12, p[1]], { tess: 3 });
   // landings and stairs of the shaft: four of them can be seen, one flight can be walked
   const deck = (y: number, x0: number, z0: number, x1: number, z1: number) => b.solid(x0, y - 0.08, z0, x1, y, z1, { wall: 'painted_metal_grey', floor: 'grating_floor', ceil: 'tread_plate' });
-  const m = 'painted_metal_yellow', st = { mat: 'tread_plate', solid: false, surface: 'metal' as const, side: 'painted_metal_grey' }, A = -7.6, M = -5.9, D = -4.2;
+  const m = 'painted_metal_yellow', st = { mat: 'tread_plate', side: 'painted_metal_grey', riser: 'painted_metal_grey', slab: 0.08, cheek: 0.05 }, A = -7.6, M = -5.9, D = -4.2;
   deck(A, -3.6, 1.9, 3.6, 3.6); deck(M, 0.2, -2.0, 3.6, -0.7); deck(D, 0.6, 1.9, 3.6, 3.6);
-  b.stairs(2.75, A, 1.9, 0, 1.0, M - A, 2.6, st); b.stairs(1.2, M, -0.7, 180, 1.0, D - M, 2.6, st);
+  flight(b, 2.75, A, 1.9, 0, 1.0, M - A, 2.6, st); flight(b, 1.2, M, -0.7, 180, 1.0, D - M, 2.6, st);
   handrail(b, [[-3.55, A, 1.92], [2.2, A, 1.92]], m); for (const x of [2.23, 3.27]) handrail(b, [[x, A, 1.9], [x, M, -0.7]], m); handrail(b, [[1.74, M, -0.72], [2.2, M, -0.72]], m); handrail(b, [[0.66, M, -0.72], [0.22, M, -0.72], [0.22, M, -1.98], [3.55, M, -1.98]], m);
   for (const x of [0.68, 1.72]) handrail(b, [[x, M, -0.7], [x, D, 1.9]], m); handrail(b, [[0.62, D, 3.55], [0.62, D, 1.92]], m); handrail(b, [[1.75, D, 1.92], [3.55, D, 1.92]], m);
   ladder(b, 3.46, D, 2.9, K, -90);

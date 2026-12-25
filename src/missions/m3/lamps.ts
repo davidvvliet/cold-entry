@@ -32,15 +32,15 @@ export function lamps(b: LevelBuilder) {
   const candle = (x: number, y: number, z: number, p: number) => b.light({ pos: [x, y, z], color: [1, 0.55, 0.22], power: p, radius: 0.05, breakable: false, group: 'candles' });
   candle(7.4, 1.36, 4.4, 2.4); candle(28.2, 0.36, 13.9, 0.8); candle(1.3, 0.34, 17.0, 0.9); candle(26.7, F + 1.18, 18.1, 0.9); candle(26.95, 0.16, 18.75, 0.6); candle(13.2, 0.36, 19.2, 0.9); candle(14.2, B + 1.02, 3.0, 0.8);
   // ---- outside. Two police masts across the road throw the window shapes; the moon and the sky do the roof
-  const flood = (id: string, x: number, y: number, z: number, to: V3, power: number, angle: number, group = 'police') => b.light({ id, type: 'spot', pos: [x, y, z], dir: [to[0] - x, to[1] - y, to[2] - z], angle, color: [0.82, 0.92, 1], power, radius: 0.16, range: 60, breakable: false, group });
-  flood('mast1', 9.5, 8.2, 33.6, [5, 1.2, 14], 250, 24); flood('mast2', 21.0, 8.4, 33.6, [23.5, 4.6, 16], 210, 26);
+  const flood = (id: string, x: number, y: number, z: number, to: V3, power: number, angle: number, group = 'police', real = 1) => b.light({ id, real, type: 'spot', pos: [x, y, z], dir: [to[0] - x, to[1] - y, to[2] - z], angle, color: [0.82, 0.92, 1], power, radius: 0.16, range: 60, breakable: false, group });
+  flood('mast1', 9.5, 8.2, 33.6, [5, 1.2, 14], 250, 24, 'police', 0.75); flood('mast2', 21.0, 8.4, 33.6, [23.5, 4.6, 16], 210, 26, 'police', 0.75);
   flood('white', 15.5, 2.6, 31, [15.5, 1.4, 14], 520, 18, 'white').on = false;
   b.light({ id: 'moon', type: 'sun', pos: [0, 0, 0], dir: [0.45, -0.8, 0.42], color: [0.5, 0.62, 0.9], power: 0.09, breakable: false, group: 'police' });
   // the helicopter's lamp: an animated layer that comes and goes with it
   b.light({ id: 'heli', type: 'sun', pos: [0, 0, 0], dir: [-0.35, -0.42, -0.84], color: [0.9, 0.95, 1], power: 1.1, breakable: false, flash: true });
   // blue lamps on the cars share the flash layer; siege.ts pulses it
   for (const [i, x] of [6, 25].entries()) b.light({ id: 'blue' + i, type: 'spot', pos: [x, 2.1, 29.5], dir: [i ? -0.2 : 0.3, 0.72, -0.7], angle: 75, color: [1, 1, 1], power: 26, radius: 0.1, range: 40, breakable: false, flash: true });
-  flood('up1', 9, 0.6, 27, [10, 9.8, 21.6], 60, 44); flood('up2', 22, 0.6, 27, [21, 9.8, 21.6], 60, 44);
+  flood('up1', 9, 0.6, 27, [10, 9.8, 21.6], 60, 44, 'police', 0.35); flood('up2', 22, 0.6, 27, [21, 9.8, 21.6], 60, 44, 'police', 0.35);
   // stray light in the ways nobody was meant to use
   const leak = (x: number, y: number, z: number, p: number, c: V3 = [0.5, 0.62, 0.85]) => b.light({ pos: [x, y, z], color: c, power: p, radius: 0.1, breakable: false, group: 'leak', range: 5 });
   leak(16.65, 8.75, 6.65, 0.35); leak(25.3, 9.95, 4.3, 0.3); leak(22.0, 6.7, 3.6, 0.12); leak(24.6, 1.9, 3.6, 0.1, [0.9, 0.6, 0.35]); leak(27.5, -1.3, 3.6, 0.12, [0.9, 0.5, 0.25]); leak(19.6, DUCT_Y, 3.6, 0.14); leak(16.7, 1.4, 0.3, 0.12); leak(23, 6.4, 12, 0.1, [1, 0.6, 0.35]);

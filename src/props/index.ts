@@ -11,6 +11,7 @@ import * as perimeter from './perimeter';
 import * as outdoor from './outdoor';
 import * as embassy from './embassy';
 import * as train from './train';
+import * as trainworks from './trainworks';
 import * as opera from './opera';
 
 export type { PropFn } from './kit';
@@ -26,5 +27,5 @@ const mahogany = (m: Record<string, PropFn>): Record<string, PropFn> => Object.f
   for (const [k, p] of b.parts) if (k.startsWith('desk_wood_b')) for (let i = start.get(k) ?? 0; i < p.tint.length; i++) p.tint[i] *= 0.62;
 }]));
 /** Every prop by name. Call as `props.desk(builder, { style: 'metal' })`. See CATALOG.md. */
-export const props: Record<string, PropFn> = mahogany({ ...stubs, ...pick(small), ...pick(lights), ...pick(office), ...pick(vehicles), ...pick(dock), ...pick(castle), ...pick(industrial), ...pick(perimeter), ...pick(outdoor), ...pick(embassy), ...pick(train), ...pick(opera) });
+export const props: Record<string, PropFn> = mahogany({ ...stubs, ...pick(small), ...pick(lights), ...pick(office), ...pick(vehicles), ...pick(dock), ...pick(castle), ...pick(industrial), ...pick(perimeter), ...pick(outdoor), ...pick(embassy), ...pick(train), ...pick(trainworks), ...pick(opera) });
 for (const h of helpers) delete props[h];

@@ -11,12 +11,12 @@ import { isAlphaName } from '../src/core/alpha';
 
 const args = process.argv.slice(2), opt = (k: string, d: number) => { const i = args.indexOf('--' + k); return i < 0 ? d : +args[i + 1]; };
 const RAYS = opt('rays', 64), W = opt('workers', 2);
+/** Missions whose bounced light is raised afterwards: only where pictures from the whole route show places black that can be read in classic. Thunder does not need it, the castle only gets paler. */
+const LIFT = new Set(['m4_pen']);
 await slot('real', 1);
 for (const m of args[0] === 'all' ? readdirSync('src/missions').filter((f) => /^m\d.*\.ts$/.test(f)).map((f) => f.slice(0, -3)) : args[0].split(',')) await bake(m);
 process.exit(0);
 
-/** Missions whose bounced light is raised afterwards: only where pictures from the whole route show places black that can be read in classic. Thunder does not need it, the castle only gets paler. */
-const LIFT = new Set(['m4_pen']);
 async function bake(mission: string) {
   const t0 = Date.now(), { build } = await import(`../src/missions/${mission}.ts`) as { build(b: LevelBuilder): void }, cb = new LevelBuilder(); build(cb); cb.finish();
   const raw = gunzipSync(readFileSync(`public/bake/${mission}.bin`)), hl = raw.readUInt32LE(0), head = JSON.parse(raw.subarray(4, 4 + hl).toString()) as { hash: string; total: number; layers: { name: string; max: number; bytes: number; mono: boolean }[] };

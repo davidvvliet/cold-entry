@@ -60,11 +60,11 @@ export class BakedLight {
   power(circuit: string, direct = true) { return (this.k.get(circuit)?.[+direct] ?? 1) * (POWER[this.level.name] ?? 1); }
   /** `live` gives, for lamps drawn in real time, the share (0..1) that is taken over; their baked direct light gives way by as much. */
   weigh(live: Map<string, number>) {
-    if (!this.ok) return; const x = this.b.exposure, f = G.uFlash.value, fl: [number, number, number] = [flashPow(f.r), flashPow(f.g), flashPow(f.b)]; let ch = false;
+    if (!this.ok) return; const x = this.b.exposure, f = G.uFlash.value, own = this.level.scene.userData.flashReal as THREE.Color | undefined /* what the flash layers are worth in this picture (linear), if a mission says so: moonlight beside a train is much weaker here than in classic */, fl: [number, number, number] = own ? [own.r, own.g, own.b] : [flashPow(f.r), flashPow(f.g), flashPow(f.b)]; let ch = false;
     const set = (k: Block, at: number, a: THREE.DataTexture, r: number, g: number, b: number) => { if (Math.abs(k.w[0] - r) + Math.abs(k.w[1] - g) + Math.abs(k.w[2] - b) < 1e-4) return; k.w = [r, g, b]; const q = a.image.data as Float32Array; q[at * 4] = r; q[at * 4 + 1] = g; q[at * 4 + 2] = b; a.needsUpdate = true; ch = true; };
     const on = new Map<string, boolean>(); for (const l of this.level.lamps) { const k = layerOf(l.d); on.set(k, on.get(k) || l.on); }
     for (let i = 0; i < this.ind.length; i++) { const k = this.ind[i], flash = k.name[0] === '!', w = k.name === '@ambient' || (flash ? strikes(this.level, k.name) : on.get(k.name)) ? x * this.power(k.name, false) : 0; if (flash) set(k, i, this.wI, fl[0] * w, fl[1] * w, fl[2] * w); else set(k, i, this.wI, w, w, w); }
-    for (const l of this.level.lamps) { const i = this.dir.findIndex((q) => q.name === l.d.id), k = this.dir[i]; if (!k || !k.n) continue; const w = ((l.d.flash ? strikes(this.level, layerOf(l.d)) : l.on) ? x * this.power(layerOf(l.d)) : 0) * (1 - (live.get(l.d.id) ?? 0)), c = l.d.flash ? fl : l.d.color; set(k, i, this.wD, c[0] * w, c[1] * w, c[2] * w); }
+    for (const l of this.level.lamps) { const i = this.dir.findIndex((q) => q.name === l.d.id), k = this.dir[i]; if (!k || !k.n) continue; const w = ((l.d.flash ? strikes(this.level, layerOf(l.d)) : l.on) ? x * this.power(layerOf(l.d)) * (l.d.real ?? 1) : 0) * (1 - (live.get(l.d.id) ?? 0)), c = l.d.flash ? fl : l.d.color; set(k, i, this.wD, c[0] * w, c[1] * w, c[2] * w); }
     if (ch) this.dirty = true;
   }
   /** Something added to the scene has changed. */ touch() { this.dirty = true; }

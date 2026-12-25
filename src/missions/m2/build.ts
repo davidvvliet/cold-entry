@@ -1,5 +1,6 @@
-import { bx, cy, rod, drumX, drumZ, torus, boulder, cables, diesel, drum, fbm, grating, ladderGeo, rail, rad, ruts, steps, terrain, land, duckboard, tuft, vn, win, wire, soft, type B, type V2, type V3 } from './kit';
+import { bx, cy, rod, drumX, drumZ, torus, boulder, cables, diesel, drum, fbm, grating, ladderGeo, rail, rad, ruts, steps, terrain, land, models, duckboard, tuft, vn, win, wire, soft, type B, type V2, type V3 } from './kit';
 import { Rng } from '../../core/rng';
+import { outsides } from './outside';
 import { props } from '../../props';
 import { bags, blanket, fence, valveCabinet, searchlight } from './kit';
 props.m2_cabinet = valveCabinet; props.m2_searchlight = searchlight; props.m2_blanket = blanket;
@@ -21,10 +22,12 @@ export const cliffH = (x: number, z: number) => { const e = sm(0, 2.6, x - 44.2)
 /** Rain water lying in a hollow: a ragged dark mirror. */
 function puddle(b: B, x: number, z: number, r: number, y = 0) { const m = b.detail, n = 11, p = (i: number): V3 => { const a = i / n * Math.PI * 2, k = r * (0.62 + 0.6 * vn(x + Math.cos(a) * 1.4, z + Math.sin(a) * 1.4)); return [x + Math.cos(a) * k * 1.25, y + 0.012, z - Math.sin(a) * k]; }; for (let i = 0; i < n; i++) m.tri('water_dark#blend#op0.5#spec1.0', [x, y + 0.012, z], p(i), p((i + 1) % n)); }
 const MAINS = { group: 'mains' };
+/** Light of a gooseneck lamp whose foot is on the wall at x, y, z; part.gooseneck draws it. */
+function goose(b: B, id: string, x: number, y: number, z: number, yaw: number, o: { power: number; angle: number }) { const a = yaw * Math.PI / 180, X = x + Math.sin(a) * 0.75, Z = z + Math.cos(a) * 0.75; b.light({ id, type: 'spot', range: 15, pos: [X, y - 0.1, Z], dir: [0, -1, 0], color: [1, 0.76, 0.46], radius: 0.06, hitR: 0.28, fixture: { prop: 'bulb_bare', pos: [X, y + 0.04, Z], yaw, o: { drop: 0.05 } }, ...o, ...MAINS }); }
 
 export function build(b: B) {
   b.exposure = 1.9; b.ambient = [0.0022, 0.003, 0.0045]; b.sky = [0.0135, 0.0185, 0.028]; b.density = 4; b.detail.tess = 0.9;
-  ground(b); mound(b); hall(b); radioHouse(b); trench(b); tower(b); yard(b); gate(b); cliff(b); approach(b); storm(b); marks(b);
+  ground(b); mound(b); hall(b); radioHouse(b); trench(b); tower(b); yard(b); gate(b); cliff(b); approach(b); storm(b); marks(b); outsides(b);
 }
 
 // ------------------------------------------------------------------------------------------------ ground
@@ -121,7 +124,7 @@ function mound(b: B) {
   b.stairs(27.3, 0, 9.6, 90, 1.7, 2.2, 3.3, { mat: 'concrete_stained#spec0.2' }); b.clipBox([0.36, 0.1, 1.7], [23.77, 2.165, 9.6], 0, { surface: 'concrete' }); /* the ramp's end face shows 1 mm above the terrace on a grid column: without this plate no guard can climb the stairs */ rail(b, [[24.2, 2.2, 8.65], [24, 2.2, 4.2], [6.2, 2.2, 4.2]], { mat: 'galvanised' }); rail(b, [[23.9, 2.2, 10.6], [23.9, 2.2, 18.8]], { mat: 'galvanised' }); rail(b, [[6.2, 2.2, 4.2], [6.2, 2.2, 13.2]], { mat: 'galvanised' });
   b.detail.box('concrete_stained', [18.3, 0.16, 0.24], [15, 2.12, 19.02]); b.detail.box('concrete_stained', [0.24, 0.16, 15.2], [5.98, 2.12, 11.5]);
   // buttresses and a rock step on the west side, for a man who would rather not use the stairs
-  for (let i = 0; i < 4; i++) { const x = 8.4 + i * 4.6; if (Math.abs(x - 10.2) < 1) continue; b.detail.box('concrete_stained_b', [0.5, 1.9, 0.6], [x, 0.95, 19.25]); b.clipBox([0.5, 1.9, 0.6], [x, 0.95, 19.25]); }
+  for (let i = 0; i < 4; i++) { const x = 8.4 + i * 4.6; if (Math.abs(x - 10.2) < 1) continue; b.hull(() => b.detail.box('concrete_stained_b', [0.5, 1.9, 0.6], [x, 0.95, 19.25])); /* drawn by outside.ts */ b.clipBox([0.5, 1.9, 0.6], [x, 0.95, 19.25]); }
   boulder(b, 5.2, -0.1, 15.3, 1.7, 1.15, 2, 20, 31); boulder(b, 4.2, -0.1, 12.8, 1.4, 0.8, 1.3, 70, 33, 'rock_c');
   // hut
   b.solid(9, 2.0, 6, 19, 5.6, 14, { wall: 'concrete_wall_b', floor: 'roof_slate_b' }, { density: 3 });
@@ -145,7 +148,7 @@ function mound(b: B) {
   b.prop('desk', 15.05, 2.2, 11.3, 90, { style: 'metal' }); b.prop('toolbox', 15.0, 2.94, 11.7, 70); b.prop('cable_tray', 16.6, 4.55, 9, 90); b.prop('cable_tray', 16.6, 4.55, 7.4, 0); b.prop('crate', 15.2, 2.2, 13.2, 6); b.prop('fire_extinguisher', 17.6, 3.0, 13.68, 180); b.prop('jerry_can', 18.35, 2.2, 13.2, 60);
   b.lamp('bulb', 11.9, 5.0, 9.8, { id: 'hutA', range: 11, power: 1.6, po: { drop: 0.5 }, ...MAINS }); b.light({ id: 'scope', range: 8, type: 'area', pos: [11.8, 3.35, 7.25], dir: [0, 0.35, 1], size: [2.2, 0.35], color: [0.35, 1, 0.5], power: 0.75, breakable: false, ...MAINS });
   b.lamp('batten', 16.4, 5.0, 10.2, { id: 'hutB', range: 11, yaw: 90, power: 3.4, ...MAINS });
-  b.lamp('cage', 16.6, 4.95, 14.03, { id: 'hutdoor', range: 17, yaw: 0, power: 3.4, ...MAINS }); b.detail.box('corrugated', [1.8, 0.04, 1.0], [16.6, 5.05, 14.5], { rot: [0.2, 0, 0] });
+  b.lamp('cage', 16.6, 4.95, 14.03, { id: 'hutdoor', range: 17, yaw: 0, power: 3.4, ...MAINS }); b.hull(() => b.detail.box('corrugated', [1.8, 0.04, 1.0], [16.6, 5.05, 14.5], { rot: [0.2, 0, 0] }));
   b.dynProp('cabA', 'm2_cabinet', 18.3, 2.2, 9.6, -90);
   // drum and gantry; the dish itself turns (see script)
   drum(b, 'concrete_stained_b', 2.7, 2.5, 1.5, 13.4, 5.6, 9.9, 22); b.shape((m) => { torus(m, 'galvanised_b', 2.55, 0.05, [13.4, 7.12, 9.9], { seg: 24, tube: 5 }); }, { collide: false });
@@ -153,18 +156,20 @@ function mound(b: B) {
   grating(b, 16.6, 6.2, 19, 13.8, 5.72); rail(b, [[18.95, 5.7, 12.9], [18.95, 5.7, 6.1], [9.1, 5.6, 6.1], [9.1, 5.6, 13.9], [18.95, 5.7, 13.9]], { mat: 'galvanised' });
   ladderGeo(b, 19.06, 2.2, 13.35, 5.7, 90); b.prop('barrel_group', 7.4, 2.2, 7.2, 30); bags(b, 12.4, 2.2, 18.1, 180); b.prop('gas_cylinders', 19.5, 2.2, 8.2, 90); b.prop('antenna_mast', 7.4, 2.2, 10.6, 180, { guy: 2.6 }); b.detail.box('concrete_stained_b', [0.5, 2.24, 0.5], [4.8, 1.1, 10.6]); b.clipBox([0.5, 2.24, 0.5], [4.8, 1.1, 10.6]); // short stays, two on the terrace and one on a pier below its edge: with the usual 4.5 m they ran through the hut
   b.prop('warning_sign', 17.7, 3.7, 14.02, 0); b.prop('cable_reel', 8.6, 0, 20.9, 10); b.prop('pallet', 15.4, 0, 20.6, 14);
-  for (const x of [9.8, 18.4]) b.detail.tube('pipe', [[x, 5.6, 14.06], [x, 2.25, 14.06], [x, 2.2, 14.4]], 0.045, { seg: 6 });
+  b.hull(() => { for (const x of [9.8, 18.4]) b.detail.tube('pipe', [[x, 5.6, 14.06], [x, 2.25, 14.06], [x, 2.2, 14.4]], 0.045, { seg: 6 }); });
 }
 
 // ------------------------------------------------------------------------------------------------ generator hall
 function hall(b: B) {
   const wall = 'brick_c', low = 'garage_wall_stripe_b';
-  b.solid(10, 0, 34, 28, 6.0, 48, { wall, floor: 'corrugated_b' }, { density: 3 });
+  b.solid(10, 0, 34, 28, 6.0, 48, { wall: 'brick_b', floor: 'corrugated_b' }, { density: 3, name: 'hall' });
   b.air(10.3, 0, 34.3, 27.7, 5.6, 47.7, { wall: low, floor: 'garage_floor#spec0.3', ceil: 'corrugated_c' }, { space: 'hangar', density: 4 });
   // brick again above the painted dado
   // sawn roof with two ventilators, seen from everywhere
-  b.shape((m) => { m.quad('corrugated_b', [9.7, 5.95, 48.4], [28.3, 5.95, 48.4], [28.3, 7.9, 41], [9.7, 7.9, 41], { tess: 2 }); m.quad('corrugated_b', [28.3, 5.95, 33.6], [9.7, 5.95, 33.6], [9.7, 7.9, 41], [28.3, 7.9, 41], { tess: 2 }); for (const x of [10, 28]) m.tri(wall, x < 20 ? [x, 5.95, 34] : [x, 5.95, 48], x < 20 ? [x, 5.95, 48] : [x, 5.95, 34], [x, 7.86, 41]); });
-  for (const x of [14.5, 22.5]) { cy(b.detail, 'galvanised_b', 0.55, 0.55, 0.7, x, 7.7, 41, { seg: 12 }); cy(b.detail, 'rust_metal', 0.85, 0.12, 0.42, x, 8.5, 41, { seg: 12 }); }
+  b.hull(() => {
+    b.shape((m) => { m.quad('corrugated_b', [9.7, 5.95, 48.4], [28.3, 5.95, 48.4], [28.3, 7.9, 41], [9.7, 7.9, 41], { tess: 2 }); m.quad('corrugated_b', [28.3, 5.95, 33.6], [9.7, 5.95, 33.6], [9.7, 7.9, 41], [28.3, 7.9, 41], { tess: 2 }); for (const x of [10, 28]) m.tri(wall, x < 20 ? [x, 5.95, 34] : [x, 5.95, 48], x < 20 ? [x, 5.95, 48] : [x, 5.95, 34], [x, 7.86, 41]); });
+    for (const x of [14.5, 22.5]) { cy(b.detail, 'galvanised_b', 0.55, 0.55, 0.7, x, 7.7, 41, { seg: 12 }); cy(b.detail, 'rust_metal', 0.85, 0.12, 0.42, x, 8.5, 41, { seg: 12 }); }
+  });
   // roller door, half down
   b.opening(24, 0, 34.15, 'x', 3.4, 3.2, 0.34, { wall: 'warning_stripe', floor: 'garage_floor#spec0.3' }); drumX(b.detail, 'corrugated', 0.3, 3.7, 24, 3.4, 33.75, { seg: 14 }); b.detail.box('corrugated', [3.4, 1.1, 0.06], [24, 2.7, 34.1]); b.clipBox([3.4, 1.1, 0.1], [24, 2.7, 34.1], 0, { surface: 'metal' }); b.detail.box('painted_metal_yellow', [3.4, 0.1, 0.1], [24, 2.14, 34.1]);
   b.door('hallback', 10.15, 0, 44.6, 'z', { wall: 0.3, mat: 'door_steel_b', metal: true });
@@ -183,7 +188,7 @@ function hall(b: B) {
   // mechanic's booth
   b.solid(23.2, -0.2, 43.2, 27.7, 2.7, 47.7, { wall: 'office_panel_b', floor: 'crate_wood' }); b.air(23.4, 0, 43.4, 27.7, 2.5, 47.7, { wall: 'office_wall_b', floor: 'linoleum_b', ceil: 'ceiling_tile_b' }, { space: 'smallroom' });
   b.door('booth', 23.3, 0, 46.6, 'z', { mat: 'door_office' }); win(b, 23.3, 1.0, 44.7, 'z', 1.8, 1.2, 0.2, -1, { bars: [2, 1], glass: 'glass_dirty' }); win(b, 25.4, 1.0, 43.3, 'x', 2.4, 1.2, 0.2, -1, { bars: [2, 1], glass: 'glass_dirty' });
-  b.prop('control_desk', 25.4, 0, 43.95, 180, { on: true }); seat(b, 'office_chair', 25.3, 0, 45.0, 10); b.prop('barrack_bed', 26.9, 0, 46.5, 0); b.prop('stove', 24.0, 0, 47.3, 180); b.prop('radio_transistor', 24.7, 1.12, 43.9, 170); b.prop('mug', 25.9, 1.12, 43.9); b.prop('cork_board', 27.68, 1.35, 44.4, -90); b.prop('toolbox', 24.9, 0, 47.35, 10); b.prop('newspaper', 26.8, 0.55, 45.8, 40);
+  b.prop('control_desk', 25.4, 0, 43.95, 180, { on: true }); seat(b, 'office_chair', 25.3, 0, 45.0, 10); b.prop('barrack_bed', 26.9, 0, 46.5, 0); b.prop('stove', 24.0, 0, 47.3, 180); b.prop('radio_transistor', 24.7, 1.12, 43.9, 170); b.prop('mug', 25.9, 1.12, 43.9); b.prop('cork_board', 27.68, 1.35, 46.95, -90); b.prop('toolbox', 24.9, 0, 47.35, 10); b.prop('newspaper', 26.8, 0.55, 45.8, 40);
   // the rest of a working shed
   b.prop('workbench_set', 12.4, 0, 34.75, 0); b.prop('tool_board', 12.4, 1.25, 34.32, 0); b.prop('tool_chest', 14.4, 0, 34.8, 4); b.prop('fuel_tank', 20.6, 0, 47.05, 0); b.prop('barrel_group', 11.3, 0, 41.6, 15); b.prop('fan_large', 27.68, 3.4, 40.4, -90); b.prop('gas_cylinders', 21.5, 0, 34.62, 0); b.prop('jerry_can', 13.7, 0, 43.0, 20); b.prop('jerry_can', 14.1, 0, 42.8, 60); b.prop('mop_bucket', 22.7, 0, 36.2, 40); b.prop('fire_extinguisher', 22.05, 1.0, 34.32, 0); b.prop('chain_hoist', 16.6, 3.55, 42.7, 0); b.prop('oil_drum', 18.6, 0, 47.1, 0); b.prop('oil_drum', 17.9, 0, 47.25, 70); b.prop('pipe_valve', 16.6, 1.0, 47.68, 180); b.prop('crate', 11.0, 0, 36.3, 85);
   b.detail.box('painted_metal_yellow', [17.2, 0.3, 0.16], [19, 5.1, 42.7], { tess: 2 }); for (const x of [15, 21.5]) b.detail.box('hull_black', [0.16, 0.24, 13.4], [x, 5.35, 41], { tess: 2 });
@@ -197,12 +202,16 @@ function hall(b: B) {
   for (const [i, x] of [14.4, 19.8].entries()) b.lamp('batten', x, 4.9, 42.7, { id: 'hallL' + i, range: 24, power: 7, po: { shade: true, drop: 0.12 }, ...MAINS }); b.lamp('bulb', 25.4, 4.2, 38.4, { id: 'hallE', range: 22, power: 6.5, prop: 'pendant_industrial', po: { drop: 0.3 }, hitR: 0.32, ...MAINS });
   b.lamp('bulb', 25.6, 2.5, 45.6, { id: 'boothL', range: 11, power: 2.4, po: { drop: 0.35 }, ...MAINS }); b.lamp('cage', 12.4, 2.6, 34.33, { id: 'benchL', range: 11, power: 1.8, ...MAINS });
   b.lamp('flood', 19.4, 4.6, 33.98, { id: 'hallflood', yaw: 180, power: 26, ...MAINS }); b.lamp('cage', 9.96, 2.75, 44.6, { id: 'alley', range: 15, yaw: -90, power: 2.2, ...MAINS });
+  // lamps on the walls outside: over the gate, under the west gable. The shades are drawn in outside.ts; the switchboard puts them out, so does a bullet
+  goose(b, 'gateway', 24, 5.3, 34, 180, { power: 8, angle: 64 }); goose(b, 'gable', 10, 5.75, 41, -90, { power: 13, angle: 36 });
+  // where the lorries are loaded: pallets under the windows
+  b.prop('pallet', 11.3, 0, 33.05, 3, { n: 6 }); b.prop('pallet', 12.75, 0, 33.0, -8, { n: 2 }); b.prop('transformer', 9.42, 0, 35.25, -90, {});
   b.lamp('emergency', 20.8, 2.6, 34.33, { id: 'emHall', range: 20, on: false, power: 1.6 });
 }
 
 // ------------------------------------------------------------------------------------------------ radio house
 function radioHouse(b: B) {
-  b.solid(32, 0, 5, 60, 4.2, 18, { wall: 'plaster_cracked_c', floor: 'roof_slate_b' }, { density: 3 });
+  b.solid(32, 0, 5, 60, 4.2, 18, { wall: 'plaster_cracked_c', floor: 'roof_slate_b' }, { density: 3, name: 'radio' });
   const A = (n: string, x0: number, z0: number, x1: number, z1: number, wall: string, floor: string, space: 'smallroom' | 'corridor' | 'office' = 'smallroom', ceil = 'ceiling_tile_b') => b.air(x0, 0, z0, x1, 2.8, z1, { wall, floor, ceil }, { space, name: n });
   A('barracks', 32.3, 5.3, 39.75, 12.6, 'military_wall_two_tone_b', 'floorboards', 'smallroom', 'concrete_wall'); A('drying', 32.3, 12.8, 39.75, 17.7, 'brick_painted_b', 'concrete_floor#spec0.25', 'smallroom', 'concrete_wall'); A('canteen', 39.95, 12.8, 47.5, 17.7, 'office_wall_lower_b', 'linoleum_b#spec0.15');
   A('corridor', 39.95, 10.9, 59.7, 12.6, 'military_wall_two_tone', 'linoleum#spec0.25', 'corridor'); A('store', 39.95, 5.3, 47.5, 10.7, 'brick_painted', 'concrete_floor_b', 'smallroom', 'concrete_wall'); A('equipment', 47.7, 5.3, 59.7, 10.7, 'military_wall_two_tone', 'tread_plate_b', 'smallroom', 'concrete_wall');
@@ -215,19 +224,21 @@ function radioHouse(b: B) {
   win(b, 50.4, 1.0, 17.85, 'x', 1.9, 1.25, 0.3, 1, { bars: [3, 2], frame: 'painted_door_b' }); win(b, 56.6, 0.95, 17.85, 'x', 2.2, 1.35, 0.3, 1, { bars: [3, 2], frame: 'painted_door_b' }); win(b, 59.85, 0.95, 15.6, 'z', 1.6, 1.35, 0.3, 1, { bars: [2, 2], frame: 'painted_door_b' });
   win(b, 34.4, 1.2, 5.15, 'x', 1.3, 1.0, 0.3, -1, { frame: 'painted_door_b' }); win(b, 37.8, 1.2, 5.15, 'x', 1.3, 1.0, 0.3, -1, { frame: 'painted_door_b' }); win(b, 32.15, 1.2, 9, 'z', 1.3, 1.0, 0.3, -1, { frame: 'painted_door_b' });
   // tin roof on trusses over the slab
-  b.shape((m) => { m.quad('corrugated', [31.6, 4.15, 18.5], [60.4, 4.15, 18.5], [60.4, 6.1, 11.5], [31.6, 6.1, 11.5], { tess: 2 }); m.quad('corrugated', [60.4, 4.15, 4.5], [31.6, 4.15, 4.5], [31.6, 6.1, 11.5], [60.4, 6.1, 11.5], { tess: 2 }); m.tri('castle_wood_c', [32, 4.15, 5], [32, 4.15, 18], [32, 6.0, 11.5]); m.tri('castle_wood_c', [60, 4.15, 18], [60, 4.15, 5], [60, 6.0, 11.5]); });
-  cy(b.detail, 'rust_metal', 0.13, 0.13, 2.2, 35.4, 4.8, 13.6, { seg: 9 }); cy(b.detail, 'brick_c', 0.4, 0.4, 1.3, 43, 5.1, 9.2, { seg: 4 }); b.detail.tube('galvanised_b', [[31.62, 4.12, 18.5], [60.38, 4.08, 18.5]], 0.06, { seg: 6 }); for (const x of [32.1, 48.6, 59.9]) b.detail.tube('galvanised_b', [[x, 4.1, 18.5], [x, 3.8, 18.08], [x, 0.1, 18.08], [x, 0.05, 18.3]], 0.045, { seg: 6 });
-  b.detail.box('concrete_stained', [28.2, 0.5, 0.12], [46, 0.25, 18.03], { tess: 1.6 });
+  b.hull(() => {
+    b.shape((m) => { m.quad('corrugated', [31.6, 4.15, 18.5], [60.4, 4.15, 18.5], [60.4, 6.1, 11.5], [31.6, 6.1, 11.5], { tess: 2 }); m.quad('corrugated', [60.4, 4.15, 4.5], [31.6, 4.15, 4.5], [31.6, 6.1, 11.5], [60.4, 6.1, 11.5], { tess: 2 }); m.tri('castle_wood_c', [32, 4.15, 5], [32, 4.15, 18], [32, 6.0, 11.5]); m.tri('castle_wood_c', [60, 4.15, 18], [60, 4.15, 5], [60, 6.0, 11.5]); });
+    cy(b.detail, 'rust_metal', 0.13, 0.13, 2.2, 35.4, 4.8, 13.6, { seg: 9 }); cy(b.detail, 'brick_c', 0.4, 0.4, 1.3, 43, 5.1, 9.2, { seg: 4 }); b.detail.tube('galvanised_b', [[31.62, 4.12, 18.5], [60.38, 4.08, 18.5]], 0.06, { seg: 6 }); for (const x of [32.1, 48.6, 59.9]) b.detail.tube('galvanised_b', [[x, 4.1, 18.5], [x, 3.8, 18.08], [x, 0.1, 18.08], [x, 0.05, 18.3]], 0.045, { seg: 6 });
+    b.detail.box('concrete_stained', [28.2, 0.5, 0.12], [46, 0.25, 18.03], { tess: 1.6 });
+  });
   // loft duct over the corridor
   b.duct([[50.5, 3.0, 5.5], [50.5, 3.0, 11.7], [56.4, 3.0, 11.7], [56.4, 3.0, 15.4]]); b.grate('loft', [50.5, 3.5, 4.99], [0, 0, -1]);
   b.air(50, 2.78, 7.5, 51, 3.02, 8.5, { wall: 'vent_metal' }, { space: 'vent' }); b.grate('loft_eq', [50.5, 2.98, 8], [0, 1, 0]); b.air(55.95, 2.78, 14.4, 56.85, 3.02, 15.3, { wall: 'vent_metal' }, { space: 'vent' }); b.grate('loft_or', [56.4, 2.98, 14.85], [0, 1, 0], [0.9, 0.9]); b.air(53.1, 2.78, 11.3, 53.9, 3.02, 12.1, { wall: 'vent_metal' }, { space: 'vent' }); b.grate('loft_co', [53.5, 2.98, 11.7], [0, 1, 0], [0.8, 0.8]);
   b.prop('crate_stack', 50.6, 0, 4.1, 2); b.prop('crate', 49.1, 0, 4.2, 12); b.prop('log_pile', 36, 0, 4.4, 0);
   // -- drying room: wet capes, boots, a stove
-  b.prop('stove', 32.85, 0, 13.4, 45); b.detail.tube('hull_black', [[32.85, 0.9, 13.4], [32.85, 2.85, 13.4]], 0.075, { seg: 8 }); b.prop('gun_rack', 36, 0.4, 12.82, 0, { empty: true }); b.prop('lockers', 39.45, 0, 13.7, -90); b.prop('lockers', 38.6, 0, 17.4, 180); b.prop('visitor_chair', 33.7, 0, 14.4, -130); b.prop('coat_stand', 32.8, 0, 16.6, 0); b.prop('mop_bucket', 39.2, 0, 16.9, 30);
-  { const m = b.detail, r = new Rng(5); rod(m, 'canvas_olive', [32.35, 2.05, 15.2], [38.9, 2.0, 15.2], 0.006, { seg: 4 }); for (let i = 0; i < 6; i++) { const x = 33.6 + i * 0.78; m.at([x, 1.36, 15.2], [0, r.range(-0.15, 0.15), 0], () => soft(m, i % 3 === 1 ? 'tarpaulin' : 'canvas_olive', [0.62, 1.34, 0.12], [0, 0, 0], { e: 0.4, seg: 10, rings: 6, noise: (p) => 0.12 * Math.sin(p[0] * 9 + i) })); } for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const x = 33.4 + i * 0.42, y = 0; cy(m, 'leather_black', 0.055, 0.065, 0.24, x + s * 0.07, y, 13.15, { seg: 8 }); soft(m, 'leather_black', [0.1, 0.1, 0.26], [x + s * 0.07, 0.05, 13.21], { e: 0.6, seg: 8, rings: 4 }); } }
+  b.prop('stove', 32.85, 0, 13.4, 45); b.detail.tube('hull_black', [[32.85, 0.9, 13.4], [32.85, 2.85, 13.4]], 0.075, { seg: 8 }); b.prop('gun_rack', 35.3, 0, 12.82, 0, { empty: true }); /* clear of the door at 36.6 */ b.prop('lockers', 39.45, 0, 13.7, -90); b.prop('lockers', 38.6, 0, 17.4, 180); b.prop('visitor_chair', 33.7, 0, 14.4, -130); b.prop('coat_stand', 32.8, 0, 16.6, 0); b.prop('mop_bucket', 39.2, 0, 16.9, 30);
+  { const m = b.detail, r = new Rng(5); rod(m, 'canvas_olive', [32.35, 2.05, 15.2], [38.9, 2.0, 15.2], 0.006, { seg: 4 }); models(b, 'rain_cape', [0, 1, 2, 3, 4, 5].map((i) => { const x = 33.6 + i * 0.78; return [x, 2.048 - 0.05 * (x - 32.35) / 6.55, 15.2, [4, -7, 183, -3, 8, 176][i], { look: [0, 1, 2, 1, 0, 2][i] }]; }), () => { for (let i = 0; i < 6; i++) { const x = 33.6 + i * 0.78; m.at([x, 1.36, 15.2], [0, r.range(-0.15, 0.15), 0], () => soft(m, i % 3 === 1 ? 'tarpaulin' : 'canvas_olive', [0.62, 1.34, 0.12], [0, 0, 0], { e: 0.4, seg: 10, rings: 6, noise: (p) => 0.12 * Math.sin(p[0] * 9 + i) })); } }); models(b, 'army_boots', [[33.4, 4, 0], [33.68, -9, 2], [33.95, 6, 0], [34.24, -4, 1], [34.52, 9, 0]].map(([x, yaw, look]) => [x, 0, 13.18, yaw, look ? { look } : {}]), () => { for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const x = 33.4 + i * 0.27, y = 0; cy(m, 'leather_black', 0.055, 0.065, 0.24, x + s * 0.07, y, 13.15, { seg: 8 }); soft(m, 'leather_black', [0.1, 0.1, 0.26], [x + s * 0.07, 0.05, 13.21], { e: 0.6, seg: 8, rings: 4 }); } }); }
   // -- barracks: four double bunks, lives in lockers
-  for (const [x, z, y] of [[33.3, 6.5, 0], [35.9, 6.5, 0], [38.6, 6.5, 0], [33.3, 11.4, 180]] as const) b.prop('bunk_bed', x, 0, z, y, { unmade: true }); b.prop('lockers', 39.45, 0, 9.4, -90); b.prop('lockers', 34.9, 0, 12.3, 180); b.prop('coffee_table', 36.6, 0, 9.6, 80); b.prop('playing_cards', 36.6, 0.43, 9.5); b.prop('bottle', 36.8, 0.43, 9.9, 0, { kind: 'beer' }); b.prop('helmet', 33.3, 1.75, 5.7, 20); b.prop('visitor_chair', 37.5, 0, 9.9, -70); b.prop('radiator', 36.1, 0.1, 5.32, 0); b.prop('book_stack', 34.4, 0, 7.3, 10); b.prop('holdall', 37.4, 0, 6.2, 70); b.prop('wall_clock', 32.32, 2.1, 10.9, 90);
-  { const m = b.detail; for (const [x, z] of [[33.95, 7.75], [36.55, 7.75], [39.2, 7.75]]) for (const s of [-1, 1]) { cy(m, 'leather_black', 0.05, 0.06, 0.2, x + s * 0.07, 0, z, { seg: 7 }); soft(m, 'leather_black', [0.1, 0.09, 0.24], [x + s * 0.07, 0.045, z + 0.06], { e: 0.6, seg: 7, rings: 4 }); } }
+  for (const [x, z, y] of [[33.3, 6.5, 0], [35.9, 6.5, 0], [38.6, 6.5, 0], [33.3, 11.4, 180]] as const) b.prop('bunk_bed', x, 0, z, y, { unmade: true }); b.prop('lockers', 39.45, 0, 9.4, -90); b.prop('lockers', 34.9, 0, 12.3, 180); b.prop('coffee_table', 36.6, 0, 9.6, 80); b.prop('playing_cards', 36.6, 0.43, 9.5); b.prop('bottle', 36.8, 0.43, 9.9, 0, { kind: 'beer' }); b.prop('helmet', 33.3, 1.455, 7.12, 20); b.prop('visitor_chair', 37.5, 0, 9.9, -70); b.prop('radiator', 36.1, 0.1, 5.32, 0); b.prop('book_stack', 34.4, 0, 7.3, 10); b.prop('holdall', 37.4, 0, 6.2, 70); b.prop('wall_clock', 32.32, 2.1, 10.9, 90);
+  { const m = b.detail; models(b, 'army_boots', [[33.95, 7.75, 5, 0], [36.55, 7.75, -12, 2], [39.2, 7.75, 3, 1]].map(([x, z, yaw, look]) => [x, 0, z + 0.03, yaw, look ? { look } : {}]), () => { for (const [x, z] of [[33.95, 7.75], [36.55, 7.75], [39.2, 7.75]]) for (const s of [-1, 1]) { cy(m, 'leather_black', 0.05, 0.06, 0.2, x + s * 0.07, 0, z, { seg: 7 }); soft(m, 'leather_black', [0.1, 0.09, 0.24], [x + s * 0.07, 0.045, z + 0.06], { e: 0.6, seg: 7, rings: 4 }); } }); }
   // -- canteen
   b.prop('kitchenette', 47.48, 0, 14.0, -90); b.prop('water_cooler', 47.2, 0, 12.99, -90); b.prop('desk', 43.4, 0, 15.5, 90, { style: 'metal' }); seat(b, 'visitor_chair', 42.55, 0, 15.3, 95); seat(b, 'visitor_chair', 44.25, 0, 15.7, -85); b.prop('visitor_chair', 43.6, 0, 14.4, 190); b.prop('playing_cards', 43.4, 0.75, 15.6, 80); b.prop('ashtray', 43.2, 0.75, 15.2); b.prop('mug', 43.6, 0.75, 16.0); b.prop('mug', 43.15, 0.75, 15.85); b.prop('plate', 43.55, 0.75, 14.95); b.prop('bottle', 43.3, 0.75, 14.95, 0, { kind: 'spirit' });
   b.prop('desk', 45.9, 0, 17.2, 0, { style: 'metal' }); b.prop('plate', 45.6, 0.75, 17.1); b.prop('tumbler', 46.1, 0.75, 17.2); b.prop('notice_board', 41.0, 1.35, 12.82, 0); b.prop('radio_transistor', 45.0, 0.74, 17.2, 190); b.prop('vending_machine', 40.45, 0, 13.4, 90); b.prop('wall_clock', 43.8, 2.15, 12.82, 0); b.prop('cardboard_box', 40.5, 0, 17.2, 20); b.prop('waste_bin', 44.9, 0, 13.1);
@@ -239,7 +250,7 @@ function radioHouse(b: B) {
   b.prop('fire_extinguisher', 46.4, 1.0, 10.92, 0); b.prop('notice_board', 51.8, 1.3, 12.58, 180); b.prop('radiator', 48.2, 0.1, 10.92, 0); b.prop('wall_clock', 56, 2.1, 10.92, 0); b.prop('crate', 45.7, 0, 11.2, 2); for (const [z, y] of [[10.98, 2.6], [10.98, 2.45]]) b.detail.tube('pipe_b', [[40, y, z], [59.6, y, z]], 0.035, { seg: 6 });
   // -- store
   b.prop('steel_shelving', 40.25, 0, 6.6, 90); b.prop('steel_shelving', 40.25, 0, 7.7, 90); b.prop('steel_shelving', 45.4, 0, 5.55, 0); b.prop('steel_shelving', 46.5, 0, 5.55, 0); b.prop('crate_stack', 46.6, 0, 9.8, 90); b.prop('cardboard_box', 40.3, 0.9, 6.6, 80); b.prop('cardboard_box', 45.3, 1.4, 5.55, 5); b.prop('barrel', 42.6, 0, 5.8, 0); b.prop('cable_reel', 42.0, 0, 9.6, 80); b.prop('ladder_step', 45.6, 0, 10.2, 200); b.prop('ammo_box', 46.4, 0.95, 5.55, 5); b.prop('toolbox', 40.3, 0.45, 7.7, 80);
-  b.prop('steel_shelving', 40.25, 0, 8.8, 90); b.prop('gas_cylinders', 47.1, 0, 7.6, -90); b.prop('jerry_can', 44.2, 0, 5.7, 20); b.prop('jerry_can', 44.55, 0, 5.75, 70); b.prop('crate', 41.1, 0, 10.0, 8); b.prop('cardboard_box', 41.1, 0.6, 10.0, 30); b.prop('cardboard_box', 43.1, 0, 10.3, -12); b.prop('kitbag', 42.7, 0, 10.35, 70); b.prop('footlocker', 47.05, 0, 6.0, 90); b.prop('helmet', 46.6, 1.2, 9.6, 30); b.prop('gas_mask', 46.7, 1.2, 10.1, -30); b.prop('holdall', 45.3, 0.45, 5.55, 5); b.prop('fan_blades', 40.02, 1.9, 9.8, 90);
+  b.prop('steel_shelving', 40.25, 0, 8.8, 90); b.prop('gas_cylinders', 47.1, 0, 7.6, -90); b.prop('jerry_can', 44.2, 0, 5.7, 20); b.prop('jerry_can', 44.55, 0, 5.75, 70); b.prop('crate', 41.1, 0, 10.0, 8); b.prop('cardboard_box', 41.1, 0.6, 10.0, 30); b.prop('cardboard_box', 43.1, 0, 10.3, -12); b.prop('kitbag', 42.7, 0, 10.35, 70); b.prop('footlocker', 47.05, 0, 6.0, 90); b.prop('helmet', 46.8, 1.405, 9.65, 30); b.prop('gas_mask', 46.8, 1.405, 10.05, -30); b.prop('holdall', 45.3, 0.45, 5.55, 5); b.prop('fan_blades', 40.02, 1.9, 9.8, 90);
   b.detail.tube('pipe', [[40.02, 2.55, 5.4], [40.05, 2.55, 10.6]], 0.05, { seg: 6 }); b.detail.tube('pipe_lagged', [[47.3, 2.6, 5.4], [47.3, 2.6, 10.6]], 0.08, { seg: 7 }); for (let i = 0; i < 4; i++) torus(b.detail, 'plastic_black', 0.19 + i * 0.006, 0.022, [40.06, 1.35 + i * 0.012, 10.2], { rot: [0, 0, Math.PI / 2], seg: 14, tube: 4 });
   // -- equipment room: two rows of racks humming in the dark
   for (let i = 0; i < 5; i++) b.prop(i % 2 ? 'server_rack' : 'radio_rack', 52.6 + i * 0.68, 0, 5.72, 0, { on: true }); for (const x of [53.7, 54.85, 56.6]) b.prop('mainframe_cabinet', x, 0, 8.6, 180, { on: true }); b.prop('mainframe_cabinet', 59.25, 0, 6.6, -90, { on: true });
@@ -258,7 +269,7 @@ function radioHouse(b: B) {
   b.lamp('batten', 50.4, 2.8, 15.4, { id: 'clerkL', range: 15, power: 4.2, ...MAINS }); b.lamp('banker', 57.0, 0.78, 15.95, { id: 'orlovL', range: 12, yaw: -90, power: 3.3, ...MAINS }); b.lamp('bulb', 36.6, 2.8, 15.2, { id: 'dryL', range: 13, power: 1.8, ...MAINS });
   b.light({ id: 'stoveglow', range: 7, pos: [33.25, 0.45, 13.8], color: [1, 0.36, 0.1], power: 0.6, breakable: false }); b.light({ id: 'rackglow', range: 8, type: 'area', pos: [54, 1.2, 6.15], dir: [0, 0, 1], size: [3.2, 1.0], color: [0.95, 0.55, 0.2], power: 0.32, breakable: false }); b.light({ id: 'dial', range: 6, pos: [58.9, 1.5, 13.7], color: [1, 0.62, 0.25], power: 0.22, breakable: false });
   b.lamp('batten', 57.2, 2.8, 7.2, { id: 'eqL', range: 15, power: 1.9, ...MAINS }); b.lamp('cage', 45.6, 2.4, 10.68, { id: 'storeL', range: 12, yaw: 180, power: 0.9, ...MAINS });
-  b.lamp('flood', 39.6, 3.5, 18.02, { id: 'frontA', yaw: 0, power: 22, ...MAINS }); b.lamp('cage', 34.6, 2.75, 18.03, { id: 'dryout', range: 15, yaw: 0, power: 2.4, ...MAINS }); b.lamp('cage', 60.02, 2.6, 11.75, { id: 'eastL', range: 15, yaw: 90, power: 2.2, ...MAINS });
+  goose(b, 'postL', 54.45, 3.35, 18, 0, { power: 8, angle: 60 }); b.lamp('flood', 39.6, 3.5, 18.02, { id: 'frontA', yaw: 0, power: 22, ...MAINS }); b.lamp('cage', 34.6, 2.75, 18.03, { id: 'dryout', range: 15, yaw: 0, power: 2.4, ...MAINS }); b.lamp('cage', 60.02, 2.6, 11.75, { id: 'eastL', range: 15, yaw: 90, power: 2.2, ...MAINS });
   // red lamp over the front: Orlov is sending
   b.light({ id: 'onair', range: 16, pos: [53.3, 3.35, 18.3], color: [1, 0.07, 0.03], power: 3.2, on: false, breakable: true, hitR: 0.2, fixture: { prop: 'bulb_cage', pos: [53.3, 3.35, 18.02], yaw: 0, o: { red: true } } }); b.light({ id: 'onair2', range: 8, pos: [51.2, 2.35, 12.45], color: [1, 0.07, 0.03], power: 0.7, on: false, breakable: false, fixture: { prop: 'bulb_cage', pos: [51.2, 2.35, 12.59], yaw: 180, o: { red: true } } });
   // the blue night bulb of every dormitory, a tired tube over the batteries, a lamp in the drain
@@ -274,7 +285,7 @@ function tower(b: B) {
   b.shape((q) => q.box({ all: 'castle_wood_c' }, [3.7, 0.14, 3.7], [X, H - 0.07, Z], { tess: 0.7 }));
   const wallp = (w: number, d: number, x: number, z: number) => { m.box('corrugated_c', [w, 1.05, d], [x, H + 0.55, z], { tess: 0.8 }); b.clipBox([w, 1.05, d], [x, H + 0.55, z], 0, { surface: 'metal' }); m.box(W, [w + 0.06, 0.07, d + 0.06], [x, H + 1.1, z]); };
   wallp(0.05, 3.6, X - 1.75, Z); wallp(3.6, 0.05, X, Z - 1.75); wallp(3.6, 0.05, X, Z + 1.75); wallp(0.05, 2.2, X + 1.75, Z - 0.65);
-  b.shape((q) => { q.box('corrugated_b', [4.5, 0.05, 2.4], [X, H + 2.62, Z - 1.06], { rot: [-0.22, 0, 0] }); q.box('corrugated_b', [4.5, 0.05, 2.4], [X, H + 2.62, Z + 1.06], { rot: [0.22, 0, 0] }); }, { collide: false });
+  b.hull(() => b.shape((q) => { q.box('corrugated_b', [4.5, 0.05, 2.4], [X, H + 2.62, Z - 1.06], { rot: [-0.22, 0, 0] }); q.box('corrugated_b', [4.5, 0.05, 2.4], [X, H + 2.62, Z + 1.06], { rot: [0.22, 0, 0] }); }, { collide: false }));
   b.prop('ammo_box', X + 0.9, H, Z - 1.4, 10); b.prop('visitor_chair', X + 1.2, H, Z - 0.8, -60); b.prop('telephone', X + 1.35, H + 1.13, Z - 1.4, -90);
   ladderGeo(b, X + 1.86, 0, Z + 1.05, H, 90); bags(b, X - 2.6, 0, Z - 0.6, 80); b.prop('crate', X + 0.3, 0, Z + 0.7, 30); b.prop('barrel', X - 0.7, 0, Z - 0.6, 0);
   // stand of the searchlight; drum and beam move
@@ -287,7 +298,7 @@ function yard(b: B) {
   b.prop('truck_military', 22.9, 0, 30.9, 84); b.prop('truck_military', 33.2, 0, 23.4, 8, { back: 'closed' }); b.prop('jeep', 38.4, 0, 30.7, 118); b.prop('jeep', 41.3, 0, 22.0, -24, { top: false });
   b.prop('fuel_tank', 30.4, 0, 35.9, 90); b.prop('barrel_group', 28.7, 0, 33.2, 10); b.prop('oil_drum', 32.8, 0, 35.2, 0); b.prop('jerry_can', 32.3, 0, 34.7, 30); b.prop('crate', 42.3, 0, 35.2, 40); b.prop('pallet', 38.9, 0, 35.6, 5); b.prop('barrel', 35.0, 0, 29.6, 0); b.prop('barrel', 34.5, 0, 30.1, 50); b.prop('cable_reel', 27.2, 0, 21.3, 30); b.prop('crate_stack', 6.6, 0, 24.6, 20); b.prop('traffic_cone', 26.2, 0, 32.4); b.prop('pallet', 26.2, 0, 25.4, 40);
   // lean-to over the workshop bay on the rock
-  { const m = b.detail; for (const [x, z] of [[29.4, 38.3], [33.8, 38.3], [38.2, 38.3], [29.4, 42], [33.8, 42], [38.2, 42]] as const) { rod(m, 'castle_wood_b', [x, 0, z], [x, z < 40 ? 2.75 : 3.3, z], 0.07, { seg: 6 }); b.clipBox([0.16, 2.6, 0.16], [x, 1.3, z], 0, { surface: 'wood' }); } b.shape((q) => { q.quad('corrugated', [29, 2.72, 38], [38.6, 2.72, 38], [38.6, 3.36, 42.4], [29, 3.36, 42.4], { tess: 1.6 }); q.quad('corrugated', [29, 3.33, 42.4], [38.6, 3.33, 42.4], [38.6, 2.69, 38], [29, 2.69, 38], { tess: 1.6 }); }); for (let i = 0; i < 6; i++) m.box('castle_wood_b', [0.08, 0.12, 4.4], [29.4 + i * 1.76, 2.98, 40.2], { rot: [-0.144, 0, 0], tess: 2 }); }
+  { const m = b.detail; for (const [x, z] of [[29.4, 38.3], [33.8, 38.3], [38.2, 38.3], [29.4, 42], [33.8, 42], [38.2, 42]] as const) { rod(m, 'castle_wood_b', [x, 0, z], [x, z < 40 ? 2.75 : 3.3, z], 0.07, { seg: 6 }); b.clipBox([0.16, 2.6, 0.16], [x, 1.3, z], 0, { surface: 'wood' }); } b.hull(() => b.shape((q) => { q.quad('corrugated', [29, 2.72, 38], [38.6, 2.72, 38], [38.6, 3.36, 42.4], [29, 3.36, 42.4], { tess: 1.6 }); q.quad('corrugated', [29, 3.33, 42.4], [38.6, 3.33, 42.4], [38.6, 2.69, 38], [29, 2.69, 38], { tess: 1.6 }); })); for (let i = 0; i < 6; i++) m.box('castle_wood_b', [0.08, 0.12, 4.4], [29.4 + i * 1.76, 2.98, 40.2], { rot: [-0.144, 0, 0], tess: 2 }); }
   b.prop('workbench_set', 31.2, 0, 41.5, 180); b.prop('tool_chest', 33, 0, 41.5, 175); b.prop('welding_set', 37.2, 0, 41.3, 200); b.prop('jerry_can', 30.2, 0, 41.2, 10); b.prop('oil_drum', 29.8, 0, 40.3, 0); b.prop('crate', 32.4, 0, 39.5, 20);
   terrain(b, steps(28.2, 45.2, 0.85), steps(42.6, 50.2, 0.8), (x, z) => { const e = Math.min(x - 28.2, 45.2 - x, (z - 42.6) * 1.2); return -0.15 + sm(0, 3.2, e) * (1.7 + 1.9 * fbm(x * 0.28, z * 0.28)) + (fbm(x * 0.8, z * 0.8) - 0.4) * Math.min(1, e); }, () => 'rock_c', { slope: 'z', solid: true, tint: (x, z) => 0.78 + 0.42 * vn(x * 0.7, z * 0.7) });
   b.lamp('cage', 33.8, 2.75, 38.2, { id: 'bayL', range: 18, yaw: 180, power: 2.6, ...MAINS });
@@ -306,7 +317,7 @@ function gate(b: B) {
   bags(b, 65.2, 0, 24.7, 90); bags(b, 64.4, 0, 23.6, 5); bags(b, 65.2, 0, 30.4, 90); b.prop('parking_barrier', 63.9, 0, 30.6, 90, { up: 0 }); b.prop('floodlight_mast', 64.6, 0, 33.2, -90);
   // guard hut
   b.solid(60.8, -0.2, 20.4, 63.4, 2.7, 22.9, { wall: 'castle_wood_c', floor: 'corrugated' }); b.air(60.95, 0, 20.55, 63.25, 2.4, 22.75, { wall: 'castle_wood_c', floor: 'floorboards', ceil: 'crate_wood' }, { space: 'smallroom' }); b.opening(62.1, 0, 22.83, 'x', 0.95, 2.05, 0.2, { wall: 'castle_wood_c', floor: 'floorboards' }); win(b, 63.33, 1.0, 21.6, 'z', 1.1, 0.9, 0.16, 1, { frame: 'castle_wood_c' }); win(b, 60.87, 1.0, 21.6, 'z', 1.0, 0.9, 0.16, -1, { frame: 'castle_wood_c' });
-  b.shape((q) => q.box('corrugated', [3.2, 0.05, 3.2], [62.1, 2.84, 21.7], { rot: [0.07, 0, 0] }), { collide: false }); b.prop('stove', 61.3, 0, 20.9, 40); b.prop('telephone', 63.05, 1.1, 21.0, -90); b.prop('visitor_chair', 62.7, 0, 20.95, 200);
+  b.hull(() => b.shape((q) => q.box('corrugated', [3.2, 0.05, 3.2], [62.1, 2.84, 21.7], { rot: [0.07, 0, 0] }), { collide: false })); b.prop('stove', 61.3, 0, 20.9, 40); b.prop('telephone', 63.05, 1.1, 21.0, -90); b.prop('visitor_chair', 62.7, 0, 20.95, 200);
   b.lamp('bulb', 62.1, 2.4, 21.7, { id: 'gatehut', range: 12, power: 1.7, po: { drop: 0.25 }, ...MAINS }); b.light({ id: 'gateL', type: 'spot', pos: [63.7, 6.7, 32.9], dir: [-0.32, -1, -0.62], angle: 50, color: [1, 0.72, 0.4], power: 40, hitR: 0.4, ...MAINS });
   b.prop('traffic_cone', 60.5, 0, 25.2); b.prop('traffic_cone', 60.4, 0, 29.8); b.prop('antenna_mast', 63.4, 0, 14.6, 0); for (const [x, z] of [[60.6, 19.2], [66.2, 11.6], [66, 19]]) wire(b, [63.4, 12, 14.6], [x, 0.1, z], 0.15, 0.01, 'galvanised_b'); wire(b, [63.4, 11, 14.6], [59.96, 4.4, 13.6], 0.4);
 }

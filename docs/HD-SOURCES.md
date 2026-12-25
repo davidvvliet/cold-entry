@@ -5,7 +5,7 @@ Everything here is CC0 or made for this game.
 <!-- materials: written by tools/hd-textures/docs.py -->
 ## Materials (`public/hd/tex`, `public/hd/materials.json`)
 
-353 materials, masks, decals and skies for the realistic mode. 243 are built on the sources below, 110 are made entirely in code.
+358 materials, masks, decals and skies for the realistic mode. 245 are built on the sources below, 113 are made entirely in code.
 
 Every source is **CC0 1.0 (public domain dedication)**: free to use, change and redistribute, no attribution required.
 - Poly Haven licence: https://polyhaven.com/license
@@ -79,7 +79,7 @@ python3 docs.py             # this section
 | [Poly Haven: dark_paneled_wood](https://polyhaven.com/a/dark_paneled_wood) | 2K maps | wainscot_b |
 | [Poly Haven: wooden_panels](https://polyhaven.com/a/wooden_panels) | 2K maps | wainscot |
 | [Poly Haven: linoleum_brown](https://polyhaven.com/a/linoleum_brown) | 2K maps | linoleum, linoleum_b |
-| [Poly Haven: decrepit_wallpaper](https://polyhaven.com/a/decrepit_wallpaper) | 2K maps | wallpaper_cream, wallpaper_green, wallpaper_red |
+| [Poly Haven: decrepit_wallpaper](https://polyhaven.com/a/decrepit_wallpaper) | 2K maps | wallpaper_cream, wallpaper_green, wallpaper_green_silk, wallpaper_red, wallpaper_red_silk |
 | [Poly Haven: metal_plate](https://polyhaven.com/a/metal_plate) | 2K maps | tread_plate_b |
 | [Poly Haven: rusty_metal_03](https://polyhaven.com/a/rusty_metal_03) | 2K maps | painted_metal_yellow |
 | [Poly Haven: rusty_metal_04](https://polyhaven.com/a/rusty_metal_04) | 2K maps | rust_metal |
@@ -174,7 +174,7 @@ python3 docs.py             # this section
 | [Cleveland Museum of Art 169651: Andrea Appiani, Portrait of a Musician, c. 1800 (frame only)](https://openaccess-api.clevelandart.org/api/artworks/169651) | photograph of the work | gold_frame |
 
 ### Made entirely in code
-bathroom_tile, bathroom_tile_green, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, blue_noise, bone_china, bottle_glass, brass_case, bullet_hole_glass, bullet_hole_metal, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, ceiling_tile, ceiling_tile_b, chrome, clock_face, clock_face_en, clock_face_ru, computer_front, computer_front_de, computer_front_ru, copper_bullet, crt_cam_a, crt_cam_a_de, crt_cam_b, crt_cam_b_de, crt_cam_b_ru, crt_cam_c, crt_cam_c_de, crt_static, crt_text, crt_text_en, crt_text_ru, detail_canvas, detail_concrete, detail_fabric, detail_leather, detail_metal, detail_paper, detail_plaster, detail_snow, detail_wood, door_steel_b, dust, enamel_white, facade_night, fog_wisp, footprint_mud, galvanised, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, keyboard, keyboard_en, keyboard_ru, leaf, lens_dirt, light_cone, light_glow, light_switch, marble_floor_b, mask_puddle, military_wall_two_tone, military_wall_two_tone_b, muzzle_flash_a, muzzle_flash_b, paper_stack, plastic_black, plastic_cream, plastic_white, poster_a, poster_a_ru, poster_b, poster_b_de, poster_b_ru, poster_c, poster_c_de, poster_c_ru, poster_d, poster_d_en, poster_d_ru, radar_screen, raindrop, raised_floor, scorch, shadow_blob, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, vent_grate, vent_grate_b, vent_metal, vent_metal_b, vent_seam, wall_partition, water_dark, window_city_night, woodchip
+bathroom_tile, bathroom_tile_green, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, blue_noise, bone_china, bottle_glass, brass_case, bullet_hole_glass, bullet_hole_metal, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, carpet_wine, ceiling_tile, ceiling_tile_b, chrome, clock_face, clock_face_en, clock_face_ru, computer_front, computer_front_de, computer_front_ru, copper_bullet, crt_cam_a, crt_cam_a_de, crt_cam_b, crt_cam_b_de, crt_cam_b_ru, crt_cam_c, crt_cam_c_de, crt_static, crt_text, crt_text_en, crt_text_ru, detail_canvas, detail_concrete, detail_fabric, detail_leather, detail_metal, detail_paper, detail_plaster, detail_snow, detail_wood, door_steel_b, dust, enamel_white, facade_night, fog_wisp, footprint_mud, galvanised, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, keyboard, keyboard_en, keyboard_ru, leaf, lens_dirt, light_cone, light_glow, light_switch, marble_floor_b, mask_puddle, military_wall_two_tone, military_wall_two_tone_b, muzzle_flash_a, muzzle_flash_b, paper_stack, plastic_black, plastic_cream, plastic_white, poster_a, poster_a_ru, poster_b, poster_b_de, poster_b_ru, poster_c, poster_c_de, poster_c_ru, poster_d, poster_d_en, poster_d_ru, radar_screen, raindrop, raised_floor, scorch, shadow_blob, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, vent_grate, vent_grate_b, vent_metal, vent_metal_b, vent_seam, wall_partition, water_dark, window_city_night, woodchip
 
 All names, places, flags, arms and makers shown are invented.
 <!-- end materials -->
@@ -190,10 +190,6 @@ Clothes, helmets, straps, pouches, gloves, boots and all their maps are made in 
 Made from numbers alone by the scripts in `tools/hd-land`: ridges, water, frost, scree, stones and snow, starting from the shapes of the classic level. No height data of real places, no scans. The materials on it are those of the first section.
 
 <!-- props: written by tools/hd-props/docs.py -->
-## Ducts (`public/hd/arch`)
-
-No outside pictures or models: zinc, grime, dust, the crawl track, cobwebs, fluff, the moth and the stencils are drawn in code (`tools/hd-arch/textures.py`), the sheet metal is built in code (`ducts.py`, what lies in it: `stories.py`). Photographs of ducts were looked at for reference only; nothing of them is in the files.
-
 ## Props (`public/hd/props`)
 Shapes are built in Blender by the scripts in `tools/hd-props` (one function per piece in `sets/`), or adapted from the CC0 models below: scaled to the classic sizes, parts removed or added, colours changed, textures reduced. Tiled materials are those of the section above. The label sheet (dials, gauges, letters, stencils in four languages) and the wear picture are drawn in code; every name and maker on them is invented.
 
@@ -224,9 +220,9 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | [Poly Haven: chess_set](https://polyhaven.com/a/chess_set) | model with its maps | chess_table |
 | [Poly Haven: ClassicConsole_01](https://polyhaven.com/a/ClassicConsole_01) | model with its maps | console_table |
 | [Poly Haven: clipboard](https://polyhaven.com/a/clipboard) | model with its maps | clipboard, control_desk |
-| [Poly Haven: combination_wrench](https://polyhaven.com/a/combination_wrench) | model with its maps | tool_board, workbench_set |
+| [Poly Haven: combination_wrench](https://polyhaven.com/a/combination_wrench) | model with its maps | tool_board, toolbox, workbench_set |
 | [Poly Haven: concrete_road_barrier_02](https://polyhaven.com/a/concrete_road_barrier_02) | model with its maps | jersey_barrier |
-| [Poly Haven: cross_pein_hammer](https://polyhaven.com/a/cross_pein_hammer) | model with its maps | tool_board, workbench_set |
+| [Poly Haven: cross_pein_hammer](https://polyhaven.com/a/cross_pein_hammer) | model with its maps | tool_board, toolbox, workbench_set |
 | [Poly Haven: GothicBed_01](https://polyhaven.com/a/GothicBed_01) | model with its maps | four_poster_bed |
 | [Poly Haven: handsaw_wood](https://polyhaven.com/a/handsaw_wood) | model with its maps | tool_board, workbench_set |
 | [Poly Haven: kite_shield](https://polyhaven.com/a/kite_shield) | model with its maps | fireplace_stone, weapon_display |
@@ -239,13 +235,13 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | [Poly Haven: metal_tool_chest](https://polyhaven.com/a/metal_tool_chest) | model with its maps | tool_chest |
 | [Poly Haven: metal_toolbox](https://polyhaven.com/a/metal_toolbox) | model with its maps | cleaning_cart, toolbox, workbench_set |
 | [Poly Haven: old_bed_frame](https://polyhaven.com/a/old_bed_frame) | model with its maps | barrack_bed |
-| [Poly Haven: old_gas_mask](https://polyhaven.com/a/old_gas_mask) | model with its maps | gas_mask |
+| [Poly Haven: old_gas_mask](https://polyhaven.com/a/old_gas_mask) | model with its maps | gas_mask, m4_set |
 | [Poly Haven: pipe_wrench](https://polyhaven.com/a/pipe_wrench) | model with its maps | tool_board, workbench_set |
-| [Poly Haven: pliers](https://polyhaven.com/a/pliers) | model with its maps | tool_board, workbench_set |
+| [Poly Haven: pliers](https://polyhaven.com/a/pliers) | model with its maps | tool_board, toolbox, workbench_set |
 | [Poly Haven: portable_welding_cart](https://polyhaven.com/a/portable_welding_cart) | model with its maps | welding_set |
 | [Poly Haven: power_box_01](https://polyhaven.com/a/power_box_01) | model with its maps | breaker_panel |
 | [Poly Haven: rubber_boots](https://polyhaven.com/a/rubber_boots) | model with its maps | boots |
-| [Poly Haven: screwdriver](https://polyhaven.com/a/screwdriver) | model with its maps | tool_board, workbench_set |
+| [Poly Haven: screwdriver](https://polyhaven.com/a/screwdriver) | model with its maps | tool_board, toolbox, workbench_set |
 | [Poly Haven: side_table_tall_01](https://polyhaven.com/a/side_table_tall_01) | model with its maps | chess_table |
 | [Poly Haven: standing_picture_frame_01](https://polyhaven.com/a/standing_picture_frame_01) | model with its maps | exec_desk, photo_frame |
 | [Poly Haven: stationery_supplies](https://polyhaven.com/a/stationery_supplies) | model with its maps | pen_pot |
@@ -264,7 +260,6 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | own scripts in `tools/hd-props` (`textures.py`, `marks.py`, `radar.py`, `plates.py`, `words.py`) | `tex/props_*.ktx2`: dirt, grain, labels, marks of use, radar and oscilloscope pictures, drawn by the scripts | all |
 | the game's own picture `crt_cam_b` (see Textures) | `tex/photo_b*.ktx2`: the same in grey with a white border | cork_board |
 <!-- end props -->
-
 ## Landscape of the castle (tools/hd-land)
 
 All from Poly Haven, CC0. Snow, lake ice, mountains and forest are made by the project's own programs.

@@ -6,16 +6,17 @@ import { D_LAND, DT_, K, P, R, S, T } from './plan';
 export function guide(g: Game, r: Rules) {
   const tv = r.tv, s = tv.s, v = r.v, p = g.player.pos, inRoom = () => p.y > -0.3 && p.y < 2 && p.x > 6.4 && p.z < 4.6 && p.z > -6.4, archive = () => p.y > -0.3 && p.y < 2 && p.z > 6.4; let seen = false;
   g.guide(() => {
-    const e = g.get('kubat')!, out = e.dead || (e.stop === 3 && e.pos.x > 7), home = !v.goal;
+    const e = g.get('kubat')!, out = e.dead || (e.stop === 3 && e.pos.x > 7 && e.pos.z > 4.6) || (e.pos.x < 6.2 && e.d.route[e.stop]?.p === 'k_fuse'), home = !v.goal;
     if (!home) {
       if (p.y < D_LAND + 1) return null; if (p.y < R - 0.4) return p.x < -13.5 ? 'Up the outside stair to the restaurant and on to the platform.' : 'Up the cable riser: under the floor of the apparatus room, west side, then the ladder to the top.';
       if (p.y < P - 0.5) return p.x < -13.6 ? 'Up the stair to the aerial platform. The sentry goes round; go behind him.' : 'You are above the kitchen. The outside stair is in the west. The man in here walks along the windows.'; return 'The rope hangs at the davit in the east.';
     }
+    if (v.shot && !v.text) return p.y > S - 1 && p.y < R - 0.4 && p.x < -6.4 && p.z < 1.6 ? 'The red folder on his desk. His adjutant will come looking for him soon.' : 'The proclamation is on his desk. The balcony door on the outside stair is open now.';
     if (v.main && !v.reserve) return 'The main transmitter is tripping. Now the crystal of the reserve, the dark cabinet beside it.'; if (v.reserve && !v.main) return 'Now the cooling valve of the main transmitter, low on its back.';
     if (p.y < D_LAND + 1.5 && p.y < -2) return 'Up the stair on your right, then the ladder into the cable floor.';
     if (v.tape) {
       if (s.vtr[2].air) return s.cords.TX !== 'V3' ? 'Patch bay: cord from recorder 3, plug it into the transmitter.' : 'The switch clock beside the patch bay: set recorder 3 to start at six.';
-      if (inRoom()) return 'Put the rehearsal tape on recorder 3, the one by the wall.'; if (archive()) return 'The floor plate in the cage is bolted from this side. It leads back under the apparatus room.'; return out ? 'The engineer is out. Up into the apparatus room.' : 'Wait under the floor until the engineer goes out to smoke.';
+      if (inRoom()) return 'Put the rehearsal tape on recorder 3, the one by the wall.'; if (archive()) return 'The floor plate in the cage is bolted from this side. It leads back under the apparatus room.'; return out ? 'The engineer is out. Up into the apparatus room.' : (v.wallOff ?? 0) > g.time ? 'The monitors are dark. He will go to the fuses in the plant.' : 'He is back. The breaker of his monitor wall is under the floor, east wall, beside the grille. Switch it off and he has to go to the fuses.';
     }
     if (archive()) return v.cage ? 'The rehearsal tape lies on the table in the cage.' : 'The cage is at the east end. Pick the lock.';
     const play = [0, 1, 2].find((i) => s.vtr[i].mode === 'play' && !(i === 0 && s.cords.D2 === 'V1') && tv.onAir(i).includes(3));

@@ -30,10 +30,10 @@ function window(b: LevelBuilder, i: number, u: number, side: 1 | -1, w = 1.05, y
   for (const [z, t] of [[zo, 0.03], [zi, 0.025]] as const) { for (const s of [-1, 1]) d.box(f, [0.05, h + 0.1, t], [x + s * (w / 2 + 0.02), (y0 + y1) / 2, z], { tess: 9 }); for (const y of [y0 - 0.025, y1 + 0.025]) d.box(f, [w + 0.09, 0.05, t], [x, y, z], { tess: 9 }); }
   if (cloth && !o.bare) { b.prop('train_curtain_rod', x, y1 + 0.1, side * IN, side > 0 ? 180 : 0, { w: w + 0.16 }); for (const s of [-1, 1]) SWINGS.push({ prop: 'train_curtain', o: { mat: cloth, w: 0.24, h: h + 0.16, seed: 1 }, i, u: u + s * (w / 2 - 0.05), y: y1 + 0.095, z: side * (IN - 0.045), k: 0.9 }); }
   if (o.open) { d.box(f, [w, 0.05, 0.03], [x, y1 - 0.05, side * 1.46], { tess: 9 }); return; }
-  const gz = side * 1.46; d.quad('glass_dirty#blend#two', [x - w / 2, y0, gz], [x + w / 2, y0, gz], [x + w / 2, y1, gz], [x - w / 2, y1, gz], { tess: 9 }); d.box(f, [w, 0.03, 0.03], [x, y0 + h * 0.7, gz], { tess: 9 });
+  const gz = side * 1.46; for (const s of [-1, 1]) d.box('hull_black', [0.014, h, 0.012], [x + s * (w / 2 - 0.007), (y0 + y1) / 2, gz + side * 0.006], { tess: 9 }); for (const y of [y0 + 0.007, y1 - 0.007]) d.box('hull_black', [w, 0.014, 0.012], [x, y, gz + side * 0.006], { tess: 9 }); /* rubber round the pane */ d.quad('glass_dirty#blend#two', [x - w / 2, y0, gz], [x + w / 2, y0, gz], [x + w / 2, y1, gz], [x - w / 2, y1, gz], { tess: 9 }); d.box(f, [w, 0.03, 0.03], [x, y0 + h * 0.7, gz], { tess: 9 });
   if (!o.blind) { const g = side * 1.448; d.quad('frost_pane#blend#two', [x - w / 2, y0, g], [x + w / 2, y0, g], [x + w / 2, y1, g], [x - w / 2, y1, g], { tess: 9, uv: [[0, 0], [1, 0], [1, 1], [0, 1]] }); }
   b.clipBox([w, h, 0.03], [x, (y0 + y1) / 2, gz], 0, { surface: 'glass', sight: !!o.blind });
-  if (o.blind) d.quad('blinds_shut#two', [x - w / 2, y0, gz - side * 0.03], [x + w / 2, y0, gz - side * 0.03], [x + w / 2, y1, gz - side * 0.03], [x - w / 2, y1, gz - side * 0.03], { tess: 9 });
+  if (o.blind) d.quad('blinds_shut#two', [x - w / 2, y0 + 0.055, gz - side * 0.03], [x + w / 2, y0 + 0.055, gz - side * 0.03], /* a hand's breadth short: a bar of snow light on the wall */ [x + w / 2, y1, gz - side * 0.03], [x - w / 2, y1, gz - side * 0.03], { tess: 9 });
   if (o.bars) for (let k = 0; k < 5; k++) d.box('galvanised', [0.018, h, 0.018], [x - w / 2 + w * (k + 0.5) / 5, (y0 + y1) / 2, side * 1.49], { tess: 9 });
 }
 
@@ -51,7 +51,7 @@ function shell(b: LevelBuilder, i: number, o: { west?: boolean; east?: boolean; 
   if (o.vestW !== false) { b.air(x0 + 0.08, 0, -IN, x0 + 1.34, 2.3, IN, m, { name: `v${i}w`, space: 'smallroom' }); side(b, i, 0.7, 'w'); }
   if (o.vestE !== false) { b.air(x1 - 1.34, 0, -IN, x1 - 0.08, 2.3, IN, m, { name: `v${i}e`, space: 'smallroom' }); side(b, i, len - 0.7, 'e'); }
   if (o.west !== false && i > 0) b.opening(x0 + 0.04, 0, 0, 'z', 0.8, 2.0, 0.12, { wall: 'painted_metal_grey', ceil: 'painted_metal_grey', floor: 'tread_plate' });
-  if (o.east !== false && len === BODY) b.door(`e${i}`, x1 - 0.04, 0, 0, 'z', { slide: true, w: 0.8, h: 2.0, wall: 0.08, mat: 'coach_door_b', metal: true, frame: 'painted_metal_grey', floor: 'tread_plate' });
+  if (o.east !== false && len === BODY) b.door(`e${i}`, x1 - 0.04, 0, 0, 'z', { slide: true, w: 0.8, h: 2.0, wall: 0.08, mat: i === 3 || i === 5 || i === 6 ? s.door : 'coach_door_b', metal: true, frame: 'painted_metal_grey', floor: 'tread_plate' });
   for (const z of [-1, 1]) {
     b.solid(x0, STEP - 0.05, z * W, x1, STEP, z * 1.88, { wall: 'galvanised', floor: 'tread_plate', ceil: 'galvanised' }, { density: 1.5 }); b.detail.box(skin, [len, 0.16, 0.03], [x0 + len / 2, -0.2, z * (W - 0.02)], { tess: 2 });
     b.detail.tube('brass#spec0.4', [[x0 + 1.25, 2.02, z * 1.58], [x1 - 1.25, 2.02, z * 1.58]], 0.016, { seg: 5 }); for (let u = 1.25; u <= len - 1.2; u += (len - 2.5) / 4) b.detail.box('brass#spec0.4', [0.025, 0.05, 0.09], [x0 + u, 2.02, z * 1.54], { tess: 9 });
@@ -74,10 +74,10 @@ function gap(b: LevelBuilder, i: number) {
   for (const z of [-1, 1]) {
     const slot = i === 6 && z > 0; if (slot) b.clipBox([GAP, 0.05, 0.34], [x0 + GAP / 2, STEP - 0.025, 0.83], 0, { surface: 'metal', sight: false, bullet: false });
     b.solid(x0, STEP - 0.05, z * (slot ? 1.0 : 0.66), x1, STEP, z * 1.88, { wall: 'galvanised', floor: 'tread_plate', ceil: 'galvanised' }, { density: 1.5 });
-    for (const s of [-1, 1]) d.box('galvanised', [0.03, 3.2, 0.03], [x0 + 0.1, 1.35, z * 1.12 + s * 0.17], { tess: 2 }); for (let y = 0; y < 3; y += 0.3) d.box('galvanised', [0.025, 0.025, 0.34], [x0 + 0.1, y, z * 1.12], { tess: 9 });
+    for (const s of [-1, 1]) d.box('galvanised', [0.03, 3.2, 0.03], [x0 + 0.1, 1.35, z * 1.12 + s * 0.17], { tess: 2 }); for (let y = 0; y < 3; y += 0.3) d.box('galvanised', [0.025, 0.025, 0.34], [x0 + 0.1, y, z * 1.12], { tess: 9 }); b.prop('coach_notice', x0 + 0.004, 1.72, z * 0.82, 90, { n: 5, w: 0.2 }); // whoever climbs here climbs to the wire
   }
   // the laced flap in the bellows, south side in even gaps, north side in odd ones
-  const z = i % 2 ? -1 : 1; b.air(x0 + 0.22, 0.02, z * 0.54, x0 + 1.18, 0.98, z * 0.67, { wall: c, floor: c, ceil: c }); b.grate(`flap${i}`, [x0 + 0.7, 0.5, z * 0.6], [0, 0, z], [0.96, 0.96], 'tarpaulin'); d.box('hull_black', [0.98, 1.1, 0.02], [x0 + 0.7, 1.55, z * 0.605], { tess: 9 }); // backing: no hairline of sky through the folds
+  const z = i % 2 ? -1 : 1; for (const [y, w] of [[-0.2, 0.28], [-0.1, 0.14]]) b.clipBox([0.96, 0.05, w], [x0 + 0.7, y - 0.025, z * (0.66 + w / 2)], 0, { surface: 'metal', sight: false, bullet: false }); /* over the sill without a run-up: from close by one used to hang on its edge */ b.air(x0 + 0.22, 0.02, z * 0.54, x0 + 1.18, 0.98, z * 0.67, { wall: c, floor: c, ceil: c }); b.grate(`flap${i}`, [x0 + 0.7, 0.5, z * 0.6], [0, 0, z], [0.96, 0.96], 'tarpaulin'); d.box('hull_black', [0.98, 1.1, 0.02], [x0 + 0.7, 1.55, z * 0.605], { tess: 9 }); // backing: no hairline of sky through the folds
   for (const q of [-1, 1]) for (const h of [0.25, 0.75]) d.box(c, [GAP / 2, 0.09, 0.05], [x0 + GAP * h, 2.05, q * 0.555], { tess: 9, tint: 0.8 }); // the seam where canvas wall and canvas roof are laced together
 }
 /** Door frames: plain wood of the same colour as the leaf, or painted. */
@@ -104,7 +104,7 @@ export function build(b: LevelBuilder) {
   b.density = 7; b.exposure = 1.9; b.sky = [0, 0, 0]; b.ambient = [0, 0, 0];
   b.air(NOSE - 5, GROUND, -4.4, TAIL + 6, 7.4, 4.4, { wall: 'sky', floor: 'sky', ceil: 'sky' }, { sky: true, space: 'outdoor', density: 1, name: 'out' });
   // the engine is scenery: a body nobody enters
-  b.solid(NOSE, -0.2, -W, -GAP, 3.0, W, { wall: 'coach_skin_green', floor: 'coach_roof', ceil: 'hull_black' }, { density: 2 }); b.prop('pantograph', -8.6, 3.0, 0, 0); for (const u of [-13.4, -12.2, -5.2, -3.6]) b.prop('roof_ventilator', u, 3.0, u % 2 > -1 ? 0.7 : -0.7, 0);
+  b.solid(NOSE + 0.75, -0.2, -1.4, -GAP - 0.75, 2.82, 1.4, { wall: 'hull_black', floor: 'hull_black', ceil: 'hull_black' }, { density: 1 }); b.clipBox([14, 3.3, 2.94], [NOSE + 7, 1.5, 0], 0, { surface: 'metal' }); b.prop('rail_engine', NOSE + 7, 0, 0, 0); b.prop('pantograph', NOSE + 4.1, 3.16, 0, 0);
 
   // 0 van
   shell(b, 0, { vestW: false }); let s = STYLE[0];
@@ -197,7 +197,9 @@ function lamps(b: LevelBuilder) {
   // the sleeping car: a tulip lamp between every two doors, each with a pool of its own; and in every dark room one blue eye over the door
   for (const u of [5.23, 7.68, 10.13]) b.light({ id: `l3_t${Math.round(u * 10)}`, type: 'point', pos: P(3, u, 1.82, COR1 - 0.12), power: 0.13, color: [1, 0.66, 0.36], radius: 0.04, fixture: { prop: 'train_tulip_lamp', pos: P(3, u, 1.68, COR1 - 0.001), yaw: 180 }, hitR: 0.12 });
   for (const i of [2, 3]) for (const r of ['a', 'b', 'c', 'd'] as Room[]) b.light({ id: `l${i}n${r}`, type: 'point', pos: P(i, DOORS[r] - 0.55, 2.02, PART + 0.1), power: 0.035, color: [0.3, 0.45, 1], radius: 0.03, fixture: { prop: 'train_night_lamp', pos: P(i, DOORS[r] - 0.55, 2.02, PART + 0.002), yaw: 0 }, hitR: 0.05 });
-  for (const i of [2, 3, 6]) for (const r of ['a', 'b', 'c', 'd'] as Room[]) b.prop('door_light', X(i, DOORS[r]), 0.002, PART + 0.012, 0, { mat: i === 2 ? 'plastic_white' : 'candle_wax' });
+  // the guards' coach and the last room of each have the blue eye too, the washrooms a small one over the mirror
+  for (const [i, r] of [[2, 'e'], [6, 'a'], [6, 'c'], [6, 'd'], [6, 'e'], [2, 'wc'], [3, 'wc'], [6, 'wc']] as [number, Room][]) { const wc = r === 'wc', p: V3 = wc ? P(i, 2.735, 1.98, 1.05) : P(i, DOORS[r] - 0.55, 2.02, PART + 0.002); b.light({ id: `l${i}n${r}`, type: 'point', pos: wc ? P(i, 2.64, 1.98, 1.05) : P(i, DOORS[r] - 0.55, 2.02, PART + 0.1), power: wc ? 0.022 : 0.035, color: [0.3, 0.45, 1], radius: 0.03, fixture: { prop: 'train_night_lamp', pos: p, yaw: wc ? -90 : 0 }, hitR: 0.05 }); }
+  for (const i of [2, 3, 6]) for (const r of ['wc', 'a', 'b', 'c', 'd', 'e'] as Room[]) b.prop('door_light', X(i, DOORS[r]), 0.002, PART + 0.012, 0, { mat: i === 2 ? 'plastic_white' : 'candle_wax' });
   b.lamp('sconce', X(3, 13.98), 1.45, -1.3, { id: 'l3_seat', power: 0.8, yaw: -90 });
   for (const u of [5.6, 9.8]) b.lamp('batten', X(4, u), CEIL, 0.6, { id: `l4_${u * 10}`, power: 4.4, color: [1, 0.86, 0.62] }); at(4, 3.2, 2.02, CORZ, 0.5, warm); at(4, 13.0, 2.02, CORZ, 0.4, warm);
   for (const u of [3.85, 7, 10.1]) at(5, u, 2.45, 0, 1.15, warm, { group: 'dining' });

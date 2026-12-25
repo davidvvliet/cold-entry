@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import type { Lamp } from '../../world/level';
 import type { HdLevel } from './hdlevel';
+import { curve } from './bend';
 import { FR, MAX_PROBES } from './wgsl';
 import { Pass, smp, T, target, tex, type N } from './gpu';
 import { surfaceLib } from './shade';
@@ -47,7 +48,7 @@ export class Probes {
     // the moment the lamps change is dear enough by itself (the light is summed anew, shadows, often something broken): the pictures follow a sixth of a second later
     if (!todo.length && !this.job) this.calm = this.frame; if (!all && !this.job && this.frame - this.calm < 10) n = 0;
     // while a strike or the helicopter lights the sky, a picture would keep that light: it waits, though not for ever; one that cannot wait is taken again afterwards. The blue lamps' faint pulse does not count
-    const fl = G.uFlash.value, bright = fl.r + fl.g + fl.b > 0.2, lit = bright && this.held < 1200; if (!bright) this.held = 0; else if (todo.length || this.job) { this.held++; if (!all && lit) n = 0; }
+    const fl = G.uFlash.value, bright = !curve.on /* there it is the moon beside the line */ && fl.r + fl.g + fl.b > 0.2, lit = bright && this.held < 1200; if (!bright) this.held = 0; else if (todo.length || this.job) { this.held++; if (!all && lit) n = 0; }
     while (n-- > 0) {
       if (!this.job) { const t = todo.shift(); if (!t) break; if (t.r.layer < 0) t.r.layer = this.slot(); this.job = { room: t.r, face: 0, key: key(t.r) }; } if (!baked) { bake(); baked = true; }
       const j = this.job; this.shoot(s, j.room.at, j.face, j.room.out); if (++j.face === 6) { for (let i = 0; i < ENV_LODS; i++) { this.rough.value = i / (ENV_LODS - 1) * 0.9; this.gather.render(s.r, this.env, j.room.layer * ENV_LODS + i); } j.room.seen = lit ? j.key + '!' : j.key; this.job = null; }
@@ -59,7 +60,7 @@ export class Probes {
   private shoot(s: Shooter, p: THREE.Vector3, f: number, out: boolean) {
     const { r, data: d } = s, keep = d.slice(), c = this.cam, [z, u] = AXES[f], near = 0.05, far = out ? 160 : 60, t = TAN * near; c.near = near; c.far = far; c.projectionMatrix.makePerspective(-t, t, t, -t, near, far, THREE.WebGPUCoordinateSystem); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); const x = new THREE.Vector3().crossVectors(z, u).normalize(), y = new THREE.Vector3().crossVectors(x, z); c.matrixWorld.makeBasis(x, y, z.clone().negate()).setPosition(p); c.matrixWorldInverse.copy(c.matrixWorld).invert();
     const vp = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), inv = vp.clone().invert(); for (const k of [FR.VP, FR.PREV_VP, FR.VP_J, FR.GVP, FR.GPREV_VP, FR.GVP_J]) vp.toArray(d, k * 4); inv.toArray(d, FR.INV_VP * 4); inv.toArray(d, FR.GINV_VP * 4);
-    d.set([p.x, p.y, p.z], FR.CAM * 4); d.set([FACE, FACE], FR.SIZE * 4); d.set([x.x * TAN, x.y * TAN, x.z * TAN, 0, y.x * TAN, y.y * TAN, y.z * TAN, 0, z.x, z.y, z.z, 0, near, far, 1 / TAN, 0], FR.RIGHT * 4); d.fill(0, FR.COUNTS * 4, FR.COUNTS * 4 + 4); d.fill(0, FR.SUN_COL * 4, FR.SUN_COL * 4 + 4); d.fill(0, FR.PT_COL * 4, FR.PT_COL * 4 + 4); d.fill(0, FR.SPOTS * 4, FR.PROBES * 4); d[FR.MISC * 4] = 1; s.touch();
+    d.set([p.x, p.y, p.z], FR.CAM * 4); d.set([FACE, FACE], FR.SIZE * 4); d.set([x.x * TAN, x.y * TAN, x.z * TAN, 0, y.x * TAN, y.y * TAN, y.z * TAN, 0, z.x, z.y, z.z, 0, near, far, 1 / TAN, 0], FR.RIGHT * 4); d.fill(0, FR.COUNTS * 4, FR.COUNTS * 4 + 4); d.fill(0, FR.SUN_COL * 4, FR.SUN_COL * 4 + 4); d.fill(0, FR.PT_COL * 4, FR.PT_COL * 4 + 4); d.fill(0, FR.SPOTS * 4, FR.PROBES * 4); d.fill(0, FR.BEND * 4, FR.BEND * 4 + 8); d[FR.MISC * 4] = 1; s.touch();
     this.scene.children = s.solid; r.setMRT(s.mrt); r.setRenderTarget(this.g); r.setClearColor(0, 0); const ac = r.autoClear; r.autoClear = true; r.render(this.scene, c); r.setMRT(null); r.autoClear = ac; s.repoint(this.g, this.gd); s.light.render(r, this.faces, f); s.back(); d.set(keep); s.touch(); this.shots++;
   }
   dispose() { for (const t of [this.env, this.faces, this.g]) t.dispose(); }

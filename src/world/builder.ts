@@ -1,5 +1,5 @@
 import { Matrix4, Vector3 } from 'three';
-import { MeshBuilder, matInfo, cross, sub, norm, type V3, type V2, type Mat, type Surface } from '../core/mesh';
+import { MeshBuilder, matInfo, cross, sub, norm, planar, type V3, type V2, type Mat, type Surface } from '../core/mesh';
 import { props } from '../props/index';
 
 export type Space = 'vent' | 'smallroom' | 'office' | 'corridor' | 'hall' | 'stonehall' | 'stairwell' | 'garage' | 'outdoor' | 'forest' | 'hangar';
@@ -18,11 +18,12 @@ export interface LightDef {
   breakable?: boolean; /** how far from pos a bullet still breaks it */ hitR?: number;
   fixture?: { prop: string; pos: V3; yaw: number; o?: Record<string, unknown> };
   /** realistic picture only: its light stands this much further from the wall, in metres, as if it hung on an arm, or it would light the wall at a grazing angle only */ arm?: number;
+  /** realistic picture only: its direct light times this. The classic picture and the guards' eyes keep `power` */ real?: number;
 }
 export interface DoorDef {
   id: string; pos: V3; /** wall direction the door spans: 'x' or 'z' */ axis: 'x' | 'z'; w: number; h: number; t: number; mat: Mat; metal?: boolean;
   /** hinge at the low or high end of the axis */ hinge: 'lo' | 'hi'; swing: 1 | -1; locked?: boolean; key?: string; open?: boolean; auto?: boolean; double?: boolean; glass?: boolean;
-  /** guards close it behind them and find it odd when open */ shut?: boolean; guardsUse?: boolean; /** runs into the wall beside it instead of swinging: compartments on a train */ slide?: boolean;
+  /** guards close it behind them and find it odd when open */ shut?: boolean; guardsUse?: boolean; /** runs into the wall beside it instead of swinging: compartments on a train */ slide?: boolean; /** wrought bands with scrolls and studs on the face that looks this way along the wall's normal; drawing only */ iron?: 1 | -1;
 }
 export interface GrateDef { id: string; pos: V3; n: V3; size: V2; mat?: Mat; /** taken off, it hangs on the other side of the opening */ flip?: boolean; /** and this far from the wall, in front of panelling */ out?: number }
 export interface LmFace { mat: Mat; a: V3; b: V3; c: V3; d: V3; n: V3; chart: number; /** chart-space 0..1 corners */ l: [V2, V2, V2, V2]; uv: [V2, V2, V2, V2] }
@@ -47,6 +48,13 @@ export class LevelBuilder {
   vols: Vol[] = [];
   /** vertex-lit furniture and trim */ detail = LevelBuilder.newMesh();
   /** lamp fixtures and anything that must not cast baked shadows */ noshadow = LevelBuilder.newMesh();
+  /**
+   * The outside of buildings (src/world/outside, docs/BUILDINGS.md): drawn in both pictures, never in the light bake, so it can change without a new one. Classic light comes from the wall it hangs on or from the grid (outerlight.ts).
+   * `outer` throws shadows in the realistic picture, `outerFlat` is for what lies flat on a wall. `outerOn` says which vertices hang on which wall.
+   */
+  outer = LevelBuilder.newMesh(); outerFlat = LevelBuilder.newMesh(); outerOn: { flat: boolean; mat: Mat; from: number; to: number; ax: 0 | 2; n: 1 | -1; plane: number }[] = [];
+  /** Parts of the shell that are drawn in another material, or not at all ('none'). Light, collision and sound stay. n: only faces that look this way. */ skins: { min: V3; max: V3; mat: Mat; n?: V3 }[] = [];
+  /** Triangles of `detail` and `noshadow` that count for light and collision, but are not drawn: something finer stands in their place. */ unseen = new Map<string, [number, number][]>();
   lights: LightDef[] = []; doors: DoorDef[] = []; grates: GrateDef[] = []; clips: ClipBox[] = [];
   marks: Record<string, Marker> = {};
   /** props kept as separate movable objects, by id */ dyn: { id: string; prop: string; pos: V3; yaw: number; o?: Record<string, unknown>; collide: boolean }[] = [];
@@ -159,6 +167,28 @@ export class LevelBuilder {
       this.meshColliders.push({ mat, surface: o.surface ?? matInfo(mat).surface, tris, sight: o.sight ?? true });
     }
     return this;
+  }
+  /** Geometry that throws baked shadows and stops feet and bullets as ever, but is not drawn: the outside system draws it better. The baked light stays valid. */
+  hull(fn: () => void) {
+    const src = [['d', this.detail], ['n', this.noshadow]] as const, was = src.map(([, m]) => new Map([...m.parts].map(([k, p]) => [k, p.idx.length]))); fn();
+    src.forEach(([t, m], i) => { for (const [k, p] of m.parts) { const a = was[i].get(k) ?? 0; if (p.idx.length > a) { const key = t + k, l = this.unseen.get(key); if (l) l.push([a, p.idx.length]); else this.unseen.set(key, [[a, p.idx.length]]); } } });
+    return this;
+  }
+  /** Triangles of a part to draw: all but the `unseen` ones. */
+  seen(noshadow: boolean, mat: Mat, idx: number[]): number[] { const l = this.unseen.get((noshadow ? 'n' : 'd') + mat); if (!l) return idx; const o: number[] = []; let at = 0; for (const [a, z] of l) { for (; at < a; at++) o.push(idx[at]); at = z; } for (; at < idx.length; at++) o.push(idx[at]); return o; }
+  /** A face of the shell as it is drawn: cut where another `skin` begins. */
+  skinned(f: LmFace): LmFace[] {
+    let out = [f]; if (!this.skins.length) return out; const a = f.n.findIndex((x) => Math.abs(x) > 0.999); if (a < 0) return out;
+    for (const s of this.skins) {
+      if (s.n && s.n[a] * f.n[a] <= 0) continue; if (f.a[a] < s.min[a] - 1e-3 || f.a[a] > s.max[a] + 1e-3) continue;
+      out = out.flatMap((q) => {
+        const cut = (e: V3): [number, number] | null => { const k = [0, 1, 2].find((i) => Math.abs(e[i] - q.a[i]) > 1e-6); if (k === undefined) return null; const t = (x: number) => (x - q.a[k]) / (e[k] - q.a[k]), p = t(s.min[k]), r = t(s.max[k]), lo = Math.max(0, Math.min(p, r)), hi = Math.min(1, Math.max(p, r)); return hi - lo > 1e-4 ? [lo, hi] : null; };
+        const u = cut(q.b), v = cut(q.d); if (!u || !v) return [q]; const L: LmFace[] = [], mix = <T extends number[]>(c: T[], x: number, y: number): T => c[0].map((_, i) => (c[0][i] * (1 - x) + c[1][i] * x) * (1 - y) + (c[3][i] * (1 - x) + c[2][i] * x) * y) as T;
+        const put = (x0: number, y0: number, x1: number, y1: number, mat: Mat) => { if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return; const g = ([[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as V2[]), P = g.map(([x, y]) => mix([q.a, q.b, q.c, q.d], x, y)), sz = matInfo(mat).size; L.push({ ...q, mat, a: P[0], b: P[1], c: P[2], d: P[3], l: g.map(([x, y]) => mix(q.l, x, y)) as LmFace['l'], uv: (mat === q.mat ? g.map(([x, y]) => mix(q.uv, x, y)) : planar(q.n, P, sz)) as LmFace['uv'] }); };
+        put(0, 0, 1, v[0], q.mat); put(0, v[1], 1, 1, q.mat); put(0, v[0], u[0], v[1], q.mat); put(u[1], v[0], 1, v[1], q.mat); if (s.mat !== 'none') put(u[0], v[0], u[1], v[1], s.mat); return L;
+      });
+    }
+    return out;
   }
   /** Lightmapped free quad (counter-clockwise from the front), with collision. For ramps, sloped roofs, terrain. */
   face(mat: Mat, a: V3, b: V3, c: V3, d: V3, o: { density?: number; collide?: boolean } = {}) {

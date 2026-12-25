@@ -18,7 +18,7 @@ export const info: MissionInfo = {
   id: 'm7_deadair', order: 7, title: 'DEAD AIR', place: 'Television tower, Moravan capital', date: '9 March 1989, 05:10', line: 'The guards watch monitors. A monitor shows what is plugged into it.',
   brief: [
     'At six o\'clock General Straka goes on television and takes over the country. Studio 2, two hundred metres up, over the fog. His own men hold the tower since midnight.',
-    'You have come up the cable shaft. Any of these will do: the general, his announcer, both transmitters, or a different tape at six. An engineer we know says there is a rehearsal from 04:20 in the archive, and that it is a disaster.',
+    'You have come up the cable shaft. Any of these will do: the general together with the proclamation on his desk, his announcer, both transmitters, or a different tape at six. An engineer we know says there is a rehearsal from 04:20 in the archive, and that it is a disaster.',
     'Six cameras watch the corridors. The men sit in front of their monitors and trust them. The same engineer goes out to smoke when he is not allowed to. Have a look how he does it.',
     'Afterwards: the window cleaners have left a rope on the aerial platform.',
   ],

@@ -100,7 +100,7 @@ export class Npc {
     // people do not walk through each other
     this.crowd = Math.max(0, this.crowd - dt * 0.5);
     for (const o of this.g.npcs) { if (o === this || o.dead) continue; const ex = this.pos.x - o.pos.x, ez = this.pos.z - o.pos.z, e = Math.hypot(ex, ez); const R = 0.62 - 0.46 * Math.max(this.slim, o.slim); if (e < R && e > 0.01 && Math.abs(o.pos.y - this.pos.y) < 1) { this.crowd += dt * 1.5; const k = (R - e) * Math.min(1, dt * 6); v1.set(this.pos.x + ex / e * k - ez / e * k * 0.6, this.pos.y, this.pos.z + ez / e * k + ex / e * k * 0.6); if (this.g.level.nav.nearest(v1, 0.4) >= 0) { this.pos.x = v1.x; this.pos.z = v1.z; } } }
-    const f = this.g.level.physics.floor(this.pos, 0.5, 0.8); if (f) this.pos.y += (f.y - this.pos.y) * Math.min(1, dt * 16);
+    let f = this.g.level.physics.floor(this.pos, 0.5, 2.6); if (f && f.y > this.pos.y + 0.3 && f.y > q.y + 0.3) f = this.g.level.physics.floor(this.pos, 0.1, 2.6); /* a desk he brushes past on the way from his chair is no step: his way stays below it */ if (f && f.y > Math.min(this.pos.y, q.y) - 0.8) this.pos.y += (f.y - this.pos.y) * Math.min(1, dt * 16);
     if (this.shut && this.shut.target > 0 && Math.hypot(this.shut.d.pos[0] - this.pos.x, this.shut.d.pos[2] - this.pos.z) > 1.05 && (this.sideOf(this.shut) !== this.shutSide || this.shut !== this.g.doorBetween(this.pos, dx / L, dz / L)) && this.mode !== 'alert') { if (this.mode === 'routine') this.g.closeDoor(this.shut, this); this.shut = null; }
     this.stuck = s < speed * dt * 0.2 ? this.stuck + dt : 0; if (this.stuck > 1.2) { const last = this.path[this.path.length - 1]; this.stuck = 0; this.goTo(last); } return false;
   }

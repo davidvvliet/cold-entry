@@ -10,10 +10,11 @@ export function marks(b: LevelBuilder) {
   k('start', ...START, -90);
   // engineer
   k('k_vtr', 8.8, T, -4.9, -90); k('k_bay', 7.3, T, -0.35, 90); k('k_desk', 9.3, T, 3.33, 180); k('k_mid', 5.3, T, 5.3); at('k_smoke', 2.45, 14.95, T);
+  k('k_fuse', -9.35, T, -4.75, 0);
   // transmitter hall
   k('h_desk', -6.15, T, -9.2, 90); k('h_2', -0.6, T, -10.2, 0); k('h_3', 5.6, T, -9.9, 30); k('h_4', 1.8, T, -7.4, 180);
   // rover of the technical floor
-  k('rt1', 3.6, T, -5.62, 0); k('rt2', 5.25, T, 3.4, 180); k('rt3', -1.4, T, 5.6, 180); k('rt4', -5.25, T, 3.0, 0); k('rt5', -9.6, T, 2.4, 60);
+  k('rt1', 3.6, T, -5.62, 0); k('rt2', 5.25, T, 3.4, 180); k('rt3', -1.4, T, 5.6, 180); k('rt4', -5.25, T, 3.0, 0); k('rt5', -9.6, T, 2.4, 152);
   // booth, lobby, rover of the studio floor
   k('d_desk', 0, S, -11.72, 0); k('d_coffee', 2.35, S, -9.5, -90); k('rs1', -3.62, S, -6.5, 90); k('rs2', -5.62, S, -3.4, 90); k('rs3', 4.6, S, 5.6, 180); k('rs4', 5.25, S, -4.6, -90); k('rs5', 1.9, S, -7.5, 0);
   // the general and his adjutant
@@ -33,22 +34,22 @@ export function people(g: Game, tv: Cctv) {
   // ---- technical floor
   man('kubat', 'Kubat, the engineer', 'engineer', 'none', 2, 1, [
     { p: 'k_vtr', wait: 13, pose: 'operate', on: () => tv.trick('record') }, { p: 'k_bay', wait: 5, pose: 'operate', on: () => tv.trick('patch') },
-    { p: 'k_mid' }, { p: 'k_smoke', wait: 42, pose: 'smoke' }, { p: 'k_bay', wait: 5, pose: 'operate', on: () => tv.trick('back') }, { p: 'k_desk', near: 0.7, wait: 34, pose: 'sit_desk' },
+    { p: 'k_mid' }, { p: 'k_smoke', wait: 55, pose: 'smoke' }, { p: 'k_bay', wait: 5, pose: 'operate', on: () => tv.trick('back') }, { p: 'k_desk', near: 0.85, wait: 22, pose: 'sit_desk' },
   ], { ...civ, start: 5, speed: 1.2 });
-  man('marek', 'Marek', 'soldier', 'aks74u', 1, 0, [{ p: 'h_desk', near: 0.7, wait: 50, pose: 'sit_desk' }, { p: 'h_2', wait: 5 }, { p: 'h_3', wait: 4 }, { p: 'h_4', wait: 3 }]);
-  man('hron', 'Hron', 'soldier', 'skorpion', 3, 2, [{ p: 'rt1', wait: 3.5, pose: 'operate', on: key(1) }, { p: 'rt2', wait: 3 }, { p: 'rt3', wait: 3.5, pose: 'operate', on: key(3) }, { p: 'rt4', wait: 1 }, { p: 'rt5', wait: 7 }, { p: 'rt4', wait: 0.5 }], { torch: true, start: x ? (g.vars.r0 ??= (Math.random() * 6) | 0) as number : 3 });
+  man('marek', 'Marek', 'soldier', 'aks74u', 1, 0, [{ p: 'h_desk', near: 0.85, wait: 50, pose: 'sit_desk' }, { p: 'h_2', wait: 5 }, { p: 'h_3', wait: 4 }, { p: 'h_4', wait: 3 }]);
+  man('hron', 'Hron', 'soldier', 'skorpion', 3, 2, [{ p: 'rt1', wait: 3.5 }, { p: 'rt2', wait: 3 }, { p: 'rt3', wait: 3.5, pose: 'operate', on: key(3) }, { p: 'rt4', wait: 1 }, { p: 'rt5', wait: 12 }, { p: 'rt4', wait: 0.5 }], { torch: true, start: x ? (g.vars.r0 ??= (Math.random() * 6) | 0) as number : 3 });
   // ---- studio floor
-  man('dusek', 'Lieutenant Dusek', 'officer', 'p1', 4, 0, [{ p: 'd_desk', near: 0.7, wait: 58, pose: 'sit_desk' }, { p: 'd_coffee', wait: 9, pose: 'drink' }], { start: 0 });
+  man('dusek', 'Lieutenant Dusek', 'officer', 'p1', 4, 0, [{ p: 'd_desk', near: 0.85, wait: 58, pose: 'sit_desk' }, { p: 'd_coffee', wait: 9, pose: 'drink' }], { start: 0 });
   man('sova', 'Sova', 'soldier', 'akms', 0, 3, [{ p: 'rs1', wait: 3.5, pose: 'operate', on: key(4) }, { p: 'rs2', wait: 3.5, pose: 'operate', on: key(6) }, { p: 'rs3', wait: 3.5, pose: 'operate', on: key(5) }, { p: 'rs4', wait: 4 }, { p: 'rs5', wait: 9, pose: 'smoke' }], { start: x ? (g.vars.r1 ??= (Math.random() * 5) | 0) as number : 2 });
-  man('straka', 'General Straka', 'officer', 'p1', 2, 2, [{ p: 'g_desk', near: 0.7, wait: 16, pose: 'sit_desk' }, { p: 'g_balc', wait: 24, pose: 'smoke' }, { p: 'g_studio', near: 0.7, wait: 14, pose: 'sit_desk' }], { speed: 1.1, sight: 0.9 }, { hat: true });
-  man('lisec', 'Captain Lisec', 'officer', 'skorpion', 1, 3, [{ p: 'a_door', wait: 32 }, { p: 'a_phone', near: 0.7, wait: 16, pose: 'phone' }, { p: 'a_wall', wait: 12, pose: 'lean' }]);
-  man('kord', 'Major Kord', 'officer', 'p1', 3, 1, [{ p: 'm_regie', near: 0.7, wait: 48, pose: 'sit_desk' }, { p: 'm_win', wait: 12 }]);
+  man('straka', 'General Straka', 'officer', 'p1', 2, 2, [{ p: 'g_desk', near: 0.85, wait: 14, pose: 'sit_desk' }, { p: 'g_balc', wait: 24, pose: 'smoke' }, { p: 'g_desk', near: 0.85, wait: 18, pose: 'sit_desk' }, { p: 'g_balc', wait: 22, pose: 'smoke' }, { p: 'g_studio', near: 0.85, wait: 8, pose: 'sit_desk' }], { speed: 1.25, sight: 0.9 }, { hat: true });
+  man('lisec', 'Captain Lisec', 'officer', 'skorpion', 1, 3, [{ p: 'a_door', wait: 32 }, { p: 'a_phone', near: 0.85, wait: 16, pose: 'phone' }, { p: 'a_wall', wait: 12, pose: 'lean' }]);
+  man('kord', 'Major Kord', 'officer', 'p1', 3, 1, [{ p: 'm_regie', near: 0.85, wait: 48, pose: 'sit_desk' }, { p: 'm_win', wait: 12 }]);
   man('both', 'Both', 'soldier', 'akms', 4, 3, [{ p: 'b_sleep', wait: 9999, pose: 'sleep_chair' }], { hearing: 0.5, sight: 0.05 });
-  man('hala', 'Hala, the announcer', 'suit', 'none', 0, 1, [{ p: 'v_makeup', near: 0.7, wait: 32, pose: 'sit' }, { p: 'v_wash', wait: 22, pose: 'operate' }, { p: 'v_studio', near: 0.7, wait: 40, pose: 'sit_desk' }, { p: 'v_wash', wait: 22, pose: 'operate' }], { ...civ, start: 3 });
+  man('hala', 'Hala, the announcer', 'suit', 'none', 0, 1, [{ p: 'v_makeup', near: 0.85, wait: 20, pose: 'sit' }, { p: 'v_wash', wait: 22, pose: 'operate' }, { p: 'v_studio', near: 0.85, wait: 24, pose: 'sit_desk' }, { p: 'v_wash', wait: 22, pose: 'operate' }], { ...civ, start: 3 });
   man('ruza', 'Ruza, make-up', 'hostage_f', 'none', 1, 2, [{ p: 'j_make', wait: 24, pose: 'operate' }, { p: 'j_shelf', wait: 9 }], civ);
   man('tesar', 'Tesar, camera', 'engineer', 'none', 3, 0, [{ p: 'c_cam', wait: 34, pose: 'operate' }, { p: 'c_cam3', wait: 15, pose: 'operate' }], civ);
   man('vesna', 'Vesna, floor manager', 'hostage_f', 'none', 2, 0, [{ p: 'f_floor', wait: 22, pose: 'clipboard' }, { p: 'f_desk', wait: 12, pose: 'clipboard' }], civ);
-  man('orlik', 'Orlik, director', 'suit_grey', 'none', 4, 1, [{ p: 'o_regie', near: 0.7, wait: 9999, pose: 'sit_desk' }], civ);
+  man('orlik', 'Orlik, director', 'suit_grey', 'none', 4, 1, [{ p: 'o_regie', near: 0.85, wait: 9999, pose: 'sit_desk' }], civ);
   // ---- above
   man('pichler', 'Pichler', 'soldier', 'akms', 2, 3, [{ p: 'p0', wait: 9, pose: 'binoculars' }, { p: 'p1', wait: 5 }, { p: 'p2', wait: 8 }, { p: 'p3', wait: 10, pose: 'smoke' }, { p: 'p4', wait: 4 }], { start: 1 });
   man('zima', 'Zima', 'winter', 'akms', 0, 2, [{ p: 'z0', wait: 8 }, { p: 'z1', wait: 9, pose: 'warm_hands' }, { p: 'z2', wait: 6 }, { p: 'z3', wait: 12, pose: 'binoculars' }, { p: 'z4', wait: 7, pose: 'smoke' }], { torch: true, start: 3 });

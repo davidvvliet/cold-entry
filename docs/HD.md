@@ -99,6 +99,11 @@ Lamps come from the mission as they are. `npx tsx tools/hd-bake.ts <mission> --w
 
 The guards see by the classic light, so the realistic picture must be as dark where classic is dark. The bake sets the strength of every circuit for that, direct and bounced light apart. Check with `node tools/hd-match.mjs <mission> --views 48`: ground within 16 m and dark cells should have a median near 1.0. If a whole mission is off, correct it in `src/core/hd/power.ts`. Never change a lamp in the mission to suit the realistic picture.
 
+### A world that moves
+A mission whose sky says `curved: true` gets materials that follow `G.uBend` (`src/core/hd/bend.ts`): a train is drawn in a curve beyond 24 metres. Lamps, baked light and shadows stay straight; whoever adds a pass that asks for light from a place read out of the depth takes the shift back with `bentBy`. Other missions get exactly the materials they had.
+Moonlight or lamps that pass, set by the mission every step: `scene.userData.moon` is what of the flash is direct moonlight (sRGB-like, raised to 2.2), `scene.userData.flashReal` what all flash layers are worth in this picture (linear). Without them `uFlash` counts, as in classic.
+A far picture on a ring round the eye: give its classic mesh `userData.hdRing = brightness` (`ring.ts`). Wind may change while playing: the uniform `wind` of the weather is read every picture.
+
 ### Looking and measuring
 | Question | Tool |
 |---|---|
