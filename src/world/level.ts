@@ -12,7 +12,7 @@ import { url } from '../core/assets';
 import { props } from '../props/index';
 
 interface Layer { name: string; max: number; mono: boolean; runs: Uint8Array; data: Uint8Array; count: number; w: number }
-export interface SkyDef { top: string; horizon: string; ground?: string; stars?: number; moon?: V3; clouds?: number; glow?: string; glowDir?: V3; /** the picture bends far ahead (G.uBend): a train on its line */ curved?: boolean }
+export interface SkyDef { top: string; horizon: string; ground?: string; stars?: number; moon?: V3; clouds?: number; glow?: string; glowDir?: V3; /** 0..1: the animated light in the sky comes from glowDir (a fire) and not from everywhere (lightning) */ flashFrom?: number; /** the picture bends far ahead (G.uBend): a train on its line */ curved?: boolean }
 
 /** Which built leaf (tools/hd-props/sets/doors.py) the realistic picture shows for a door finish; the classic picture does not use it. */
 const LEAF: Record<string, string> = { door_office: 'leaf_office', door_steel: 'leaf_steel', door_steel_b: 'leaf_steel_b', painted_metal_grey: 'leaf_metal', painted_metal_grey_b: 'leaf_metal', painted_door: 'leaf_painted', painted_door_b: 'leaf_painted_b', painted_door_c: 'leaf_painted_c', castle_door: 'leaf_castle' };
@@ -256,16 +256,16 @@ export class Level {
   setSky(s: SkyDef) {
     this.skyDef = s;
     const c = (h?: string) => new THREE.Color(h ?? '#000'); const g = new THREE.SphereGeometry(1, 24, 14);
-    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { top: { value: c(s.top) }, hor: { value: c(s.horizon) }, gnd: { value: c(s.ground ?? s.horizon) }, stars: { value: s.stars ?? 0 }, moon: { value: new THREE.Vector3(...(s.moon ?? [0, -1, 0])).normalize() }, clouds: { value: s.clouds ?? 0 }, glow: { value: c(s.glow) }, gd: { value: new THREE.Vector3(...(s.glowDir ?? [0, 0, -1])).normalize() }, uTime: G.uTime, uFlash: G.uFlash },
+    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { top: { value: c(s.top) }, hor: { value: c(s.horizon) }, gnd: { value: c(s.ground ?? s.horizon) }, stars: { value: s.stars ?? 0 }, moon: { value: new THREE.Vector3(...(s.moon ?? [0, -1, 0])).normalize() }, clouds: { value: s.clouds ?? 0 }, glow: { value: c(s.glow) }, gd: { value: new THREE.Vector3(...(s.glowDir ?? [0, 0, -1])).normalize() }, uTime: G.uTime, uFlash: G.uFlash, from: { value: s.flashFrom ?? 0 } },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform vec3 top,hor,gnd,moon,glow,gd,uFlash; uniform float stars,clouds,uTime;
+      fragmentShader: `varying vec3 d; uniform vec3 top,hor,gnd,moon,glow,gd,uFlash; uniform float stars,clouds,uTime,from;
         float h(vec2 p){ return fract(sin(dot(p, vec2(41.3,289.1))) * 43758.5); } float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         void main(){ vec3 v = normalize(d); float y = v.y; vec3 c = mix(hor, top, smoothstep(0., .55, y)); c = mix(c, gnd, smoothstep(0., -.08, y));
           c += glow * pow(max(dot(normalize(v * vec3(1.,.6,1.)), gd), 0.), 6.);
           vec2 q = v.xz / (abs(y) + .22); float cl = n(q * 1.6 + uTime * .012) * .55 + n(q * 3.7 - uTime * .02) * .3 + n(q * 8.) * .15; cl = smoothstep(.42, .8, cl) * clouds * smoothstep(-.02, .12, y);
           vec2 g = floor(vec2(atan(v.z, v.x) * 120., y * 150.)); float st = step(.9965, h(g)) * h(g + 7.) * smoothstep(.04, .3, y); c += st * stars * (1. - cl);
           float m = dot(v, moon); c += vec3(.85,.88,.95) * smoothstep(.9994, .9997, m) * (1. - cl * .8) + vec3(.2,.23,.3) * pow(max(m, 0.), 220.) * step(0., moon.y);
-          c = mix(c, hor * 1.25 + .012, cl); c += uFlash * (.25 + cl * .7) * smoothstep(-.1, .2, y);
+          c = mix(c, hor * 1.25 + .012, cl); c += uFlash * mix(1., .05 + 1.5 * pow(max(dot(normalize(v * vec3(1.,.6,1.)), gd), 0.), 5.), from) * (.25 + cl * .7) * smoothstep(-.1, .2, y);
           gl_FragColor = vec4(c, 1.); }` });
     if (this.sky) this.scene.remove(this.sky); this.sky = new THREE.Mesh(g, m); this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.scene.add(this.sky);
   }

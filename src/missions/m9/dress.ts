@@ -1,4 +1,5 @@
 /** What stands in the rooms and on the decks. */
+import { boatIn } from './lifeboat';
 import type { LevelBuilder } from '../../world/builder';
 import { A, B, C, CHARGES, D, DET, EXTRACT, INTAKE, K, S, U } from './plan';
 import { BLUE, CAB, DUCT, GREEN, CHQ, DECKB, G, GAL, GY, LOW, MUD, RU, Y, line, rail, strut } from './kit';
@@ -17,7 +18,7 @@ export function dress(b: LevelBuilder) {
   // ---- weather deck
   p('m9_crane', 3.9, B, 26.2, 0); p('m9_pipes', 8.9, B, 24.4, 0, { n: 10, rows: 4, l: 7.4 }); p('m9_pipes', 8.9, B, 27.6, 0, { n: 9, rows: 3, l: 7.4 }); p('m9_pipes', 19.9, B, 24.8, 0, { n: 10, rows: 5, l: 8.6 }); p('m9_pipes', 19.9, B, 27.8, 0, { n: 9, rows: 3, l: 8.6 });
   // lifeboat on its slide, bow down over the sea
-  d.at([47.6, B - 0.55, 12], [0, 0, -0.42], () => { b.prop('m9_boat', 0, 0.15, 0, 0); b.prop('m9_slide', 0, 0, 0, 0); });
+  d.at([47.6, B - 0.55, 12], [0, 0, -0.42], () => { b.prop('m9_slide', 0, 0, 0, 0); }); boatIn(b);
   // two steps to the stern door, a gate chain, trestles that carry the slide back to the hull
   for (const [x, h] of [[43.35, 0.24], [43.7, 0.48]] as const) { b.clipBox([0.36, h, 1.2], [x, B + h / 2, 12], 0, { surface: 'metal', sight: false }); d.box(CHQ, [0.36, 0.03, 1.2], [x, B + h, 12]); for (const s of [-1, 1]) d.box(Y, [0.05, h, 0.05], [x + 0.14, B + h / 2, 12 + s * 0.56]); }
   for (const s of [-1, 1]) { line(d, Y, [[43.2, B, 12 + s * 0.68], [43.2, B + 1.2, 12 + s * 0.68], [43.95, B + 1.6, 12 + s * 0.68], [43.95, B + 0.3, 12 + s * 0.68]], 0.022, false); }
@@ -58,7 +59,7 @@ function rooms(b: LevelBuilder) {
   p('lockers', 28.8, B, 17.7, 0, { mat: CAB }); p('bench_outdoor', 29.1, B, 21.4, 180); p('boots', 27.7, B, 18.2, 90); p('boots', 29.6, B, 18.6, -90, { seed: 3 }); p('radiator', 28.9, B, 21.78, 180);
   // the mess lives: a shelf of paperbacks, sofa, posters, coffee
   p('bookshelf', 38.6, B, 13.4, -90, { kind: 'books' }); p('sofa', 38.35, B, 15.6, -90); p('water_cooler', 32.25, B, 10.98, 0); p('m9_poster', 36.4, B + 1.2, 10.82, 0, { m: 'poster_b' }); p('m9_poster', 32.02, B + 1.2, 15.2, 90, { m: 'poster_d' }); p('m9_poster', 32.02, B + 1.2, 16.1, 90, { m: 'poster_a' }); p('coffee_maker', 33.4, B + 0.9, 21.5, 180); p('coat_stand', 32.4, B, 17.0, 0);
-  p('m9_poster', 30.22, B + 1.15, 16.4, 90, { m: 'poster_c' }); p('m9_poster', 31.78, B + 1.15, 15.4, -90, { m: 'poster_b' }); p('breaker_panel', 31.78, B + 0.95, 18.9, -90); p('first_aid_kit', 30.22, B + 1.3, 11.9, 90); p('radiator', 31.72, B, 8.6, -90);
+  p('m9_poster', 30.22, B + 1.15, 13.2, 90, { m: 'poster_c' }); p('m9_poster', 31.78, B + 1.15, 15.4, -90, { m: 'poster_b' }); p('breaker_panel', 31.78, B + 0.95, 18.9, -90); p('first_aid_kit', 30.22, B + 1.3, 11.9, 90); p('radiator', 31.72, B, 8.6, -90);
   // handrails, boots outside the doors, lifejackets
   for (const [x, z, l, yaw] of [[30.21, 8.3, 3.2, 90], [30.21, 13.0, 4.6, 90], [31.79, 7.8, 3.6, -90], [31.79, 16.4, 4.4, -90]] as const) p('m9_handrail', x, B, z, yaw, { l }); p('m9_jackets', 31.78, B, 20.6, -90); p('boots', 30.4, B, 6.95, 80); p('boots', 31.6, B, 14.3, -80, { seed: 6 }); p('m9_jackets', 30.4, A, 21.02, 0, { open: false }); p('m9_oilskins', 29.98, B, 19.0, -90, { n: 4, seed: 1, coats: 0.9 });
   // control and radio room

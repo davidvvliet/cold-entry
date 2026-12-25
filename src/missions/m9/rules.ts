@@ -1,4 +1,5 @@
 /** What the player can do on the rig, and how it ends. */
+import { leave } from './lifeboat';
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { V3 } from '../../core/mesh';
@@ -69,7 +70,7 @@ export class Rules {
   private check() { if (this.done && !this.g.vars.leave) { this.g.vars.leave = true; this.g.objective('out', 'Leave with the crew in the lifeboat, east side of the weather deck.'); this.g.note('That was all of it. To the lifeboat.'); } }
   private end() {
     const g = this.g; if (g.vars.leave) g.objective('out', 'Leave with the crew in the lifeboat, east side of the weather deck.');
-    g.interact({ id: 'boat', word: 'into the boat and let go', pos: BOAT, r: 0.75, hold: 1.2, once: false, when: () => this.done, use: () => { g.complete('out'); g.sound('hoist_release', BOAT, 1); g.after(1.1, () => { g.sound('water_splash', undefined, 1); g.win('Twelve seconds in the air, and then only the sea.'); }); } });
+    g.interact({ id: 'boat', word: 'into the boat and let go', pos: BOAT, r: 0.75, hold: 1.2, once: false, when: () => this.done, use: () => { g.complete('out'); g.sound('hoist_release', BOAT, 1); leave(g, 'Fifteen metres of air, and then only the sea.'); } });
     const zone = (k: string, a: V3, b: V3) => g.zone(a, b, () => this.save(k), { when: () => !this.ways.busy }); zone('spider', [5, S - 0.3, 5], [23, S + 2, 23]); zone('fan', [33, A - 0.2, 1], [36.4, A + 2, 9]); zone('duct', [28, U - 0.2, 9.4], [33.2, U + 1, 10.6]); zone('drill', [7, D - 0.2, 7], [21, D + 2, 21]); zone('heli', [27, H - 0.3, -3], [41, H + 2, 11]); void K;
   }
 }

@@ -18,6 +18,7 @@ export function guide(g: Game, r: Rules) {
       if (!v.leads) { if (s.intake !== 'pits' || s.extract) return 'The duct is clean. Back down to the fan room: extract fan off, air intake from the mud pits.'; if (s.damper !== 'control') return 'The damper is in the duct ahead. Turn the air to the control room.'; return s.c.ctrl < BURN || at('maddern') === 'ctrl' || at('rask') === 'ctrl' ? 'Wait under the grille of the control room until the gas has driven them out.' : 'They are out. Up through the grille; the detonator is on the desk by the window.'; }
       if (!v.crew) { if (s.damper !== 'quarters') return 'Turn the damper back: now the air goes to the quarters.'; return at('dunne') === 'cine' ? 'East to the cinema grille. Wait until the gas has driven the guard out.' : 'The guard is out. Down into the cinema; take the chain off the steel door.'; } return 'Down out of the duct, the crew is on its way.';
     }
+    if ((room === 'radio' || room === 'ctrl' || p.y > C - 0.4 && p.y < H - 0.5) && g.get('sorley')?.alive && g.door('d_terr').target > 0.5 && g.npcs.some((n) => n.dead && r.gas.room(n.pos) === 'radio')) return 'Shut the terrace door. Sorley passes it on his round and sees whoever lies behind it.';
     if (room === 'ctrl') return v.leads ? 'Back down through the floor grille into the duct.' : 'Pull the leads off the detonator on the desk.';
     if (room === 'cine') return v.crew ? 'After them, through the steel door.' : 'Take the chain off the steel door in the east wall.';
     if (p.y < B - 0.6) {

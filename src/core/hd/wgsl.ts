@@ -75,7 +75,7 @@ fn skyAt(F: texture_2d<f32>, v: vec3f, sharp: f32) -> vec3f {
       let s = normalize(v) * 190.; let id = floor(s); let h = hash13(id); let ctr = id + .5 + (vec3f(hash13(id + 3.), hash13(id + 5.), hash13(id + 9.)) - .5) * .7; light += vec3f(.85, .92, 1.1) * step(.984, h) * exp(-dot(s - ctr, s - ctr) * 60.) * pow(hash13(id + 7.), 3.) * smoothstep(.03, .3, v.y) * hor.w * 2.6 * (1. - cl);
       light += vec3f(.9, .93, 1.) * smoothstep(.99955, .99975, m) * 2.4 * (1. - cl * .92) * up;
     }
-    light += vec3f(.12, .14, .19) * (pow(max(m, 0.), 260.) * .4 + pow(max(m, 0.), 24.) * .02 * (1. + cl * body * 2.)) * up; c = mix(c, hor.rgb * 1.25 * (.72 + body * .5) + .008, cl); light += fl * (.12 + cl * .9) * smoothstep(-.1, .2, v.y);
+    light += vec3f(.12, .14, .19) * (pow(max(m, 0.), 260.) * .4 + pow(max(m, 0.), 24.) * .02 * (1. + cl * body * 2.)) * up; c = mix(c, hor.rgb * 1.25 * (.72 + body * .5) + .008, cl); light += fl * mix(1., .05 + 1.5 * pow(max(dot(normalize(v * vec3f(1., .6, 1.)), gd.xyz), 0.), 5.), gd.w) * (.12 + cl * .9) * smoothstep(-.1, .2, v.y);
   }
   return pow(max(c, vec3f(0.)), vec3f(2.2)) * 1.15 + max(light, vec3f(0.));
 }

@@ -1,4 +1,5 @@
 /** Eight men and the crew. Where each of them stands, and what he does when he smells gas. */
+import { TALK } from './onair';
 import type { LevelBuilder } from '../../world/builder';
 import type { Game } from '../../game';
 import type { NpcDef, Stop } from '../../actors/npc';
@@ -17,7 +18,7 @@ export function marks(b: LevelBuilder) {
   // drill floor, weather deck, heights
   k('ho1', 18.6, D, 18.8, 45); k('ho2', 9.0, D, 19.6, -40); k('ho3', 8.7, D, 11.6, -90); k('ho4', 22.6, D, 9.4, 90); k('so1', 25.7, B, 27.4, 180); k('so2', 13.9, B, 29.2, 180); k('so3', 41.6, B, 8.2, -90); k('so4', 34, C, 20.0, 180); k('so6', 24.6, B, 13, 90);
   // control and radio room
-  k('ma1', 34.6, C, 3.85, 0); k('ma2', 29.15, C, 5.4, 90); k('ma3', 32.6, C, 7.6, 90); k('ra1', 35.7, C, 12.4, -90); k('ra2', 36.4, C, 7.2, -90);
+  k('ma1', 34.6, C, 3.85, 0); k('ma2', 29.15, C, 5.4, 90); k('ma3', 31.6, C, 3.75, 10); /* at the mimic board: with his back to the glass door */ k('ra1', 35.7, C, 12.4, -90); k('ra2', 36.4, C, 7.2, -90);
   k('fan', 33.75, A, 6.6, 90);
   // clean air
   k('m_deck', 24.6, B, 3.2, 60); k('m_deck2', 22.8, B, 1.8, 100); k('m_terr', 30.4, C, 18.6, -90); k('m_terr2', 32.3, C, 18.6, 90); k('m_west', 5.4, B, 12.6, 90); k('m_alley', 23.8, B, 9.6, 90); k('m_gen', 37, A, 19.3, 0);
@@ -37,8 +38,8 @@ export function people(g: Game, gas: Gas) {
   man('dunne', 'Dunne', 'gunman', 'uzi', 4, 0, [{ p: 'du1', wait: 34, pose: 'lean' }, { p: 'du2', wait: 12 }], {}, { hat: false });
   man('holm', 'Holm', 'naval', 'akms', 0, 3, [{ p: 'ho1', wait: 9 }, { p: 'ho2', wait: 7 }, { p: 'ho3', wait: 9, pose: 'binoculars' }, { p: 'ho4', wait: 22, pose: 'warm_hands' }], { torch: true, start: 3 });
   man('sorley', 'Sorley', 'naval', 'akms', 2, 3, [{ p: 'so1', wait: 7, pose: 'binoculars' }, { p: 'so2', wait: 9 }, { p: 'so1', wait: 2 }, { p: 'so3', wait: 10, pose: 'binoculars' }, { p: 'so6', wait: 5 }, { p: 'so4', wait: 9, pose: 'binoculars' }], { torch: true, start: 5 });
-  man('maddern', 'Maddern', 'officer', 'p1', 1, 2, [{ p: 'ma1', wait: 30, pose: 'operate' }, { p: 'ma2', wait: 22 }, { p: 'ma3', wait: 9 }], { sight: 1 });
-  man('rask', 'Rask, the engineer', 'engineer', 'skorpion', 3, 1, [{ p: 'ra1', wait: 40, pose: 'sit_desk' }, { p: 'ra2', wait: 11, pose: 'operate' }], {}, { hat: false });
+  man('maddern', 'Maddern', 'officer', 'p1', 1, 2, [{ p: 'ma1', wait: 30, pose: 'operate' }, { p: 'ma2', wait: 22 }, { p: 'ma3', wait: 9, pose: 'clipboard' }], { sight: 1 });
+  man('rask', 'Rask, the engineer', 'engineer', 'skorpion', 3, 1, [{ p: 'ra1', wait: 40, pose: 'sit_desk', on: () => { g.vars.air = g.time + TALK; } }, { p: 'ra2', wait: 11, pose: 'operate' }], {}, { hat: false });
   for (let i = 0; i < 4; i++) g.npc({ id: 'crew' + i, name: 'a man of the crew', look: { outfit: i === 3 ? 'engineer' : 'hostage_m', weapon: 'none', face: i === 3 ? 3 : i + 1, hair: 3 - i, seed: 40 + i, hat: false }, route: [{ p: 'crew' + i, wait: 9999, pose: 'sit' }], armed: false, civilian: true, passive: true });
 
   // ---- they smell it, they go, they come back

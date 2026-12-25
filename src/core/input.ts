@@ -3,7 +3,7 @@ import { actionOf, loadKeys, ownKeys, type Action } from './keys';
 export type { Action };
 /** Outside full screen a page cannot keep Ctrl+W on Windows and Linux: crouching forward would close the tab. */
 const MAC = /Mac|iP(hone|ad)/.test(navigator.platform);
-export const settings = { full: !MAC, /** in the units of Counter-Strike: 0.022 degrees for each count of the mouse, times this */ sens: 1.75, unit: 'cs', invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, fov: 72, brightness: 1, picture: 'classic' as 'classic' | 'real', quality: 'high' as 'high' | 'medium' | 'low', dot: true, toggleAds: false, toggleCrouch: true, bob: 1, level: 'hard' as 'normal' | 'hard' | 'expert' };
+export const settings = { full: !MAC, /** in the units of Counter-Strike: 0.022 degrees for each count of the mouse, times this */ sens: 1.75, unit: 'cs', invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, music: 1, fov: 72, brightness: 1, picture: 'classic' as 'classic' | 'real', quality: 'high' as 'high' | 'medium' | 'low', dot: true, toggleAds: false, toggleCrouch: true, bob: 1, level: 'hard' as 'normal' | 'hard' | 'expert' };
 try { const o = JSON.parse(localStorage.getItem('ce.settings') ?? '{}'); loadKeys(o.keys); delete o.keys; if (o.unit !== 'cs') delete o.sens; /* kept from before the change of units */ Object.assign(settings, o); } catch { /* fresh */ }
 export const saveSettings = () => { try { localStorage.setItem('ce.settings', JSON.stringify({ ...settings, keys: ownKeys() })); } catch { /* private mode */ } };
 

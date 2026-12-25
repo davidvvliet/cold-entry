@@ -123,7 +123,11 @@ export class HdProps {
     }); this.ready.set(key, out); return out;
   }
   /** Triangles that block light, in world space. */
-  block(p: Placed, out: number[]) { const l = this.lods(p), v = new THREE.Vector3(), leafy = p.variant.mats?.some((m) => this.mats[m]?.class === 'leaf'); for (const q of l[Math.min(leafy && p.name !== 'fir_wood' /* its last size is a flat picture */ ? 2 : 1, l.length - 1)] ?? []) { if (/^(glass|car_glass|glow|ember|decal|chain_link)$/.test(q.mat)) continue; const a = q.geo.attributes.position, ix = q.geo.index!; for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(a, ix.getX(i)).applyMatrix4(p.m); out.push(v.x, v.y, v.z); } } }
+  /** What of a thing throws a shadow: a plainer version of it, without its glass. */
+  private solid(p: Placed) { const l = this.lods(p), leafy = p.variant.mats?.some((m) => this.mats[m]?.class === 'leaf'); return (l[Math.min(leafy && p.name !== 'fir_wood' /* its last size is a flat picture */ ? 2 : 1, l.length - 1)] ?? []).filter((q) => !/^(glass|car_glass|glow|ember|decal|chain_link)$/.test(q.mat)); }
+  /** Its triangles. */
+  blocks(p: Placed) { let n = 0; for (const q of this.solid(p)) n += q.geo.index!.count / 3; return n; }
+  block(p: Placed, pos: number[], idx: number[]) { const v = new THREE.Vector3(); for (const q of this.solid(p)) { const a = q.geo.attributes.position, ix = q.geo.index!, was = new Map<number, number>(); for (let i = 0; i < ix.count; i++) { const k = ix.getX(i); let j = was.get(k); if (j === undefined) { was.set(k, (j = pos.length / 3)); v.fromBufferAttribute(a, k).applyMatrix4(p.m); pos.push(v.x, v.y, v.z); } idx.push(j); } } }
   /** Props of one kind standing near each other, drawn together. */
   group(ps: Placed[]): PropGroup {
     const n = ps.length, a = ps[0], box = new THREE.Box3(), one = new THREE.Box3(), lo = new Float32Array(n * 3), hi = new Float32Array(n * 3); ps.forEach((p, i) => { one.min.fromArray(p.variant.lo); one.max.fromArray(p.variant.hi); box.union(one.applyMatrix4(p.m)); lo.set(p.lo, i * 3); hi.set(p.hi, i * 3); });

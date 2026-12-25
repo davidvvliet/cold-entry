@@ -437,5 +437,7 @@
   "brick_soot": {"size": 2.4, "surface": "concrete", "alpha": false},
   "brick_soot_b": {"size": 2.4, "surface": "concrete", "alpha": false},
   "brick_stock": {"size": 2.7, "surface": "concrete", "alpha": false},
-  "brick_works": {"size": 2.25, "surface": "concrete", "alpha": false}
+  "brick_works": {"size": 2.25, "surface": "concrete", "alpha": false},
+  "rig_door": {"size": 0.95, "surface": "metal", "alpha": false, "fit": [0.95, 2.1]},
+  "rig_duct": {"size": 1, "surface": "metal", "alpha": false}
 }

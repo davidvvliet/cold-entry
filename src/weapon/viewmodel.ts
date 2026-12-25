@@ -407,8 +407,8 @@ export class ViewModel {
 
   private brass(dt: number, p: Pistol, base: Fr, zoom: number) {
     while (this.ejects < p.ejects) {
-      this.ejects++; const live = p.lastEjectLive, hand = p.action?.kind === 'rack', pool = live ? this.freeLive : this.freeCases, o = pool.pop() ?? partMesh(live ? 'round' : 'case');
-      const LV = this.lv, q = (LV ? LV.model.port.clone().add(new V(0.004, 0, 0)) : new V(0.012, 0.006, DIM.portZ + 0.012)).applyQuaternion(base.q).add(base.p), r = Math.random, v = (hand ? new V(0.55 + r() * 0.3, 0.75 + r() * 0.3, 0.35) : LV ? new V(...LV.feel.brass).multiplyScalar(0.85 + r() * 0.3).add(new V((r() - 0.5) * 0.4, (r() - 0.5) * 0.5, (r() - 0.5) * 0.4)) : new V(1.5 + r() * 0.6, 1.5 + r() * 0.5, 0.75 + r() * 0.5)).applyQuaternion(base.q);
+      this.ejects++; const live = p.lastEjectLive, hand = !!p.action, pool = live ? this.freeLive : this.freeCases, o = pool.pop() ?? partMesh(live ? 'round' : 'case');
+      const LV = this.lv, q = (LV ? LV.model.port.clone().add(new V(0.004, 0, 0)) : new V(0.012, 0.006, DIM.portZ + 0.012)).applyQuaternion(base.q).add(base.p), r = Math.random, v = (hand ? LV?.name === 'skorpion' ? new V(0.3, 1.3 + r() * 0.3, -0.35) /* its port is on top */ : new V((LV?.name === 'p1' ? -1 : 1) * (1.2 + r() * 0.35), 0.2 + r() * 0.2, -0.25) /* drawn by hand: out to the side at the height of the port, clear of the hand on top */ : LV ? new V(...LV.feel.brass).multiplyScalar(0.85 + r() * 0.3).add(new V((r() - 0.5) * 0.4, (r() - 0.5) * 0.5, (r() - 0.5) * 0.4)) : new V(1.5 + r() * 0.6, 1.5 + r() * 0.5, 0.75 + r() * 0.5)).applyQuaternion(base.q);
       const rs = LV ? roundScale(LV.name) : [1, 1]; o.scale.set(rs[1], rs[1], rs[0]); o.position.copy(q); o.quaternion.copy(base.q); this.rig.add(o); o.visible = true; this.cases.push({ o, p: q, v, w: new V(14 + r() * 16, (r() - 0.5) * 20, (r() - 0.3) * 18).multiplyScalar(hand ? 0.5 : 1), t: 0, live });
     }
     for (let i = this.cases.length - 1; i >= 0; i--) {
@@ -416,7 +416,7 @@ export class ViewModel {
       if (c.t > (this.onCase ? 0.24 : 0.8)) { this.onCase?.(new V(c.p.x / zoom, c.p.y / zoom, c.p.z), new V(c.v.x / zoom, c.v.y / zoom, c.v.z), c.live); c.o.visible = false; (c.live ? this.freeLive : this.freeCases).push(c.o); this.cases.splice(i, 1); }
     }
     if (this.drops < p.dropped) { this.drops = p.dropped; const LV = this.lv; if (this.fallLong) { this.fallLong.removeFromParent(); this.fallLong = null; } if (LV) { this.fallLong = LV.model.mag.clone(); this.rig.add(this.fallLong); } const s = LV ? mul(base, { p: LV.model.mouth.clone(), q: new Q() }) : mul(base, { p: new V(...DIM.magTop), q: new Q().setFromAxisAngle(new V(1, 0, 0), -DIM.rake) }); this.fall = { p: s, v: new V(0, -1.1, 0.27).applyQuaternion(base.q), t: 0 }; }
-    if (this.fall) { const f = this.fall; f.t += dt; f.v.y -= 9.81 * dt; f.p.p.addScaledVector(f.v, dt); f.p.q.multiply(new Q().setFromAxisAngle(new V(1, 0, 0.3).normalize(), 1.8 * dt)); const mg = this.fallLong ?? this.fallMag; mg.position.copy(f.p.p); mg.quaternion.copy(f.p.q); mg.visible = f.t < 0.6; if (this.fallLong) this.fallMag.visible = false; if (f.t > 0.6) this.fall = null; }
+    if (this.fall) { const f = this.fall, pull = this.fallLong && this.lv && p.action?.kind === 'reloadEmpty' ? this.lv.drawn(p.action.t - (p as unknown as LongGun).w.t.emp.drop) : null; f.t += dt; if (pull) { f.p = mul(base, pull.f); f.v = pull.v.applyQuaternion(base.q); } else { f.v.y -= 9.81 * dt; f.p.p.addScaledVector(f.v, dt); f.p.q.multiply(new Q().setFromAxisAngle(new V(1, 0, 0.3).normalize(), 1.8 * dt)); } const mg = this.fallLong ?? this.fallMag; mg.position.copy(f.p.p); mg.quaternion.copy(f.p.q); mg.visible = f.t < 0.6; if (this.fallLong) this.fallMag.visible = false; if (f.t > 0.6) this.fall = null; }
   }
 
   private fallLong: THREE.Object3D | null = null;

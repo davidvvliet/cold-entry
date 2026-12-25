@@ -436,5 +436,7 @@
   "brick_soot": ["factory_brick"],
   "brick_soot_b": ["factory_brick"],
   "brick_stock": ["yellow_brick"],
-  "brick_works": ["red_bricks_04"]
+  "brick_works": ["red_bricks_04"],
+  "rig_door": [],
+  "rig_duct": []
 }

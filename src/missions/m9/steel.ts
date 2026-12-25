@@ -7,6 +7,8 @@ import { CLAD, DER, GAL, GY, PIPE, RED, Y, line, strut } from './kit';
 export const SOCK: V3 = [33.6, 28.4, 15.1];
 export const HELILAMPS: [number, number][] = [1, 3, 5, 7].map((i) => { const a = (i + 0.5) / 8 * Math.PI * 2; return [34 + Math.cos(a) * 8.1, 4 + Math.sin(a) * 8.1]; });
 /** Lamps on arms over the side that graze the plating. x, z of the lamp, way it looks, z of the deck edge. */
+/** Height of those lamps: under the edge of the deck, so that none of them shines across it. */
+export const WASHY = B - 0.45;
 export const WASH: [number, number, number, number][] = [[8, -1.9, 0, 0], [20, -1.9, 0, 0], [8, 31.9, 180, 30], [34, 31.9, 180, 30]];
 export function steel(b: LevelBuilder) {
   const d = b.detail, X = 14, Z = 14, at = (sx: number, sz: number, y: number, k = 1): V3 => [X + sx * half(y) * k, y, Z + sz * half(y) * k], N = 9, h = (CROWN - D) / N;
@@ -15,7 +17,7 @@ export function steel(b: LevelBuilder) {
   // gusset plates where girts meet the legs
   for (let i = 1; i <= N; i++) { const y = D + i * h, m = (i - 1) % 3 === 2 ? RED : DER; for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = at(sx, sz, y); d.box(m, [0.62, 0.44, 0.025], [p[0] - sx * 0.2, y, p[2] + sz * 0.1], { tess: 9 }); d.box(m, [0.025, 0.44, 0.62], [p[0] + sx * 0.1, y, p[2] - sz * 0.2], { tess: 9 }); } }
   // guide rails of the travelling block, held off the girts
-  for (const s of [-1, 1]) { strut(d, GY, [X + s * 0.85, D + 3.4, Z - 0.02], [X + s * 0.85, CROWN - 1.2, Z - 0.02], 0.09); for (let y = D + 5; y < CROWN - 2; y += h) strut(d, GY, [X + s * 0.85, y, Z], [X + s * half(y), y, Z], 0.05); }
+  for (const s of [-1, 1]) { strut(d, GY, [X + s * 0.85, D + 3.4, Z - 0.02], [X + s * 0.85, CROWN - 1.2, Z - 0.02], 0.09); for (let y = D + 2 * h; y < CROWN - 2; y += h) strut(d, GY, [X + s * 0.85, y, Z], [X + s * half(y), y, Z], 0.05); }
   // standpipe up the north-west leg, hose in a long bow to the swivel
   const sp = (y: number): V3 => [X - half(y) + 0.42, y, Z - half(y) + 0.5]; line(d, PIPE, [sp(D), sp(D + 13.4), [sp(D + 13.4)[0] + 0.5, D + 13.9, sp(D + 13.4)[2] + 0.4]], 0.075); for (let y = D + 1.2; y < D + 13; y += 2.4) d.box(GY, [0.3, 0.06, 0.3], sp(y), { tess: 9 }); const a = [sp(D + 13.4)[0] + 0.5, D + 13.9, sp(D + 13.4)[2] + 0.4], z: V3 = [X - 0.2, 29.9, Z], bow: V3[] = []; for (let i = 0; i <= 14; i++) { const t = i / 14; bow.push([a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t - Math.sin(Math.PI * t) * 5.2, a[2] + (z[2] - a[2]) * t]); } line(d, 'hull_black', bow, 0.075, false);
   // wind wall behind the monkeyboard, north and west only
@@ -32,7 +34,7 @@ export function steel(b: LevelBuilder) {
   for (const [x, r] of [[-1.6, 0.36], [-2.3, 0.3]] as const) { d.cyl('galvanised', r, r, 1.3, [cx + x + 0.4, B + 6.95 + r * 0.4, cz + 0.2], { seg: 14, rot: [Math.PI / 2, 0, 0] }); for (const s of [-1, 1]) d.cyl(RED, r + 0.14, r + 0.14, 0.06, [cx + x + 0.4, B + 6.95 + r * 0.4, cz + 0.2 + s * 0.68], { seg: 14, rot: [Math.PI / 2, 0, 0] }); }
 
   // ---- outriggers of the wash lights: a tube, a stay, a cable
-  for (const [x, zz, , e] of WASH) { const o = Math.sign(zz - e); strut(d, Y, [x, B + 0.75, e - o * 0.05], [x, B + 0.75, zz + o * 0.25], 0.09); strut(d, Y, [x, B + 0.05, e + o * 0.05], [x, B + 0.7, e + o * 1.2], 0.06); line(d, 'hull_black', [[x + 0.06, B + 0.8, e], [x + 0.06, B + 0.72, e + o], [x + 0.06, B + 0.8, zz]], 0.014, false); }
+  for (const [x, zz, , e] of WASH) { const o = Math.sign(zz - e); strut(d, Y, [x, WASHY + 0.2, e + o * 0.3], [x, WASHY + 0.2, zz + o * 0.25], 0.09); strut(d, Y, [x, WASHY - 0.55, e + o * 0.5], [x, WASHY + 0.15, e + o * 1.4], 0.06); line(d, 'hull_black', [[x + 0.06, WASHY + 0.25, e + o * 0.45], [x + 0.06, WASHY + 0.17, e + o * 1.1], [x + 0.06, WASHY + 0.25, zz]], 0.014, false); }
   flareBoom(b);
   // windsock on a pole at the corner of the roof: whoever comes up here reads the wind from it
   const wx = SOCK[0], wz = SOCK[2]; d.cyl(GY, 0.05, 0.09, SOCK[1] - ROOF, [wx, (SOCK[1] + ROOF) / 2, wz], { seg: 8 }); d.box(GY, [0.4, 0.03, 0.4], [wx, ROOF + 0.02, wz], { tess: 9 }); for (const [x, z] of [[-1.5, 0.3], [1.5, 0.3], [0, -1.6]]) line(d, GAL, [[wx, ROOF + 3.4, wz], [wx + x, ROOF + 0.03, wz + z]], 0.01, false); b.dynProp('sock', 'm9_sock', ...SOCK, 0, undefined, false);
@@ -57,6 +59,6 @@ function flareBoom(b: LevelBuilder) {
   const ring: V3[] = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI * 2; ring.push([tip + 0.5, lo(tip) + 0.75 + Math.sin(a) * 1.05, 10.5 + Math.cos(a) * 1.05]); } d.tube(PIPE, ring, 0.035, { seg: 5 }); for (const z of [10, 11]) strut(d, GY, [tip + 0.5, lo(tip + 0.5), z], [tip + 0.5, lo(tip) - 0.12, 10.5 + (z - 10.5) * 1.1], 0.05);
   d.box(GAL, [0.02, 1.5, 1.3], [tip + 1.1, lo(tip) + 0.85, 10.5], { tess: 9 }); for (const z of [9.9, 11.1]) strut(d, GY, [tip + 1.12, lo(tip) + 0.05, z], [tip + 1.12, lo(tip) + 1.65, z], 0.05);
   // drum that catches the wet before the flame, on a saddle of two plates
-  b.detail.at([2.9, B, 12.6], [0, 0, 0], () => { d.cyl(GY, 0.42, 0.42, 1.9, [0, 0.95, 0], { seg: 16, rot: [Math.PI / 2, 0, 0], tess: 1 }); for (const s of [-1, 1]) { d.sphere(GY, 0.42, [0, 0.95, s * 0.95], { seg: 14, rings: 8 }); d.box(GY, [0.7, 0.7, 0.06], [0, 0.35, s * 0.6], { tess: 9 }); d.box(GAL, [0.86, 0.04, 0.12], [0, 1.38, s * 0.6], { tess: 9 }); } line(d, RED, [[0, 1.35, -0.7], [0, 1.75, -0.7], [0, 1.75, -1.44], [0, 0.3, -1.44], [-0.3, 0.3, -1.44]], 0.11); d.cyl(RED, 0.2, 0.2, 0.03, [0, 1.5, 0.5], { seg: 14 }); line(d, PIPE, [[0, 0.55, 0.3], [0, 0.12, 0.3], [0.8, 0.12, 0.3]], 0.03); });
+  b.detail.at([2.9, B, 12.6], [0, 0, 0], () => { d.cyl(GY, 0.42, 0.42, 1.9, [0, 0.95, 0], { seg: 16, rot: [Math.PI / 2, 0, 0], tess: 1 }); for (const s of [-1, 1]) { d.sphere(GY, 0.42, [0, 0.95, s * 0.95], { seg: 14, rings: 8 }); d.box(GY, [0.7, 0.7, 0.06], [0, 0.35, s * 0.6], { tess: 9 }); d.box(GAL, [0.86, 0.04, 0.12], [0, 1.38, s * 0.6], { tess: 9 }); } line(d, RED, [[0, 1.35, -0.7], [0, 1.75, -0.7], [0, 1.75, -1.44], [0, 0.3, -1.44], [-0.3, 0.3, -1.44]], 0.11); d.cyl(RED, 0.2, 0.2, 0.03, [0, 1.56, -0.7], { seg: 14 }); line(d, PIPE, [[0, 0.55, 0.3], [0, 0.12, 0.3], [0.8, 0.12, 0.3]], 0.03); });
   b.clipBox([0.86, 1.4, 2.7], [2.9, B + 0.7, 12.6], 0, { surface: 'metal' });
 }

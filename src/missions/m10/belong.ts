@@ -116,6 +116,7 @@ export class Belong {
   change(to: Wear, place: string) {
     const g = this.g, was = this.s.on; this.s.left[place] = was; this.s.on = to; if (g.skill.expert && was !== 'kit') this.s.spent.push(was); this.dress(); g.sound('cloth', undefined, 1);
     g.lastNote = { text: { kit: 'Your own kit. Nobody here wears anything like it.', stagehand: 'A stagehand\'s overall. You belong behind the scenes: dock, wings, stairs, flies, under the stage. The foreman knows his men.', tails: 'Tails. You belong with the orchestra, and in the interval at the bar. The inspector counts his musicians.', waiter: 'A waiter\'s jacket. You belong in pantry, foyer, salon and box corridor, nobody minds you fetching a coat, and into a box you go only with a tray. The maitre knows his waiters.', domino: 'Cloak and mask. You are a guest: foyer, salon, boxes. In the masked ball you may even walk on the stage. Behind a mask it takes people longer to be sure of you. The Contessa has greeted every guest.' }[to], at: g.time };
+    if (g.skill.expert && was !== 'kit') g.lastNote.text += ` You will not wear ${SAY[was]} again tonight.`;
     if (g.skill.easy) g.notebook.addNote(g.lastNote.text);
   }
   /** Sleeves and gloves. */

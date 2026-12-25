@@ -37,8 +37,8 @@ export function* bot(g: Game, x: unknown): Gen {
     yield* idle('the pantry is empty', () => !g.npcs.some((n) => n.alive && r.rule.area(n.pos) === 'pantry'), 60); yield* b.use([-11, C, 22.4], () => grate.open); yield* b.climb([-11, C, 23.3]); yield* go([JACKETS[0] + 0.1, C, JACKETS[2] + 0.95]); yield* wear('jackets', 'waiter');
   };
   const back = function* (): Gen {
-    yield* go([JACKETS[0] + 0.1, C, JACKETS[2] + 0.95]); yield* wear('jackets', 'stagehand'); if (dead()) return; yield* b.to([-11, C, 23.2], walk); yield* b.to([-11, -2.5, 22.4], { ...crawl, near: 0.25, timeout: 6 }); yield* b.to([-8.7, -2.5, 22.4], crawl); yield* b.to([-8.6, -2.5, 4.0], crawl);
-    yield* idle('the passage is empty', () => !r.rule.seen(), 30); yield* b.to([-8.6, U, 1.8], crawl); yield* go([-8.0, U, -3.2], [-10.4, U, -7.6]);
+    yield* go([JACKETS[0] + 0.1, C, JACKETS[2] + 0.95]); if (!g.skill.expert) yield* wear('jackets', 'stagehand'); if (dead()) return; if (!grate.open) yield* b.use([-11, C, 22.4], () => grate.open); yield* b.to([-11, C, 23.2], walk); yield* b.to([-11, -2.5, 22.4], { ...crawl, near: 0.25, timeout: 6 }); yield* b.to([-8.7, -2.5, 22.4], crawl); yield* b.to([-8.6, -2.5, 4.0], crawl);
+    yield* idle('the passage is empty', () => !r.rule.seen(), 30); yield* b.to([-8.6, U, 1.8], crawl); if (g.skill.expert) { yield* go([-8.5, U, 0], [-8.5, U, -2.3], [-9.5, U, -2.1]); yield* wear('tails', 'tails'); } yield* go([-8.0, U, -3.2], [-10.4, U, -7.6]);
   };
   // the waiters' own stair, and from box 14 back to it
   const up = function* (): Gen { yield* go([-12.2, C, 28.2], [-12.3, C, 29.7], [-13.4, C, 29.6], [-13.4, B, 22.9], [-11.8, B, 22.7], [-11.4, B, 28.2]); };
@@ -47,7 +47,7 @@ export function* bot(g: Game, x: unknown): Gen {
   };
   const him = N('sarkany');
   if (route === 'hands') {
-    yield* go([-13.3, C, -14.4]); yield* idle('the stage manager fetches the soprano', () => g.time > CUE.fetch + 6, 200); yield* go([MIC[0], S, MIC[2] - 0.75]); yield* press('mic', MIC, () => !!v.called); yield* under(); yield* up(); yield* press('tray', [TRAY[0] - 0.75, B + 1.0, TRAY[2]], () => !!v.tray);
+    yield* go([-13.2, C, -15.4]); for (const t of [CUE.dark, CUE.fetch]) if (g.time < t - 12) yield* press('rest0', [-13.9, C + 0.5, -15.4], () => g.time > t - 8); yield* go([-13.3, C, -14.4]); yield* idle('the stage manager fetches the soprano', () => g.time > CUE.fetch + 6, 200); yield* go([MIC[0], S, MIC[2] - 0.75]); yield* press('mic', MIC, () => !!v.called); yield* under(); yield* up(); yield* press('tray', [TRAY[0] - 0.75, B + 1.0, TRAY[2]], () => !!v.tray);
     const racz = N('racz'); yield* go([10.2, B, 15.4]); yield* idle('his shadow is at the telephone', () => racz.pos.y < 1.5 || racz.pos.distanceTo(him.pos) > 12, 30); yield* go([9.6, B, 14.6]); yield* idle('nobody looks', () => !r.rule.seen(), 30); if (!dead()) { yield* b.choke('sarkany'); b.say('done'); }
     yield* down(); yield* back(); yield* boat(); return;
   }
@@ -57,7 +57,7 @@ export function* bot(g: Game, x: unknown): Gen {
     yield* down(); yield* back(); yield* idle('he falls asleep', () => !!v.how, 60); yield* boat(); return;
   }
   yield* go([-13.3, C, -14.4]); yield* idle('the desk is free', () => g.time > 41, 60); yield* go([DESK[0], S, DESK[2] - 0.95]); yield* press('score', [DESK[0], S + 1.1, DESK[2]], () => !!v.score);
-  if (route === 'sun') { yield* go([-11.0, F, -11.6]); yield* idle('the flyman goes to the east side', () => g.time > CUE.ball + 16 && r.onThrone(), CUE.shot); yield* go([LINE[0] - 0.85, F, LINE[2]]); yield* press('line', [LINE[0], LINE[1] + 1.0, LINE[2]], () => !!v.fell); yield* go([-13.3, C, -14.4]); yield* idle('he is dead', () => !!v.how, 10); yield* boat(); return; }
+  if (route === 'sun') { yield* go([-11.0, F, -11.6], [(STOOL as V3)[0] - 0.75, F, STOOL[2]]); yield* press('rest5', [STOOL[0], F + 0.5, STOOL[2]], () => g.time > CUE.shot - 45); yield* idle('the flyman goes to the east side', () => g.time > CUE.ball + 16 && r.onThrone(), CUE.shot); yield* go([LINE[0] - 0.85, F, LINE[2]]); yield* press('line', [LINE[0], LINE[1] + 1.0, LINE[2]], () => !!v.fell); yield* go([-13.3, C, -14.4]); yield* idle('he is dead', () => !!v.how, 10); yield* boat(); return; }
   if (route === 'shot') {
     yield* go([-11.0, G_, -11.6], [0.4, G_, -2.0], [ROSE[0] - 1.95, G_, ROSE[2] - 0.8]); if (g.time < CUE.thunder[0] - 20) yield* press('rest6', [-2.6, G_ + 0.5, 8.4], () => g.time > CUE.thunder[0] - 8); yield* idle('the thunder covers the shot', () => g.time > CUE.thunder[0] - 1.4, CUE.applause); g.stow(false); yield* b.wait(0.7);
     yield* b.shoot('sarkany', { when: () => g.masking(g.player.pos) > 0.6 }); g.stow(true); yield* b.wait(0.7); if (dead()) return; yield* boat(); return;
@@ -69,12 +69,12 @@ export function* bot(g: Game, x: unknown): Gen {
     yield* idle('nobody looks at his hands', () => pia.pos.distanceTo(coat) > 5.5 && !r.rule.seen() && dobos.state.speed < 0.1 && halmi.state.speed < 0.1, 150); yield* press('coat', COAT, () => !!v.list); if (!dead()) b.say('the second list');
     if (g.skill.expert) {
       // every costume works once: from here on he is a guest. A seat in box 4, and out with the chorus
-      yield* idle('nobody sees him change', () => !r.rule.seen(), 90); yield* wear('cloaks', 'domino'); const seat = box(4, 0.5); yield* go([7.6, C, 26.3], [0, B, 24.6], [seat[0], B, seat[1]]); yield* press('rest4', [seat[0], B + 0.5, seat[1]], () => g.time > CUE.shot - 65);
+      yield* idle('nobody sees him change', () => !r.rule.seen(), 90); yield* go([12.5, C, 23.4]); yield* wear('cloaks', 'domino'); const seat = box(4, 0.5); yield* go([10.4, C, 26.3], [7.6, C, 26.3], [0, B, 24.6], [seat[0], B, seat[1]]); yield* press('rest4', [seat[0], B + 0.5, seat[1]], () => g.time > CUE.shot - 65);
       yield* idle('the tenor fires', () => !!v.how, 90); yield* go([12.9, B, 1.0], [12.9, S, -4.6], [6.4, S, -6.2]); yield* idle('the bows', () => g.time > CUE.curtain + 9, 90); yield* go([0, S, -1.5]); yield* press('bow', [0, S + 1.0, -0.4], () => g.isDone('out')); return;
     }
     yield* alone(); yield* go([7.6, C, 26.3], [-8.0, C, 25.4]); yield* back();
   }
-  if (route === 'bow') { yield* idle('the change of scene, when masks go everywhere', () => g.time > CUE.change + 4, CUE.shot); yield* go([-13.2, B, -21.6]); yield* wear('cloaks2', 'domino'); yield* go([-6.4, S, -6.2]); yield* idle('the bows', () => g.time > CUE.curtain + 9 && !!v.how, CUE.shot); yield* go([0, S, -1.5]); yield* press('bow', [0, S + 1.0, -0.4], () => g.isDone('out')); return; }
+  if (route === 'bow') { yield* go([-13.1, B, -17.9]); yield* press('rest3', [-13.9, B + 0.5, -17.9], () => g.time > CUE.shot - 65); yield* go([-13.2, B, -21.6]); yield* wear('cloaks2', 'domino'); yield* go([-6.4, S, -6.2]); yield* idle('the tenor fires', () => !!v.how, 90); yield* idle('the bows', () => g.time > CUE.curtain + 9 && !!v.how, CUE.shot); yield* go([0, S, -1.5]); yield* press('bow', [0, S + 1.0, -0.4], () => g.isDone('out')); return; }
   const sp = STOOL as V3; yield* go([-11.0, F, -11.6], [sp[0] - 0.75, F, sp[2]]); if (g.time < CUE.shot - 55) { yield* press('rest5', [sp[0], F + 0.5, sp[2]], () => g.time > CUE.shot - 45); b.say('the masked ball'); }
   yield* b.wait(3); yield* go([-10.5, F, -8.7]); yield* b.look([0, S + 1.2, -6.2]); yield* idle('the tenor fires', () => g.time > CUE.shot + 2, CUE.shot); yield* go([-11.0, F, -11.6]); yield* boat();
 }

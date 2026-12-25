@@ -4,6 +4,7 @@ import { G } from '../psmaterial';
 import type { Shared } from './materials';
 import { common } from './wgsl';
 import { T, tex, type N } from './gpu';
+import type { Quality } from '../mode';
 
 /** What a mission leaves on its classic object. Numbers in metres and seconds; `now` values are read every frame. */
 export type Own =
@@ -33,7 +34,7 @@ fn chop(p: vec2f, t: f32, px: f32) -> f32 {
   let P = P0; let cam = fr(F, CAM).xyz; var V = cam - P; let dist = length(V); V /= dist; let px = length(dpdx(P.xz)) + length(dpdy(P.xz)); let e = max(.03, px * .7); let y0 = chop(P.xz, t, px); let gx = (chop(P.xz + vec2f(e, 0.), t, px) - y0) / e; let gz = (chop(P.xz + vec2f(0., e), t, px) - y0) / e;
   let rip = smoothstep(.05, .012, px); let q9 = P.xz * 9. - vec2f(t * 3.1, 0.); let fine = (vec2f(vnoise(vec3f(q9, t)), vnoise(vec3f(q9 + 31., t))) - .5) * .16 * rip;
   var n = normalize(vec3f(-sw.y - gx - fine.x, 1., -sw.z - gz - fine.y)); n = normalize(n + V * max(0., .03 - dot(n, V))); let nv = max(dot(n, V), .02); let rough = clamp(.10 + .20 * sqrt(sat(px * 1.6)), .10, .36);
-  var R = reflect(-V, n); R.y = abs(R.y) + .01; R = normalize(R); let amb = skyAt(F, vec3f(0., 1., 0.), 0.) * .8 + fr(F, FLASH).rgb * fr(F, FLASH).w * .3;
+  var R = reflect(-V, n); R.y = abs(R.y) + .01; R = normalize(R); let amb = skyAt(F, vec3f(0., 1., 0.), 0.) * .8 + fr(F, FLASH).rgb * fr(F, FLASH).w * .12;
   // what the water mirrors: the sky, or the rig that stands in it
   var env = skyAt(F, normalize(vec3f(R.x, R.y + .12 * rough, R.z)), 0.); var hit = 1e5; var ring = 1e5; var tail = 0.; let up = (${f(H[1])} - P.y) / max(R.y, .01); let at = P.xz + R.xz * up; let over = smoothstep(0., 2.5, min(min(at.x - ${f(H[0])}, ${f(H[3])} - at.x), min(at.y - ${f(H[2])}, ${f(H[4])} - at.y))); env = mix(env, amb * .10 + vec3f(1., .62, .3) * .006, over); if (over > .5) { hit = up; }
   ${legs}
@@ -59,14 +60,18 @@ fn chop(p: vec2f, t: f32, px: f32) -> f32 {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(src.attributes.position.array, 3)); g.setIndex(new THREE.BufferAttribute(src.index!.array, 1)); const mesh = new THREE.Mesh(g, m); mesh.name = 'sea'; mesh.renderOrder = -20; return mesh;
 }
 
-const flareFn = T.wgslFn(/* wgsl */`fn flareOf(F: texture_2d<f32>, dep: texture_depth_2d, px: vec2f, W: vec3f, foot: vec3f, high: f32, t: f32, burn: f32, lean: f32) -> vec4f {
+const flareFn = T.wgslFn(/* wgsl */`fn flareOf(F: texture_2d<f32>, dep: texture_depth_2d, px: vec2f, W: vec3f, foot: vec3f, high: f32, t: f32, burn: f32, lean: f32, steps: f32) -> vec4f {
   let cam = fr(F, CAM).xyz; let D = W - cam; let rd = normalize(D); let ro = cam - foot; let lo = vec3f(-10., -.4, -3.4); let hi = vec3f(10., high, 3.4); let iv = 1. / select(rd, vec3f(1e-6), abs(rd) < vec3f(1e-6)); let a = (lo - ro) * iv; let b = (hi - ro) * iv; let n3 = min(a, b); let f3 = max(a, b); let near = max(max(max(n3.x, n3.y), n3.z), .05); var end = min(min(f3.x, f3.y), f3.z);
   let scene = length(worldAt(F, px / fr(F, SIZE).xy, textureLoad(dep, vec2i(px), 0)) - cam); end = min(end, scene); if (end <= near) { discard; }
-  let L = end - near; let N = 34; let dt = L / f32(N); let j = ign(px, fr(F, SIZE).w); var c = vec3f(0.);
+  let L = end - near; let N = i32(steps); let dt = L / steps; let j = ign(px, fr(F, SIZE).w); var c = vec3f(0.);
   for (var i = 0; i < N; i++) { let p = ro + rd * (near + (f32(i) + j) * dt); let v = p.y / high; if (v < 0. || v > 1.) { continue; }
     // the wind lays it over, the more the higher; rolling lobes climb along it
-    let q = vec3f(p.x - lean * pow(v, 1.35) * high * .85, p.y, p.z); let k = high / 9.; let up = t * 9.; let big = vnoise(vec3f(q.x * .62 / k, (p.y - up) * .42 / k, q.z * .62 / k + t * .7)) - .5; let mid = vnoise(vec3f(q.x * 1.7 / k + 5., (p.y - up * 1.25) * 1.05 / k, q.z * 1.7 / k)) - .5; let small = vnoise(vec3f(q.x * 4.6 / k, (p.y - up * 1.5) * 2.6 / k, q.z * 4.6 / k + 3.)) - .5;
-    let wide = k * (.16 + 1.25 * pow(v, .55) * (1. - .55 * v)); let r = length(vec2f(q.x + (big * 2.4 + mid * .9) * k * v, q.z + (big * 1.6 - mid * .8) * k * v)) / wide; let d = 1. - r + mid * .9 * v + small * .7 * sqrt(v) - .55 * smoothstep(.45, 1., v + big * .5); if (d <= 0.) { continue; }
+    let q = vec3f(p.x - lean * pow(v, 1.35) * high * .85, p.y, p.z); let k = high / 9.; let up = t * 9.; let wide = k * (.16 + 1.25 * pow(v, .55) * (1. - .55 * v)); let give = .45 * v + .35 * sqrt(v);
+    // what the noises could add at most: outside of that there is no flame, and none of them is reckoned
+    if (length(q.xz) > wide * (1. + give) + 2.05 * k * v) { continue; }
+    let big = vnoise(vec3f(q.x * .62 / k, (p.y - up) * .42 / k, q.z * .62 / k + t * .7)) - .5; if (length(q.xz + vec2f(2.4, 1.6) * big * k * v) > wide * (1. + give - .55 * smoothstep(.45, 1., v + big * .5)) + .61 * k * v) { continue; }
+    let mid = vnoise(vec3f(q.x * 1.7 / k + 5., (p.y - up * 1.25) * 1.05 / k, q.z * 1.7 / k)) - .5; let small = vnoise(vec3f(q.x * 4.6 / k, (p.y - up * 1.5) * 2.6 / k, q.z * 4.6 / k + 3.)) - .5;
+    let r = length(vec2f(q.x + (big * 2.4 + mid * .9) * k * v, q.z + (big * 1.6 - mid * .8) * k * v)) / wide; let d = 1. - r + mid * .9 * v + small * .7 * sqrt(v) - .55 * smoothstep(.45, 1., v + big * .5); if (d <= 0.) { continue; }
     let body = smoothstep(0., .55, d); let skin = body * (1. - .55 * smoothstep(.5, 1.1, d)); let heat = sat(1.05 - v * .8 + small * .6 + d * .25); let gap = smoothstep(0., .10, v); // just over the nozzle it is still gas: blue and thin
     c += (mix(vec3f(1., .17, .018), vec3f(1., .52, .13), heat) * skin * gap * (1.5 - v) + vec3f(.05, .14, .5) * body * (1. - gap) * .35) * dt; }
   c *= burn * 7.5 / (high / 9.); let fog = fr(F, FOG); let q = sat((near - fog.x) / (fog.y * 1.3)); c *= 1. - q * .7; if (max(c.r, c.b) < .002) { discard; } gFl = vec4f(min(lum(c), .95)); return vec4f(c, 1. - sat(lum(c)) * .5);
@@ -77,12 +82,13 @@ const shineFn = T.wgslFn(/* wgsl */`fn shine(F: texture_2d<f32>, dep: texture_de
   let c = vec3f(1., .40, .10) * s * burn * .16 * edge; if (c.r < .0004) { discard; } gSh = vec4f(0.); return vec4f(c, 1.); }`, [common, T.wgsl('var<private> gSh: vec4f;')]);
 function flare(o: Extract<Own, { kind: 'flare' }>, sh: Shared): THREE.Object3D {
   const F = tex(sh.F), t = live(() => G.uTime.value), burn = live(o.burn), mk = (name: string, node: N, extra: string) => { const m = new THREE.NodeMaterial(); m.name = name; m.lights = m.fog = m.toneMapped = false; m.transparent = true; m.depthWrite = m.depthTest = false; m.side = THREE.BackSide; m.fragmentNode = T.outputStruct(node, T.expression(extra, 'vec4')); return m; };
-  const foot = T.vec3(...o.foot), a = new THREE.Mesh(new THREE.BoxGeometry(20, o.high + 0.4, 6.8).translate(o.foot[0], o.foot[1] + o.high / 2 - 0.2, o.foot[2]), mk('gas flare', flareFn({ F, dep: sh.depthCopy, px: T.screenCoordinate.xy, W: T.positionWorld, foot, high: T.float(o.high), t, burn, lean: live(o.lean) }), 'gFl'));
+  const foot = T.vec3(...o.foot), a = new THREE.Mesh(new THREE.BoxGeometry(20, o.high + 0.4, 6.8).translate(o.foot[0], o.foot[1] + o.high / 2 - 0.2, o.foot[2]), mk('gas flare', flareFn({ F, dep: sh.depthCopy, px: T.screenCoordinate.xy, W: T.positionWorld, foot, high: T.float(o.high), t, burn, lean: live(o.lean), steps: live(() => STEPS[quality]) }), 'gFl'));
   const c: [number, number, number] = [o.foot[0] + 1, o.foot[1] + o.high * 0.45, o.foot[2]], R = 30, s = new THREE.Mesh(new THREE.BoxGeometry(R * 2, R * 2, R * 2).translate(...c), mk('flare shine', shineFn({ F, dep: sh.depthCopy, px: T.screenCoordinate.xy, W: T.positionWorld, at: T.vec3(...c), rad: T.float(R), burn }), 'gSh')); a.renderOrder = -10; s.renderOrder = -11; const g = new THREE.Group(); g.add(s, a); return g;
 }
 
-const made = new WeakMap<object, THREE.Mesh[]>();
-/** The twins of a tagged object, made once. They stand in world coordinates. */
-export function ownTwins(o: THREE.Object3D, sh: Shared): THREE.Mesh[] {
-  let l = made.get(o); if (l) return l; const w = o.userData.hdOwn as Own, g = w.kind === 'sea' ? sea(w, (o as THREE.Mesh).geometry, sh) : flare(w, sh); l = (g as THREE.Mesh).isMesh ? [g as THREE.Mesh] : [...g.children] as THREE.Mesh[]; for (const m of l) { m.frustumCulled = false; m.matrixAutoUpdate = false; } made.set(o, l); return l;
+const made = new WeakMap<object, THREE.Mesh[]>(), STEPS: Record<Quality, number> = { high: 34, medium: 22, low: 14 }; let quality: Quality = 'high';
+/** The twins of a tagged object, made once. They stand in world coordinates, and go when the shape of the classic object goes with its level. */
+export function ownTwins(o: THREE.Object3D, sh: Shared, q: Quality): THREE.Mesh[] {
+  quality = q; let l = made.get(o); if (l) return l; const w = o.userData.hdOwn as Own, g = w.kind === 'sea' ? sea(w, (o as THREE.Mesh).geometry, sh) : flare(w, sh); l = (g as THREE.Mesh).isMesh ? [g as THREE.Mesh] : [...g.children] as THREE.Mesh[]; for (const m of l) { m.frustumCulled = false; m.matrixAutoUpdate = false; } made.set(o, l);
+  let src: THREE.BufferGeometry | undefined; o.traverse((c) => { src ??= (c as THREE.Mesh).geometry; }); const all = l, gone = () => { src!.removeEventListener('dispose', gone); made.delete(o); for (const m of all) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }; src?.addEventListener('dispose', gone); return l;
 }

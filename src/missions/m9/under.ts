@@ -23,6 +23,7 @@ export function under(b: LevelBuilder) {
   for (const x of [2, 7.3, 20.7, 24.6, 28.4, 32.2, 38]) web([x, 0, 0.3], [x, 0, 29.7], 0.62);
   // small stiffeners between them
   for (let z = 0.6; z < 29.6; z += 0.85) for (const [a, c] of hole(14, z) ? [[2, 7.3], [20.7, 24.6], [24.6, 28.4], [28.4, 32.2], [32.2, 38]] : [[2, 7.3], [7.3, 20.7], [20.7, 24.6], [24.6, 28.4], [28.4, 32.2], [32.2, 38]]) d.box(PAINT, [c - a, 0.16, 0.03], [(a + c) / 2, 10.32, z], { tess: 9, tint: 0.62 });
+  b.clear(PAINT, [37.31, S, 7.61], [38.49, 12.3, 8.59]); // the trunk's shaft: the girder at x 38 and the stiffeners end at the cross girders on both sides of it
   // cable trays with their hangers
   for (const [z, x0, x1] of [[5.2, 6.6, 33], [24.2, 6.6, 33.4]] as const) { d.box(GAL, [x1 - x0, 0.02, 0.5], [(x0 + x1) / 2, 9.5, z], { tess: 3 }); for (const s of [-1, 1]) { d.box(GAL, [x1 - x0, 0.09, 0.02], [(x0 + x1) / 2, 9.54, z + s * 0.25], { tess: 3 }); } for (const [k, o] of [-0.14, -0.05, 0.06, 0.15].entries()) line(d, k === 2 ? RED : 'hull_black', [[x0, 9.53, z + o], [x1, 9.53, z + o]], 0.024 + k * 0.004, false); for (let x = x0 + 0.6; x < x1; x += 2.6) for (const s of [-1, 1]) d.box(GAL, [0.03, 0.88, 0.03], [x, 9.94, z + s * 0.24], { tess: 9 }); }
   // pipes that hang below, drains that drop, valves with hand wheels

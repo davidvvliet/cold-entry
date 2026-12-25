@@ -4,6 +4,7 @@ import type { Game, MissionInfo } from '../game';
 import './m10/decor';
 import { arrival } from './m10/arrival';
 import { shine } from './m10/shine';
+import { signs } from './m10/signs';
 import { build as house } from './m10/build';
 import { Crowd } from './m10/crowd';
 import { dress } from './m10/dress';
@@ -29,4 +30,4 @@ export const info: MissionInfo = {
   expertNote: 'Every costume works once: what you take off has been seen.', strictNote: 'Guards ask before they shoot. Be gone, or be in place, before they ask twice.', tip: 'The tenor\'s pistol: an overall from the lockers, the stage manager\'s book, then the blanks under the stage.',
 };
 export function build(b: LevelBuilder) { house(b); lamps(b); dress(b); marks(b); }
-export function start(g: Game) { const rules = new Rules(g); people(g, rules.rule); const crowd = new Crowd(g); rules.rule.skips.push(() => crowd.skip()); arrival(g); orchestra(g); shine(g); guide(g, rules); Object.assign(window, { m10: rules }); }
+export function start(g: Game) { const rules = new Rules(g); people(g, rules.rule); const crowd = new Crowd(g); rules.rule.skips.push(() => crowd.skip()); arrival(g); orchestra(g); shine(g); signs(g); guide(g, rules); Object.assign(window, { m10: rules }); }

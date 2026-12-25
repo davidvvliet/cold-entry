@@ -24,6 +24,14 @@ export function withFine<X>(fn: () => X): X { const old = LevelBuilder.newMesh; 
 /** Models that stand in for what a mission draws by hand (models() in src/missions/m2/kit.ts). */
 const MODELS = { rain_cape: 1, army_boots: 1 };
 const CELL = 14;
+/** The most triangles that lie together as one piece that throws shadows. */
+const FULL = 24000; interface Block { p: Placed; at: V3; n: number }
+/** Loose triangles, halved at the middle of their longest side until no piece holds more than that. */
+function halves(p: number[], deep = 0): number[][] {
+  if (p.length <= FULL * 9 || deep > 5) return p.length ? [p] : []; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const x = p[i + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
+  const k = hi[0] - lo[0] > hi[2] - lo[2] ? (hi[0] - lo[0] > hi[1] - lo[1] ? 0 : 1) : hi[2] - lo[2] > hi[1] - lo[1] ? 2 : 1, at = (lo[k] + hi[k]) / 2, a: number[] = [], b: number[] = []; for (let i = 0; i < p.length; i += 9) { const q = p[i + k] < at ? a : b; for (let j = 0; j < 9; j++) q.push(p[i + j]); }
+  return [...halves(a, deep + 1), ...halves(b, deep + 1)];
+}
 export class HdLevel {
   b: LevelBuilder; light: BakedLight; meshes: StaticMesh[] = []; /** things that block light, positions only */ casters: THREE.Mesh[] = []; cutCasters: StaticMesh[] = []; tris = 0; props: PropGroup[] = []; /** leaves drawn by the room table */ private twins: THREE.Group[] = []; private placed: Placed[] = []; private wants: string[] = []; private ones = 0; private fineCache = new WeakMap<object, Map<string, THREE.BufferGeometry> | null>();
   constructor(public level: Level, private lib: HdProps, private land: Land | null = null, public arch: Arch | null = null) {
@@ -90,11 +98,11 @@ export class HdLevel {
       }
       if ((done += n) > 60000) { done = 0; await breath(); }
     }
-    if (!await this.lib.fetch(this.wants)) return false; const near = new Map<string, Placed[]>(), mid = new THREE.Vector3(), room = [g.sx * 0.75, g.sy * 0.75, g.sx * 0.75];
+    if (!await this.lib.fetch(this.wants)) return false; const near = new Map<string, Placed[]>(), solids = new Map<string, Block[]>(), mid = new THREE.Vector3(), room = [g.sx * 0.75, g.sy * 0.75, g.sx * 0.75];
     for (const p of this.placed) {
       for (let k = 0; k < 3; k++) mid.setComponent(k, (p.variant.lo[k] + p.variant.hi[k]) / 2); mid.applyMatrix4(p.m); if (p.from) mid.copy(p.from); const v = b.volAt([mid.x, mid.y, mid.z]);
       for (let k = 0; k < 3; k++) { const s = v ? Math.min((v.max[k] - v.min[k]) / 2, room[k]) : 0; p.lo.push(v ? v.min[k] + s : -1e6); p.hi.push(v ? v.max[k] - s : 1e6); }
-      const k = `${p.variant.node}|${p.variant.paint ?? ''}|${p.variant.shift ?? ''}|${p.on}|${p.one || where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) this.lib.block(p, caster(mid.x, mid.z));
+      const k = `${p.variant.node}|${p.variant.paint ?? ''}|${p.variant.shift ?? ''}|${p.on}|${p.one || where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) { const c = `${Math.floor(mid.x / CELL)}|${Math.floor(mid.z / CELL)}`, w = { p, at: mid.toArray() as V3, n: this.lib.blocks(p) }, l = solids.get(c); if (l) l.push(w); else solids.set(c, [w]); }
     }
     for (const l of near.values()) this.props.push(this.lib.group(l));
     for (const c of cells.values()) {
@@ -103,7 +111,14 @@ export class HdLevel {
     }
     if (this.land) for (const p of this.land.meshes(lay.grid)) { this.meshes.push({ key: p.key, at: p.at, mesh: p.mesh }); this.tris += p.mesh.geometry.index!.count / 3; if (p.caster) this.casters.push(p.caster); }
     if (this.arch) for (const p of this.arch.meshes()) { this.meshes.push({ key: 'arch', at: p.at, mesh: p.mesh }); this.tris += p.tris; }
-    for (const c of cast.values()) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c), 3)); q.computeBoundingSphere(); const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; this.casters.push(m); }
+    const throws = (pos: Float32Array, idx?: Uint32Array) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (idx) q.setIndex(new THREE.BufferAttribute(idx, 1)); q.computeBoundingSphere(); const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; this.casters.push(m); };
+    for (const c of cast.values()) for (const q of halves(c)) throws(new Float32Array(q));
+    // things: cut again and again where they stand thick, so that a torch or a lamp draws what stands in its light and not a whole wing of the house, all floors of it
+    const todo = [...solids.values()]; while (todo.length) {
+      const l = todo.pop()!, n = l.reduce((a, w) => a + w.n, 0); if (!n) continue;
+      if (n > FULL && l.length > 1) { let k = 0, wide = -1; for (let i = 0; i < 3; i++) { let lo = Infinity, hi = -Infinity; for (const w of l) { lo = Math.min(lo, w.at[i]); hi = Math.max(hi, w.at[i]); } if (hi - lo > wide) { wide = hi - lo; k = i; } } l.sort((a, b) => a.at[k] - b.at[k]); let m = 1, sum = l[0].n; while (m < l.length - 1 && sum + l[m].n / 2 < n / 2) sum += l[m++].n; todo.push(l.slice(0, m), l.slice(m)); continue; }
+      const pos: number[] = [], idx: number[] = []; for (const w of l) this.lib.block(w.p, pos, idx); throws(new Float32Array(pos), new Uint32Array(idx)); if ((done += n) > 60000) { done = 0; await breath(); }
+    }
     await this.light.load(); return true;
   }
   /** Finer shape for one mesh of a movable object, or null if nobody knows how to draw it finer. */

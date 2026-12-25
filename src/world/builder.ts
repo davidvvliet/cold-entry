@@ -188,6 +188,12 @@ export class LevelBuilder {
     src.forEach(([t, m], i) => { for (const [k, p] of m.parts) { const a = was[i].get(k) ?? 0; if (p.idx.length > a) { const key = t + k, l = this.unseen.get(key); if (l) l.push([a, p.idx.length]); else this.unseen.set(key, [[a, p.idx.length]]); } } });
     return this;
   }
+  /** What of a material reaches into this box is no longer drawn, for a shaft that was led through finished steelwork. It still counts for the baked light, so that stays valid. Whole triangles go: keep them small there. */
+  clear(mat: Mat, lo: V3, hi: V3) {
+    const p = this.detail.parts.get(mat); if (!p) return this; const l = this.unseen.get('d' + mat) ?? [];
+    for (let i = 0; i < p.idx.length; i += 3) { let P = [0, 1, 2].map((j) => p.pos.slice(p.idx[i + j] * 3, p.idx[i + j] * 3 + 3)); for (let a = 0; a < 3; a++) for (const s of [1, -1]) { const L = s > 0 ? lo[a] : hi[a], d = (q: number[]) => (q[a] - L) * s; P = P.flatMap((q, j) => { const r = P[(j + 1) % P.length], u = d(q), v = d(r), o = u >= 0 ? [q] : []; if (u >= 0 !== v >= 0) o.push(q.map((c, e) => c + (r[e] - c) * u / (u - v))); return o; }); } if (P.length > 2 && !l.some(([x, z]) => i >= x && i < z)) l.push([i, i + 3]); }
+    this.unseen.set('d' + mat, l.sort((x, y) => x[0] - y[0])); return this;
+  }
   /** Triangles of a part to draw: all but the `unseen` ones. */
   seen(noshadow: boolean, mat: Mat, idx: number[]): number[] { const l = this.unseen.get((noshadow ? 'n' : 'd') + mat); if (!l) return idx; const o: number[] = []; let at = 0; for (const [a, z] of l) { for (; at < a; at++) o.push(idx[at]); at = z; } for (; at < idx.length; at++) o.push(idx[at]); return o; }
   /** A face of the shell as it is drawn: cut where another `skin` begins. */
