@@ -17,7 +17,8 @@
  *   z22  ================ street, police floodlights ================
  *   basement: larder | kitchen | passage | boiler room with the mains board (south-west corner z4.6)
  *
- * WAYS. Roof -> soot door -> flue (one metre down per metre along) -> service duct under the first floor -> boiler room.
+ * WAYS. Roof -> soot door in the stack -> the old boiler flue, 90 cm square, on climbing irons (W up, S down) -> iron door at DUCT height into the
+ *       ventilation duct, or all the way down to the ash door in the boiler room. Straight, but for one slope beside the first floor (house.ts, FLUE).
  *       Roof -> hatch -> loft crawl -> winch over the ballroom | grilles over the gallery | linen room.
  *       Duct -> trap in the listening closet (mirror, study) | grille over the telex table | visa office | hall.
  *       Hall -> floor return at z19.6 -> telex room behind the machine. Dumb waiter: kitchen, pantry, linen room. Stairs: two.
@@ -52,6 +53,7 @@ export const info: MissionInfo = {
     'Eleven hostages in three rooms: telex room, ballroom, study. Two gunmen in each. Three more walk the house. Nobody knows you are here: there is time to look round the service rooms first.',
     'The two in a room watch each other. If one goes down, the other shouts, raises his weapon and fires on the hostages. From the drop to the first shot is two seconds. Take both men inside that time, or make sure the second does not see and does not hear.',
     'If anyone raises the alarm, every room begins. One dead hostage is a tragedy. Two and we have failed.',
+    'You are on the roof, and the big chimney in the north-east corner leads down into the house. It is over when all nine are down, the three walkers too: then take the bar off the front door and lead the hostages out.',
     'Before the first shot the house can work for you. The house telephones in the kitchen, the pantry and the listening closet ring any room: tap the number and wait, and whoever answers turns his back. A supper tray sent up in the dumb waiter brings one man to the pantry, alone. None of it is needed. All of it helps. Every minute and a half the police helicopter passes over the roof: then nobody hears much, but its lamp lights you too.',
     'You have a clockwork timer. Clip it to the mains board in the basement and wind it: 30, 60 or 90 seconds. The house goes dark for 25 seconds, then red battery lamps come on. There is one timer and there are three rooms.',
     'When the lamps go, their eyes are still full of light. Until the red comes on, a man without a torch will not see you beyond two metres unless you stand in light. It is long enough for two rooms if you have chosen your place.',
@@ -65,10 +67,11 @@ export const info: MissionInfo = {
     'Telephones: kitchen, pantry, closet. Tap the number, wait. Numbers on a card in the service rooms.',
     'Supper list by the kitchen hatch. Tray, dumb waiter, bell: one man comes.',
     'Varney: listen for his breathing.',
-    'Embassy plans, 1911: listening closet behind the study mirror. Chandelier winch in the loft. Flue runs roof to boiler room.',
+    'Embassy plans, 1911: listening closet behind the study mirror.',
+    'Old boiler flue: sweep\'s door in the stack on the roof, climbing irons all the way. Halfway an iron door into the ventilation duct. At the foot the ash door, boiler room.',
     'Dumb waiter: look up and pull the rope to go up, look down to go down.',
     'When the telex prints, one of the two gets up to read it.',
-    'Police helicopter every minute and a half. Nobody hears much while it is over the roof: that is the time to break glass. Its lamp lights you too.',
+    'Police helicopter every minute and a half. Nobody hears much while it is over the roof. Its lamp lights you too.',
   ],
   fog: { color: '#12131a', near: 10, far: 190, max: 0.82 }, sky: { top: '#0a0d18', horizon: '#3a2f28', stars: 0.25, clouds: 0.8, glow: '#2a2018', glowDir: [0, 0.1, 1] },
   pistol: { mags: [13, 13, 13], chambered: true, suppressor: 'good', jams: 0.35 }, start: 'start', par: 720,

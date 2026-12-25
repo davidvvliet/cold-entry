@@ -83,5 +83,22 @@ class Thunder(Story):
         web = lambda i, c, a, b, w: d.card(c + (a + b) * w / 2, a, -b, w, w, (0, 0, 1024, 1024), i, cls=C, bend=.03 * w, n=8, wave=.006)
         web(0, V(50.0, 4, 11.06), X, -Y, .34); web(0, V(51, 4, 9.56), -X, -Y, .26); web(1, V(50.02, 4, 12.18), X, -Y, .42); web(1, V(54.55, 4, 12.2), -Z, -Y, .30); web(1, V(51.55, 4, 11.2), Z, -Y, .22); web(2, V(55.9, 4, 15.88), X, -Y, .46); web(2, V(56.9, 4, 15.86), -X, -Y, .38); web(2, V(56.9, 4, 14.25), -X, -Y, .25); web(0, V(50, 4, 5.07), X, -Y, .24)
         d.card(V(56.4, 3.80, 15.80), X, Y, .92, .42, (1024, 0, 2048, 1024), 2, cls=C, bend=.05, n=9, wave=.012); d.card(V(50.36, 3.86, 12.02), V(1, 0, -.35), Y, .62, .30, (1024, 0, 2048, 1024), 1, cls=C, bend=.05, n=8, wave=.01)
-ALL = {'m2_thunder': Thunder}
+class Embassy(Story):
+    """Put in for the telex machines in 1974, joined to the old flue with a hammer, and never opened since. Soot came through the hole; nobody has crawled here before."""
+    keys = {'telex_vent': dict(pos=[23.75, 1.13, 15.6], power=9, size=.02, probe=[22.9, 2.4, 14.4]), 'visa_vent': dict(pos=[21.6, 2.72, 8.4], power=6, size=.05, probe=[22.9, 2.3, 7.4]), 'hall_vent': dict(pos=[16.6, 6.2, 11.6], power=6, size=.05, probe=[17.8, 3.6, 10.2]), 'ret_telex': dict(pos=[23.6, 1.3, 16.8], power=8, size=.03, probe=[21.4, .7, 19.4]), 'ret_hall': dict(pos=[14.0, 1.9, 18.2], power=5, size=.04, probe=[18.0, .8, 19.4])}
+    def dress(s, d):
+        C = 10; r = np.random.default_rng(1974)
+        d.paint(1, 0, 1, (12.05, 3.62), 1, .40, .086, (0, 1536, 1024, 1756)); d.paint(1, 0, -1, (6.05, 3.87), -1, .30, .033, (0, 1892, 640, 1962)); d.paint(1, 0, 1, (15.7, 3.60), 1, .118, .072, (640, 1760, 1000, 1980))
+        lying(d, 1, V(22.62, 3.0, 9.12), .7); lying(d, 1, V(23.21, 3.0, 11.35), 2.1); lying(d, 0, V(24.1, 3.0, 3.34), 1.3)
+        web = lambda i, c, a, b, w: d.card(c + (a + b) * w / 2, a, -b, w, w, (0, 0, 1024, 1024), i, cls=C, bend=.03 * w, n=8, wave=.006)
+        web(1, V(22.4, 4, 18.68), X, -Y, .46); web(1, V(23.4, 4, 18.66), -X, -Y, .34); web(1, V(22.4, 4, 13.02), X, -Y, .26); web(1, V(23.4, 4, 8.3), -X, -Y, .30); web(1, V(23.38, 4, 3.12), -X, -Y, .38); web(2, V(19.04, 4, 10.48), X, -Y, .28); web(0, V(24.92, 4, 3.12), -X, -Y, .24); web(3, V(19.02, 1.04, 20.08), X, -Y, .22)
+        d.card(V(22.9, 3.84, 18.55), X, Y, .94, .32, (1024, 0, 2048, 1024), 1, cls=C, bend=.05, n=9, wave=.012); d.card(V(22.78, 3.86, 6.02), V(1, 0, -.35), Y, .66, .27, (1024, 0, 2048, 1024), 1, cls=C, bend=.05, n=8, wave=.01)
+        d.card(V(22.72, 3.0075, 14.72), V(1, 0, .5), V(.5, 0, -1), .050, .050, (1024, 1024, 1536, 1536), 1, cls=C, bend=-.003, n=6, rand=.4); d.card(V(23.12, 3.006, 7.95), V(-.4, 0, 1), V(1, 0, .4), .040, .040, (1024, 1024, 1536, 1536), 1, cls=C, bend=-.002, n=6, rand=.7)
+        def fl(i, x, y, z, w):
+            a = x * 9 + z * 7; w *= r.choice([.4, .7, 1., 1.3], p=[.3, .3, .25, .15]); d.card(V(x, y + w * .10, z), V(math.cos(a), 0, math.sin(a)), V(math.sin(a), .1, -math.cos(a)), w, w * r.uniform(.35, .95), ((0, 1024, 512, 1536), (512, 1024, 1024, 1536), (512, 1024, 0, 1536), (1024, 1536, 512, 1024))[r.integers(4)], i, cls=C, bend=w * .16, n=6, rand=r.random())
+        for k in range(26): z = r.uniform(4.4, 18.5); fl(1, 22.4 + r.uniform(.01, .07) if k % 2 else 23.4 - r.uniform(.01, .07), 3., z, r.uniform(.06, .16))
+        for k in range(9): fl(0, r.uniform(23.5, 24.8), 3., 3.1 + r.uniform(.01, .05) if k % 2 else 4.1 - r.uniform(.01, .05), r.uniform(.06, .14))
+        for k in range(7): fl(2, r.uniform(19.2, 22.2), 3., 9.5 + r.uniform(.01, .05) if k % 2 else 10.5 - r.uniform(.01, .05), r.uniform(.06, .14))
+        for k in range(5): fl(3, r.uniform(19.15, 20.3), .06, 19.1 + r.uniform(.01, .05) if k % 2 else 20.1 - r.uniform(.01, .05), r.uniform(.05, .12))
+ALL = {'m2_thunder': Thunder, 'm3_embassy': Embassy}
 of = lambda id: ALL.get(id, Story)()

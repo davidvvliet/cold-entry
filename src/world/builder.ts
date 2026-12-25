@@ -24,8 +24,15 @@ export interface DoorDef {
   id: string; pos: V3; /** wall direction the door spans: 'x' or 'z' */ axis: 'x' | 'z'; w: number; h: number; t: number; mat: Mat; metal?: boolean;
   /** hinge at the low or high end of the axis */ hinge: 'lo' | 'hi'; swing: 1 | -1; locked?: boolean; key?: string; open?: boolean; auto?: boolean; double?: boolean; glass?: boolean;
   /** guards close it behind them and find it odd when open */ shut?: boolean; guardsUse?: boolean; /** runs into the wall beside it instead of swinging: compartments on a train */ slide?: boolean; /** wrought bands with scrolls and studs on the face that looks this way along the wall's normal; drawing only */ iron?: 1 | -1;
+  /** draws the leaf of the realistic picture, in the frame of level.ts (hinge at x = 0); without it the leaf comes from the library */ fineLeaf?: (b: MeshBuilder, w: number, h: number, t: number) => void;
 }
 export interface GrateDef { id: string; pos: V3; n: V3; size: V2; mat?: Mat; /** taken off, it hangs on the other side of the opening */ flip?: boolean; /** and this far from the wall, in front of panelling */ out?: number }
+/** Something climbed hand over hand: rungs in a shaft, a ladder on a wall. W goes up (down when he looks down), S goes down; he cannot fall off. */
+export interface ClimbDef {
+  id: string; /** where his feet hang, from the bottom to the top; bends are allowed */ path: V3[]; /** level direction from him to the rungs */ n: [number, number];
+  /** where one can leave it: feet at height `at`, over to `to`. He stops there by himself */ exits: { at: number; to: V3 }[];
+  /** no room to hang upright */ tight?: boolean; surface?: Surface;
+}
 export interface LmFace { mat: Mat; a: V3; b: V3; c: V3; d: V3; n: V3; chart: number; /** chart-space 0..1 corners */ l: [V2, V2, V2, V2]; uv: [V2, V2, V2, V2] }
 export interface Chart { o: V3; u: V3; v: V3; n: V3; w: number; h: number; tw: number; th: number; x: number; y: number; first: number; holes: [number, number, number, number][] | null; mat: Mat }
 export interface ClipBox { m: Matrix4; half: V3; surface: Surface; sight: boolean; bullet: boolean; move: boolean }
@@ -55,7 +62,7 @@ export class LevelBuilder {
   outer = LevelBuilder.newMesh(); outerFlat = LevelBuilder.newMesh(); outerOn: { flat: boolean; mat: Mat; from: number; to: number; ax: 0 | 2; n: 1 | -1; plane: number }[] = [];
   /** Parts of the shell that are drawn in another material, or not at all ('none'). Light, collision and sound stay. n: only faces that look this way. */ skins: { min: V3; max: V3; mat: Mat; n?: V3 }[] = [];
   /** Triangles of `detail` and `noshadow` that count for light and collision, but are not drawn: something finer stands in their place. */ unseen = new Map<string, [number, number][]>();
-  lights: LightDef[] = []; doors: DoorDef[] = []; grates: GrateDef[] = []; clips: ClipBox[] = [];
+  lights: LightDef[] = []; doors: DoorDef[] = []; grates: GrateDef[] = []; climbs: ClimbDef[] = []; clips: ClipBox[] = [];
   marks: Record<string, Marker> = {};
   /** props kept as separate movable objects, by id */ dyn: { id: string; prop: string; pos: V3; yaw: number; o?: Record<string, unknown>; collide: boolean }[] = [];
   meshColliders: { mat: Mat; surface: Surface; tris: number[]; sight: boolean }[] = [];
@@ -115,6 +122,9 @@ export class LevelBuilder {
   }
   /** Removable grille covering an opening. `pos` centre, `n` the side it is seen from (into the room). */
   grate(id: string, pos: V3, n: V3, size: V2 = [0.96, 0.96], mat?: Mat, flip?: boolean, out?: number) { this.grates.push({ id, pos, n, size, mat, flip, out }); return this; }
+
+  /** A way up hand over hand. Draw the rungs yourself, 0.55 to 0.6 m in front of the path. */
+  climb(d: ClimbDef) { this.climbs.push(d); return this; }
 
   /** Straight flight from the bottom centre edge upwards. dir = degrees yaw of travel going UP (0 = towards -Z, 90 = towards -X). */
   stairs(x: number, y: number, z: number, dir: number, w: number, rise: number, run: number, o: { mat?: Mat; side?: Mat; riser?: Mat; surface?: Surface; solid?: boolean; steps?: number; rail?: boolean } = {}) {

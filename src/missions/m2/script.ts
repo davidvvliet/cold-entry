@@ -12,8 +12,8 @@ import { DISH, TOWER } from './build';
 import { inTrench } from './kit';
 
 type Cab = 'radar' | 'radio' | 'power';
-export interface Vars { T: number; cut: Partial<Record<Cab, boolean>>; power: boolean; dark: boolean; report: number; runner: null | { id: string; to: Cab; t: number; wreck: boolean }; alarmT: number; runners: number; saved: boolean; sent: number; warned: boolean; missed: number; awake: string[]; rang: number; gaveUp?: boolean }
-export const REPORT_EVERY = 240, FIRST_REPORT = 75, DEADLINE = 1800;
+export interface Vars { T: number; cut: Partial<Record<Cab, boolean>>; power: boolean; dark: boolean; report: number; runner: null | { id: string; to: Cab; t: number; wreck: boolean }; alarmT: number; runners: number; saved: boolean; sent: number; warned: boolean; missed: number; awake: string[]; rang: number; cutT?: number; gaveUp?: boolean }
+export const REPORT_EVERY = 240, FIRST_REPORT = 75, DEADLINE = 1800, /** below Expert nobody is sent to look sooner than this after the first wreck */ GRACE = 360;
 export const CABS: Record<Cab, { dyn: string; pos: V3; yaw: number; hold: V3; obj: string; name: string; check: V3 }> = {
   radar: { dyn: 'cabA', pos: [18.3, 2.2, 9.6], yaw: -90, hold: [18.0, 3.4, 9.6], obj: 'radar', name: 'radar hut', check: [16.6, 2.2, 9.6] },
   radio: { dyn: 'cabB', pos: [59.35, 0, 9.3], yaw: -90, hold: [59.05, 1.2, 9.3], obj: 'radio', name: 'radio house', check: [57.8, 0, 9.8] },
@@ -63,8 +63,9 @@ export class Thunder {
       if (v.dark) return 'To the cliff in the south-east corner. A green light stick hangs on a white post, and the rope is beside it. Everybody is up and looking: keep out of the torches.';
       if (p.z > 48 && p.x < 8 && !Object.keys(v.cut).length) return 'A drain leads under the fence. Crawl through: it opens into the cable trench, and the trench reaches every building.';
       const house = p.x > 43 && p.z < 18 && !below, hut = p.x < 17 && p.z < 20 && !below; // whoever is in a building already is told about that one
-      if (!v.cut.power && !(house && (!v.cut.radio || !g.isDone('orlov'))) && !(hut && !v.cut.radar)) return inHall(p) ? 'The switchboard is on the east wall. Hold {use} on the cabinet with the red stripe. The engines cover your shots in here.' : `${below ? 'Follow the trench to the main line and then east. The' : 'Back into the cable trench. From the main line, the'} first branch to the south ends under a hatch in the generator hall.`;
-      if (!g.isDone('orlov') && !(hut && !v.cut.radar)) return house ? 'Orlov has the corner office at the end of this corridor. Be at his door when the wires hum. Then flash, count, and fire while the thunder rolls.' : 'Now Major Orlov, in the radio house. Along the trench to the last branch in the east, then north to the hatch in the store room.';
+      const cut = Object.keys(v.cut).length > 0; // the clock runs from the first wreck: then the Major comes before the hall
+      if (!v.cut.power && (!cut || g.isDone('orlov') || inHall(p)) && !(house && (!v.cut.radio || !g.isDone('orlov'))) && !(hut && !v.cut.radar)) return inHall(p) ? 'The switchboard is on the east wall. Hold {use} on the cabinet with the red stripe. The engines cover your shots in here.' : `${below ? 'Follow the trench to the main line and then east. The' : 'Back into the cable trench. From the main line, the'} first branch to the south ends under a hatch in the generator hall.`;
+      if (!g.isDone('orlov') && !(hut && !v.cut.radar)) return house ? 'Orlov has the corner office at the end of this corridor. Be at his door when the wires hum. Then flash, count, and fire while the thunder rolls.' : `${cut ? 'Now Major Orlov, and soon: a dead station does not answer when he rings round, and after the second time somebody comes to look.' : 'Now Major Orlov.'} Radio house: along the trench to the last branch in the east, then north to the hatch in the store room.`;
       if (!v.cut.radio && !(hut && !v.cut.radar)) return 'The cabinet in the radio house: the equipment room is next to Orlov\'s office. Hold {use} on the red stripe.';
       if (!v.cut.radar) return hut ? 'The cabinet with the red stripe is in the radar hut, under the dish.' : 'Last, the radar hut under the dish. Back west along the trench, and take the last branch to the north.';
       return null;
@@ -76,7 +77,7 @@ export class Thunder {
     ladder('lad_hut', 19.06, 13.35, [1, 0], 2.2, 5.72, [18.2, 13.2]); ladder('lad_tower', TOWER[0] + 1.86, TOWER[2] + 1.05, [1, 0], 0, 6, [TOWER[0] + 1.1, TOWER[2] + 1.05]);
   }
   wreck(k: Cab, shot: boolean) {
-    const g = this.g, v = this.v; if (v.cut[k]) return; v.cut[k] = true; const c = CABS[k], p = new THREE.Vector3(...c.hold); this.showWreck(k); g.sound('spark_burst', p, 0.9); if (!shot) g.noise(p, 3.4, 'odd'); g.oddity(p, 9, c.dyn); g.complete(c.obj);
+    const g = this.g, v = this.v; if (v.cut[k]) return; v.cut[k] = true; v.cutT ??= v.T; const c = CABS[k], p = new THREE.Vector3(...c.hold); this.showWreck(k); g.sound('spark_burst', p, 0.9); if (!shot) g.noise(p, 3.4, 'odd'); g.oddity(p, 9, c.dyn); g.complete(c.obj);
     if (k === 'power') { v.power = false; this.powerOff(true); } else if (k === 'radio') { g.level.setLight('onair', false); g.level.setLight('onair2', false); g.sound('power_down', p, 0.7); } else g.sound('power_down', p, 0.8);
     if (!g.isDone('orlov') && v.missed === 0) g.note(k === 'radio' ? 'Orlov cannot send now. He will find out at his next report and put a man on it.' : `Orlov checks all stations before he reports, every four minutes. He will send a man to the ${c.name}.`);
     this.progress();
@@ -122,7 +123,7 @@ export class Thunder {
     if (left < 14 && left > 0 && v.rang !== v.sent && o.alive && o.mode === 'routine') { v.rang = v.sent; for (const k of [0, 2.6, 5.2]) g.after(k, () => { for (const [p, a] of PHONES) g.sound('phone_ring', p, a, { ref: 6 }); }); if (v.sent === 0) g.after(3, () => g.note(g.skill.expert ? 'Field telephones ring: Orlov calls his stations just before he reports. A runner leaves half a minute later, every time.' : 'Field telephones ring: Orlov calls his stations just before he reports. If one does not answer, a man comes.')); }
     if (left > 0) return; if (left > -16 && o.alive && !v.cut.radio) return; v.report += REPORT_EVERY; v.sent++;
     if (o.dead) { const c = g.get('sedov')!; if (c.alive && !c.bodyFound) { this.detour(c, [{ p: [55.2, 0, 14.4], wait: 6, yaw: -110 }]); } else this.despatch('radio', 'mirov'); return; }
-    const down = (['radio', 'power', 'radar'] as Cab[]).find((k) => v.cut[k]) ?? (!v.power ? 'power' : undefined); if (down) { v.missed++; if (!g.skill.expert && v.missed === 1) { for (const k of [2, 5, 8, 11]) g.after(k, () => g.sound('phone_ring', PHONES[down === 'power' ? 0 : down === 'radar' ? 1 : 2][0], 2.2, { ref: 9 })); g.after(4, () => g.note('A telephone rings and nobody answers. Orlov blames the storm, this once. Next time, in four minutes, he will send a man.')); } else this.despatch(down); } else if (g.skill.expert) this.despatch((['radar', 'power'] as Cab[])[v.sent % 2]);
+    const down = (['radio', 'power', 'radar'] as Cab[]).find((k) => v.cut[k]) ?? (!v.power ? 'power' : undefined); if (down) { v.missed++; if (!g.skill.expert && (v.missed === 1 || v.cutT !== undefined && v.T - v.cutT < GRACE)) { for (const k of [2, 5, 8, 11]) g.after(k, () => g.sound('phone_ring', PHONES[down === 'power' ? 0 : down === 'radar' ? 1 : 2][0], 2.2, { ref: 9 })); const soon = v.cutT === undefined || v.report - v.cutT >= GRACE; g.after(4, () => g.note(`A telephone rings and nobody answers. Orlov blames the storm. ${soon ? 'Next time, in four minutes,' : 'If it is still dead in eight minutes,'} he will send a man.`)); } else this.despatch(down); } else if (g.skill.expert) this.despatch((['radar', 'power'] as Cab[])[v.sent % 2]);
   }
   /** A runner goes to look at a building: Lukin, then Mirov, then the Major himself. */
   private despatch(to: Cab, first?: string) {

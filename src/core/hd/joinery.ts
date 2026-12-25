@@ -48,10 +48,10 @@ export const skirting = (h: number, t: number, stone = false): V2[] => stone
 export function along(d: MeshBuilder, mat: Mat, prof: V2[], L: number, a: number | null, b: number | null, o: { tint?: number; seed?: number; /** a strip of cloth this thick: its two edges */ thick?: number } = {}) {
   const p = d.part(mat), s = matInfo(mat).size, n = prof.length, dir: V2[] = []; for (let i = 1; i < n; i++) { const z = prof[i][0] - prof[i - 1][0], y = prof[i][1] - prof[i - 1][1], l = Math.hypot(z, y) || 1e-6; dir.push([y / l, -z / l]); }
   const at = (i: number, j: number): V2 => { const q = dir[i], r = dir[j]; if (!r || q[0] * r[0] + q[1] * r[1] < 0.72) return q; const z = q[0] + r[0], y = q[1] + r[1], l = Math.hypot(z, y) || 1; return [z / l, y / l]; };
-  const u0 = o.seed ?? 0; let v = (o.seed ?? 0) * 3.7; const x0 = (z: number) => (a ?? 0) * z, x1 = (z: number) => L - (b ?? 0) * z;
+  const u0 = o.seed ?? 0, grain = /^desk_wood_b|^door_office/.test(mat); /* its picture stands upright, a moulding is cut along the wood */ let v = (o.seed ?? 0) * 3.7; const x0 = (z: number) => (a ?? 0) * z, x1 = (z: number) => L - (b ?? 0) * z;
   for (let i = 1; i < n; i++) {
     const [z, y] = prof[i - 1], [e, f] = prof[i], l = Math.hypot(e - z, f - y); if (l < 1e-5) continue; const A = at(i - 1, i - 2), B = at(i - 1, i), w = v + l / s;
-    const q = [[x0(z), y, z, A, v], [x1(z), y, z, A, v], [x1(e), f, e, B, w], [x0(e), f, e, B, w]].map((c) => { const [X, Y, Z, N, V] = c as [number, number, number, V2, number]; return d.vert(p, [X, Y, Z], [0, N[1], N[0]], [u0 + X / s, V], o.tint ?? 1); });
+    const q = [[x0(z), y, z, A, v], [x1(z), y, z, A, v], [x1(e), f, e, B, w], [x0(e), f, e, B, w]].map((c) => { const [X, Y, Z, N, V] = c as [number, number, number, V2, number]; return d.vert(p, [X, Y, Z], [0, N[1], N[0]], grain ? [V, u0 + X / s] : [u0 + X / s, V], o.tint ?? 1); });
     p.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); v = w;
   }
   if (o.thick) for (const [x, nx] of [[0, -1], [L, 1]] as const) for (let i = 1; i < n; i++) { const A = at(i - 1, i - 2), B = at(i - 1, i), [z, y] = prof[i - 1], [e, f] = prof[i], t = o.thick, k = ([[x, y - A[1] * t, z - A[0] * t], [x, y, z], [x, f, e], [x, f - B[1] * t, e - B[0] * t]] as V3[]).map((g) => d.vert(p, g, [nx, 0, 0], [g[2] / s, g[1] / s], 0.8)); if (nx > 0) p.idx.push(k[1], k[0], k[3], k[1], k[3], k[2]); else p.idx.push(k[0], k[1], k[2], k[0], k[2], k[3]); }
@@ -76,7 +76,7 @@ export function architrave(d: MeshBuilder, mat: Mat, w: number, h: number, wide:
 /** Frieze and cornice over a door: w = its width with the architrave, foot at y. Stands out `out` at the top. */
 export function hood(d: MeshBuilder, mat: Mat, x: number, y: number, w: number, high: number, out: number, tint = 1) {
   const top: V2[] = [[0, 0], [out * 0.2, 0], ...bend([out * 0.2, 0], [out * 0.42, high * 0.12], 'y', 4), [out * 0.46, high * 0.12], [out * 0.46, high * 0.17], [out * 0.84, high * 0.17], [out * 0.84, high * 0.25], ...ogee([out * 0.84, high * 0.25], [out, high * 0.38], 'y', 4), [out, high * 0.41], [0, high * 0.44]], f = high * 0.56;
-  d.box(mat, [w - 0.02, f, 0.024], [x + w / 2, y + f / 2, 0.012], { bevel: 0.003, tint }); const o = { tint, seed: 0.2 };
+  d.box(mat, [f, w - 0.02, 0.024], [x + w / 2, y + f / 2, 0.012], { bevel: 0.003, tint, rot: [0, 0, Math.PI / 2] }); const o = { tint, seed: 0.2 };
   d.at([x, y + f, 0], [0, 0, 0], () => along(d, mat, top, w, -1, -1, o)); d.at([x, y + f, 0], [0, -Math.PI / 2, 0], () => along(d, mat, top, 0, 0, -1, o)); d.at([x + w, y + f, 0], [0, Math.PI / 2, 0], () => along(d, mat, top, 0, -1, 0, o));
 }
 /** Half a pearl hanging from a ceiling: small things in rows must cost next to nothing. */
@@ -132,35 +132,19 @@ export function column(d: MeshBuilder, x: number, y: number, z: number, h: numbe
   d.box(q, [r * 2.6, 0.1, r * 2.6], [x, y + h - 0.09, z], { bevel: 0.004 }); d.box(q, [r * 2.72, 0.04, r * 2.72], [x, y + h - 0.02, z], { bevel: 0.006 });
 }
 /**
- * One house of the terrace opposite, seen from 13 m and more: stucco ground floor with channelled joints, stock brick above, a balcony along the first floor, windows set back in the wall.
- * In its frame x runs to the right for somebody who stands before it (0..6), y up from the pavement, the old face at z = 0. lit(k): what glows behind window k, or null.
+ * Six-panel door of the good rooms: stiles, muntin and rails with the grain the way a joiner lays it, bolection mouldings, raised fields, brass knob and escutcheon. Hinge edge at x = 0, foot at y = 0, as in level.ts.
+ * Only materials the classic leaf has may be used (hdlevel.ts swaps the shape material by material).
  */
-export function terrace(d: MeshBuilder, i: number, lit: (k: number) => string | null) {
-  const w = 'plastic_white', br = 'brick_c', X = [1, 3, 5], hw = 0.525, T = 0.15, floors = [[0.9, 1.9], [4.05, 2.25], [7.6, 1.6]], wall = (m: Mat, x0: number, x1: number, y0: number, y1: number, tint = 1) => d.box(m, [x1 - x0, y1 - y0, T], [(x0 + x1) / 2, (y0 + y1) / 2, T / 2], { skip: 'nz', bevel: 0, tint });
-  const piers = [0, ...X.flatMap((x) => [x - hw, x + hw]), 6], door = (f: number, k: number) => f === 0 && k === 2;
-  const chan = (y0: number, y1: number): V2[] => { const P: V2[] = [[T, y0]], n = Math.max(1, Math.round((y1 - y0) / 0.32)), s = (y1 - y0) / n; for (let q = 0; q < n; q++) { const y = y0 + q * s; if (q) P.push([T, y - 0.018], [T - 0.028, y - 0.006], [T - 0.028, y + 0.006], [T, y + 0.018]); } P.push([T, y1]); return P; };
-  for (let q = 0; q < 4; q++) { const [a, b] = [piers[q * 2], piers[q * 2 + 1]]; d.at([a, 0, 0], [0, 0, 0], () => along(d, w, chan(-0.1, 3.42), b - a, null, null, { tint: 0.86, seed: q })); wall(br, a, b, 3.42, 11.2); }
-  X.forEach((x, k) => { // what is under, between and over the windows of one bay
-    if (!door(0, k)) wall(w, x - hw, x + hw, -0.1, floors[0][0], 0.84); wall(w, x - hw, x + hw, door(0, k) ? 2.95 : 2.8, 3.42, 0.86); wall(br, x - hw, x + hw, 3.42, floors[1][0]); wall(br, x - hw, x + hw, 6.3, 7.6); wall(br, x - hw, x + hw, 9.2, 11.2);
-    floors.forEach(([y, h], f) => {
-      const g = i * 9 + f * 3 + k, on = lit(f * 3 + k), blind = [0, 0.18, 0, 0.42, 0, 0, 0.3, 0.1][(g * 5 + 2) % 8], pull = (g * 7) % 5;
-      if (door(f, k)) { d.box('painted_door' + ['', '_b', '_c'][i % 3], [0.98, 2.15, 0.05], [x, 1.2, 0.03], { uv: 'fit' }); d.box(w, [1.05, 0.07, 0.09], [x, 2.31, 0.045]); d.quad(on ?? 'glass_dark#spec0.7', [x - hw, 2.34, 0.01], [x + hw, 2.34, 0.01], [x + hw, 2.95, 0.01], [x - hw, 2.95, 0.01]); for (let q = -2; q <= 2; q++) d.box(w, [0.018, 0.62, 0.02], [x + q * 0.09, 2.64, 0.02], { rot: [0, 0, -q * 0.32], bevel: 0 }); d.sphere('lon_brass', 0.035, [x + 0.36, 1.12, 0.075], { seg: 8, rings: 5 }); return; }
-      const quad = (m: Mat, x0: number, x1: number, y0: number, y1: number, z: number, t: number) => d.quad(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], { tint: t });
-      quad(on ?? 'glass_dark#spec0.7', x - hw, x + hw, y, y + h, 0.012, on ? 1 : 0.75 + 0.1 * (g % 3)); if (!on && blind) quad('bed_linen', x - hw, x + hw, y + h * (1 - blind), y + h, 0.0135, 0.42); if (!on && pull === 1) for (const q of [-1, 1]) quad('curtain_net', q < 0 ? x - hw : x + 0.27, q < 0 ? x - 0.27 : x + hw, y, y + h, 0.013, 0.34);
-      for (const q of [-1, 1]) d.box(w, [0.055, h, 0.06], [x + q * (hw - 0.027), y + h / 2, 0.042], { bevel: 0, tint: 0.9 }); for (const [q, z, t] of [[0.03, 0.042, 0.06], [h / 2, 0.05, 0.045], [h - 0.028, 0.042, 0.055]]) d.box(w, [hw * 2, t, 0.05], [x, y + q, z], { bevel: 0, tint: 0.9 }); d.box(w, [0.02, h, 0.026], [x, y + h / 2, 0.028], { bevel: 0, tint: 0.9 }); for (const q of [0.25, 0.75]) d.box(w, [hw * 2, 0.02, 0.026], [x, y + h * q, 0.028], { bevel: 0, tint: 0.9 });
-      d.at([x - hw - 0.1, y - 0.045, T], [0, 0, 0], () => along(d, w, SILL, hw * 2 + 0.2, null, null, { tint: 0.85 }));
-      if (f) d.at([x - hw, y, T], [0, 0, 0], () => { architrave(d, w, hw * 2, h, f === 1 ? 0.17 : 0.13, 0.06, 0.88); if (f === 1) hood(d, w, -0.17, h + 0.17, hw * 2 + 0.34, 0.36, 0.2, 0.88); });
-    });
+export function panelled(d: MeshBuilder, w: number, h: number, t: number) {
+  const M = 'door_office', B = 'brass#spec0.6', S = 0.112, m = 0.1, rows: V2[] = [[0.24, 0.8], [0.99, h * 0.795], [h * 0.795 + 0.1, h - 0.115]], cols: V2[] = [[S, (w - m) / 2], [(w + m) / 2, w - S]];
+  for (const x of [S / 2, w - S / 2]) d.box(M, [S, h, t], [x, h / 2, 0], { bevel: 0.0025 }); const rail = (a: number, b: number) => d.box(M, [b - a, w - 2 * S, t - 0.0006], [w / 2, (a + b) / 2, 0], { rot: [0, 0, Math.PI / 2], bevel: 0 }); rail(0, 0.24); rail(0.8, 0.99); rail(h * 0.795, h * 0.795 + 0.1); rail(h - 0.115, h);
+  for (const [a, b] of rows) d.box(M, [m, b - a, t - 0.0006], [w / 2, (a + b) / 2, 0], { bevel: 0 });
+  const mould: V2[] = [[-0.008, 0], [-0.008, -0.004], ...bend([-0.008, -0.004], [0, -0.0085], 'y', 4), [0.004, -0.0085], ...ogee([0.004, -0.0085], [0.02, 0.0125], 'z', 4), [0.024, 0.0125]], slope: V2[] = [[0.024, 0.0125], [0.03, 0.0125], [0.068, 0.0035], [0.068, 0.0015], [0.07, 0.0015]];
+  for (const s of [1, -1]) d.at([0, 0, 0], [0, s > 0 ? 0 : Math.PI, 0], () => {
+    for (const [a, b] of rows) for (const [l, r] of cols) d.at([s > 0 ? l : -r, a, t / 2], [0, 0, 0], () => { const W = r - l, H = b - a; around(d, M, mould, W, H); around(d, M, slope, W, H); d.quad(M, [0.07, 0.07, -0.0015], [W - 0.07, 0.07, -0.0015], [W - 0.07, H - 0.07, -0.0015], [0.07, H - 0.07, -0.0015], { tint: 0.96 }); });
+    const x = s * (w - 0.058); d.at([x, 0.895, t / 2], [Math.PI / 2, 0, 0], () => d.lathe(B, [[0.027, 0], [0.027, 0.0025], [0.0215, 0.0055], [0.0095, 0.0075], [0.0085, 0.022], [0.012, 0.027], [0.0245, 0.034], [0.0285, 0.045], [0.0255, 0.056], [0.014, 0.0625], [0.0003, 0.064]], [0, 0, 0], { seg: 24, tint: 3.4 }));
+    d.at([x, 0.81, t / 2], [Math.PI / 2, 0, 0], () => d.lathe(B, [[0.0145, 0], [0.0145, 0.002], [0.0125, 0.003], [0.0003, 0.003]], [0, 0, 0], { seg: 18, tint: 3 })); d.box(B, [0.0045, 0.014, 0.0006], [x, 0.807, t / 2 + 0.0031], { bevel: 0, tint: 0.05 });
+    d.box(B, [0.072, 0.29, 0.0022], [x, 1.15, t / 2 + 0.0011], { bevel: 0.0008, tint: 3.1 }); /* finger plate */
   });
-  // bands, the balcony with its iron, the cornice
-  d.at([0, 3.42, T], [0, 0, 0], () => along(d, w, [[0, 0], [0.05, 0], ...bend([0.05, 0], [0.3, 0.16], 'y', 6), [0.72, 0.17], [0.76, 0.2], [0.76, 0.27], [0.7, 0.29], [0, 0.3]], 6, null, null, { tint: 0.84 })); for (const x of [0.25, 2, 4, 5.75]) d.box(w, [0.16, 0.3, 0.6], [x, 3.4, T + 0.3], { bevel: 0.02, tint: 0.8 });
-  const iron = 'painted_metal_grey', rail = (y: number, t: number, z: number) => d.box(iron, [6, t, 0.03], [3, y, z], { bevel: 0, tint: 0.2 }); rail(3.8, 0.025, 0.84); rail(4.62, 0.04, 0.84); rail(4.46, 0.018, 0.84); for (let q = 0; q < 50; q++) d.box(iron, [0.016, 0.84, 0.016], [0.06 + q * 0.12, 4.2, 0.84], { bevel: 0, tint: 0.2 }); for (let q = 0; q < 13; q++) d.box(iron, [0.2, 0.2, 0.012], [0.3 + q * 0.45, 4.12, 0.84], { rot: [0, 0, Math.PI / 4], bevel: 0, tint: 0.2 });
-  d.at([0, 7.02, T], [0, 0, 0], () => along(d, w, PROFILE.dado.map(([z, y]) => [z * 2.4, y * 3] as V2), 6, null, null, { tint: 0.84 })); d.at([0, 11.62, T], [0, 0, 0], () => along(d, w, PROFILE.cornice.map(([z, y]) => [z * 2.6, y * 2.1] as V2), 6, null, null, { tint: 0.86 })); for (let q = 0; q < 20; q++) d.box(w, [0.12, 0.09, 0.16], [0.15 + q * 0.3, 11.33, T + 0.13], { bevel: 0, tint: 0.8 });
-  wall(w, 0, 6, 11.6, 12.05, 0.82);
-  // porch, steps, area railings, the pipe between two houses
-  for (const x of [4.28, 5.72]) { d.lathe(w, [[0.18, 0], [0.18, 0.08], [0.15, 0.1], [0.16, 0.16], [0.135, 0.2], [0.13, 1.2], [0.115, 2.3], [0.13, 2.33], [0.13, 2.37], [0.17, 2.45], [0.17, 2.5]], [x, 0.2, 0.98], { seg: 16, tint: 0.9 }); d.box(w, [0.4, 0.16, 0.4], [x, 0.14, 0.98], { bevel: 0.01, tint: 0.85 }); }
-  d.box(w, [1.9, 0.34, 1.14], [5, 2.87, 0.6], { bevel: 0.01, tint: 0.88 }); d.at([4.05, 3.02, 1.17], [0, 0, 0], () => along(d, w, PROFILE.cornice.map(([z, y]) => [z * 0.9, (y + 0.23) * 0.9] as V2), 1.9, -1, -1, { tint: 0.88 })); for (const s of [-1, 1]) d.at([5 + s * 0.95, 3.02, s > 0 ? 1.17 : 0.15], [0, s * Math.PI / 2, 0], () => along(d, w, PROFILE.cornice.map(([z, y]) => [z * 0.9, (y + 0.23) * 0.9] as V2), 1.02, s > 0 ? -1 : null, s > 0 ? null : -1, { tint: 0.88 })); d.box(w, [2.1, 0.02, 1.3], [5, 3.232, 0.68], { bevel: 0, tint: 0.7 });
-  for (let q = 0; q < 3; q++) d.box('concrete_stained', [1.9, 0.12, 1.75 - q * 0.3], [5, -0.12 + q * 0.12, 0.88 - q * 0.15], { bevel: 0.012 });
-  for (let q = 0; q < 34; q++) { d.box(iron, [0.022, 1.05, 0.022], [0.08 + q * 0.115, 0.44, 1.5], { bevel: 0, tint: 0.2 }); d.cyl(iron, 0.02, 0.001, 0.09, [0.08 + q * 0.115, 1.01, 1.5], { seg: 4, tint: 0.2, caps: false }); } for (const y of [0.1, 0.9]) d.box(iron, [3.95, 0.035, 0.035], [1.98, y, 1.5], { bevel: 0, tint: 0.2 });
-  d.cyl(iron, 0.05, 0.05, 11, [0.03, 5.4, T + 0.06], { seg: 8, tint: 0.35, caps: false }); d.box(iron, [0.2, 0.24, 0.16], [0.03, 10.95, T + 0.08], { bevel: 0.01, tint: 0.35 });
+  for (const y of [0.22, h / 2, h - 0.2]) d.cyl(B, 0.0068, 0.0068, 0.1, [0.001, y, t / 2 + 0.004], { seg: 12, tint: 2.6 }); d.box('desk_wood', [0.01, 0.01, 0.01], [0.03, h / 2, 0], { bevel: 0 });
 }

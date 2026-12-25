@@ -104,6 +104,8 @@ FONTS = {'sans': ['/System/Library/Fonts/Supplemental/Arial Bold.ttf', '/usr/sha
          'serif': ['/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'],
          'mono': ['/System/Library/Fonts/Supplemental/Courier New Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf'],
          'stencil': ['/System/Library/Fonts/Supplemental/Stencil.ttf', '/System/Library/Fonts/Supplemental/Arial Black.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf']}
+for _d in ('C:/Windows/Fonts', '/mnt/c/Windows/Fonts'):          # the same faces on a PC
+    for _k, _f in (('sans', 'arialbd'), ('narrow', 'ARIALNB'), ('serif', 'timesbd'), ('mono', 'courbd'), ('stencil', 'STENCIL'), ('stencil', 'ariblk'), ('narrow', 'arialbd')): FONTS[_k].insert(-1 if _k != 'stencil' else len(FONTS[_k]), f'{_d}/{_f}{".TTF" if _f.isupper() else ".ttf"}')
 def fnt(name, size):
     for p in FONTS[name]:
         if os.path.exists(p): return ImageFont.truetype(p, int(size))

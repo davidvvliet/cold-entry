@@ -48,6 +48,7 @@ def paint(kind, gun, P, N, M):
     big = fbm(x * .04, y * .04, f * .04, 1 + sd); mid = fbm(x * .22, y * .22, f * .22, 2 + sd); small = fbm(x * 1.2, y * 1.2, f * 1.2, 3 + sd, 3); dust = vn(x * 3.2, y * 3.2, f * 3.2, 4)
     edge = cl((1 - inn - .05) * 2.4) * ss(.45, .85, narrow); hair, fine, deep, nick = (look(s, u * .45 + sd * 7, v * .45) for s in (Q.HAIR, Q.FINE, Q.DEEP, Q.NICK)); h = Z(0); occ = cl(wide * .7 + narrow * .3)
     if HELD and gun == 'mp5': edge = edge * (1 - .72 * ss(36, 42, f) * ss(98, 92, f) * ss(33, 35, y))      # the rear sight fills the picture when he aims: dark, no bright rims
+    if HELD and gun == 'uzi': edge = edge * (1 - ss(20.8, 21.1, np.abs(x)) * ss(.7, .9, ax) * ss(-12.3, -11.6, y) * ss(-2.6, -3.4, y) * (f > 98) * (f < 236))      # the wall lies close over the lower housing: not a thin edge, though the mask takes it for one
     def grime(b, r, m, amt=1., col=(.032, .026, .019)):
         g = cl(ss(.66, .2, narrow) * (.6 + .5 * mid) * amt); return mix(b, C3(*col), g * .8), mix(r, Z(.78), g), m * (1 - g * .9)
     def finish(b0, r0, wear, bare=(.42, .405, .385), phos=(.13, .127, .12), m0=0., scr=1.):

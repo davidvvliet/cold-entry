@@ -1,7 +1,7 @@
 /** Light plan. Groups: `mains` dies with the board, `red` is the battery circuit, `police` and `candles` never go out. */
 import type { LevelBuilder } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
-import { F, B, ROOF } from './house';
+import { F, B, ROOF, FLUE } from './house';
 
 export function lamps(b: LevelBuilder) {
   const m = { group: 'mains' }, warm: V3 = [1, 0.75, 0.46];
@@ -43,7 +43,10 @@ export function lamps(b: LevelBuilder) {
   flood('up1', 9, 0.6, 27, [10, 9.8, 21.6], 60, 44, 'police', 0.35); flood('up2', 22, 0.6, 27, [21, 9.8, 21.6], 60, 44, 'police', 0.35);
   // stray light in the ways nobody was meant to use
   const leak = (x: number, y: number, z: number, p: number, c: V3 = [0.5, 0.62, 0.85]) => b.light({ pos: [x, y, z], color: c, power: p, radius: 0.1, breakable: false, group: 'leak', range: 5 });
-  leak(16.65, 8.75, 6.65, 0.35); leak(25.3, 9.95, 4.3, 0.3); leak(22.0, 6.7, 3.6, 0.12); leak(24.6, 1.9, 3.6, 0.1, [0.9, 0.6, 0.35]); leak(27.5, -1.3, 3.6, 0.12, [0.9, 0.5, 0.25]); leak(19.6, DUCT_Y, 3.6, 0.14); leak(16.7, 1.4, 0.3, 0.12); leak(23, 6.4, 12, 0.1, [1, 0.6, 0.35]);
+  leak(16.65, 8.75, 6.65, 0.35); leak(FLUE.high, 9.95, 4.2, 0.22); leak(FLUE.high, 7.0, FLUE.z, 0.12); leak(FLUE.low - 0.1, 1.65, 3.85, 0.1, [0.9, 0.6, 0.35]); /* the air brick of the visa office */ leak(FLUE.low, -2.4, 3.9, 0.12, [0.9, 0.5, 0.25]); /* round the ash door */ leak(24.2, DUCT_Y, FLUE.z, 0.14); leak(16.7, 1.4, 0.3, 0.12); leak(23, 6.4, 12, 0.1, [1, 0.6, 0.35]);
+  // night sky between the piers of the flue's mouth: a pale line down the wall with the irons; and the moon once more on the stack alone, so that its west edge stands out from the roof
+  b.light({ id: 'mouth', type: 'spot', pos: [FLUE.high - 0.36, FLUE.top + 0.12, FLUE.z - 0.3], dir: [0.17, -1, 0.05], angle: 9, color: [0.55, 0.68, 0.95], power: 3.2, radius: 0.04, range: 9, breakable: false, group: 'leak' });
+  b.light({ id: 'edge', type: 'spot', pos: [15.5, 19.5, -5.5], dir: [9.9, -9.2, 9.1], angle: 9, color: [0.5, 0.62, 0.9], power: 95, radius: 0.1, range: 26, breakable: false, group: 'police' });
   // ---- battery circuit
   const red = (id: string, x: number, y: number, z: number, yaw: number, p = 3) => b.lamp('emergency', x, y, z, { id, yaw, power: p, on: false, group: 'red' });
   red('r_hall', 12.02, 3.1, 16.8, 90, 4.5); red('r_land', 17.2, F + 2.1, 9.02, 0, 3.6); red('r_gal', 18.98, F + 1.9, 15.2, -90, 2.8); red('r_chan', 20.42, 2.2, 11.4, 90, 2.4); red('r_visa', 26.18, 2.2, 8.6, -90, 2.4);

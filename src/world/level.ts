@@ -40,13 +40,14 @@ export class Door {
   constructor(public d: DoorDef) {
     this.locked = !!d.locked;
     const w = d.w, make = (b: MeshBuilder) => {
+    if (b.fine && d.fineLeaf) return d.fineLeaf(b, w, d.h, d.t);
     b.box({ pz: d.mat, nz: d.mat, all: d.metal ? 'painted_metal_grey' : 'desk_wood' }, [w, d.h, d.t], [w / 2, d.h / 2, 0], { uv: 'fit', tess: 1.2 });
     for (const s of [1, -1]) {
       if (d.metal) { b.box('galvanised#spec0.5', [0.03, 0.34, 0.03], [w - 0.09, 1.05, s * (d.t / 2 + 0.045)], { tess: 9 }); for (const y of [0.9, 1.2]) b.box('galvanised', [0.03, 0.03, 0.05], [w - 0.09, y, s * (d.t / 2 + 0.02)], { tess: 9 }); }
       else { b.box('brass#spec0.6', [0.045, 0.16, 0.008], [w - 0.08, 1.02, s * (d.t / 2 + 0.004)], { tess: 9 }); b.cyl('brass#spec0.6', 0.011, 0.011, 0.05, [w - 0.08, 1.05, s * (d.t / 2 + 0.028)], { rot: [Math.PI / 2, 0, 0], seg: 6 }); b.box('brass#spec0.6', [0.12, 0.02, 0.018], [w - 0.13, 1.05, s * (d.t / 2 + 0.055)], { tess: 9, bevel: 0.004 }); }
     }
     }, b = new MeshBuilder(); make(b);
-    this.leaf = toDynamic(b, make); this.group.add(this.leaf); const hd = LEAF[d.mat]; if (hd) this.leaf.userData.prop = { name: hd, o: { w: +d.w.toFixed(3), h: +d.h.toFixed(3) } };
+    this.leaf = toDynamic(b, make); this.group.add(this.leaf); const hd = LEAF[d.mat]; if (hd && !d.fineLeaf) this.leaf.userData.prop = { name: hd, o: { w: +d.w.toFixed(3), h: +d.h.toFixed(3) } };
     const lo = d.hinge === 'lo', half = w / 2;
     // leaf geometry runs from the hinge along local +X
     if (d.axis === 'x') { this.pivot.set(d.pos[0] + (lo ? -half : half), d.pos[1] + 0.008, d.pos[2]); this.yaw0 = lo ? 0 : Math.PI; }

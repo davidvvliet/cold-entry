@@ -1,5 +1,6 @@
 /** What runs past the train: line, tunnels, stations, trees; the light that comes in from it, its noise, and the rule of the tunnels.
  *  Nothing here is simulated piece by piece: everything beside the line has a fixed place on it, and one number, the distance run, moves it all. */
+import { PLACES } from '../../world/outside/fields';
 import * as THREE from 'three';
 import { DT, type Game } from '../../game';
 import { MeshBuilder } from '../../core/mesh';
@@ -52,7 +53,7 @@ export class World {
     this.add('rail_portal', { back: true }, BORES.map((q) => q.d1), 14, 'open', () => [Math.PI, 0, 1, 1]); this.add('rail_hill', { seed: 5 }, BORES.map((q) => q.d1), 90, 'open', () => [Math.PI, 0, 1, 1]);
     this.add('rail_bridge', {}, BR.flatMap(([a, e]) => Array.from({ length: Math.ceil((e - a) / 12) }, (_, i) => a + 6 + i * 12)), 7);
     const pl = ST.flatMap(([a, e]) => { const n = Math.round((e - a) / CH); return Array.from({ length: n }, (_, i) => ({ d: a + (i + 0.5) * CH, house: i === n >> 1 })); });
-    this.add('rail_platform', {}, pl.filter((q) => !q.house).map((q) => q.d), 13, 'lamps'); this.add('rail_platform', { kind: 'house' }, pl.filter((q) => q.house).map((q) => q.d), 13, 'lamps');
+    this.add('rail_platform', {}, pl.filter((q) => !q.house).map((q) => q.d), 13, 'lamps'); pl.filter((q) => q.house).forEach((q, i) => this.add('rail_platform', { kind: 'house', name: Math.max(0, PLACES.indexOf(STATIONS[i].name as never)), style: (['timber', 'stone', 'plaster'] as const)[i % 3] }, [q.d], 13, 'lamps')); // each stop has its own house and its own name
     // one man on each platform, a little past the station house. He sees what sticks out, as the tunnel does
     this.men = ST.map(([a, e]) => (a + e) / 2 + 9); this.add('station_master', {}, this.men, 2, 'lamps', () => [0, -3.4, 1, 1], () => 0.25);
     this.add('rail_village', {}, BORES.filter((_, i) => i % 5 === 3).map((q) => q.d0 - 330), 16, 'open', () => [0, 44, 1, 1], (i) => ground(BORES.filter((_, j) => j % 5 === 3)[i].d0 - 330, 44));

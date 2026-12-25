@@ -21,7 +21,7 @@ export const info: MissionInfo = {
     'The house is full, and you cannot hide in it. You need not. A man in the right clothes, in the right place, walking at the right speed, is furniture. A man who creeps about in black is not.',
     'Overalls hang at the water gate, tails in the band room, waiters\' jackets in the pantry, cloaks and masks in the cloakroom and the wardrobe. Every trade has one who knows his own people. Stay away from him.',
     'In the third act the general plays a part himself: the guest of honour at the masked ball, on a throne in the middle of the stage. The tenor shoots him, with blanks. The stage manager\'s book on the west side says when.',
-    'Leave by the gondola at the water gate. Or take a bow.',
+    'Leave by the gondola at the water gate. Or put on a cloak and mask and take a bow with the chorus before the curtain.',
   ],
   notes: ['Foreman Bassan: hat, clipboard. Knows the stagehands.', 'Corti: grey suit, by the pit. Knows the musicians.', 'Orsini: black suit, at the salon door. Knows the waiters.', 'The Contessa: evening dress, in the salon. Has greeted every guest.'],
   fog: { color: '#0b0d14', near: 26, far: 120, max: 0.8 }, sky: { top: '#05070d', horizon: '#1a1c28', stars: 0.35, clouds: 0.35 }, pistol: { mags: [8, 8], chambered: true, suppressor: 'good', jams: 0.4 }, start: 'start', par: 620, canStow: true,

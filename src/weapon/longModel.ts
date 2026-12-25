@@ -4,6 +4,7 @@ import { materialFromKey, type PsMaterial } from '../core/psmaterial';
 import { block, button, plate, turned } from './gunKit';
 import { GUN, GUN_MAT, gunPiece, stockPiece, traced, type GunName, type Stock } from './guns';
 import { partMesh } from './pistolModel';
+import type { Fr } from './motion';
 
 /**
  * A guard's gun taken apart for the hands that hold it: body, what moves with the cocking handle, magazine. Sights that were closed at a distance get their
@@ -79,6 +80,10 @@ export class LongModel {
   setPort(h: number, live: boolean) { if (this.hole) this.hole.visible = h > 0.5; /* open bolt: what the magazine offers */ if (this.name === 'uzi') h = 0.04; const v = (this.inPort.visible = live && h > 0.03 && h < 0.9); if (v) { const f = PORT[this.name]; this.inPort.position.set(this.port.x * f[0], this.port.y + f[1], this.port.z + f[2] + (this.name === 'uzi' ? 0 : h * this.travel)); } }
   /** 0 forward .. 1 back; the Kalashnikov's carrier goes in under the cover */
   setHandle(h: number, up = 0) { this.moving.position.set(this.name[0] === 'a' && h > 0.02 ? -0.0011 : 0, 0, h * this.travel); this.moving.rotation.z = 0; if (up) { this.moving.rotation.z = -up * 0.55; const y = traced(this.name)(0, 22, 0)[1]; this.moving.position.x += Math.sin(-up * 0.55) * y; this.moving.position.y += (1 - Math.cos(up * 0.55)) * y; } }
+  /** A hand on the handle, wherever that stands: goes with it, and turns half as far where it is lifted into its notch */
+  onHandle(f: Fr, h: number, up = 0): Fr { const o = f.p.clone(); if (!up) { o.z += h * this.travel; return { p: o, q: f.q }; } const c = this.knob, a = -up * 0.55, y = traced(this.name)(0, 22, 0)[1], z = new THREE.Vector3(0, 0, 1), to = c.clone().setY(c.y - y).applyAxisAngle(z, a), half = new THREE.Quaternion().setFromAxisAngle(z, a / 2); to.y += y; return { p: o.sub(c).applyQuaternion(half).add(to).add(new THREE.Vector3(0, 0, h * this.travel)), q: half.multiply(f.q) }; }
+  /** middle of the cocking handle, forward */
+  get knob(): THREE.Vector3 { const b = TAKE[this.name].moves[0]; return new THREE.Vector3(...traced(this.name)((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2)); }
   /** Round an axis across the gun: `a` in radians, what is in front of the axis going down */
   private about(o: THREE.Object3D, [y, f]: [number, number], a: number) { const p = traced(this.name)(0, y, f), c = Math.cos(a), s = Math.sin(-a); o.rotation.x = -a; o.position.set(0, p[1] - (p[1] * c - p[2] * s), p[2] - (p[1] * s + p[2] * c)); }
   /** 0 bursts .. 1 single shots */

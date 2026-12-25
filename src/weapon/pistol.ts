@@ -35,11 +35,11 @@ export const T = {
   hold: 0.27, magOut: 0.3,
   tac: { stow: 0.78, fresh: 0.98, magIn: 1.42, ready: 1.52, dur: 1.86 },
   emp: { drop: 0.13, fresh: 0.5, magIn: 0.98, slide: 1.27, ready: 1.33, dur: 1.68 },
-  chk: { minBack: 0.95, back: 0.42, tail: 0.3 },
+  chk: { minBack: 0.95, back: 0.42, tail: 0.42 },
   rack: { grab: 0.2, back: 0.3, rel: 0.38, ready: 0.48, dur: 0.8, /** the first of two pulls: the hand stays up */ again: 0.56 },
   rel: { hit: 0.14, ready: 0.2, dur: 0.42 },
   lock: { flip: 0.13, ready: 0.18, dur: 0.36 },
-  press: { grab: 0.22, open: 0.34, close: 0.86, ready: 0.92, dur: 1.16 },
+  press: { grab: 0.22, open: 0.34, close: 0.86, ready: 0.92, dur: 1.26 },
 };
 /** Slide cycle, seconds: back, held at the rear, forward. */
 const CYC_BACK = 0.02, CYC_HOLD = 0.03, CYC_END = 0.078;

@@ -51,14 +51,21 @@ export class HdCarried {
 const IN_BORE: Record<string, [number, number, number]> = { mp5: [-0.007, -0.021, 0], skorpion: [0, -0.019, 0], uzi: [-0.0187, -0.02, -0.012], p1: [0, -0.0085, 0] };
 /** The same guns for the hands of the player: held_<gun>.glb with one mesh per part and a sheet of their own (tools/hd-guns/held.py). */
 export class HdHeld {
-  private index: Promise<Index | null> | null = null; private had = new Map<string, Promise<void>>(); private gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  constructor(private load: (file: string, srgb: boolean) => Promise<THREE.Texture>, private make: (maps: HdMaps) => THREE.Material) {}
+  private index: Promise<Index | null> | null = null; private had = new Map<string, { p: Promise<void>; gone: boolean; maps: THREE.Texture[] }>(); private gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  constructor(private load: (file: string, srgb: boolean) => Promise<THREE.Texture>, private make: (maps: HdMaps, gun: string) => THREE.Material, /** the new meshes, for whoever wants to draw them before they are needed */ private fresh?: (meshes: THREE.Mesh[], maps: THREE.Texture[]) => void) {}
+  /** Which guns have one. */
+  async names(): Promise<string[]> { return Object.keys((await this.list())?.held ?? {}); }
+  private list() { return this.index ??= fetch(url('hd/guns/index.json')).then((r) => r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() as Promise<Index> : null).catch(() => null); }
+  /** Let go of all but these, also of those still on their way. */
+  only(w: HdWeapon, keep: Set<string>) { for (const [n, h] of this.had) if (!keep.has(n)) { h.gone = true; this.had.delete(n); w.dropHeld(n); for (const t of h.maps) t.dispose(); } }
   /** Fetch a gun and hand its parts to the weapon that draws them. Until then, or without one, the classic gun is seen. */
-  into(w: HdWeapon, gun: string): Promise<void> { let p = this.had.get(gun); if (!p) this.had.set(gun, (p = this.get(w, gun).catch((e) => console.warn('hd gun in hand:', gun, e)))); return p; }
-  private async get(w: HdWeapon, gun: string) {
-    const ix = await (this.index ??= fetch(url('hd/guns/index.json')).then((r) => r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() as Promise<Index> : null).catch(() => null)); if (!ix?.held?.[gun]) return; const f = `hd/guns/held_${gun}`;
+  into(w: HdWeapon, gun: string): Promise<void> { const had = this.had.get(gun); if (had) return had.p; const h = { p: Promise.resolve(), gone: false, maps: [] as THREE.Texture[] }; this.had.set(gun, h); return h.p = this.get(w, gun, h).catch((e) => console.warn('hd gun in hand:', gun, e)); }
+  private async get(w: HdWeapon, gun: string, h: { gone: boolean; maps: THREE.Texture[] }) {
+    const ix = await this.list(); if (!ix?.held?.[gun]) return; const f = `hd/guns/held_${gun}`;
     const [g, map, normal, orm] = await Promise.all([bytes(url(f + '.glb')).then((b) => this.gltf.parseAsync(b, '')), this.load(f + '_map.ktx2', true), this.load(f + '_normal.ktx2', false), this.load(f + '_orm.ktx2', false)]), parts = new Map<string, THREE.BufferGeometry>();
-    for (const t of [map, normal, orm]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) parts.set(m.name, loose(m.geometry)); }); w.addHeld(gun, parts, this.make({ map, normal, normalXY: true, orm }), TAKE[gun as GunName].round, IN_BORE[gun]);
+    const found: THREE.Mesh[] = []; h.maps = [map, normal, orm];
+    for (const t of h.maps) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) found.push(o as THREE.Mesh); }); for (const m of found) { parts.set(m.name, loose(m.geometry)); await new Promise((r) => setTimeout(r, 0)); /* play goes on meanwhile */ }
+    if (h.gone) { for (const t of h.maps) t.dispose(); return; } const meshes = w.addHeld(gun, parts, this.make({ map, normal, normalXY: true, orm }, gun), TAKE[gun as GunName].round, IN_BORE[gun]); this.fresh?.(meshes, h.maps);
   }
 }
 /** plain floats instead of packed numbers */

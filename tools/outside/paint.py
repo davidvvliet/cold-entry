@@ -1,5 +1,5 @@
-"""KTX=/path/to/ktx python3 tools/outside/paint.py [marks ru de en]   Pictures for the outside of buildings, all drawn in code (src/world/outside, docs/BUILDINGS.md):
-wall_marks: water, rust, lime, moss, mud, soot, cracks. wall_signs_ru/de/en: painted names, slogans, plates and stencilled figures. Classic 256 px in public/tex, realistic 1024 px in public/hd/tex.
+"""KTX=/path/to/ktx python3 tools/outside/paint.py [marks ru de en es rail]   Pictures for the outside of buildings, all drawn in code (src/world/outside, docs/BUILDINGS.md):
+wall_marks: water, rust, lime, moss, mud, soot, cracks. wall_signs_ru/de/en/es: painted names, slogans, plates and stencilled figures. Classic 256 px in public/tex, realistic 1024 px in public/hd/tex.
 The fields are named in src/world/outside/fields.ts."""
 import sys; sys.dont_write_bytecode = True
 import os, subprocess, numpy as np
@@ -58,6 +58,7 @@ T = {
  'ru': dict(slogan='БДИТЕЛЬНОСТЬ - НАШЕ ОРУЖИЕ', a='ЭЛЕКТРОСТАНЦИЯ', b='УЗЕЛ СВЯЗИ', hv=('ВЫСОКОЕ НАПРЯЖЕНИЕ', 'ОПАСНО ДЛЯ ЖИЗНИ'), smoke=('ОГНЕОПАСНО', 'НЕ КУРИТЬ'), post='ПОСТ 1', house='КАЗАРМА', fire='ПОЖАРНЫЙ ЩИТ', pipe=('ПГ', '2,5', '1,2'), ghost=('ШАХТА № 7', 'УТРЕННЯЯ ЗВЕЗДА')),
  'de': dict(slogan='ZUFAHRT TAG UND NACHT FREIHALTEN', a='KESSELHAUS', b='WIRTSCHAFTSHOF', hv=('HOCHSPANNUNG', 'LEBENSGEFAHR'), smoke=('FEUERGEFAHR', 'RAUCHEN VERBOTEN'), post='TOR 1', house='REMISE', fire='FEUERLÖSCHER', pipe=('H', '2,5', '1,2'), ghost=('KOHLEN - HOLZ', 'HARTWIG & SÖHNE')),
  'en': dict(slogan='NO PARKING IN FRONT OF THIS GATE', a='TRADESMEN', b='GOODS ENTRANCE', hv=('DANGER', 'HIGH VOLTAGE'), smoke=('PETROLEUM SPIRIT', 'NO SMOKING'), post='No 1', house='ALDER MEWS W', fire='FIRE POINT', pipe=('H', '4', '6'), ghost=('HOLLIS & SONS', 'COAL MERCHANTS')),
+ 'es': dict(slogan='SOLO PERSONAL AUTORIZADO', a='SALA DE TURBINAS', b='COMPUERTAS', hv=('ALTA TENSIÓN', 'PELIGRO DE MUERTE'), smoke=('MATERIAL INFLAMABLE', 'PROHIBIDO FUMAR'), post='PUERTA 1', house='CASA DE COMPUERTAS', fire='EXTINTOR', pipe=('H', '4', '6'), ghost=('HALDER Y CÍA', 'AGUA HONDA 1941')),
 }
 def signs(l):
     t, cyr = T[l], l == 'ru'; S = 2; rgb = Image.new('RGB', (N * S, N * S), (225, 220, 205)); al = Image.new('L', rgb.size, 0); dc, da = ImageDraw.Draw(rgb), ImageDraw.Draw(al)
@@ -80,4 +81,20 @@ def signs(l):
     wear = np.ones((N, N), F); painted = np.zeros((N, N), bool); painted[:480] = True; wear[painted] = step(-2.1, -.7, n1 * .8 + n2 * .7 + run * .4)[painted] * (.80 + .08 * run[painted]); wear[804:] = (step(-1.0, 1.3, n1 + .6 * n2 + .5 * run) * .55)[804:]                # paint on brick goes in flakes, an old one is a ghost
     pl = np.zeros((N, N), bool); pl[480:800] = True; rust = (step(1.25, 1.9, n1 + .35 * n2) * pl)[..., None]; C = C * (1 - rust) + np.array((.20, .09, .04), F) * rust; C = C * (1 - .16 * sat(run)[..., None] * pl[..., None]) * (1 - .10 * sat(n1)[..., None])
     save(f'wall_signs_{l}', np.dstack([C, A * wear]))
-for k in sys.argv[1:] or ['marks', 'ru', 'de', 'en']: marks() if k == 'marks' else signs(k)
+def rail():
+    S = 2; rgb = Image.new('RGB', (N * S, N * S), (225, 220, 205)); al = Image.new('L', rgb.size, 0); dc, da = ImageDraw.Draw(rgb), ImageDraw.Draw(al); B, W, K = (24, 44, 86), (226, 222, 208), (26, 24, 22)
+    def plate(x, y, w, h, ground, edge, r=8):
+        x, y, w, h = [v * S for v in (x, y, w, h)]; dc.rounded_rectangle((x + 4, y + 4, x + w - 5, y + h - 5), r * S, fill=ground); dc.rounded_rectangle((x + 14, y + 14, x + w - 15, y + h - 15), r * S * .7, outline=edge, width=5); da.rounded_rectangle((x + 4, y + 4, x + w - 5, y + h - 5), r * S, fill=255)
+        for a in (x + 30, x + w - 30): dc.ellipse((a - 7, y + h // 2 - 7, a + 7, y + h // 2 + 7), fill=(120, 112, 100))
+    def words(s, x, y, w, h, ink):
+        x, y, w, h = [v * S for v in (x, y, w, h)]; f = font(False, int(h)); L, T0, R, Q = f.getbbox(s); _, ct, _, cb = f.getbbox('H'); q = min(1, w / (R - L)); m = Image.new('L', (R - L + 8, Q - T0 + 8)); ImageDraw.Draw(m).text((4 - L, 4 - T0), s, font=f, fill=255); m = m.resize((int(m.width * q), int(m.height * q)))
+        rgb.paste(ink, (x + (w - m.width) // 2, int(y + h / 2 - ((ct + cb) / 2 - T0 + 4) * q)), m)
+    for i, s in enumerate(['Andersruh', 'Hinterwald', 'Obersee', 'Passhöhe', 'Sankt Veit', 'Letzi']): plate(0, i * 128, 1024, 128, B, W); words(s, 60, i * 128 + 14, 904, 96, W)
+    for x, y, s in ((0, 768, 'Wartesaal'), (512, 768, 'Fahrkarten'), (0, 853, 'Güter'), (512, 853, 'Dienstraum')): plate(x, y, 512, 85, W, K, 6); words(s, x + 36, y + 11, 440, 62, K)
+    plate(0, 938, 128, 86, W, K, 2); dc.rectangle((14 * S, 950 * S, 114 * S, 960 * S), fill=(150, 26, 20)); r = np.random.default_rng(4)
+    for c in range(4):
+        for j in range(11): x, y = 14 + c * 26, 965 + j * 4.3; dc.rectangle((x * S, y * S, (x + r.uniform(12, 21)) * S, (y + 1.7) * S), fill=(70, 66, 60))
+    for n in (1, 2): plate(128 + (n - 1) * 86, 938, 86, 86, B, W, 6); words(str(n), 128 + (n - 1) * 86 + 16, 946, 54, 70, W)
+    A = np.asarray(al.resize((N, N), Image.BOX), F) / 255; C = np.asarray(rgb.resize((N, N), Image.BOX), F) / 255; n1, run = noise(N, N, .02, 71, 1.3), noise(N, N, .02, 73, 1.2, .08); n2 = noise(N, N, .004, 72, .9)
+    chip = step(2.0, 2.3, n1 + .4 * n2)[..., None]; C = C * (1 - chip) + np.array((.17, .08, .04), F) * chip; C = C * (1 - .10 * sat(run)[..., None]) * (1 - .06 * sat(n1)[..., None]); save('rail_signs', np.dstack([C, A]))
+for k in sys.argv[1:] or ['marks', 'ru', 'de', 'en', 'es', 'rail']: marks() if k == 'marks' else rail() if k == 'rail' else signs(k)

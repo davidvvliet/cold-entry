@@ -1,6 +1,7 @@
 /** Dressed stone of the Middle Ages and of those who copied them: hood moulds, corbel tables, drip courses, portals, arrow loops, lead pipes with hoppers, snow on ledges. All in a wall's frame: x right, y up, z out. */
 import type { Mat, V2, V3 } from '../../core/mesh';
 import type { Pen, End, Ink, Prof } from './pen';
+import * as part from './parts';
 
 /** Height of a pointed arch over half its width: 0 at the springing (|u| = 1), 1 at the crown. The same curve as the castle's windows (m5/kit.ts). */
 export const curve = (u: number, c = 0.45) => Math.sqrt(Math.max(0, (1 + c) ** 2 - (Math.abs(u) + c) ** 2)) / Math.sqrt((1 + c) ** 2 - c * c);
@@ -81,4 +82,27 @@ export function buttressCap(P: Pen, mat: Mat, w: number, d0: number, y0: number,
   P.poly(mat, [[-a, e, z], [a, e, z], [0, r, z]], { tint: t }); for (const s of [-1, 1]) { const A: V3 = [s * a, e, z], B: V3 = [0, r, z], C: V3 = [0, r, 0.08], D: V3 = [s * a, e, d - 0.04]; if (s > 0) P.quad(mat, A, D, C, B, { tint: t }); else P.quad(mat, D, A, B, C, { tint: t });
     P.bar(mat, [s * a * 1.04, e - 0.02, z - 0.01], [0, r + 0.03, z - 0.01], 0.1, 0.11, { tint: t * 1.05 }); if (o.snow) { const u = 0.06, f = (p: V3): V3 => [p[0] * 1.03, p[1] + u, p[2] + (p === A || p === B ? 0.05 : 0)]; if (s > 0) P.quad('snow', f(A), f(D), f(C), f(B)); else P.quad('snow', f(D), f(A), f(B), f(C)); } }
   P.pot(mat, [[0.05, 0], [0.05, 0.08], [0.1, 0.14], [0.11, 0.2], [0.05, 0.26], [0.04, 0.3], [0, 0.36]], [0, r + 0.02, z - 0.06], { seg: 10, tint: t }); if (P.fine) { P.block(mat, -0.09, 0.09, (e + r) / 2 - 0.22, (e + r) / 2 + 0.04, z, z + 0.03, { ch: 0.02, tint: t * 1.05 }); }
+}
+
+export interface Masonry { /** split face of the blocks; each is cut from another part of the picture */ mat?: Mat; joint?: Mat; tint?: number; /** height of a course and usual length of a block */ course?: number; long?: number; /** buttresses: this far apart, this far out at the foot */ butt?: { every: number; out: number; w?: number; from?: number } | null; cope?: Mat; /** the ground in front, by place along the wall */ ground?: (x: number) => number; /** weep pipes this far apart */ weep?: number; moss?: boolean }
+/** Retaining wall of split blocks in courses, between x0 and x1 and up to y1: every block a stone of its own, buttresses, coping, weep pipes with their lime, moss from the foot. Draws the wall anew: the plain face behind it is taken away by the caller (Wall.cut). */
+export function masonry(P: Pen, x0: number, x1: number, y1: number, o: Masonry = {}) {
+  const M = o.mat ?? 'rock', t = o.tint ?? 1, g = o.ground ?? (() => 0), k = P.fine ? 1 : 2, C = (o.course ?? 0.56) * k, W = (o.long ?? 1.0) * k, low = Math.min(...Array.from({ length: 40 }, (_, i) => g(x0 + (x1 - x0) * i / 39))), top = y1 - 0.16, n = Math.max(1, Math.round((top - low) / C)), c = (top - low) / n, B = o.butt === null ? null : o.butt ?? { every: 5, out: 0.3 }, J = P.fine ? 0.013 : 0.02;
+  // classic: stones and joints lie side by side in one plane. Two planes a centimetre apart would fight each other as soon as the corners snap to the picture's dots
+  const line = (a: number, b: number, c: number, e: number) => P.quad(o.joint ?? 'concrete_stained', [a, c, 0.012], [b, c, 0.012], [b, e, 0.012], [a, e, 0.012], { tint: 0.4 * t });
+  if (P.fine) P.quad(o.joint ?? 'concrete_stained', [x0, low, 0], [x1, low, 0], [x1, top, 0], [x0, top, 0], { tint: 0.4 * t });
+  for (let j = 0; j < n; j++) { // courses are not quite alike, and break their joints
+    const wob = (i: number) => (i <= 0 || i >= n ? 0 : (P.h(i * 3.1, y1) - 0.5) * c * 0.34), a = low + j * c + wob(j), b = low + (j + 1) * c + wob(j + 1); let x = x0, i = 0; if (!P.fine) line(x0, x1, a - (j ? J : 0), a + J);
+    while (x < x1 - 0.02) {
+      let w = W * (0.55 + 0.95 * P.h(i * 1.7 + j * 5.3, j * 2.9 + x0)); if (x1 - x - w < W * 0.4) w = x1 - x; i++;
+      const m = x + w / 2; if (b > g(m) - 0.05) { const h = P.h(m * 3.7, a * 2.3), z = 0.018 + 0.045 * h, tn = t * (0.72 + 0.45 * P.h(a * 7.1, m)); if (P.fine) P.block(M, x + J, x + w - J, a + J, b - J, 0, z, { own: true, seed: 1 + 9 * h, ch: 0.012 + 0.012 * h, tint: tn }); else P.quad(M, [x + J, a + J, 0.012], [x + w - J, a + J, 0.012], [x + w - J, b - J, 0.012], [x + J, b - J, 0.012], { own: true, seed: 1 + 9 * h, tint: tn }); } if (!P.fine) line(x + w - J, Math.min(x1, x + w + J), a + J, b - J);
+      x += w;
+    }
+  }
+  if (B && (P.fine || B.out > 0.2)) { const m = Math.max(1, Math.round((x1 - x0) / B.every)), bw = B.w ?? 0.95; for (let i = 0; i <= m; i++) { const x = Math.min(x1 - bw / 2, Math.max(x0 + bw / 2, x0 + (x1 - x0) * i / m)), f = Math.max(g(x), B.from ?? -1e9), Z = (y: number) => 0.07 + (B.out - 0.07) * (y1 - 0.55 - y) / Math.max(0.5, y1 - 0.55 - f), hs = Math.max(1, Math.round((y1 - 0.55 - f) / (c * 1.15)));
+    for (let j = 0; j < hs; j++) { const a = f + (y1 - 0.55 - f) * j / hs, b = f + (y1 - 0.55 - f) * (j + 1) / hs, e = j % 2 ? 0.05 : 0, L = x - bw / 2 + e, R = x + bw / 2 - e, q = { own: true, seed: 3 + j * 1.31 + i * 0.77, tint: t * (0.9 + 0.25 * P.h(i, j)) }, l = a + J, u = b - J; P.quad(M, [L, l, Z(l)], [R, l, Z(l)], [R, u, Z(u)], [L, u, Z(u)], q).quad(M, [L, l, 0], [L, l, Z(l)], [L, u, Z(u)], [L, u, 0], q).quad(M, [R, l, Z(l)], [R, l, 0], [R, u, 0], [R, u, Z(u)], q); if (P.fine) P.quad(M, [L, u, Z(u)], [R, u, Z(u)], [R, u, 0], [L, u, 0], q).quad(M, [L, l, 0], [R, l, 0], [R, l, Z(l)], [L, l, Z(l)], { ...q, tint: q.tint * 0.7 }); }
+    const y = y1 - 0.55, H = 0.38; P.quad(o.cope ?? 'concrete_stained', [x - bw / 2 - 0.03, y, 0.12], [x + bw / 2 + 0.03, y, 0.12], [x + bw / 2 + 0.03, y + H, 0.02], [x - bw / 2 - 0.03, y + H, 0.02], { tint: 0.95 * t }); for (const s of [-1, 1]) P.poly(o.cope ?? 'concrete_stained', s < 0 ? [[x - bw / 2 - 0.03, y, 0], [x - bw / 2 - 0.03, y, 0.12], [x - bw / 2 - 0.03, y + H, 0.02]] : [[x + bw / 2 + 0.03, y, 0.12], [x + bw / 2 + 0.03, y, 0], [x + bw / 2 + 0.03, y + H, 0.02]], { tint: 0.9 * t }); } }
+  { const K = o.cope ?? 'concrete_stained', q = Math.max(1, Math.round((x1 - x0) / (P.fine ? 1.9 : 7))), l = (x1 - x0) / q; for (let i = 0; i < q; i++) P.block(K, x0 + i * l + 0.006, x0 + (i + 1) * l - 0.006, top, y1 + 0.03, 0, 0.1, { ch: 0.012, tint: t * (0.88 + 0.2 * P.h(i, 5)) }); }
+  if (o.weep) for (let x = x0 + o.weep * 0.6, i = 0; x < x1 - 0.5; x += o.weep, i++) for (let y = g(x) + 0.7 + (i % 2) * 1.1; y < y1 - 1.2; y += 2.9) { if (P.fine) { P.tube('terracotta', [[x, y + 0.02, 0], [x, y, 0.13]], 0.05, { seg: 9, tint: 0.7 }); P.knob('hull_black', [[0.036, 0.131], [0, 0.131]], x, y, 0, { tint: 0.3 }); } else P.quad('hull_black', [x - 0.05, y - 0.05, 0.024], [x + 0.05, y - 0.05, 0.024], [x + 0.05, y + 0.05, 0.024], [x - 0.05, y + 0.05, 0.024], { tint: 0.3 }); part.washed(P, x, y - 0.03, 0.5, Math.min(y - g(x), 1.1 + P.h(x, y)), P.h(y, x) > 0.45 ? 'lime' : 'runs', { z: P.fine ? 0.068 : 0.03 }); }
+  if (o.moss !== false) for (let x = x0 + 1, i = 0; x < x1 - 0.8; x += 2.1, i++) { const h = 0.5 + 1.1 * P.h(i, x0); P.decal(part.MOSS[0], part.MOSS[1], x, g(x) + h * 0.45, 2.5, h, { rep: 0.4, u: P.h(i, 3.3), z: P.fine ? 0.07 : 0.034 }); }
 }

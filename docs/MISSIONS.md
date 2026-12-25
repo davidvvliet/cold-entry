@@ -89,3 +89,13 @@ The television tower of the Moravan capital, 9 March 1989, 05:10. At six General
 **Ways in and through:** the riser with crawls over both corridors and into the restaurant kitchen (no tape needed), the corridors behind a tape, the ledge and stair outside. The floor plates in the archive cage and in the transmitter hall open only from above and lead back into the crawl.
 **Exit:** down the window cleaners' rope from the platform, into the fog. **Alarm:** they go on the air early.
 **Expert:** every recorder records once; the rounds begin anywhere.
+
+## 8. HIGH WATER  `m8_highwater`  (early version)
+The dam of Agua Honda, republic of Valcora (invented), August 1983, 22:40, the rains. Colonel Obando has a power station, a private army and five prisoners below the waterline. The paper plan is the comment at the top of `src/missions/m8/plan.ts`.
+
+**The idea: the water is the lift.** Everything inside the dam is one vessel with one level, and every gauge shows it. Marks 0, 3, 7, 11. Each hand wheel moves the water between two of them. At 0 the drain gallery is dry and the cells can be opened. At 3 the shaft lifts you to a crawlway. At 7 the generator drowns, and the hall is dark for good. At 11 you come up through the floor of the gatehouse. Guards climb before the water; whoever is too slow drowns.
+**The price:** over 4 metres the cells fill. The first turn that would do it only warns; the second does it. Every turn shows on the board in the control room, and the engineer sends his runner to look.
+**Under water** nobody sees or hears you. Stand straight to float, crouch to dive and swim where you look. Breath is all you have: heartbeat and darkness tell how much. Surfacing with empty lungs is loud.
+**Ways to the colonel:** on his veranda, from the lake; or let the lake down with the lever in the gatehouse: the drowned church stands dry, he goes to see it, and the lever lets the lake back in.
+**Exit:** both gates open, the launch floats on the apron, down the spillway. **Expert:** the rain closes the low levels one after another (4, 7 and 11 minutes).
+**For whoever builds on it:** `water.ts` owns every surface (`planes`) and the shape of the vessel at any height is cut from the volumes, so a new room below y 12 inside the dam floods by itself. `pour.ts` draws moving water, the wet edge and the light on the bottom. `people.ts` holds one round for each level per man. The robot `levels` proves that no level is a dead end.

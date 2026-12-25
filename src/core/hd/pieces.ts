@@ -118,6 +118,7 @@ function pick<V extends Sized>(name: string, vs: V[], o0: Opts, was: Box | null)
 }
 /** The pieces for one placed prop, or null if there are none of that name. `o` holds the seed the mission gives. */
 export function choose<V extends Sized>(name: string, o: Opts, have: (n: string) => V[] | undefined): Choice<V> | null {
+  if (o.snow === false && (name === 'rock' || name === 'dead_tree')) return null; // those files carry snow; a wet country keeps the classic shape
   const rule = classic[name] ? RULES[name] : undefined; if (!rule) { const vs = have(name); if (!vs) return null; const { variant, off } = pick(name, vs, o, outline(name, o)); return { pieces: [{ name, o, variant, m: new Matrix4() }], off }; }
   const l = new Listener((n) => !!have(n)); classic[name](l, o); const pieces: Piece<V>[] = [], off = l.lacks.map((n) => `no ${n}`), old = outline(name, o)!, whole = empty(), v = new Vector3(); let turned = false;
   for (const p of rule(o, l)) {

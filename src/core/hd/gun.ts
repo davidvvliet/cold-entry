@@ -36,20 +36,37 @@ const HIS = { amb: T.uniform(new THREE.Vector4()), key: T.uniform(new THREE.Vect
 
 function material(sh: Shared, sheet: SheetName, maps: HdMaps, skinned: boolean): THREE.NodeMaterial {
   const m = new THREE.NodeMaterial(); m.name = 'gun ' + sheet; m.lights = m.fog = m.toneMapped = false; m.blending = THREE.NoBlending;
-  const F = tex(sh.F), mA = tex(maps.map), clip = T.wgslFn('fn clipGun(F: texture_2d<f32>, p: vec3f, i: i32) -> vec4f { return frm(F, i) * vec4f(p, 1.); }', [common]), W = T.positionWorld;
+  const F = tex(sh.F), mA = tex(maps.map), mN = tex(maps.normal), mO = tex(maps.orm), clip = T.wgslFn('fn clipGun(F: texture_2d<f32>, p: vec3f, i: i32) -> vec4f { return frm(F, i) * vec4f(p, 1.); }', [common]), W = T.positionWorld;
   const out = ['gN', 'gM', 'gL', 'gV'].map((k) => T.expression(k, 'vec4')), b = T.uniform(new THREE.Vector4((maps as { normalXY?: boolean }).normalXY ? 2 : 1, sheet === 's' ? 0.09 : sheet === 'g' ? 0.02 : 0, sheet === 's' ? KIND.cloth : KIND.plain, sheet === 'g' ? 0.5 : 0)); // gloves: a choice of look. The hands are often a metre under a lamp and get several times the floor's light; as painted they turn pale there and pass for skin. In a dark room they would be lost against it, so there they keep their painted tone
-  m.fragmentNode = T.outputStruct(pieceFn({ F, mA, mN: tex(maps.normal), mO: tex(maps.orm), s: smp(mA), C: sh.lit, D: sh.dir, Ls: smp(sh.lit), uv: T.uv(), P: W, Ng: T.normalWorldGeometry ?? T.normalWorld, front: T.select(T.frontFacing, T.float(1), T.float(0)), touched: skinned ? T.attribute('contact', 'float').toVarying() : T.float(1), b, dye: (sheet === 'g' || sheet === 's' ? worn[sheet] : PLAIN)[0], wear: (sheet === 'g' || sheet === 's' ? worn[sheet] : PLAIN)[1], G: T.varying(T.positionGeometry),
-    ga: HIS.amb, gk: HIS.key, gd: HIS.dir, cur: clip({ F, p: W, i: T.int(16) }).toVarying(), prv: clip({ F, p: lastPlace().mul(T.vec4(T.positionPrevious, 1)).xyz, i: T.int(20) }).toVarying() }), ...out); return m;
+  m.fragmentNode = T.outputStruct(pieceFn({ F, mA, mN, mO, s: smp(mA), C: sh.lit, D: sh.dir, Ls: smp(sh.lit), uv: T.uv(), P: W, Ng: T.normalWorldGeometry ?? T.normalWorld, front: T.select(T.frontFacing, T.float(1), T.float(0)), touched: skinned ? T.attribute('contact', 'float').toVarying() : T.float(1), b, dye: (sheet === 'g' || sheet === 's' ? worn[sheet] : PLAIN)[0], wear: (sheet === 'g' || sheet === 's' ? worn[sheet] : PLAIN)[1], G: T.varying(T.positionGeometry),
+    ga: HIS.amb, gk: HIS.key, gd: HIS.dir, cur: clip({ F, p: W, i: T.int(16) }).toVarying(), prv: clip({ F, p: lastPlace().mul(T.vec4(T.positionPrevious, 1)).xyz, i: T.int(20) }).toVarying() }), ...out); m.userData.maps = [mA, mN, mO]; return m;
 }
+/** Three corners in one point, with the same attributes as the parts of a captured gun (tools/hd-guns/held.py): whatever is drawn with it once needs nothing new later. */
+function speck(): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]] as const) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n).fill(k === 'normal' ? 1 : 0), n)); g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1)); return g; }
 
 export class HdGun {
-  private w: HdWeapon | null = null; private held = new HdHeld((f, c) => this.lib.load(f, c), (maps) => material(this.sh, 'a', maps, false) as never);
-  constructor(private lib: TextureLibrary, private sh: Shared) {}
+  private w: HdWeapon | null = null; private pistol: HdMaps | null = null; private vm: ViewModel | null = null;
+  /** One material for every captured gun, made while loading with the pistol's pictures in it and drawn once on a speck; when the gun arrives only the pictures change, so nothing has to be compiled in play. */
+  private slots = new Map<string, THREE.Mesh>(); private jobs: (THREE.Texture | THREE.Mesh)[] = [];
+  /** While a mission is made ready everything is shown for a moment, guns he does not have too: nothing may be fetched for that. */ asleep = false;
+  private held = new HdHeld((f, c) => this.lib.load(f, c), (maps, gun) => this.fill(this.slot(gun), maps) as never, (meshes, maps) => { this.jobs.push(...maps, ...meshes as unknown as THREE.Mesh[]); });
+  constructor(private lib: TextureLibrary, private sh: Shared, private upload: (t: THREE.Texture) => void) {}
+  private slot(gun: string): THREE.Mesh { let q = this.slots.get(gun); if (!q) { q = new THREE.Mesh(speck(), material(this.sh, 'a', { ...this.pistol!, normalXY: true } as HdMaps, false)); q.name = 'hd_slot_' + gun; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = q.frustumCulled = false; this.slots.set(gun, q); } return q; }
+  private fill(q: THREE.Mesh, maps: HdMaps) { const m = q.material as THREE.NodeMaterial, [a, n, o] = m.userData.maps as { value: unknown }[]; a.value = maps.map; n.value = maps.normal; o.value = maps.orm; return m; }
   async load() {
-    if (this.w) return; try { this.w = await HdWeapon.load(this.lib.ktx, url('hd/weapon/'), (sheet, maps, skinned) => { for (const t of [maps.map, maps.normal, maps.orm]) this.lib.weigh(t); return material(this.sh, sheet, maps, skinned) as never; }); } catch (e) { console.warn('realistic pistol missing, using the classic one', e); return; } this.w.wanted = (g) => { void this.held.into(this.w!, g); };
+    if (this.w) return; try { this.w = await HdWeapon.load(this.lib.ktx, url('hd/weapon/'), (sheet, maps, skinned) => { for (const t of [maps.map, maps.normal, maps.orm]) this.lib.weigh(t); if (sheet === 'a') this.pistol = maps; return material(this.sh, sheet, maps, skinned) as never; }); } catch (e) { console.warn('realistic pistol missing, using the classic one', e); return; } this.w.wanted = (g) => this.soon(g);
   }
-  /** The guns the guards of this mission carry, in the version for his own hands. */
-  async fetch(names: Iterable<string>) { if (this.w) await Promise.all([...new Set(names)].map((n) => this.held.into(this.w!, n))); }
+  /** Before the mission starts: `names` are the guns its guards carry. Only the one he already has with him is fetched, also after a saved game; the others take 3 to 4 MB each and most are never picked up. */
+  async fetch(names: Iterable<string>, view: THREE.Scene) {
+    if (!this.w || !this.pistol) return; const vm = view.userData.vm as ViewModel | undefined, his = new Set<string>(vm?.long ? [vm.long.name] : []);
+    if (vm !== this.vm) { this.vm = vm ?? null; this.jobs.length = 0; this.held.only(this.w, his); for (const [n, q] of this.slots) if (!his.has(n)) this.fill(q, this.pistol); }
+    const all = await this.held.names(); for (const n of new Set([...names, ...his])) if (all.includes(n)) this.slot(n); await Promise.all([...his].map((n) => this.held.into(this.w!, n)));
+  }
+  /** Its owner is dead, or it lies about: he may pick it up in a moment. */
+  soon(gun: string) { if (this.w && !this.asleep) void this.held.into(this.w, gun); }
   /** Follow the classic gun and hands; returns what to draw. The classic scene itself is not changed, apart from marks that only this picture reads. */
-  follow(view: THREE.Scene): THREE.Object3D[] { const vm = view.userData.vm as ViewModel | undefined; if (!this.w || !vm) return []; const his = vm.smokeMat.uniforms; { const a = his.uAmb.value as THREE.Color, k = his.uKeyCol.value as THREE.Color, d = his.uKeyDir.value as THREE.Vector3; HIS.amb.value.set(a.r, a.g, a.b, 1); HIS.key.value.set(k.r, k.g, k.b, 1); HIS.dir.value.set(d.x, d.y, d.z, 0); } this.w.sync(view as never, vm.right, vm.left); wear(vm.clothes); HandMesh.asleep = true; return this.w.group.children.filter((o) => o.visible) as unknown as THREE.Object3D[]; }
+  follow(view: THREE.Scene): THREE.Object3D[] { const vm = view.userData.vm as ViewModel | undefined; if (!this.w || !vm) return []; const his = vm.smokeMat.uniforms; { const a = his.uAmb.value as THREE.Color, k = his.uKeyCol.value as THREE.Color, d = his.uKeyDir.value as THREE.Vector3; HIS.amb.value.set(a.r, a.g, a.b, 1); HIS.key.value.set(k.r, k.g, k.b, 1); HIS.dir.value.set(d.x, d.y, d.z, 0); } this.w.sync(view as never, vm.right, vm.left); wear(vm.clothes); HandMesh.asleep = true; const out = this.w.group.children.filter((o) => o.visible) as unknown as THREE.Object3D[];
+    if (this.asleep) for (const q of this.slots.values()) { q.matrixWorld.makeScale(0, 0, 0); out.push(q); }
+    // what has just arrived goes to the graphics card one piece in a frame, the pictures first, then every part once at no size
+    else { const j = this.jobs.shift(); if (j && !('matrixWorld' in j)) this.upload(j); else if (j?.parent && !j.visible) { j.matrixWorld.makeScale(0, 0, 0); j.visible = true; out.push(j); } } return out; }
 }

@@ -23,7 +23,7 @@ const FIRE: Record<string, { rpm: number; burst: [number, number]; pause: [numbe
 export class Npc {
   model: CharacterModel; pos = new THREE.Vector3(); prev = new THREE.Vector3(); yaw = 0; prevYaw = 0; mode: Mode = 'routine'; id: string;
   sus = 0; /** how sure he is of the player, 0..1 */ aware = 0; hp: number; state: CharacterState = { speed: 0, pose: 'stand', lookYaw: 0, lookPitch: 0, alert: 0, aimPitch: 0 };
-  stop = 0; private wait = 0; private path: THREE.Vector3[] = []; private pi = 0; private repath = 0; private stuck = 0; private doorWait = 0; private shut: Door | null = null; private shutSide = 0;
+  stop = 0; /** seconds left at this stop; a mission may stretch it */ wait = 0; private path: THREE.Vector3[] = []; private pi = 0; private repath = 0; private stuck = 0; private doorWait = 0; private shut: Door | null = null; private shutSide = 0;
   poi = new THREE.Vector3(); /** last known player position */ lastSeen = new THREE.Vector3(); lastSeenT = -99; private t = 0; private modeT = 0; private lookT = 0; private lookYaw = 0; private lookGoal = 0;
   private react = 0; private shotT = 0; private burst = 0; radioT = -1; seesPlayer = false; private seenBodies = new Set<string>(); private searches = 0; wary = 0; hidden = false; /** died asleep under his blanket: only somebody close by, with light, sees that he is not sleeping */ inBed = false; dragged = false; private calmPose = false; private think = 0;
   frozen = false; bodyFound = false; spin = 0; deathBy = ''; shove = new THREE.Vector3(); overridePose: Pose | null = null; private fleeing = false; private noticeKind: 'see' | 'hear' | 'odd' = 'see'; aimAt: Npc | null = null;
@@ -45,7 +45,7 @@ export class Npc {
   // ---- senses --------------------------------------------------------------------------------
   /** How fast suspicion grows from sight right now, per second. */
   private sight(): number {
-    const g = this.g, pl = g.player; this.seesPlayer = false; if (pl.dead || this.d.passive) return 0;
+    const g = this.g, pl = g.player; this.seesPlayer = false; if (pl.dead || g.done || this.d.passive) return 0;
     this.head(eye); const h = pl.head(v1), dist = eye.distanceTo(h); if (dist > 45) return 0;
     this.face(fwd); v2.subVectors(h, eye); const dy = v2.y; v2.y = 0; const flat = v2.length(); v2.normalize(); const ang = Math.acos(Math.max(-1, Math.min(1, fwd.dot(v2)))) / D; const alertish = this.mode === 'alert' || this.mode === 'search';
     const cone = ang < 32 ? 1 : ang < 58 ? 0.5 : ang < (alertish ? 100 : 84) ? 0.16 : 0; if (!cone && dist > 1.1) return 0; if (Math.abs(Math.atan2(dy, flat)) > 58 * D && dist > 1.6) return 0;
@@ -182,7 +182,7 @@ export class Npc {
     this.lookGoal = 0; const age = g.time - this.lastSeenT;
     if (sees) {
       this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); const off = this.facePoint(pl.pos, dt, 7.5); this.state.aimPitch = this.pitchTo(pl.pos); this.shotT -= dt;
-      if (this.shotT <= 0 && off < 0.16) this.shoot();
+      if (this.shotT <= 0 && off < 0.16 && !g.ending) this.shoot();
     } else {
       this.shotT = Math.max(this.shotT, 0.3); this.state.aimPitch *= 0.95;
       if (age > 0.7 || this.modeT < 3) { if ((!this.path.length || (this.repath -= dt) <= 0) && this.modeT > 0.6) { this.goTo(this.lastSeen); this.repath = 1.5; } this.follow(dt, 3.3); }

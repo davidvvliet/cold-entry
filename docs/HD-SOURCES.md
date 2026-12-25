@@ -5,7 +5,7 @@ Everything here is CC0 or made for this game.
 <!-- materials: written by tools/hd-textures/docs.py -->
 ## Materials (`public/hd/tex`, `public/hd/materials.json`)
 
-358 materials, masks, decals and skies for the realistic mode. 245 are built on the sources below, 113 are made entirely in code.
+394 materials, masks, decals and skies for the realistic mode. 263 are built on the sources below, 131 are made entirely in code.
 
 Every source is **CC0 1.0 (public domain dedication)**: free to use, change and redistribute, no attribution required.
 - Poly Haven licence: https://polyhaven.com/license
@@ -48,7 +48,7 @@ python3 docs.py             # this section
 ### Sources
 | Source | Taken | Used in |
 |---|---|---|
-| [Poly Haven: plastered_wall](https://polyhaven.com/a/plastered_wall) | 2K maps | bullet_hole_plaster, bullet_hole_tile, office_wall, office_wall_lower, plaster_moulding, terracotta |
+| [Poly Haven: plastered_wall](https://polyhaven.com/a/plastered_wall) | 2K maps | box_door, bullet_hole_plaster, bullet_hole_tile, lon_plaster, office_wall, office_wall_lower, plaster_moulding, terracotta |
 | [Poly Haven: painted_plaster_wall](https://polyhaven.com/a/painted_plaster_wall) | 2K maps | office_wall_b, office_wall_lower_b |
 | [Poly Haven: beige_wall_001](https://polyhaven.com/a/beige_wall_001) | 2K maps | office_wall_c |
 | [Poly Haven: worn_plaster_wall](https://polyhaven.com/a/worn_plaster_wall) | 2K maps | plaster_cracked |
@@ -82,11 +82,11 @@ python3 docs.py             # this section
 | [Poly Haven: decrepit_wallpaper](https://polyhaven.com/a/decrepit_wallpaper) | 2K maps | wallpaper_cream, wallpaper_green, wallpaper_green_silk, wallpaper_red, wallpaper_red_silk |
 | [Poly Haven: metal_plate](https://polyhaven.com/a/metal_plate) | 2K maps | tread_plate_b |
 | [Poly Haven: rusty_metal_03](https://polyhaven.com/a/rusty_metal_03) | 2K maps | painted_metal_yellow |
-| [Poly Haven: rusty_metal_04](https://polyhaven.com/a/rusty_metal_04) | 2K maps | rust_metal |
-| [Poly Haven: rusty_metal_sheet](https://polyhaven.com/a/rusty_metal_sheet) | 2K maps | barrel_side, barrel_side_b, barrel_side_c, breaker_box, breaker_box_en, breaker_box_ru, ceiling_vent, control_panel, control_panel_en, control_panel_ru, crate_mil, crate_mil_b, crate_mil_b_de, crate_mil_b_ru, crate_mil_de, crate_mil_ru, desk_metal, door_office, door_steel, electrical_panel, electrical_panel_en, electrical_panel_ru, file_cabinet, file_cabinet_b, ladder_metal, lamp_panel_off, lamp_panel_on, machinery_panel, painted_door, painted_door_b, painted_door_c, painted_metal_grey_b, pipe, pipe_b, rivet_plate, server_front, server_front_en, server_front_ru, sign_exit, sign_exit_en, sign_exit_ru, warning_stripe, warning_stripe_red, whiteboard |
-| [Poly Haven: green_metal_rust](https://polyhaven.com/a/green_metal_rust) | 2K maps | painted_metal_green |
+| [Poly Haven: rusty_metal_04](https://polyhaven.com/a/rusty_metal_04) | 2K maps | rig_cladding, rig_deck, rig_deck_b, rig_wall, rust_metal |
+| [Poly Haven: rusty_metal_sheet](https://polyhaven.com/a/rusty_metal_sheet) | 2K maps | barrel_side, barrel_side_b, barrel_side_c, breaker_box, breaker_box_en, breaker_box_ru, ceiling_vent, control_panel, control_panel_en, control_panel_ru, crate_mil, crate_mil_b, crate_mil_b_de, crate_mil_b_ru, crate_mil_de, crate_mil_ru, desk_metal, door_office, door_steel, electrical_panel, electrical_panel_en, electrical_panel_ru, file_cabinet, file_cabinet_b, ladder_metal, lamp_panel_off, lamp_panel_on, machinery_panel, painted_door, painted_door_b, painted_door_c, painted_metal_grey_b, pipe, pipe_b, rig_deck, rig_deck_b, rivet_plate, server_front, server_front_en, server_front_ru, sign_exit, sign_exit_en, sign_exit_ru, warning_stripe, warning_stripe_red, whiteboard |
+| [Poly Haven: green_metal_rust](https://polyhaven.com/a/green_metal_rust) | 2K maps | painted_metal_green, rig_cladding, rig_deck, rig_deck_b, rig_wall |
 | [Poly Haven: blue_metal_plate](https://polyhaven.com/a/blue_metal_plate) | 2K maps | hull_black, hull_red, painted_metal_blue |
-| [Poly Haven: rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | 2K maps | armor_steel, barrel_side, barrel_side_b, barrel_side_c, breaker_box, breaker_box_en, breaker_box_ru, castle_door, chain_link, control_panel, control_panel_en, control_panel_ru, crate_mil, crate_mil_b, crate_mil_b_de, crate_mil_b_ru, crate_mil_de, crate_mil_ru, door_steel, electrical_panel, electrical_panel_en, electrical_panel_ru, file_cabinet, file_cabinet_b, grating_floor, hull_black, hull_red, ladder_metal, machinery_panel, painted_door, painted_door_b, painted_door_c, pipe, pipe_b, rivet_plate, rust_metal_b, sign_restricted, sign_restricted_en, sign_restricted_ru, warning_stripe, warning_stripe_red |
+| [Poly Haven: rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | 2K maps | armor_steel, barrel_side, barrel_side_b, barrel_side_c, breaker_box, breaker_box_en, breaker_box_ru, castle_door, chain_link, control_panel, control_panel_en, control_panel_ru, crate_mil, crate_mil_b, crate_mil_b_de, crate_mil_b_ru, crate_mil_de, crate_mil_ru, door_steel, electrical_panel, electrical_panel_en, electrical_panel_ru, file_cabinet, file_cabinet_b, grating_floor, hull_black, hull_red, ladder_metal, machinery_panel, painted_door, painted_door_b, painted_door_c, pipe, pipe_b, rig_cladding, rig_deck, rig_deck_b, rig_wall, rivet_plate, rust_metal_b, sign_restricted, sign_restricted_en, sign_restricted_ru, warning_stripe, warning_stripe_red |
 | [Poly Haven: corrugated_iron](https://polyhaven.com/a/corrugated_iron) | 2K maps | corrugated_c |
 | [Poly Haven: worn_corrugated_iron](https://polyhaven.com/a/worn_corrugated_iron) | 2K maps | corrugated |
 | [Poly Haven: factory_wall](https://polyhaven.com/a/factory_wall) | 2K maps | corrugated_b |
@@ -108,7 +108,7 @@ python3 docs.py             # this section
 | [Poly Haven: snow_field_aerial](https://polyhaven.com/a/snow_field_aerial) | 2K maps | snow_dirty |
 | [Poly Haven: pine_bark](https://polyhaven.com/a/pine_bark) | 2K maps | bark, firewood, pine_branch, pine_branch_b |
 | [Poly Haven: bark_brown_02](https://polyhaven.com/a/bark_brown_02) | 2K maps | bare_branch, bare_branch_b, bark_b |
-| [Poly Haven: rock_face](https://polyhaven.com/a/rock_face) | 2K maps | rock_b |
+| [Poly Haven: rock_face](https://polyhaven.com/a/rock_face) | 2K maps | rock_b, slate_face |
 | [Poly Haven: dark_rock](https://polyhaven.com/a/dark_rock) | 2K maps | bullet_hole_stone, rock_c, snow_rock_b |
 | [Poly Haven: rock_boulder_dry](https://polyhaven.com/a/rock_boulder_dry) | 2K maps | rock, snow_rock |
 | [Poly Haven: withered_grass](https://polyhaven.com/a/withered_grass) | 2K maps | grass_dead |
@@ -122,12 +122,17 @@ python3 docs.py             # this section
 | [Poly Haven: hessian_230](https://polyhaven.com/a/hessian_230) | 2K maps | sandbag |
 | [Poly Haven: hessian_380](https://polyhaven.com/a/hessian_380) | 2K maps | bullet_hole_fabric, canvas_olive, uniform_soldier, uniform_winter, webbing |
 | [Poly Haven: poly_wool_herringbone](https://polyhaven.com/a/poly_wool_herringbone) | 2K maps | suit_black, suit_brown, suit_grey, uniform_castle, uniform_office_guard, wool_olive |
-| [Poly Haven: velour_velvet](https://polyhaven.com/a/velour_velvet) | 2K maps | curtain_green, curtain_red, velvet_red |
+| [Poly Haven: velour_velvet](https://polyhaven.com/a/velour_velvet) | 2K maps | curtain_green, curtain_red, opera_velvet, velvet_red |
 | [Poly Haven: curly_teddy_natural](https://polyhaven.com/a/curly_teddy_natural) | 2K maps | fur |
 | [Poly Haven: brown_leather](https://polyhaven.com/a/brown_leather) | 2K maps | leather_brown |
 | [Poly Haven: fabric_leather_01](https://polyhaven.com/a/fabric_leather_01) | 2K maps | binders, book_old, books, leather_black |
 | [Poly Haven: rubber_tiles](https://polyhaven.com/a/rubber_tiles) | 2K maps | tyre |
 | [Poly Haven: cotton_jersey](https://polyhaven.com/a/cotton_jersey) | 2K maps | balaclava |
+| [Poly Haven: worn_mossy_plasterwall](https://polyhaven.com/a/worn_mossy_plasterwall) | 2K maps | rig_cladding, rig_wall |
+| [Poly Haven: worn_brick_wall](https://polyhaven.com/a/worn_brick_wall) | 2K maps | stage_black |
+| [Poly Haven: rusty_metal_02](https://polyhaven.com/a/rusty_metal_02) | 2K maps | rig_cladding, rig_wall |
+| [Poly Haven: yellow_brick](https://polyhaven.com/a/yellow_brick) | 2K maps | brick_stock |
+| [Poly Haven: red_bricks_04](https://polyhaven.com/a/red_bricks_04) | 2K maps | brick_works |
 | [Poly Haven: hansaplatz](https://polyhaven.com/a/hansaplatz) | sky, 4K | sky_embassy |
 | [Poly Haven: kloppenheim_02_puresky](https://polyhaven.com/a/kloppenheim_02_puresky) | sky, 4K | sky_harbour |
 | [Poly Haven: kloppenheim_07_puresky](https://polyhaven.com/a/kloppenheim_07_puresky) | sky, 4K | sky_storm |
@@ -137,8 +142,8 @@ python3 docs.py             # this section
 | [Poly Haven model: fir_tree_01 (twig sheet)](https://polyhaven.com/a/fir_tree_01) | colour and mask | pine_branch |
 | [ambientCG: Carpet012](https://ambientcg.com/a/Carpet012) | 2K maps | carpet_exec, carpet_exec_b, carpet_office |
 | [ambientCG: Carpet016](https://ambientcg.com/a/Carpet016) | 2K maps | carpet_office_b |
-| [ambientCG: Marble012](https://ambientcg.com/a/Marble012) | 2K maps | marble_floor, marble_wall_c |
-| [ambientCG: Marble016](https://ambientcg.com/a/Marble016) | 2K maps | marble_floor, marble_wall_b |
+| [ambientCG: Marble012](https://ambientcg.com/a/Marble012) | 2K maps | lon_marble, marble_floor, marble_wall_c |
+| [ambientCG: Marble016](https://ambientcg.com/a/Marble016) | 2K maps | lon_marble, marble_floor, marble_wall_b |
 | [ambientCG: Marble020](https://ambientcg.com/a/Marble020) | 2K maps | marble_floor, marble_wall |
 | [ambientCG: Cork003](https://ambientcg.com/a/Cork003) | 2K maps | cork_board |
 | [ambientCG: Metal009](https://ambientcg.com/a/Metal009) | 2K maps | brass, elevator_door |
@@ -154,7 +159,7 @@ python3 docs.py             # this section
 | [ambientCG: Ice003](https://ambientcg.com/a/Ice003) | 2K maps | bullet_hole_ice, ice |
 | [ambientCG: Ice004](https://ambientcg.com/a/Ice004) | 2K maps | ice_b |
 | [ambientCG: Leather030](https://ambientcg.com/a/Leather030) | 2K maps | glove_black |
-| [ambientCG: Paper001](https://ambientcg.com/a/Paper001) | 2K maps | newspaper, newspaper_en, newspaper_ru |
+| [ambientCG: Paper001](https://ambientcg.com/a/Paper001) | 2K maps | newspaper, newspaper_en, newspaper_ru, score_page |
 | [ambientCG: Paper003](https://ambientcg.com/a/Paper003) | 2K maps | map_wall, map_wall_ru, paper_form, paper_form_en, paper_form_ru, wine_label |
 | [ambientCG: Paper005](https://ambientcg.com/a/Paper005) | 2K maps | cardboard, parchment |
 | [ambientCG: Lava004](https://ambientcg.com/a/Lava004) | 2K maps | embers |
@@ -172,9 +177,13 @@ python3 docs.py             # this section
 | [Cleveland Museum of Art 136290: Youth (Chateau de Chaumont set), 1512-15](https://openaccess-api.clevelandart.org/api/artworks/136290) | photograph of the work | tapestry_d |
 | [Cleveland Museum of Art 95190: Giovanni Francesco Romanelli, Dido and Aeneas seek shelter from a storm, 1679](https://openaccess-api.clevelandart.org/api/artworks/95190) | photograph of the work | tapestry_e |
 | [Cleveland Museum of Art 169651: Andrea Appiani, Portrait of a Musician, c. 1800 (frame only)](https://openaccess-api.clevelandart.org/api/artworks/169651) | photograph of the work | gold_frame |
+| [Cleveland Museum of Art 129821: Two Large Damask Cloths, 1600s](https://openaccess-api.clevelandart.org/api/artworks/129821) | photograph of the work | lon_paper_ball |
+| [Cleveland Museum of Art 130777: Length of Silk Damask Textile, 1700s](https://openaccess-api.clevelandart.org/api/artworks/130777) | photograph of the work | lon_paper_chancery, lon_paper_dining |
+| [Cleveland Museum of Art 130189: Length of Silk Textile, 1600s](https://openaccess-api.clevelandart.org/api/artworks/130189) | photograph of the work | lon_paper_bed |
+| [Cleveland Museum of Art 117132: Marigold, William Morris, designed 1875](https://openaccess-api.clevelandart.org/api/artworks/117132) | photograph of the work | lon_paper_hall |
 
 ### Made entirely in code
-bathroom_tile, bathroom_tile_green, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, blue_noise, bone_china, bottle_glass, brass_case, bullet_hole_glass, bullet_hole_metal, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, carpet_wine, ceiling_tile, ceiling_tile_b, chrome, clock_face, clock_face_en, clock_face_ru, computer_front, computer_front_de, computer_front_ru, copper_bullet, crt_cam_a, crt_cam_a_de, crt_cam_b, crt_cam_b_de, crt_cam_b_ru, crt_cam_c, crt_cam_c_de, crt_static, crt_text, crt_text_en, crt_text_ru, detail_canvas, detail_concrete, detail_fabric, detail_leather, detail_metal, detail_paper, detail_plaster, detail_snow, detail_wood, door_steel_b, dust, enamel_white, facade_night, fog_wisp, footprint_mud, galvanised, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, keyboard, keyboard_en, keyboard_ru, leaf, lens_dirt, light_cone, light_glow, light_switch, marble_floor_b, mask_puddle, military_wall_two_tone, military_wall_two_tone_b, muzzle_flash_a, muzzle_flash_b, paper_stack, plastic_black, plastic_cream, plastic_white, poster_a, poster_a_ru, poster_b, poster_b_de, poster_b_ru, poster_c, poster_c_de, poster_c_ru, poster_d, poster_d_en, poster_d_ru, radar_screen, raindrop, raised_floor, scorch, shadow_blob, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, vent_grate, vent_grate_b, vent_metal, vent_metal_b, vent_seam, wall_partition, water_dark, window_city_night, woodchip
+bathroom_tile, bathroom_tile_green, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, blue_noise, bone_china, bottle_glass, brass_case, brick_silicate, bullet_hole_glass, bullet_hole_metal, cable_bundle, canal_window, canal_window_lit, candle_wax, car_paint_blue, car_paint_silver, carpet_wine, ceiling_tile, ceiling_tile_b, chrome, clock_face, clock_face_en, clock_face_ru, computer_front, computer_front_de, computer_front_ru, copper_bullet, crt_cam_a, crt_cam_a_de, crt_cam_b, crt_cam_b_de, crt_cam_b_ru, crt_cam_c, crt_cam_c_de, crt_static, crt_text, crt_text_en, crt_text_ru, detail_canvas, detail_concrete, detail_fabric, detail_leather, detail_metal, detail_paper, detail_plaster, detail_snow, detail_wood, door_steel_b, dust, enamel_white, facade_night, fog_wisp, footprint_mud, galvanised, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, keyboard, keyboard_en, keyboard_ru, leaf, lens_dirt, light_cone, light_glow, light_switch, lon_brass, lon_brick, lon_ceiling, lon_flags, lon_lath, lon_lead, lon_mahogany, lon_marks, lon_paper_study, lon_soot, lon_tile, lon_tile_green, marble_floor_b, mask_puddle, military_wall_two_tone, military_wall_two_tone_b, muzzle_flash_a, muzzle_flash_b, opera_damask, opera_terrazzo, paper_stack, plastic_black, plastic_cream, plastic_white, poster_a, poster_a_ru, poster_b, poster_b_de, poster_b_ru, poster_c, poster_c_de, poster_c_ru, poster_d, poster_d_en, poster_d_ru, radar_screen, raindrop, raised_floor, scorch, shadow_blob, smoke_puff, snowflake, spark, stained_glass, stucco_london, tapestry_a, tapestry_b, tapestry_c, upholstery, vent_grate, vent_grate_b, vent_metal, vent_metal_b, vent_seam, wall_partition, water_dark, window_city_night, woodchip
 
 All names, places, flags, arms and makers shown are invented.
 <!-- end materials -->

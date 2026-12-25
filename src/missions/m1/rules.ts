@@ -1,4 +1,5 @@
 /** THE CHECK-IN: people and rules. State lives in g.vars so the checkpoint can keep it. */
+import { nextRound } from './end';
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { Npc, Stop } from '../../actors/npc';
@@ -90,7 +91,7 @@ export function rules(g: Game) {
   };
   let gone = '';
   g.every(0.1, () => {
-    if (g.over || g.alarmed || m.v.down) return; const v = m.v;
+    if (g.done || g.alarmed || m.v.down) return; const v = m.v;
     // the man who went to look has only just sat down there: it takes the others a while to miss him too
     if (v.sent && v.sent !== gone && !alive(v.sent)) { gone = v.sent; r.next = Math.max(r.next, g.time + 40); }
     if (r.phase === 'quiet') {
@@ -248,7 +249,7 @@ export function rules(g: Game) {
     // headlights count as light on the player
     const ch = pl.chest(new THREE.Vector3()); for (const h of heads) { if (out[heads.indexOf(h)]) continue; tmp.copy(ch).sub(h); const d = tmp.length(); if (d < 26 && tmp.normalize().dot(hd) > 0.9 && L.physics.clear('sight', ch, h, 'car')) g.playerLight = Math.max(g.playerLight, 1.0 - d * 0.02); }
   };
-  g.zone([-8.4, GY, 15.9], [-5.6, GY + 6, 20.5], () => { if (g.alarmed) return; g.complete('out'); g.complete('quiet'); g.win(g.stats.kills === 0 ? 'Nobody was hurt, and nobody knows. The morning shift finds nothing.' : 'By the time the morning shift finds them, the film is developed.'); }, { once: false, when: () => m.v.pages >= 3 });
+  g.zone([-8.4, GY, 15.9], [-5.6, GY + 6, 20.5], () => { if (g.alarmed) return; g.complete('out'); g.complete('quiet'); nextRound(g, m, controller(), g.stats.kills === 0 ? 'Nobody was hurt, and nobody knows. The morning shift finds nothing.' : 'By the time the morning shift finds them, the film is developed.'); }, { once: false, when: () => m.v.pages >= 3 });
 
   // ---- the end of the quiet ---------------------------------------------------------------------
   g.on('alarm', (why) => { g.loop('alarm_bell', [31, 3.2, 16], 0.9, { r: 60 }); g.loop('alarm_bell', [30, GY + 2.5, 21], 0.8, { r: 45 }); const o = g.objectives.find((q) => q.id === 'quiet'); if (o) { o.failed = true; g.notebook.dirty = true; } g.after(5, () => g.fail(`${why} The building was sealed.`)); });

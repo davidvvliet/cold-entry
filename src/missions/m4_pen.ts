@@ -18,6 +18,7 @@ export const info: MissionInfo = {
     'Varga wears a plate under his coat, so the round goes in the head. He is too big and too well watched to be taken by hand. He makes the same tour before every sailing: control cabin until the bell at 4, the gantry over his boat, the mess, bell at 8, a few minutes alone in the chapel corner, the landing square, bell at 11, and the brow. At the brow he says goodbye and goes aboard.',
     'They are testing the horn. The lamp on the crane turns red for six seconds, then the horn sounds for four. A shot under the horn is a shot nobody hears.',
     'If you miss, they hide him, but he still has to walk up that brow, and there is a torpedo hanging over it. That is your second chance, and there is no third.',
+    'The dock floor runs beneath the boat to a stair near her bow, and the stair comes up on the west quay. When he is dead, leave by the outfall under her stern, the way you came.',
   ],
   notes: [
     'ONE ROUND. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells at 4, 8 and 11. Sails at 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early: cabin, gantry, chapel. The divers have a push for it in their store, by the crawlway to the chapel. There is another in the cable loft.',

@@ -53,6 +53,8 @@ HARD should beat a good player several times before it yields. EXPERT (`g.skill.
 ## Checking your work
 - `node tools/shot.mjs "lv.html?m=mN_name&cam=x,y,z,yaw,pitch" out.png` eye-level view. `&plan=2.4&span=60&c=20,10&marks=1&nav=1` cutaway plan with markers and walkable cells.
 - Look at every room from at least two eye-level positions, and from inside every duct grille, with baked light.
+- `npx tsx tools/draw.ts out.png mN_name "x,y,z,yaw,pitch" ...` draws the geometry without a browser, so it needs no place in the browser queue. For one prop: `npx tsx tools/draw.ts out.png 'rail_platform:{"kind":"house"}' "9,4.5,-0.6,50,2"`.
+  Use it to find holes, splinters, floating pieces and (`--back`, magenta) faces the wrong way round. It has no light, textures or glass: looks are still judged in the game.
 - `node tools/play.mjs mN_name --every 6` runs your `bot` with real physics, AI and gun, prints a log and makes a film strip. The bot must WIN without cheating, on Hard and with `--expert`.
   The bot proves the mission can be finished; also use it to try the lazy plan (run in and shoot) and make sure that fails.
 - One headless browser at a time on this machine, one bake at a time (`--workers 2`). Close everything you start. The dev server on 5199 is shared: do not start or stop it.

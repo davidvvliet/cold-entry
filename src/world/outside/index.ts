@@ -30,6 +30,7 @@ export interface Look {
   /** 0 new, 1 forty winters without paint */ wear?: number; splash?: boolean;
 }
 export interface House extends Look {
+  /** classic: longest edge of a face in metres, 0.8 if not given. Larger for walls that nobody comes near */ tess?: number;
   /** the solid of this name, or a box of its own */ name?: string; box?: Box; /** walls to dress; those that touch a neighbour are left out */ sides?: string;
   /** another material for the walls */ skin?: Mat; stuff?: Partial<Stuff>; lang?: Lang; roof?: RoofSpec | RoofSpec[]; on?: Partial<Record<Side, Partial<Look>>>;
   /** what only this house has, wall by wall */ own?: Partial<Record<Side, (w: Wall) => void>>; /** and on its roof, in the level's own metres */ crown?: (P: Pen, k: Crown) => void;
@@ -91,9 +92,11 @@ function dress(w: Wall, k: Look, s: Stuff, ends: [End, End]) {
   for (let i = 0, n = Math.round(L / 2.2 * wear); i < n; i++) { const x = L * (i + 0.2 + 0.6 * P.h(i, L)) / n, l = 0.7 + 1.6 * P.h(L, i), y = yTop + 0.03; if (w.clear(x - 0.5, x + 0.5, y - l, y)) part.washed(P, x, y, 0.5 + 0.7 * P.h(i, 5), l, P.h(i, 9) > 0.75 ? 'lime' : 'runs'); }
 }
 
-export function outside(b: LevelBuilder, houses: Record<string, House>) {
-  const P = new Pen(b.outer, b.outerFlat);
+export function outside(b: LevelBuilder, houses: Record<string, House>, sided = 1) {
+  const P = new Pen(b.outer, b.outerFlat, sided);
+  const usual = [b.outer.tess, b.outerFlat.tess];
   for (const [key, h] of Object.entries(houses)) {
+    b.outer.tess = h.tess ?? usual[0]; b.outerFlat.tess = h.tess ?? usual[1];
     const from = h.name ? b.vols.findIndex((v) => v.o.name === h.name) : -1, v = b.vols[from]; if (h.name && !v) throw new Error(`outside: ${key} wants the solid "${h.name}", there is none`);
     const box: Box = h.box ?? [v.min[0], v.min[1], v.min[2], v.max[0], v.max[1], v.max[2]], s: Stuff = { ...STUFF, ...(h.skin ? { wall: h.skin } : v?.mats.wall ? { wall: v.mats.wall } : {}), ...h.stuff }, sides = [...(h.sides ?? 'nsew')] as Side[], roofs = h.roof ? [h.roof].flat() : [], main = roofs[0], near = (l: LightDef, f: Frame) => { const q = l.fixture?.pos, ax = f.side === 'e' || f.side === 'w' ? 0 : 2, n = f.side === 'e' || f.side === 's' ? 1 : -1; return !!q && (q[ax] - f.pos[ax]) * n > -0.1 && (q[ax] - f.pos[ax]) * n < 0.3 && q[1] < box[4]; };
     const next: Record<Side, [Side, Side]> = { s: ['w', 'e'], e: ['s', 'n'], n: ['e', 'w'], w: ['n', 's'] };
@@ -107,6 +110,7 @@ export function outside(b: LevelBuilder, houses: Record<string, House>) {
     }
     for (const r of roofs) roof(P, s, box, r); h.crown?.(P, { box, stuff: s, roof: main, y: (x, z) => (main ? top.heightAt(box, main, x, z) : box[4]) });
   }
+  [b.outer.tess, b.outerFlat.tess] = usual;
 }
 export { puddle } from './wet';
 export { part, top, stone, Pen };

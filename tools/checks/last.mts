@@ -1,0 +1,16 @@
+// npx tsx tools/sim.ts <mission> --plan "import('./checks/last.mts').then((m) => m.default(g))"   The last look (g.last) has to keep its promises: nothing counts or hurts any more, a key ends it, it never goes through a wall.
+import type { Game as Play } from '../../src/game';
+export default async function (g: Play) {
+  const { DT, Game } = await import('../../src/game'); let bad = 0; g.silent = true; const step = (sec: number, q = g) => { for (let i = 0; i < Math.round(sec / DT); i++) q.step(DT); }, ok = (w: string, v: boolean) => { if (!v) bad++; console.log(`${v ? 'ok ' : 'BAD'} ${w}`); };
+  const fresh = async () => { const q = new Game(g.pipe, g.input, g.mission, g.skill); await q.load(() => { /* no bar */ }); q.begin(null); q.silent = true; return q; };
+  step(1); const p = g.player, n = g.npcs.find((q) => !q.d.civilian)!, t0 = g.time; let told = 0, runs = 0, once = 0; g.onOver = () => { told++; };
+  g.last(4, (t, _dt, s) => { runs++; s.at(1, () => { once++; }); }, 'the reason'); ok('it has not ended yet', !g.over && !!g.ending); step(0.3); const at = p.pos.clone(), hp = p.hp;
+  g.input.held.add('forward'); g.input.struck = true; step(0.1); ok('the shot that ended the mission does not skip it', !g.over); step(0.3); g.input.held.clear(); ok('he does not walk any more', Math.hypot(p.pos.x - at.x, p.pos.z - at.z) < 0.15);
+  for (let i = 0; i < 9; i++) g.hurtPlayer(n); ok('nobody hurts him', p.hp === hp && !p.dead); g.alarm('test', undefined, true); ok('no new alarm', !g.alarmed && g.stats.alarms === 0); g.fail('no'); g.win('another'); ok('neither lost nor won in another way', !g.over);
+  g.stats.kills += 3; g.objective('zz', 'none'); g.saveCheckpoint(); ok('no checkpoint', !g.checkpoint); step(3); ok('told nothing yet', told === 0); step(0.6); const over = g.over as { won: boolean; reason: string } | null; ok('won, with its reason', !!over?.won && over.reason === 'the reason');
+  ok(`the clock stopped at the moment itself (${g.stats.time.toFixed(2)})`, Math.abs(g.stats.time - t0) < 0.02); ok('what happens in it is not counted', g.stats.kills === 0 && !g.objectives.some((o) => o.id === 'zz')); ok('things done once', once === 1 && runs > 400); step(2); ok('reported once', told === 1); g.last(3, () => { /* nothing */ }); step(4); ok('never twice', told === 1);
+  const h = await fresh(); step(0.5, h); h.last(5, () => { /* nothing */ }, 'r'); step(1, h); h.input.struck = true; step(0.05, h); ok('a key ends it, and it is won', !!h.over?.won);
+  const w = await fresh(); step(0.2, w); const e = w.player.eye(1, p.pos.clone()); let far = 0; w.last(5, (t, dt, s) => { const L = Math.max(0, t) * 20; s.view([e.x + Math.min(L, 0.4 * Math.floor(t / DT)), e.y, e.z], [e.x + 99, e.y, e.z]); void dt; if (s.away) { const d = w.level.physics.ray('move', e, s.pos.clone().sub(e).normalize(), Math.max(0.001, s.pos.distanceTo(e))); if (d) far++; } }, 'r'); step(5.2, w); ok(`the camera stops at the wall (${w.ending!.blocked} steps held back)`, far === 0 && !!w.over?.won);
+  const x = await fresh(); step(0.2, x); x.last(4, () => { throw new Error('on purpose'); }, 'r'); const er = console.error; console.error = () => { /* expected */ }; step(0.1, x); console.error = er; ok('a scene that breaks still ends the mission well', !!x.over?.won);
+  return bad ? `${bad} BAD` : 'all kept';
+}

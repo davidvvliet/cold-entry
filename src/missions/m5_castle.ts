@@ -55,6 +55,7 @@ export const info: MissionInfo = {
     'His valet, Tobias, has dressed both of them for years and keeps a diary. He lives on the second floor of the east tower. The chapel bell strikes the hours, and the king is a man of fixed habits.',
     'If you take the wrong man, the real one will go to ground in the crypt, behind an iron door. If you take the right one, consider how. It is an old house, at a party. Old houses have accidents, and nobody hunts for an accident.',
     'You start on the ice. Fresh snow holds a track and the guard on the shore can read one. Swept stone, ice and rock do not. We were never here.',
+    'An old drain comes out among the rocks at the left end of the castle, where mist stands at the wall: it leads into the wine cellar. Afterwards go back over the ice, or take the cable car on the keep terrace.',
   ],
   notes: ['Masked banquet. The king and his double wear the same mask, sash and coat. Watch what they do, not what they wear.', 'Valet: Tobias, east tower, second floor. Keeps a diary.', 'Bell: four strokes on the hour, one on the half.'],
   tip: 'Keep to swept stone, ice and rock. The rocks below the balcony lead to a drain, and the drain into the cellar. When the chapel bell strikes ONCE, the half hour, the real king kneels in the chapel, and the double never does. Hide there before the stroke and take him from behind while he kneels. The dog also goes only with the real one.',

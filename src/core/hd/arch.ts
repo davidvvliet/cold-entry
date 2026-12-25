@@ -22,7 +22,7 @@ interface Piece { n: number; t: number; lo: V; hi: V; p: number; o: number; a: n
 interface Head { v: number; mission: string; segs: Seg[]; grates: Grille[]; map: [number, number]; alb: number; open: number; parts: Piece[][]; light: number }
 
 /** Missions whose ducts are built; others are not asked for. */
-const HAS = new Set(['m1_checkin', 'm2_thunder']);
+const HAS = new Set(['m1_checkin', 'm2_thunder', 'm3_embassy']);
 const SEG = 12, GRI = 8, WIDE = 512, PICS = ['zinc', 'grime', 'dust', 'trail', 'cards'] as const;
 
 const lib = T.code(/* wgsl */`
@@ -149,7 +149,7 @@ interface Cell { u: number; v: number; e: number[]; seg: number }
 
 export class Arch {
   grilles: Grille[]; private pics: Record<string, THREE.Texture> = {}; private data = new Float32Array(WIDE * 4); private A: THREE.DataTexture; private M: THREE.DataTexture; private mats: THREE.NodeMaterial[] = []; private cells: Cell[] = []; private glow: THREE.BufferAttribute | null = null; private way: THREE.BufferAttribute | null = null; private was: number[] = []; private map: Float32Array;
-  /** how strongly the rooms are taken over into the ducts: the picture's own choice. Ducts are where he hides: at 1 they were four to eleven times as bright as in classic, now two to three times, dark but with their shapes and the bars of light */ gain = 0.06; /** what is left of all that light in the far corners, where the reckoning ends */ rest = 0.038;
+  /** how strongly the rooms are taken over into the ducts: the picture's own choice. Ducts are where he hides: at 1 they were four to eleven times as bright as in classic, now two to three times, dark but with their shapes and the bars of light */ gain = 0.06; /** by mission: at the common value the embassy's ducts came out four times darker than Thunder's, too dark to see where one crawls. Nobody sees him in there */ static GAIN: Record<string, number> = { m3_embassy: 0.35 }; /** what is left of all that light in the far corners, where the reckoning ends */ rest = 0.038;
   private constructor(private head: Head, private blob: ArrayBuffer) {
     this.grilles = head.grates.map((g) => ({ ...g, light: new THREE.Color(0, 0, 0), open: false })); const [w, h] = head.map, half = new Uint16Array(blob, head.light, w * h * 4), t = (this.M = new THREE.DataTexture(half, w, h, THREE.RGBAFormat, THREE.HalfFloatType)); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.map = Float32Array.from(half, (x) => THREE.DataUtils.fromHalfFloat(x));
     const d = this.data, put = (i: number, ...x: number[]) => d.set(x, i * 4); head.segs.forEach((s, i) => { const o = i * SEG; put(o, ...s.lo, s.ax); put(o + 1, ...s.hi, +s.run); s.tiles.forEach((q, k) => put(o + 2 + k, ...q)); put(o + 8, ...s.four); const n = s.joints.length; put(o + 9, s.joints[0] ?? 0, n > 1 ? s.joints[1] - s.joints[0] : 1.5, n, s.kinds[0] ?? 0); });
@@ -161,8 +161,14 @@ export class Arch {
     if (!HAS.has(mission)) return null;
     try {
       const r = await fetch(url(`hd/arch/${mission}.bin`)); if (!r.ok || (r.headers.get('content-type') ?? '').includes('html')) throw new Error('not there'); let raw = new Uint8Array(await r.arrayBuffer()); if (raw[0] === 0x1f && raw[1] === 0x8b) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      const n = new DataView(raw.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))) as Head; if (head.v !== 1) throw new Error('ducts of another version'); const a = new Arch(head, raw.buffer.slice(4 + n)); await Promise.all(PICS.map(async (p) => { const t = await lib.load(`hd/arch/${p}.ktx2`, p === 'cards'); a.pics[p] = t; t.anisotropy = p === 'grime' ? 2 : 4; /* in a duct every wall is seen at a slant, where this costs most; stains are soft anyway */ })); return a;
+      const n = new DataView(raw.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))) as Head; if (head.v !== 1) throw new Error('ducts of another version'); const a = new Arch(head, raw.buffer.slice(4 + n)); a.gain = Arch.GAIN[mission] ?? a.gain; await Promise.all(PICS.map(async (p) => { const t = await lib.load(`hd/arch/${p}.ktx2`, p === 'cards'); a.pics[p] = t; t.anisotropy = p === 'grime' ? 2 : 4; /* in a duct every wall is seen at a slant, where this costs most; stains are soft anyway */ })); return a;
     } catch (e) { console.warn('no realistic ducts for', mission, e); return null; }
+  }
+  /** Was it built for this level? Every run has to lie in a duct, and every duct of sheet metal needs its run: a file from before a change would hang old sheets into new shafts. */
+  fits(b: { volAt(p: V): { o: { space?: string } } | null | undefined; vols: { air: boolean; min: V; max: V; mats: { wall?: unknown }; o: { space?: string } }[] }): boolean {
+    const S = this.head.segs, K = [0, 1, 2], duct = (p: number[]) => b.volAt(p as V)?.o.space === 'vent';
+    return S.every((s) => duct(K.map((k) => (s.lo[k] + s.hi[k]) / 2)) && Array.from({ length: 8 }, (_, i) => duct(K.map((k) => (i >> k & 1 ? s.hi[k] - 0.06 : s.lo[k] + 0.06)))).every(Boolean))
+      && b.vols.every((v) => { if (!v.air || v.o.space !== 'vent' || !String(v.mats.wall).startsWith('vent')) return true; const c = K.map((k) => (v.min[k] + v.max[k]) / 2); return b.volAt(c as V) !== v || S.some((s) => c.every((x, k) => x > s.lo[k] - 0.02 && x < s.hi[k] + 0.02)); });
   }
   meshes(): { at: string; mesh: THREE.Mesh; tris: number }[] {
     const B = this.blob, out: { at: string; mesh: THREE.Mesh; tris: number }[] = [];

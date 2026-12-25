@@ -9,7 +9,7 @@ export const saveSettings = () => { try { localStorage.setItem('ce.settings', JS
 
 export class Input {
   held = new Set<Action>(); private pressed = new Set<Action>(); private codes = new Set<string>();
-  dx = 0; dy = 0; locked = false; crouchOn = false; pad = { x: 0, y: 0, lx: 0, ly: 0 }; onUnlock: () => void = () => {}; onPause: () => void = () => {};
+  dx = 0; dy = 0; locked = false; /** any key or button went down, whatever it is for: ends the last look */ struck = false; crouchOn = false; pad = { x: 0, y: 0, lx: 0, ly: 0 }; onUnlock: () => void = () => {}; onPause: () => void = () => {};
   /** scripted control for automated playtests */ script: { f: number; s: number } | null = null;
   constructor(private el: HTMLElement) {
     /** A key or mouse button goes down or up. True when it means something. */
@@ -19,9 +19,9 @@ export class Input {
       if (a === 'ads' && settings.toggleAds) { if (down) { if (this.held.has('ads')) this.held.delete('ads'); else { this.press('ads'); this.held.add('ads'); } } return true; }
       if (down) { if (!this.held.has(a)) this.press(a); this.held.add(a); } else if (![...this.codes].some((c) => actionOf(c) === a)) this.held.delete(a); return true;
     };
-    addEventListener('keydown', (e) => { if (!this.locked || e.metaKey) return; if (e.code === 'Escape') { this.onPause(); return; } if (actionOf(e.code)) e.preventDefault(); if (!e.repeat) on(e.code, true); });
+    addEventListener('keydown', (e) => { if (!this.locked || e.metaKey) return; if (e.code === 'Escape') { this.onPause(); return; } if (actionOf(e.code)) e.preventDefault(); if (!e.repeat) { this.struck = true; on(e.code, true); } });
     addEventListener('keyup', (e) => { on(e.code, false); });
-    addEventListener('mousedown', (e) => { if (e.button > 2) e.preventDefault(); if (this.locked) on('Mouse' + e.button, true); });
+    addEventListener('mousedown', (e) => { if (e.button > 2) e.preventDefault(); if (this.locked) { this.struck = true; on('Mouse' + e.button, true); } });
     addEventListener('mouseup', (e) => { if (e.button > 2) e.preventDefault(); on('Mouse' + e.button, false); });
     /* the buttons at the side would turn the browser's pages */ for (const t of ['auxclick', 'pointerdown', 'pointerup']) addEventListener(t, (e) => { if ((e as MouseEvent).button > 2) e.preventDefault(); });
     /* one turn of the wheel or one stroke on a touchpad is one press, however long it runs on */ let rolled = -1e9; addEventListener('wheel', (e) => { if (!this.locked) return; e.preventDefault(); const t = performance.now(), fresh = t - rolled > 140; rolled = t; if (!fresh || Math.abs(e.deltaY) < 1) return; const c = e.deltaY < 0 ? 'WheelUp' : 'WheelDown'; on(c, true); on(c, false); }, { passive: false });
@@ -43,7 +43,7 @@ export class Input {
     const dz = (x: number) => (Math.abs(x) < 0.14 ? 0 : (Math.abs(x) - 0.14) / 0.86 * Math.sign(x)); this.pad.x = dz(p.axes[0]); this.pad.y = dz(p.axes[1]);
     const c = (x: number) => dz(x) * Math.abs(dz(x)) * 2455 * dt; this.dx += c(p.axes[2]); this.dy += c(p.axes[3]) * 0.75;
     const map: [number, Action][] = [[7, 'fire'], [6, 'ads'], [2, 'reload'], [3, 'rack'], [0, 'jump'], [4, 'leanL'], [5, 'leanR'], [11, 'takedown'], [12, 'check'], [13, 'throw'], [8, 'notebook'], [10, 'walk']];
-    for (const [i, a] of map) { const d = !!p.buttons[i]?.pressed; if (d && !this.pb[i]) this.press(a); if (d) this.held.add(a); else if (this.pb[i]) this.held.delete(a); this.pb[i] = d; }
+    for (const [i, a] of map) { const d = !!p.buttons[i]?.pressed; if (d && !this.pb[i]) { this.struck = true; this.press(a); } if (d) this.held.add(a); else if (this.pb[i]) this.held.delete(a); this.pb[i] = d; }
     const u = !!p.buttons[14]?.pressed || !!p.buttons[15]?.pressed; if (u && !this.pb[14]) this.press('use'); this.pb[14] = u;
     const cr = !!p.buttons[1]?.pressed; if (cr && !this.pb[1]) this.crouchOn = !this.crouchOn; this.pb[1] = cr;
     const st = !!p.buttons[9]?.pressed; if (st && !this.pb[9]) this.onPause(); this.pb[9] = st;

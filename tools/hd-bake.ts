@@ -84,6 +84,7 @@ async function bake(mission: string) {
   const gz = gzipSync(Buffer.concat([l4, h, Buffer.from(Uint32Array.from(tiles).buffer), Buffer.from(Float32Array.from(scale).buffer), ...[0, 1, 2].map((i) => plane(c0, 4, i)), ...[0, 1, 2].map((i) => plane(c1, 4, i)), Buffer.from(Uint32Array.from(dt).buffer), Buffer.from(Float32Array.from(ds).buffer), plane(dd, 1, 0)]), { level: 9 });
   mkdirSync('public/hd/bake', { recursive: true }); writeFileSync(`public/hd/bake/${mission}.bin`, gz);
   console.log(`  wrote public/hd/bake/${mission}.bin ${(gz.length / 1048576).toFixed(1)} MB, ${tiles.length}+${dt.length} tiles, ${((Date.now() - t0) / 1000) | 0}s`);
+  console.log(`  ${(await import('./hd-mend')).mendFile(`public/hd/bake/${mission}.bin`, b)} points inside things mended`);
   if (LIFT.has(mission)) await (await import('./hd-lift')).lift(mission);
 }
 /** keep memory down while the workers run */

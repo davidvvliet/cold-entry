@@ -13,9 +13,9 @@ export interface Ink { tint?: number; /** no shadow in the realistic picture */ 
 
 export class Pen {
   readonly fine: boolean;
-  constructor(readonly big: MeshBuilder, readonly flat: MeshBuilder) { this.fine = big.fine; }
+  constructor(readonly big: MeshBuilder, readonly flat: MeshBuilder, /** below 1 for houses seen from further off: round things get fewer sides */ readonly sided = 1) { this.fine = big.fine; }
   /** 0..1, fixed by the place it is asked for. */ h(a: number, b = 0) { return hash(Math.round(a * 100) * 0.129 + Math.round(b * 100) * 0.782 + 1.7); }
-  at(pos: V3, rot: V3, fn: () => void) { this.big.push(pos, rot); this.flat.push(pos, rot); try { fn(); } finally { this.big.pop(); this.flat.pop(); } return this; }
+  at(pos: V3, rot: V3, fn: () => void) { const two = this.flat !== this.big; this.big.push(pos, rot); if (two) this.flat.push(pos, rot); try { fn(); } finally { this.big.pop(); if (two) this.flat.pop(); } return this; }
   private m(o?: Ink) { return o?.flat ? this.flat : this.big; }
   private world(m: MeshBuilder, p: V3): V3 { _p.set(p[0], p[1], p[2]).applyMatrix4(m.m); return [_p.x, _p.y, _p.z]; }
   /** Four corners, counter-clockwise from the front. The picture runs on from the wall behind unless `own`. */
@@ -47,13 +47,14 @@ export class Pen {
     const cap = (x: number, right: boolean) => { for (let i = 1; i < prof.length; i++) { const [z, y] = prof[i - 1], [w, h] = prof[i]; if (Math.abs(h - y) < 1e-4 || Math.max(z, w) < 1e-4) continue; const q: V3[] = [[x, y, Math.min(0, z)], [x, y, z], [x, h, w], [x, h, Math.min(0, w)]]; if ((h > y) !== right) this.quad(mat, q[0], q[1], q[2], q[3], o); else this.quad(mat, q[1], q[0], q[3], q[2], o); } };
     if (!a) cap(x0, false); if (!b) cap(x1, true); return this;
   }
+  private sides(n: number) { return Math.max(4, Math.round(n * this.sided)); }
   /** MeshBuilder lays at least one whole width of the picture round every shaft, which draws stone out into bark on a thin one. This gives it its true scale; the seam lies at the back or is lost in the grain. */
   private round(mat: Mat, r: number, o: Ink, fn: () => void) {
     const m = this.m(o), n = m.parts.get(mat)?.uv.length ?? 0; fn(); const k = 2 * Math.PI * r / matInfo(mat).size; if (k > 0.7) return; const uv = m.parts.get(mat)?.uv; if (!uv) return;
     const off = this.h(n * 0.37, r * 91); for (let i = n; i < uv.length; i += 2) uv[i] = uv[i] * k + off;
   }
   /** Pipe, bar or cable through these points. */
-  tube(mat: Mat, p: V3[], r: number, o: Ink & { seg?: number } = {}) { this.round(mat, r, o, () => { this.m(o).tube(mat, p, r, { seg: this.fine ? o.seg ?? 8 : Math.min(5, o.seg ?? 5), tint: o.tint }); }); return this; }
+  tube(mat: Mat, p: V3[], r: number, o: Ink & { seg?: number } = {}) { this.round(mat, r, o, () => { this.m(o).tube(mat, p, r, { seg: this.fine ? this.sides(o.seg ?? 8) : Math.min(5, o.seg ?? 5), tint: o.tint }); }); return this; }
   /** A timber or a square bar between two points: w across, h in the direction `up`. Its ends are cut square. */
   bar(mat: Mat, a: V3, b: V3, w: number, h: number, o: Ink & { up?: V3 } = {}) {
     const d = norm(sub(b, a)), u0 = o.up ?? (Math.abs(d[1]) > 0.95 ? [0, 0, 1] as V3 : [0, 1, 0] as V3), s = norm(cross(d, u0)), u = cross(s, d), k = this.h(a[0] + b[1], a[1] + a[2] + b[0]), P = (e: V3, i: number, j: number): V3 => [0, 1, 2].map((q) => e[q] + s[q] * i * w / 2 + u[q] * j * h / 2) as V3;
@@ -70,9 +71,9 @@ export class Pen {
   /** A box by size and middle, all six sides; the picture starts at the piece, or lies on it once (`fit`). */
   box(mat: Mat, size: V3, pos: V3, o: Ink & { rot?: V3; bevel?: number; fit?: boolean } = {}) { this.m(o).box(mat, size, pos, { rot: o.rot, tint: o.tint, bevel: this.fine ? o.bevel : 0, tess: this.fine ? undefined : 2.5, uv: o.fit ? 'fit' : 'world' }); return this; }
   /** Turned part on the wall, its axis out of it: [radius, out]. */
-  knob(mat: Mat, prof: V2[], x: number, y: number, z = 0, o: Ink & { seg?: number } = {}) { this.at([x, y, z], [Math.PI / 2, 0, 0], () => this.round(mat, Math.max(...prof.map((q) => q[0])), o, () => { this.m(o).lathe(mat, prof, [0, 0, 0], { seg: this.fine ? o.seg ?? 14 : Math.min(8, o.seg ?? 6), tint: o.tint, tess: 9 }); })); return this; }
+  knob(mat: Mat, prof: V2[], x: number, y: number, z = 0, o: Ink & { seg?: number } = {}) { this.at([x, y, z], [Math.PI / 2, 0, 0], () => this.round(mat, Math.max(...prof.map((q) => q[0])), o, () => { this.m(o).lathe(mat, prof, [0, 0, 0], { seg: this.fine ? this.sides(o.seg ?? 14) : Math.min(8, o.seg ?? 6), tint: o.tint, tess: 9 }); })); return this; }
   /** Turned part standing upright: [radius, height]. */
-  pot(mat: Mat, prof: V2[], pos: V3, o: Ink & { seg?: number; rot?: V3 } = {}) { this.round(mat, Math.max(...prof.map((q) => q[0])), o, () => { this.m(o).lathe(mat, prof, pos, { seg: this.fine ? o.seg ?? 18 : Math.min(8, o.seg ?? 8), tint: o.tint, tess: 9, rot: o.rot }); }); return this; }
+  pot(mat: Mat, prof: V2[], pos: V3, o: Ink & { seg?: number; rot?: V3 } = {}) { this.round(mat, Math.max(...prof.map((q) => q[0])), o, () => { this.m(o).lathe(mat, prof, pos, { seg: this.fine ? this.sides(o.seg ?? 18) : Math.min(8, o.seg ?? 8), tint: o.tint, tess: 9, rot: o.rot }); }); return this; }
   /** Field of a picture with clear parts, laid on the wall. f: [x, y, w, h] in 0..1 from the top left. rep: so many times along x. */
   decal(mat: Mat, f: readonly [number, number, number, number], x: number, y: number, w: number, h: number, o: { flip?: boolean; rep?: number; z?: number; tint?: number; u?: number } = {}) {
     if (w < 0.02 || h < 0.02) return this; const [a, b, c, d] = f, e = 0.0015, v0 = 1 - (b + d - e), v1 = 1 - (b + e), z = o.z ?? (this.fine ? 0.0025 : 0.012), n = this.fine ? 1 : Math.max(1, Math.ceil(w / 4)), U = (t: number) => (o.rep ? (o.u ?? 0) + t * o.rep : o.flip ? a + c - e - (c - 2 * e) * t : a + e + (c - 2 * e) * t);

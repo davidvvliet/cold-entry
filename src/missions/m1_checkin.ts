@@ -44,6 +44,7 @@ export const info: MissionInfo = {
     'So: leave them alive, or take the dead man\'s radio ({use} at the body) and when HIS tune plays, press {use} again within four seconds. You can carry one radio. Answer the wrong tune twice and they will know.',
     'Or silence the control room. Then nobody calls. But when a round stays silent, somebody will walk over to ask why.',
     'You are on the roof. The air plant leads into the ducts. Watch before you move: the staff room has a radio set that plays every call, and a duty sheet with the tunes.',
+    'The director\'s office is in the north-west corner of the floor. Afterwards take the goods lift in the south-east corner down to the garage: it needs a key, and one hangs in the control room.',
     '{use} opens, uses and takes whatever is in reach. Hold {notebook} for the notebook. All keys are under CONTROLS and can be changed there.',
   ],
   notes: [],

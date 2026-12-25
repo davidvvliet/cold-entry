@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import { Siege, TIMER } from './siege';
-import { F, B, ROOF, DUCT } from './house';
+import { F, B, ROOF, DUCT, FLUE } from './house';
 import { BEDS } from './prep';
 
 export function people(g: Game): Siege {
@@ -37,7 +37,7 @@ function things(g: Game, s: Siege) {
   g.guide(() => {
     const p = g.player.pos, done = (k: string) => s.s.cleared.includes(k), duct = p.y > DUCT - 0.3 && p.y < F - 0.2 && p.z < 15;
     if (s.s.out) return null; if (s.s.free) return 'All of them are down. To the front door on the ground floor. Hold {use} to take the bar off.';
-    if (!done('telex')) return p.y > ROOF - 0.4 ? 'The big chimney in the north-east corner of the roof has a rusty grate. Inside, the flue leads down to a duct over the telex room.' : p.x > 18.9 && p.z < 4.6 && p.y > DUCT - 0.4 ? 'Down the flue to the duct. The duct runs south to a grille in the ceiling of the telex room.' : duct ? 'The grille over the telex room is at the south end. Wait back in the dark until both men sit at the table. Then slide forward: one head, and the other at once.' : 'First the telex room, on the ground floor in the east. The best place is the duct in its ceiling: you see both men from there.';
+    if (!done('telex')) return p.y > ROOF - 0.4 && p.z > 4.5 ? 'The big chimney stack in the north-east of the roof has an iron door for the sweep. Behind it, climbing irons lead down the old boiler flue to a duct over the telex room.' : p.x > 24.9 && p.z < 4.6 && p.y > DUCT + 0.4 ? 'Down the irons: {back} goes down, {forward} goes up. Halfway there is an iron door on the west side. Open it, look into the duct and press {forward}.' : p.x > 23.5 && p.z < 4.6 && p.y > DUCT - 0.4 ? 'The duct runs west, then south, to a grille in the ceiling of the telex room.' : duct ? 'The grille over the telex room is at the south end. Wait back in the dark until both men sit at the table. Then slide forward: one head, and the other at once.' : 'First the telex room, on the ground floor in the east. The best place is the duct in its ceiling: you see both men from there.';
     if (!done('study')) return duct ? 'The study is right above. Climb out of the duct into the listening closet behind its mirror. You can see and shoot through that glass.' : p.y > F - 0.3 && p.x > 22 ? 'Behind the mirror. Wait until Lomax stands still. Then both heads, quickly, straight through the glass.' : 'Now the study, first floor, east. The listening closet behind its mirror is the place for it.';
     if (!done('ball')) return 'Last the ballroom, in the west. One man on the gallery upstairs, one below. The door upstairs leads to the gallery. Watch for the men who walk the house on your way.';
     const up = ['dace', 'kell', 'varney'].map((q) => g.get(q)!).filter((n) => n.alive).map((n) => n.d.name); return up.length ? `The three rooms are safe. Still walking the house: ${up.join(', ')}.` : null;
@@ -46,6 +46,8 @@ function things(g: Game, s: Siege) {
   const show = () => { g.level.removeDyn('timer'); g.level.addDyn('timer', 'm3_timer', TIMER, 0, { set: s.s.set }, false); }; if (s.s.set) show();
   g.interact({ id: 'timer', word: () => `wind the timer to ${(s.s.set % 3 + 1) * 30} seconds`, pos: [TIMER[0], TIMER[1] + 0.1, TIMER[2] + 0.06], r: 0.4, once: false, sound: 'timer_wind', noise: 1.2, when: () => s.s.timer <= 0 && !s.s.red && s.s.dark <= 0, use: () => { s.s.set = (s.s.set % 3) + 1; s.s.wind = 3; show(); g.complete('timer'); } });
   g.targets.push({ pos: new THREE.Vector3(TIMER[0], TIMER[1], 4.7), r: 0.55, on: true, hit(p) { if (s.s.red || s.s.dark > 0) return; g.sound('power_arc', p, 1); g.noise(p, 13, 'break'); s.blackout('shot'); } });
+  // from inside the flue whoever stands upright has the brick over the opening between his eye and the ash door: a chain at his chest draws the bolt
+  { const ash = g.level.grates.find((q) => q.d.id === 'ash')!, z = FLUE.z + FLUE.r; g.level.addDyn('ashpull', 'm3_ashpull', [FLUE.low, FLUE.foot, z], 0, undefined, false); g.interact({ id: 'ashpull', word: 'pull the chain: ash door', pos: [FLUE.low + 0.265, FLUE.foot + 1.275, z - 0.05], r: 0.42, once: false, when: () => !ash.open && g.player.pos.z < z && g.player.pos.y < FLUE.foot + 1, use: () => { ash.setOpen(); g.level.sound.closed.set('ash', 0); g.sound('vent_grate_off', ash.group.position, 0.7); g.noise(ash.group.position, 3.4, 'odd'); } }); }
   g.interact({ id: 'winch', word: 'let the chandelier fall', pos: [4.75, 8.05, 15.3], r: 0.5, hold: 2.6, holdSound: 'chain_hoist', noise: 1.5, use: () => s.dropChandelier() });
   g.targets.push({ pos: new THREE.Vector3(4.6, 6.85, 14.6), r: 0.13, on: true, hit(p) { this.on = false; g.sound('bullet_metal', p, 1); s.dropChandelier(); } });
   // the dumb waiter: look up and pull to go up, look down and pull to go down; from outside, the rope brings it

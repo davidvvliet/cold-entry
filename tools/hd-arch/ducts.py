@@ -263,6 +263,7 @@ def main():
     story.holes(d)
     for i in range(len(d.segs)): d.sheet(i); d.joints(i); d.corners(i)
     for g in J['grates']: d.collar(g)
+    J['grates'] = [g for g in J['grates'] if not g['mat'] or 'grate' in g['mat']]   # an iron door has its rim here, but no blades and no light behind it; the game goes on drawing its leaf
     story.dress(d); 
     if '--dry' not in sys.argv: d.light()
     parts = [d.m.all(), d.cards.all()]; print('triangles', [len(p[2]) // 3 for p in parts], 'points', [len(p[0]) for p in parts])

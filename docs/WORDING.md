@@ -74,6 +74,10 @@ The Russian and the German have not been read by a native speaker. Place names, 
 | machinery_panel | Check-in | TYP  KR 440/7   Nr. 10874 / P  7,5 bar      n  1450 U/min / BAUJAHR  1971 / WARTUNG ALLE 500 h / bar | Type, serial number, pressure, speed, year of build 1971, service every 500 hours |
 | whiteboard | Check-in | 3. STOCK ? / Tor 2 / Wache ab 21 / Aufzug B / Schlüssel / Keller / Archiv / 21:30 | 3rd floor? Gate 2, guard from 21:00, lift B, keys, cellar, archive |
 | wine_label | Check-in, Embassy, Submarine pen, Castle | Schloß / Morgenfels / 1961 / SPÄTBURGUNDER | Morgenfels Castle (invented), 1961, Pinot noir |
+| m8_gauge | High Water | 0 to 15 / CELDAS | Metres; cells (the mark at 4) |
+| m8_plate | High Water | HALDER Y CIA / TURBINA No 2 / 4 200 kW 1941 / AGUA HONDA | Maker's plate (invented maker): Halder and Co., turbine no. 2, 4,200 kW, 1941 |
+| m8_label | High Water | GENERADOR 1 / GENERADOR 2 / LINEA NORTE / LINEA SUR / TRAFO 6 kV / BOMBAS / ALUMBRADO / RESERVA | Generator 1, generator 2, north line, south line, 6 kV transformer, pumps, lighting, spare |
+| m8_board | High Water | LAGO / POZO / GALERIA / SALA / COMPUERTA / DESAGUE / TOMA BAJA / TOMA ALTA / BOMBA 1 / BOMBA 2 / RED / BATERIA / ALARMA / LUCES / SIRENA / PRUEBA | Lake, shaft, gallery, hall; sluice gate, drain, lower inlet, upper inlet, pump 1, pump 2, mains, battery, alarm, lights, siren, test |
 
 ## Filler words
 
@@ -106,7 +110,13 @@ Painted names, plates and stencils on the outside of buildings, in both pictures
 | wall_signs_de | not used yet | FEUERGEFAHR / RAUCHEN VERBOTEN / FEUERLÖSCHER | Fire hazard, no smoking. Fire extinguisher |
 | wall_signs_de | not used yet | H 2,5 1,2 | Hydrant, distances in metres |
 | wall_signs_de | not used yet | KOHLEN - HOLZ / HARTWIG & SÖHNE | Coal and wood, Hartwig & Sons (invented) |
-| wall_signs_en | not used yet | NO PARKING IN FRONT OF THIS GATE / TRADESMEN / GOODS ENTRANCE / DANGER HIGH VOLTAGE / PETROLEUM SPIRIT NO SMOKING / No 1 / ALDER MEWS W / FIRE POINT / H 4 6 / HOLLIS & SONS COAL MERCHANTS | (English) |
+| wall_signs_en | Embassy, London | NO PARKING IN FRONT OF THIS GATE / TRADESMEN / GOODS ENTRANCE / DANGER HIGH VOLTAGE / PETROLEUM SPIRIT NO SMOKING / No 1 / ALDER MEWS W / FIRE POINT / H 4 6 / HOLLIS & SONS COAL MERCHANTS | (English) |
+| wall_signs_es | High Water | SOLO PERSONAL AUTORIZADO / SALA DE TURBINAS / COMPUERTAS / CASA DE COMPUERTAS / PUERTA 1 / EXTINTOR / H 4 6 | Authorised staff only. Turbine hall. Sluice gates. Gatehouse. Gate 1. Fire extinguisher. Hydrant, distances in metres |
+| wall_signs_es | High Water | ALTA TENSIÓN / PELIGRO DE MUERTE / MATERIAL INFLAMABLE / PROHIBIDO FUMAR | High voltage, danger to life. Flammable material, no smoking |
+| wall_signs_es | High Water | HALDER Y CÍA / AGUA HONDA 1941 | Halder & Co., builders of the dam (invented; the same as on the turbine's plate) |
+| rail_signs | Night Express | Andersruh / Hinterwald / Obersee / Passhöhe / Sankt Veit / Letzi | Names of the stops (invented; the same as on the line plan in the train) |
+| rail_signs | Night Express | Wartesaal / Fahrkarten / Güter / Dienstraum | Waiting room. Tickets. Goods. Staff office |
+| rail_signs | Night Express | 1 / 2 | Numbers of the tracks. The timetable has bars instead of words |
 | neon letters (`far.neon`) | Check-In | INTERKOM, VELMIRA | Two invented firms on Frankfurt's roofs |
 
 The sets also hold the figures 0 to 9, stencilled.

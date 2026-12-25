@@ -1,5 +1,5 @@
 /** Baked light on the GPU: one colour and one direction atlas, summed from per-lamp tiles whenever a lamp changes. */
-import { POWER } from './power';
+import { CIRCUIT, POWER } from './power';
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../world/level';
 import { fingerprint } from '../../world/soup';
@@ -57,7 +57,7 @@ export class BakedLight {
   }
   private k = new Map<string, [bounced: number, direct: number]>();
   /** Lamp power in the realistic picture as a share of the classic one: per circuit from the bake, times what was fitted for the mission. */
-  power(circuit: string, direct = true) { return (this.k.get(circuit)?.[+direct] ?? 1) * (POWER[this.level.name] ?? 1); }
+  power(circuit: string, direct = true) { return (this.k.get(circuit)?.[+direct] ?? 1) * (POWER[this.level.name] ?? 1) * (CIRCUIT[this.level.name]?.[circuit] ?? 1); }
   /** `live` gives, for lamps drawn in real time, the share (0..1) that is taken over; their baked direct light gives way by as much. */
   weigh(live: Map<string, number>) {
     if (!this.ok) return; const x = this.b.exposure, f = G.uFlash.value, own = this.level.scene.userData.flashReal as THREE.Color | undefined /* what the flash layers are worth in this picture (linear), if a mission says so: moonlight beside a train is much weaker here than in classic */, fl: [number, number, number] = own ? [own.r, own.g, own.b] : [flashPow(f.r), flashPow(f.g), flashPow(f.b)]; let ch = false;

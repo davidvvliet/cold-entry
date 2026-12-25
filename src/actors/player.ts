@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Level } from '../world/level';
+import type { ClimbDef } from '../world/builder';
 import type { Surface } from '../core/mesh';
 
 export const R = 0.28, STAND = 1.78, CROUCH = 0.92;
@@ -17,8 +18,10 @@ export class Player {
   /** Pulling himself up: from, the top of the edge, and through a window also the floor behind it. */
   mantle: { from: THREE.Vector3; to: THREE.Vector3; over?: THREE.Vector3 | null; t: number; dur: number; low?: number; /** missing: moved by a script, up a ladder, and he stands still at the end */ slope?: number } | null = null; mustCrouch = false; private onSill = false; private easy = 0;
   private air = 0;
+  /** Hanging on rungs. `key`: the direction kept while W stays down after he stepped on, 0 until he lets go of the key once: on stepping on, and at a way out. */
+  hang: { c: ClimbDef; y: number; v: number; key: 0 | -1 | null; way: number; /** which way the stick was pushed when `key` was set */ was: number } | null = null; private off = false; private rung = 0;
   constructor(private level: Level) {}
-  place(p: { x: number; y: number; z: number }, yaw: number) { this.pos.set(p.x, p.y + 0.02, p.z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.eyeLag = this.prevEyeLag = this.lagV = 0; this.mantle = null; this.onSill = false; this.easy = 0; if (this.level.physics.overlaps(this.pos, R - 0.02, STAND, 0.2)) this.crouchT = this.prevCrouch = 1; /* put back under a low ceiling: standing up there would push him out through it */ }
+  place(p: { x: number; y: number; z: number }, yaw: number) { this.pos.set(p.x, p.y + 0.02, p.z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.eyeLag = this.prevEyeLag = this.lagV = 0; this.mantle = null; this.hang = null; this.off = false; this.onSill = false; this.easy = 0; if (this.level.physics.overlaps(this.pos, R - 0.02, STAND, 0.2)) this.crouchT = this.prevCrouch = 1; /* put back under a low ceiling: standing up there would push him out through it */ }
   get height() { return STAND + (CROUCH - STAND) * this.crouchT; }
   eyeHeight(c = this.crouchT) { return 1.65 + (0.78 - 1.65) * (c * c * (3 - 2 * c)); }
   /** Interpolated eye. */
@@ -36,10 +39,11 @@ export class Player {
     for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (free(m)) a = m; else b = m; } return a;
   }
   private stepT = 0;
-  step(dt: number, m: MoveCmd) {
+  step(dt: number, m: MoveCmd): void {
     const ph = this.level.physics; this.prev.copy(this.pos); this.prevCrouch = this.crouchT; this.prevLean = this.lean; this.prevEyeLag = this.eyeLag;
     if (this.dead) return this.deadStep(dt);
     if (this.mantle) return this.climb(dt);
+    if (this.hang || this.grab(m)) return this.rungs(dt, m);
     // stance
     const want = m.crouch || this.mustCrouch; let c = this.crouchT + (want ? 1 : -1) * dt * (want ? 6.5 : this.easy > 0 ? 2.4 : 5); c = Math.max(0, Math.min(1, c)); this.easy -= dt;
     // off a window sill: he straightens up once he is down, not with his head in the lintel
@@ -83,6 +87,44 @@ export class Player {
     if (g) { this.dist += d; const stride = this.inVent ? 0.62 : this.crouchT > 0.5 ? 0.68 : m.walk ? 0.78 : 1.28 + this.speed * 0.06; if (this.dist > stride) { this.dist = 0; this.foot ^= 1; const soft = m.walk || this.crouchT > 0.5; this.events.push({ type: 'step', surface: this.surface, soft, vent: this.inVent, loud: (this.inVent ? (m.walk ? 1.2 : 3.6) : m.walk ? (this.crouchT > 0.5 ? 0.6 : 1.3) : this.crouchT > 0.5 ? 2.4 : 9) * (this.inVent ? 1 : NOISE[this.surface] ?? 1) }); } }
     if (this.hurtT > 0) { this.hurtT -= dt; if (this.hurtT <= 0) this.hp = 1; }
   }
+  /** Does he get hold of rungs? In the air always, on his feet only when he walks towards them. */
+  private grab(m: MoveCmd): boolean {
+    const all = this.level.b.climbs; if (!all.length) return false; if (m.f <= 0.1) this.off = false;
+    for (const c of all) {
+      const lo = c.path[0][1], hi = c.path[c.path.length - 1][1], p = this.pos; if (p.y < lo - 0.1 || p.y > hi + 0.3) continue;
+      const q = railAt(c, p.y), d = Math.hypot(p.x - q[0], p.z - q[2]); if (d > 0.5) continue;
+      // after loading he counts as standing, though he hangs in a shaft: upright in the bend, one tick of collision would push him through the wall
+      const stands = this.grounded && !!this.level.physics.floor(p, 0.25, 0.4);
+      if (stands && (this.off || m.f <= 0.1 || d > 0.42 || p.y > hi - 0.4 || -Math.sin(this.yaw) * c.n[0] - Math.cos(this.yaw) * c.n[1] < 0.55)) continue;
+      const fell = Math.max(-2.2, Math.min(0.8, this.vel.y)); this.hang = { c, y: Math.max(lo, Math.min(hi, p.y)), v: this.grounded ? 0 : fell, key: stands || m.f <= 0.1 ? null : p.y > hi - 0.6 ? -1 : 0, way: c.exits.findIndex((e) => Math.abs(e.at - p.y) < 0.5), was: Math.sign(m.f) }; this.rung = 0; this.off = true; return true;
+    }
+    return false;
+  }
+  private rungs(dt: number, m: MoveCmd): void {
+    const h = this.hang!, c = h.c, lo = c.path[0][1], hi = c.path[c.path.length - 1][1], ph = this.level.physics, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); this.lean *= Math.max(0, 1 - dt * 10); this.inVent = false;
+    if (h.key !== null && (Math.abs(m.f) <= 0.1 || Math.sign(m.f) !== h.was)) h.key = null;
+    // off to the side, where he looks or steps
+    const f = Math.max(0, m.f), wx = -sy * f + cy * m.s, wz = -cy * f - sy * m.s, L = Math.hypot(wx, wz);
+    if (h.key === null && L > 0.2) for (const e of c.exits) {
+      if (Math.abs(e.at - h.y) > 0.32) continue; const dx = e.to[0] - this.pos.x, dz = e.to[2] - this.pos.z, D = Math.hypot(dx, dz); if ((wx * dx + wz * dz) / (L * D) < 0.72) continue;
+      tmp.copy(this.pos).setY(e.to[1] + 0.45); tmp2.set(e.to[0], e.to[1] + 0.45, e.to[2]); if (!ph.clear('move', tmp, tmp2)) continue;
+      const dur = 0.34 + D * 0.3 + Math.abs(e.to[1] - h.y) * 0.4; this.mantle = { from: this.pos.clone(), to: new THREE.Vector3(e.to[0], e.to[1] + 0.01, e.to[2]), over: null, t: 0, dur, low: this.crouchT, slope: Math.min(2.6, EXIT * dur * FORE / D) }; this.vel.set(0, 0, 0); this.hang = null; this.grounded = true; this.air = 0; return this.climb(dt);
+    }
+    // at the foot he steps off wherever he likes; only towards the rungs W climbs. Without this the last hand's breadth over the floor sent him up again when he walked to the door
+    if (h.key === null && h.y - lo < 0.35 && L > 0.2 && (wx * c.n[0] + wz * c.n[1]) / L < 0.55) { this.hang = null; this.off = true; this.vel.set(0, 0, 0); this.grounded = true; this.air = 0; return this.step(dt, m); }
+    // W up, or down when he looks well down; S down
+    const want = h.key ?? (m.f > 0.1 ? (this.pitch < -0.75 ? -1 : 1) : m.f < -0.1 ? -1 : 0); let v = want * (m.walk ? 0.62 : want < 0 ? 1.45 : 1.25) * m.slow;
+    // soft stop at the ends and at every way out he comes to
+    let end = want > 0 ? hi : lo; c.exits.forEach((e, i) => { if (i !== h.way && (e.at - h.y) * want > 0 && (e.at - end) * want < 0) end = e.at; }); const left = Math.abs(end - h.y); if (want) v = want * Math.min(Math.abs(v), Math.sqrt(2 * 3.2 * left) + 0.04);
+    h.v += (v - h.v) * Math.min(1, dt * (want ? 9 : 13)); const y0 = h.y; h.y = Math.max(lo, Math.min(hi, h.y + h.v * dt * (1 - 0.16 * Math.cos((h.y - lo) / RUNG * Math.PI))));
+    if (h.way >= 0 && Math.abs(c.exits[h.way].at - h.y) > 0.4) h.way = -1;
+    if (want && Math.abs(end - h.y) < 0.012) { const i = c.exits.findIndex((e) => e.at === end); if (i >= 0 && i !== h.way) { h.way = i; h.y = end; h.v = 0; h.key = 0; h.was = Math.sign(m.f); } }
+    const q = railAt(c, h.y), k = 1 - Math.exp(-dt * 9), sway = Math.sin((h.y - lo) / RUNG * Math.PI) * 0.014; q[0] -= c.n[1] * sway; q[2] += c.n[0] * sway; this.pos.set(this.pos.x + (q[0] - this.pos.x) * k, h.y, this.pos.z + (q[2] - this.pos.z) * k); this.vel.set(0, 0, 0); this.grounded = true; this.air = 0;
+    const low = c.tight || m.crouch || this.mustCrouch ? 1 : 0; this.crouchT += Math.max(-dt * 3, Math.min(dt * 5, low - this.crouchT)); const o = Math.abs(h.y - y0); this.speed += (o / dt - this.speed) * Math.min(1, dt * 14); this.still = this.speed < 0.15 ? this.still + dt : 0;
+    this.rung += o; if (this.rung > RUNG * 2) { this.rung = 0; this.surface = c.surface ?? 'metal'; this.foot ^= 1; this.events.push({ type: 'step', surface: this.surface, soft: true, vent: false, loud: m.walk ? 0.9 : 2.2 }); }
+    if (this.hurtT > 0) { this.hurtT -= dt; if (this.hurtT <= 0) this.hp = 1; }
+    if (h.y <= lo + 0.004 && want < 0) { this.hang = null; this.off = true; this.vel.set(0, 0, 0); }
+  }
   private tryMantle(m: MoveCmd): boolean {
     if (m.f <= 0.1) return false; const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), ph = this.level.physics; const maxUp = this.crouchT > 0.5 ? 1.35 : 2.25;
     // first as far as an arm reaches; then nearer, for a sill narrower than that when one stands right against the wall; last a hand's breadth to either side
@@ -122,9 +164,12 @@ export class Player {
   }
   /** 0 to 1 and back while climbing, for the camera. */
   strain(a: number, dt: number) { const q = this.mantle; if (!q || q.slope === undefined) return 0; const t = Math.max(0, Math.min(1, q.t + (a - 1) * dt / q.dur)); return (Math.sin(Math.PI * t)) ** 2; }
-  private deadStep(dt: number) { this.crouchT = Math.min(1.35, this.crouchT + dt * 2.6); this.lean += (0.9 - this.lean) * dt * 3; }
+  private deadStep(dt: number) { if (this.hang) { this.vel.y -= 12.8 * dt; this.pos.addScaledVector(this.vel, dt); if (this.level.physics.resolve(this.pos, R, CROUCH, this.vel).ground > 0.6) this.hang = null; } this.crouchT = Math.min(1.35, this.crouchT + dt * 2.6); this.lean += (0.9 - this.lean) * dt * 3; }
 }
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3(), hd = new THREE.Vector3(), HEAD = 0.2, LAG = 17;
 const sm = (t: number) => t * t * (3 - 2 * t);
+/** Rungs are 30 cm apart. */ const RUNG = 0.3;
+/** Where his feet are at this height. */
+function railAt(c: ClimbDef, y: number): [number, number, number] { const p = c.path; let i = 1; while (i < p.length - 1 && y > p[i][1]) i++; const a = p[i - 1], b = p[i], t = Math.max(0, Math.min(1, (y - a[1]) / ((b[1] - a[1]) || 1))); return [a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t]; }
 function accel(v: THREE.Vector3, wx: number, wz: number, k: number) { const w = Math.hypot(wx, wz); if (w < 1e-5) return; const nx = wx / w, nz = wz / w, add = w - (v.x * nx + v.z * nz); if (add <= 0) return; const a = Math.min(add, Math.max(w, 1.6) * k); v.x += nx * a; v.z += nz * a; }
 function accelAir(v: THREE.Vector3, wx: number, wz: number, dt: number) { v.x += (wx - v.x) * dt * 1.4; v.z += (wz - v.z) * dt * 1.4; }

@@ -1,7 +1,8 @@
 /** Building helpers and one-off props for mission 3. Pure: also runs in the offline baker. */
 import type { LevelBuilder } from '../../world/builder';
-import type { MeshBuilder, V3, Mat } from '../../core/mesh';
+import type { MeshBuilder, V2, V3, Mat } from '../../core/mesh';
 import { props } from '../../props/index';
+import * as fine from '../../core/hd/joinery';
 import { bx, cy, rod, drumZ, pic, col, frame, torus, chain, rngOf, M, type PropFn } from '../../props/kit';
 
 export interface Room { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
@@ -10,7 +11,7 @@ export interface TrimOpts { skirt?: Mat | null; h?: number; dado?: Mat | null; /
 /** Skirting, dado, panelling and cornice round a room. Finds the doorways by itself, so call it when every room is carved. */
 export function trim(b: LevelBuilder, r: Room, o: TrimOpts = {}) {
   const d = b.detail, H = r.y1 - r.y0;
-  const run = (y: number, h: number, t: number, mat: Mat, testY = y + h / 2) => {
+  const run = (y: number, h: number, t: number, mat: Mat, testY = y + h / 2, prof?: V2[]) => {
     for (const s of ['n', 's', 'w', 'e'] as const) {
       const alongX = s === 'n' || s === 's', a0 = alongX ? r.x0 : r.z0, a1 = alongX ? r.x1 : r.z1, c = s === 'n' ? r.z0 : s === 's' ? r.z1 : s === 'w' ? r.x0 : r.x1, out = s === 'n' || s === 'w' ? -1 : 1;
       const solid = (a: number) => { const p = c + out * 0.03, q = c - out * 0.03; return alongX ? !b.isAir([a, r.y0 + testY, p]) && b.isAir([a, r.y0 + testY, q]) : !b.isAir([p, r.y0 + testY, a]) && b.isAir([q, r.y0 + testY, a]); };
@@ -18,16 +19,19 @@ export function trim(b: LevelBuilder, r: Room, o: TrimOpts = {}) {
       for (let i = 0; i <= n; i++) {
         const a = a0 + (i + 0.5) * step, ok = i < n && solid(a);
         if (ok && from === null) from = a0 + i * step;
-        if (!ok && from !== null) { const to = a0 + i * step, L = to - from; if (L > 0.08) { const m = (from + to) / 2, w = c - out * t / 2; d.box(mat, alongX ? [L, h, t] : [t, h, L], alongX ? [m, r.y0 + y + h / 2, w] : [w, r.y0 + y + h / 2, m], { skip: alongX ? (out < 0 ? 'nz' : 'pz') : out < 0 ? 'nx' : 'px', tess: 1.1 }); } from = null; }
+        if (!ok && from !== null) { const to = a0 + i * step, L = to - from; if (L > 0.08 && prof && d.fine) { // a real profile, mitred where two walls meet
+          const inner = (e: number, s: number) => !b.isAir(alongX ? [e + s * 0.04, r.y0 + testY, c - out * 0.02] : [c - out * 0.02, r.y0 + testY, e + s * 0.04]) ? 1 : null, lo = from < a0 + 0.01 ? inner(from, -1) : null, hi = to > a1 - 0.03 ? inner(to, 1) : null, e = hi ? a1 : to;
+          const [at, yaw, a, z]: [V3, number, number | null, number | null] = s === 'n' ? [[from, r.y0 + y, c], 0, lo, hi] : s === 's' ? [[e, r.y0 + y, c], 180, hi, lo] : s === 'w' ? [[c, r.y0 + y, e], 90, hi, lo] : [[c, r.y0 + y, from], -90, lo, hi]; d.at(at, [0, yaw * Math.PI / 180, 0], () => fine.along(d, mat, prof, e - from!, a, z, { seed: from! * 0.37 }));
+        } else if (L > 0.08) { const m = (from + to) / 2, w = c - out * t / 2; d.box(mat, alongX ? [L, h, t] : [t, h, L], alongX ? [m, r.y0 + y + h / 2, w] : [w, r.y0 + y + h / 2, m], { skip: alongX ? (out < 0 ? 'nz' : 'pz') : out < 0 ? 'nx' : 'px', tess: 1.1 }); } from = null; }
       }
     }
   };
   const dy = o.dadoY ?? 0.92;
   if (o.panel) run(0, dy, 0.022, o.panel, 0.5);
-  if (o.skirt !== null) run(0, o.h ?? 0.17, 0.034, o.skirt ?? 'desk_wood', 0.08);
-  if (o.dado) run(dy, 0.055, 0.045, o.dado, dy + 0.03);
-  if (o.picture) run(H - 0.62, 0.035, 0.03, o.picture, H - 0.6);
-  if (o.cornice) { run(H - 0.09, 0.09, 0.17, o.cornice, H - 0.05); run(H - 0.17, 0.08, 0.1, o.cornice, H - 0.13); run(H - 0.23, 0.06, 0.045, o.cornice, H - 0.2); }
+  const P = fine.PROFILE; if (o.skirt !== null) run(0, o.h ?? 0.17, 0.034, o.skirt ?? 'desk_wood', 0.08, fine.skirting(o.h ?? 0.17, 0.034, o.skirt === 'marble_wall_b'));
+  if (o.dado) run(dy, 0.055, 0.045, o.dado, dy + 0.03, P.dado);
+  if (o.picture) run(H - 0.62, 0.035, 0.03, o.picture, H - 0.6, P.picture);
+  if (o.cornice && d.fine) run(H, 0, 0, o.cornice, H - 0.13, H > 2.75 ? P.cornice : P.cove); else if (o.cornice) { run(H - 0.09, 0.09, 0.17, o.cornice, H - 0.05); run(H - 0.17, 0.08, 0.1, o.cornice, H - 0.13); run(H - 0.23, 0.06, 0.045, o.cornice, H - 0.2); }
 }
 
 /** Tall sash window in the street wall (inside face z = 21.6, outside z = 22). */
@@ -40,10 +44,14 @@ export function sash(b: LevelBuilder, x: number, y: number, w: number, h: number
   for (const q of [0.25, 0.75]) d.box(f, [w, 0.028, 0.04], [x, y + h * q, z]);
   d.quad('glass_dirty#blend#two', [x + w / 2, y, z], [x - w / 2, y, z], [x - w / 2, y + h, z], [x + w / 2, y + h, z]);
   b.clipBox([w, h, 0.05], [x, y + h / 2, z], 0, { surface: 'glass', sight: false });
-  for (const s of [-1, 1]) d.box(f, [0.13, h + 0.16, 0.035], [x + s * (w / 2 + 0.065), y + h / 2 + 0.02, 21.585]);
-  d.box(f, [w + 0.3, 0.16, 0.05], [x, y + h + 0.08, 21.58]); d.box(f, [w + 0.26, 0.045, 0.14], [x, y - 0.02, 21.54]);
-  if (o.net) d.quad('curtain_net#blend#two', [x + w / 2, y + 0.02, 21.6], [x - w / 2, y + 0.02, 21.6], [x - w / 2, y + h, 21.6], [x + w / 2, y + h, 21.6]);
-  if (o.curtain) { const m = `curtain_${o.curtain}#two`, cw = w * (o.shut ?? 0.28); for (const s of [-1, 1]) drape(d, m, x + s * (w / 2 + 0.14 - cw / 2), y - 0.45, 21.5, cw + 0.16, h + 0.75); d.box('gold_frame', [w + 0.75, 0.05, 0.05], [x, y + h + 0.33, 21.5]); }
+  if (d.fine) d.at([x + w / 2, y, 21.6], [0, Math.PI, 0], () => { fine.architrave(d, f, w, h, 0.14, 0.036); d.at([-0.17, -0.043, 0], [0, 0, 0], () => fine.along(d, f, fine.SILL, w + 0.34, -1, -1)); });
+  else { for (const s of [-1, 1]) d.box(f, [0.13, h + 0.16, 0.035], [x + s * (w / 2 + 0.065), y + h / 2 + 0.02, 21.585]);
+  d.box(f, [w + 0.3, 0.16, 0.05], [x, y + h + 0.08, 21.58]); d.box(f, [w + 0.26, 0.045, 0.14], [x, y - 0.02, 21.54]); }
+  if (o.net && d.fine) fine.cloth(d, 'curtain_net#blend#two', x, y + 0.02, 21.62, w, h - 0.03, { fold: 0.07, deep: 0.012 }); else if (o.net) d.quad('curtain_net#blend#two', [x + w / 2, y + 0.02, 21.6], [x - w / 2, y + 0.02, 21.6], [x - w / 2, y + h, 21.6], [x + w / 2, y + h, 21.6]);
+  if (o.curtain && d.fine) { // hung from a brass pole, down to the floor, clear of the sill
+    let foot = y; while (foot > y - 1.3 && b.isAir([x, foot - 0.03, 21.45])) foot -= 0.01; const m = `curtain_${o.curtain}#two`, cw = w * (o.shut ?? 0.28) + 0.2, top = y + h + 0.3, rings: number[] = [];
+    for (const s of [-1, 1]) { const c = x + s * (w / 2 + 0.2 - cw / 2); fine.cloth(d, m, c, foot + 0.012, 21.43, cw, top - 0.03 - foot - 0.012, { seed: x + s, deep: 0.045 }); for (let i = 0; i < 7; i++) rings.push(c - cw / 2 + cw * (i + 0.5) / 7); } fine.pole(d, x, top, 21.43, w + 0.62, 21.6, rings);
+  } else if (o.curtain) { const m = `curtain_${o.curtain}#two`, cw = w * (o.shut ?? 0.28); for (const s of [-1, 1]) drape(d, m, x + s * (w / 2 + 0.14 - cw / 2), y - 0.45, 21.5, cw + 0.16, h + 0.75); d.box('gold_frame', [w + 0.75, 0.05, 0.05], [x, y + h + 0.33, 21.5]); }
   if (o.board) for (let i = 0; i < o.board; i++) d.box('castle_wood_b', [w + 0.36, 0.17, 0.03], [x + 0.03 * (i % 2), y + h * (0.18 + i * 0.62 / o.board), 21.55], { rot: [0, 0, i % 2 ? 0.06 : -0.04] });
 }
 /** Hanging cloth with folds, facing north. */
@@ -54,9 +62,9 @@ export function drape(d: MeshBuilder, m: Mat, x: number, y: number, z: number, w
 export function rail(b: LevelBuilder, p: V3, q: V3, o: { mat?: Mat; post?: boolean; h?: number; step?: number } = {}) {
   const d = b.detail, m = o.mat ?? 'desk_wood_b', h = o.h ?? 0.92, dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / (o.step ?? 0.21))), yaw = Math.atan2(-dz, dx), sl = Math.atan2(dy, L), len = Math.hypot(L, dy);
   const c: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
-  d.at([c[0], c[1] + h, c[2]], [0, yaw, 0], () => d.at([0, 0, 0], [0, 0, sl], () => { d.box(m + '#spec0.25', [len, 0.06, 0.09], [0, 0, 0], { bevel: 0.018, tess: 1.2 }); }));
+  d.at([c[0], c[1] + h, c[2]], [0, yaw, 0], () => d.at([0, 0, 0], [0, 0, sl], () => { if (d.fine) d.at([-len / 2, 0, 0], [0, 0, 0], () => fine.along(d, m + '#spec0.25', fine.HANDRAIL, len, 0, 0)); else d.box(m + '#spec0.25', [len, 0.06, 0.09], [0, 0, 0], { bevel: 0.018, tess: 1.2 }); }));
   if (Math.abs(dy) < 0.01) d.at([c[0], c[1] + 0.03, c[2]], [0, yaw, 0], () => d.box('marble_wall', [len, 0.06, 0.12], [0, 0, 0], { skip: 'ny', tess: 1.2 }));
-  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; d.lathe('plastic_white', [[0.026, 0.03], [0.026, 0.12], [0.014, 0.16], [0.034, 0.34], [0.013, 0.58], [0.024, 0.64], [0.024, h - 0.02]], [p[0] + dx * t, p[1] + dy * t, p[2] + dz * t], { seg: 5, tess: 9 }); }
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; d.lathe('plastic_white', d.fine ? [...fine.BALUSTER, [0.0235, h - 0.02]] : [[0.026, 0.03], [0.026, 0.12], [0.014, 0.16], [0.034, 0.34], [0.013, 0.58], [0.024, 0.64], [0.024, h - 0.02]], [p[0] + dx * t, p[1] + dy * t, p[2] + dz * t], { seg: 5, tess: 9 }); }
   if (o.post !== false) for (const e of [p, q]) { d.box(m, [0.105, h + 0.06, 0.105], [e[0], e[1] + (h + 0.06) / 2, e[2]], { bevel: 0.01, tess: 9, tint: 0.85 }); d.box(m, [0.15, 0.035, 0.15], [e[0], e[1] + h + 0.075, e[2]], { bevel: 0.01, tess: 9 }); d.sphere(m, 0.055, [e[0], e[1] + h + 0.135, e[2]], { seg: 8, rings: 5 }); }
   b.clipBox([len, 1.0, 0.1], [c[0], c[1] + 0.5, c[2]], 0, { surface: 'wood', sight: false, bullet: false, rot: [0, yaw, sl] });
 }
@@ -73,6 +81,13 @@ reg('m3_board', (b) => {
   b.tube(M.black, [[-0.7, 0.62, 0.09], [-0.72, 0.3, 0.09], [-0.7, 0, 0.09]], 0.04, { seg: 7 }); col(b, 1.8, 2.0, 0.16, 0, 0, 0.08, { surface: 'metal' });
 });
 /** Clockwork time switch with a brass dial. `o.set` 0..3 quarters of the dial. */
+/** Inside the flue, over the ash door: a crank on the wall, a rod down to the bolt behind the door, and a chain with a ring on the other arm. 0 = the foot of the flue, the wall at z 0, the room at +z behind it. */
+reg('m3_ashpull', (b) => {
+  const m = 'rust_metal_b'; b.box(m, [0.07, 0.11, 0.012], [0.1, 1.84, -0.006], { bevel: 0.003 }); b.cyl(m, 0.012, 0.012, 0.05, [0.1, 1.84, -0.03], { rot: [Math.PI / 2, 0, 0], seg: 7 }); b.box(m, [0.36, 0.028, 0.01], [0.1, 1.84, -0.045], { rot: [0, 0, 0.12], bevel: 0.003 });
+  b.tube(m, [[-0.06, 1.822, -0.045], [-0.075, 1.4, -0.03], [-0.075, 0.99, -0.012]], 0.006, { seg: 5 }); b.box(m, [0.05, 0.03, 0.03], [-0.075, 0.98, -0.015], { bevel: 0.003 });
+  for (let i = 0; i < 17; i++) b.box(m, [i & 1 ? 0.004 : 0.018, 0.036, i & 1 ? 0.018 : 0.004], [0.265, 1.84 - i * 0.031, -0.045], { tess: 9 });
+  b.tube(m, Array.from({ length: 13 }, (_, i): V3 => { const a = i / 12 * Math.PI * 2; return [0.265 + Math.sin(a) * 0.045, 1.275 + Math.cos(a) * 0.045, -0.045]; }), 0.007, { seg: 5 });
+});
 reg('m3_timer', (b, o = {}) => {
   bx(b, 'plastic_black#spec0.3', 0.15, 0.17, 0.05, 0, 0, 0.03, { bevel: 0.01 }); drumZ(b, 'brass#spec0.5', 0.062, 0.012, 0, 0.1, 0.06, { seg: 16 }); drumZ(b, 'bone_china', 0.053, 0.004, 0, 0.1, 0.068, { seg: 16 });
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; bx(b, M.black, 0.003, i % 3 ? 0.006 : 0.012, 0.001, Math.sin(a) * 0.045, 0.1 + Math.cos(a) * 0.045 - 0.004, 0.071); }
@@ -113,6 +128,8 @@ reg('m3_winch', (b, o = {}) => {
 reg('m3_lift', (b) => {
   const m = 'castle_wood_b'; bx(b, m, 1.06, 0.05, 0.86, 0, -0.05, 0); bx(b, m, 1.06, 0.04, 0.86, 0, 1.06, 0); for (const s of [-1, 1]) bx(b, m, 0.03, 1.06, 0.86, s * 0.515, 0, 0); bx(b, m, 1.06, 1.06, 0.03, 0, 0, -0.415);
   for (const s of [-1, 1]) for (const q of [0, 1.02]) bx(b, M.steel, 0.05, 0.04, 0.88, s * 0.53, q, 0); rod(b, 'sandbag', [0.4, 0, 0.33], [0.4, 1.06, 0.33], 0.016, { seg: 5 }); rod(b, 'sandbag', [0, 1.1, 0], [0, 1.9, 0], 0.02, { seg: 5 });
+  // the sill plate: the car's floor reaches to a finger's breadth from the hatch, or a foot would find the shaft between them
+  bx(b, M.steel, 1.0, 0.01, 0.1, 0, -0.01, 0.465); bx(b, m, 0.94, 0.04, 0.05, 0, -0.05, 0.455); for (const s of [-1, 0, 1]) bx(b, M.steel, 0.03, 0.03, 0.08, s * 0.42, -0.04, 0.47); col(b, 1.0, 0.05, 0.085, 0, -0.05, 0.4725);
   col(b, 1.06, 0.05, 0.86, 0, -0.05, 0); col(b, 1.06, 0.04, 0.86, 0, 1.06, 0); for (const s of [-1, 1]) col(b, 0.03, 1.06, 0.86, s * 0.515, 0, 0); col(b, 1.06, 1.06, 0.03, 0, 0, -0.415);
 });
 /** Skylight: a leaded ridge lantern over a 3 x 4 m well, wired glass thick with soot, lit from inside. Origin at roof level. */
@@ -135,7 +152,8 @@ reg('m3_city', (b) => {
   const row = (x0: number, x1: number, z: number, top: number, f: number, g: number, odds: number) => { let x = x0; while (x < x1) { const w = r.range(5.4, 7.6), h = top + r.range(-1.1, 1.3), dp = 8, cx = x + w / 2, zc = z - f * dp / 2; bx(b, dark(r.pick(['brick_b', 'brick_c', 'plaster_cracked_c']), g), w - 0.02, h + 6, dp, cx, -6, zc); for (let fl = 0; fl < 3; fl++) for (let i = 0; i < 3; i++) { const wx = x + w * (i + 0.5) / 3, wy = h - 2.3 - fl * 2.9; if (r.chance(odds)) lit(wx, wy, z + f * 0.03, 0.95, 1.5, f); else if (Math.abs(z) < 50) b.quad(dark('glass_dark', 0.08), [wx - f * 0.48, wy, z + f * 0.02], [wx + f * 0.48, wy, z + f * 0.02], [wx + f * 0.48, wy + 1.5, z + f * 0.02], [wx - f * 0.48, wy + 1.5, z + f * 0.02]); }
       const e = h + r.range(1.6, 2.6), sl = dark('roof_slate', g); b.quad(sl, [f > 0 ? x : x + w, h, z], [f > 0 ? x + w : x, h, z], [f > 0 ? x + w : x, e, zc], [f > 0 ? x : x + w, e, zc], { tess: 3 }); stack(x + w, h, zc + f * r.range(-1.5, 1.5), 0.7, r.range(1.6, 2.8), e - h + r.range(0.6, 1.5), g); if (r.chance(0.55) && Math.abs(z) < 50) aerial(x + w, e + 0.9, zc, 0.1); if (r.chance(0.25)) { bx(b, dark('plastic_white', 0.1), 1.3, 1.2, 0.8, cx, h + 0.35, z - f * 1.4); if (r.chance(0.5)) lit(cx, h + 0.55, z - f * 0.97, 0.9, 0.8, f); } x += w; } };
   row(-52, 84, 47, 11.8, -1, 0.07, 0.1); row(-60, 90, 68, 14, -1, 0.05, 0.1); row(-70, 100, 96, 17, -1, 0.03, 0.12); row(-58, 86, -21, 9.6, 1, 0.05, 0.13); row(-70, 96, -44, 11.4, 1, 0.05, 0.12); row(-80, 110, -74, 14, 1, 0.03, 0.12); row(-60, -13, 14, 9.0, 1, 0.05, 0.05); row(37, 80, 14, 9.4, 1, 0.05, 0.05);
-  const block = (x: number, z: number, w: number, d: number, h: number, odds: number) => { bx(b, dark('concrete_wall', 0.03), w, h + 8, d, x, -8, z); const f = z < 10 ? 1 : -1, n = Math.floor(w / 3), m = Math.floor(h / 3); for (let i = 0; i < n; i++) for (let j = 3; j < m; j++) if (r.chance(odds)) { const wx = x - w / 2 + (i + 0.5) * w / n, wy = j * 3, zz = z + f * (d / 2 + 0.05); b.quad(r.pick(['curtain_net#glow0.7', 'bed_linen#glow0.6', 'curtain_red#glow0.5']), [wx - f * 0.9, wy, zz], [wx + f * 0.9, wy, zz], [wx + f * 0.9, wy + 1.3, zz], [wx - f * 0.9, wy + 1.3, zz]); } bx(b, 'painted_metal_red#glow1', 0.5, 0.5, 0.5, x, h + 0.4, z); };
+  const block = (x: number, z: number, w: number, d: number, h: number, odds: number) => {
+    bx(b, dark('concrete_wall', 0.03), w, h + 8, d, x, -8, z); const f = z < 10 ? 1 : -1, n = Math.floor(w / 3), m = Math.floor(h / 3); for (let i = 0; i < n; i++) for (let j = 3; j < m; j++) if (r.chance(odds)) { const wx = x - w / 2 + (i + 0.5) * w / n, wy = j * 3, zz = z + f * (d / 2 + 0.05); b.quad(r.pick(['curtain_net#glow0.7', 'bed_linen#glow0.6', 'curtain_red#glow0.5']), [wx - f * 0.9, wy, zz], [wx + f * 0.9, wy, zz], [wx + f * 0.9, wy + 1.3, zz], [wx - f * 0.9, wy + 1.3, zz]); } bx(b, 'painted_metal_red#glow1', 0.5, 0.5, 0.5, x, h + 0.4, z); };
   block(-46, -128, 20, 14, 52, 0.16); block(4, -150, 17, 17, 66, 0.15); block(62, -120, 24, 12, 44, 0.18); block(-60, 150, 22, 14, 48, 0.16); block(30, 165, 18, 18, 72, 0.14); block(92, 140, 26, 14, 40, 0.18); block(132, -10, 14, 26, 50, 0.1); block(-118, 30, 14, 24, 46, 0.1);
   bx(b, dark('castle_stone', 0.05), 6, 30, 6, 44, -6, -58); b.cyl(dark('roof_slate', 0.05), 4.2, 0.05, 17, [44, 32.5, -58], { seg: 8 }); // a church
   for (const [x, w] of [[7, 9], [17, 7], [25, 9]]) b.quad('light_cone#add#two#glow0.14', [x - w / 2, 19, 26.5], [x + w / 2, 19, 26.5], [x + w * 0.22, 6, 26.5], [x - w * 0.22, 6, 26.5], { uv: [[0, 0], [1, 0], [1, 1], [0, 1]] }); // floodlights over the edge of the parapet
