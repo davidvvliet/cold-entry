@@ -36,7 +36,7 @@ export function people(g: Game, rule: Belong) {
     g.every(0.3, () => { const i = at(); if (i === now || !n.alive || n.frozen || n.mode !== 'routine' || rule.busy(n)) return; now = i; const e = n as unknown as { calmPose: boolean; path: unknown[] }; n.d.route = plan[i][1]; n.stop = 0; e.calmPose = false; e.path = []; n.state.pose = 'stand'; }); return n;
   };
   const c = CUE;
-  man('sarkany', 'General Sarkany', 'officer', 'none', 2, 2, [[c.toBar, [s('g_seat', E, 'sit')]], [c.fromBar, [s('g_bar', E, 'drink')]], [c.leave, [s('g_seat', E, 'sit')]], [c.throne, [s('g_wing')]], [c.curtain + 16, [s('g_throne', E, 'sit')]], [E, [s('g_after', 14), s('g_exit')]]], { sight: 0.7, speed: 1.35, hp: 2 }, { hat: true });
+  man('sarkany', 'General Sarkany', 'officer', 'none', 2, 2, [[c.toBar, [s('g_seat', E, 'sit', { near: 0.95 })]], [c.fromBar, [s('g_bar', E, 'drink')]], [c.leave, [s('g_seat', E, 'sit', { near: 0.95 })]], [c.throne, [s('g_wing')]], [c.curtain + 16, [s('g_throne', E, 'sit')]], [E, [s('g_after', 14), s('g_exit')]]], { sight: 0.7, speed: 1.35, hp: 2 }, { hat: true });
   man('racz', 'Racz, his shadow', 'suit', 'skorpion', 1, 3, [[c.toBar, [s('r_door')]], [c.fromBar, [s('r_bar')]], [c.leave, [s('r_door')]], [c.trap, [s('r_wing')]], [E, [s('r_wait', 12), s('g_exit')]]], { speed: 1.42, tough: true });
   man('imre', 'Imre', 'suit', 'p1', 3, 1, [[c.dark, [s('i_door', 40), s('i_se', 6), s('i_door', 30)]], [c.leave, [s('i_se', 7), s('i_s', 9), s('i_sw', 6), s('i_w', 8), s('i_sw', 3), s('i_s', 5), s('i_door', 16)]], [E, [s('i_door', 24), s('i_s', 12)]]]);
   man('dobos', 'Dobos', 'suit_grey', 'p1', 4, 0, [[c.dark, [s('d_1', 16), s('d_2', 11), s('d_3', 14)]], [E, [s('d_3', 18, 'smoke'), s('h_house', 12), s('d_1', 14)]]]);
@@ -51,12 +51,12 @@ export function people(g: Game, rule: Belong) {
   man('ugo', 'Ugo, at the trap', 'engineer', 'none', 1, 3, [[c.change, [s('u_bench', 40, 'sit'), s('u_lift', 14, 'operate'), s('u_pass', 6)]], [c.trap + 6, [s('u_lift', E, 'operate')]], [E, [s('u_bench', 30, 'sit'), s('u_lift', 20)]]]);
   man('ines', 'Ines, wardrobe', 'hostage_f', 'none', 3, 2, [[c.change, [s('w_table', 34, 'operate'), s('w_rail', 14, 'operate'), s('w_iron', 26, 'operate')]], [c.ball, [s('w_wing')]], [E, [s('w_iron', 30, 'operate'), s('w_table', 30, 'operate')]]]);
   man('corti', 'Corti, the orchestra inspector', 'suit_grey', 'none', 2, 1, [[c.dark - 22, [s('c_band', 24, 'clipboard'), s('c_door', 20)]], [E, [s('c_pit', E, 'clipboard')]]], { knows: 'tails' });
-  man('nella', 'Nella, cello', 'guest_f', 'none', 4, 1, [[c.dark - 26, [s('n_band', E, 'read')]], [E, [s('n_pit', E, 'sit')]]], { sight: 0.6 });
+  man('nella', 'Nella, cello', 'guest_f', 'none', 4, 1, [[c.dark - 26, [s('n_band', E, 'read')]], [E, [s('n_pit', E, 'sit', { near: 0.8 })]]], { sight: 0.6 });
   // ---- front of house
   man('orsini', 'Orsini, the maitre', 'suit', 'none', 0, 1, [[E, [s('o_salon', 26), s('o_serve', 10), s('o_salon', 18), s('o_bar', 12), s('o_foyer', 20)]]], { knows: 'waiter' });
   man('fausto', 'Fausto, at the bar', 'waiter', 'none', 2, 3, [[E, [s('b_bar', E, 'operate')]]], { sight: 0.7 });
   man('beppe', 'Beppe, waiter', 'waiter', 'none', 1, 0, [[c.dark, [s('p_1', 14), s('p_2', 12), s('p_3', 9, 'operate')]], [E, [s('p_3', 30, 'operate'), s('p_1', 12)]]], { sight: 0.7 });
-  man('contessa', 'the Contessa', 'guest_f', 'none', 3, 0, [[c.dark - 8, [s('q_1', 30), s('q_2', 24), s('q_1', 24)]], [c.applause, [s('q_box', E, 'sit')]], [E, [s('q_1', 40, 'drink'), s('q_2', 30)]]], { knows: 'domino' });
+  man('contessa', 'the Contessa', 'guest_f', 'none', 3, 0, [[c.dark - 8, [s('q_1', 30), s('q_2', 24), s('q_1', 24)]], [c.applause, [s('q_box', E, 'sit', { near: 0.95 })]], [E, [s('q_1', 40, 'drink'), s('q_2', 30)]]], { knows: 'domino' });
   man('pia', 'Pia, at the cloakroom', 'hostage_f', 'none', 0, 3, [[c.dark, [s('a_count', 34), s('a_rail', 9, 'operate')]], [E, [s('a_count', 30, 'read'), s('a_break', 26), s('a_count', 24, 'read')]]]);
   // ---- on the stage
   man('moroni', 'Moroni, tenor', 'king', 'none', 4, 3, [[c.dark, [s('m_wing', E, 'read')]], [c.black, [s('m_sing')]], [c.ball, [s('m_wing')]], [c.take, [s('m_sing')]], [c.take + 12, [s('m_table')]], [c.shot - 6, [s('m_side')]], [c.trap, [s('m_aim')]], [E, [s('m_sing')]]], { sight: 0.35 });

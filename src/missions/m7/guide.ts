@@ -1,0 +1,32 @@
+/** Normal: one sentence at a time, for the way with the tape. It reads what is plugged and what is on, so it also fits when the player does it in another order. */
+import type { Game } from '../../game';
+import type { Rules } from './rules';
+import { D_LAND, DT_, K, P, R, S, T } from './plan';
+
+export function guide(g: Game, r: Rules) {
+  const tv = r.tv, s = tv.s, v = r.v, p = g.player.pos, inRoom = () => p.y > -0.3 && p.y < 2 && p.x > 6.4 && p.z < 4.6 && p.z > -6.4, archive = () => p.y > -0.3 && p.y < 2 && p.z > 6.4; let seen = false;
+  g.guide(() => {
+    const e = g.get('kubat')!, out = e.dead || (e.stop === 3 && e.pos.x > 7), home = !v.goal;
+    if (!home) {
+      if (p.y < D_LAND + 1) return null; if (p.y < R - 0.4) return p.x < -13.5 ? 'Up the outside stair to the restaurant and on to the platform.' : 'Up the cable riser: under the floor of the apparatus room, west side, then the ladder to the top.';
+      if (p.y < P - 0.5) return p.x < -13.6 ? 'Up the stair to the aerial platform. The sentry goes round; go behind him.' : 'You are above the kitchen. The outside stair is in the west. The man in here walks along the windows.'; return 'The rope hangs at the davit in the east.';
+    }
+    if (v.main && !v.reserve) return 'The main transmitter is tripping. Now the crystal of the reserve, the dark cabinet beside it.'; if (v.reserve && !v.main) return 'Now the cooling valve of the main transmitter, low on its back.';
+    if (p.y < D_LAND + 1.5 && p.y < -2) return 'Up the stair on your right, then the ladder into the cable floor.';
+    if (v.tape) {
+      if (s.vtr[2].air) return s.cords.TX !== 'V3' ? 'Patch bay: cord from recorder 3, plug it into the transmitter.' : 'The switch clock beside the patch bay: set recorder 3 to start at six.';
+      if (inRoom()) return 'Put the rehearsal tape on recorder 3, the one by the wall.'; if (archive()) return 'The floor plate in the cage is bolted from this side. It leads back under the apparatus room.'; return out ? 'The engineer is out. Up into the apparatus room.' : 'Wait under the floor until the engineer goes out to smoke.';
+    }
+    if (archive()) return v.cage ? 'The rehearsal tape lies on the table in the cage.' : 'The cage is at the east end. Pick the lock.';
+    const play = [0, 1, 2].find((i) => s.vtr[i].mode === 'play' && !(i === 0 && s.cords.D2 === 'V1') && tv.onAir(i).includes(3));
+    if (play !== undefined) return 'The guards see an empty south corridor. The clock in that picture stands still, so be quick: door in the west wall, along the south corridor, last door on the left.';
+    if (inRoom()) {
+      const i = [1, 2, 0].find((k) => s.cords['I' + (k + 1)] === 'C3'); if (i === undefined) return s.hand === 'C3' ? 'Plug it into the input of recorder 2.' : 'Patch bay on the west wall: take the cord from camera 3, the south corridor.';
+      const m = s.vtr[i]; if (m.mode === 'rec') return m.frames.length < 24 ? 'It is recording. Ten seconds at least, and nobody may walk through the picture.' : 'That is enough. Stop recording.';
+      if (m.frames.length < 20) return tv.seen[2].who.length ? 'Somebody is in the corridor. Wait until the picture is empty.' : `Press record on recorder ${i + 1} while the corridor is empty.`; if (m.mode === 'stop') return `Press play on recorder ${i + 1}.`; return s.hand === 'V' + (i + 1) ? 'Plug it into guard monitor 3.' : `Cord from recorder ${i + 1}, plug it into guard monitor 3.`;
+    }
+    if (p.y > K - 0.3 && p.y < T - 0.3) { if (s.cords.D2 === 'V1') seen = true; if (out) return 'He is outside. The grille in the south-east corner of the room opens from below.'; return seen ? 'He has put a tape of the empty corridor on the guards\' monitor. Wait until he is outside.' : 'East, under the apparatus room. Look up through the grille: the engineer wants to smoke, and there is a camera in his way.'; }
+    if (p.y > DT_ - 0.2 && p.y < S - 0.4) return 'You are above the lower corridor. The grille in the west leads down to it.';
+    return null;
+  });
+}

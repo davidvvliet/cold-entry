@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cold Entry</title>
+<script>addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT'){var k='ce-again',n=+(sessionStorage.getItem(k)||0);if(n<4){sessionStorage.setItem(k,n+1);setTimeout(function(){location.reload()},700*(n+1))}}},true)</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23060709'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%23b3261e'/%3E%3C/svg%3E"><meta name="description" content="A first-person stealth game. 1980s, a silenced pistol, five ways in.">
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden;user-select:none;-webkit-user-select:none}canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;image-rendering:pixelated}#ui{cursor:default}</style></head>
 <body><canvas id="game"></canvas><canvas id="ui"></canvas><script type="module" src="/src/main.ts"></script></body></html>

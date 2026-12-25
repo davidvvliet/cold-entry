@@ -1,0 +1,32 @@
+// DEAD AIR. The paper plan (floors, cameras, rounds, times) is the comment at the top of ./m7/plan.ts
+import type { LevelBuilder } from '../world/builder';
+import type { Game, MissionInfo } from '../game';
+import { build as tower } from './m7/build';
+import { cables } from './m7/cables';
+import { decor } from './m7/decor';
+import { dress } from './m7/dress';
+import { lamps } from './m7/lamps';
+import { marks, people } from './m7/people';
+import { Rules } from './m7/rules';
+import { Sky } from './m7/sky';
+import { exterior } from './m7/exterior';
+import { guide } from './m7/guide';
+import { Screens } from './m7/screens';
+export { bot } from './m7/bot';
+
+export const info: MissionInfo = {
+  id: 'm7_deadair', order: 7, title: 'DEAD AIR', place: 'Television tower, Moravan capital', date: '9 March 1989, 05:10', line: 'The guards watch monitors. A monitor shows what is plugged into it.',
+  brief: [
+    'At six o\'clock General Straka goes on television and takes over the country. Studio 2, two hundred metres up, over the fog. His own men hold the tower since midnight.',
+    'You have come up the cable shaft. Any of these will do: the general, his announcer, both transmitters, or a different tape at six. An engineer we know says there is a rehearsal from 04:20 in the archive, and that it is a disaster.',
+    'Six cameras watch the corridors. The men sit in front of their monitors and trust them. The same engineer goes out to smoke when he is not allowed to. Have a look how he does it.',
+    'Afterwards: the window cleaners have left a rope on the aerial platform.',
+  ],
+  notes: ['Cameras: T floor north, east, south. S floor lobby, south, west.', 'Rehearsal tape: archive, in the cage.', 'Two transmitters: the main one is cooled by water, the reserve runs on a crystal.'],
+  fog: { color: '#1b2230', near: 30, far: 215, max: 0.9 }, sky: { top: '#060912', horizon: '#2a3040', stars: 0.6, clouds: 0.3 }, pistol: { mags: [8, 8], chambered: true, suppressor: 'good', jams: 0.5 }, start: 'start', par: 780, expertNote: 'Every recorder records once.',
+};
+export function build(b: LevelBuilder) { tower(b); lamps(b); dress(b); cables(b); exterior(b); decor(b); marks(b); }
+export function start(g: Game) {
+  const rules = new Rules(g); people(g, rules.tv); new Screens(g, rules); new Sky(g); guide(g, rules);
+  Object.assign(window, { m7: rules });
+}

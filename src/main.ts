@@ -1,3 +1,4 @@
+import { again } from './core/again';
 import './core/net';
 import * as THREE from 'three';
 import { Pipeline, defaultGrade } from './core/pipeline';
@@ -108,7 +109,7 @@ function dot() { const c = ui.c; if (screen !== 'play') return; if (settings.lev
 function switching() { const c = ui.c, x = 44, y = ui.h - 40, say = picture.busy ? '' : picture.error || note; if (!say && !picture.busy) return; if (screen === 'play' && (picture.busy || ui.el.style.display === 'none')) { ui.show(true); c.clearRect(0, 0, ui.w, ui.h); } /* the dot and the hints of Normal, drawn just before, stay */ if (say) { c.shadowColor = '#000'; c.shadowBlur = 3; ui.text(say, x, screen === 'play' ? 30 : y, 11, '#c2bdab'); c.shadowBlur = 0; return; } ui.text('Loading ' + picture.what, x, y, 10, '#8a8574'); ui.line(x, y + 8, 220, '#24231f'); ui.line(x, y + 8, 220 * picture.progress, '#b3261e'); }
 let manual = false;
 (async () => {
-  apply(); if (settings.picture === 'real' && !q.has('classic')) await setPicture('real'); mods = (await Promise.all(missions.map((m) => m.load()))).sort((a, b) => a.info.order - b.info.order); const auto = q.get('auto');
+  apply(); if (settings.picture === 'real' && !q.has('classic')) await setPicture('real'); mods = (await Promise.all(missions.map((m) => again(/^(?!.*\/hd-)/, m.load)))).sort((a, b) => a.info.order - b.info.order); const auto = q.get('auto');
   if (auto) { const m = mods.find((x) => x.info.id === auto) ?? mods[+auto - 1]; settings.level = q.has('expert') ? 'expert' : q.has('normal') ? 'normal' : 'hard'; expert = q.has('expert'); pick = mods.indexOf(m); await launch(m, null); if (q.has('manual')) { manual = true; pipe.fade = 1; ui.show(false); } }
   else { backdrop = new Backdrop(pipe); backdrop.start(); go('title'); }
   // hooks for automated playtests

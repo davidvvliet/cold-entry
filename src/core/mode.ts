@@ -1,3 +1,4 @@
+import { again } from './again';
 import type * as THREE from 'three';
 import type { Pipeline } from './pipeline';
 
@@ -39,7 +40,7 @@ export class ModeSwitch {
       try {
         await this.fade(0);
         if (to === 'real') {
-          if (!p.real) { this.what = 'the realistic picture'; const { createRealView } = await import('./hd/index'); p.real = await createRealView(p, (f, w) => { this.progress = f * 0.3; this.what = w; }); }
+          if (!p.real) { this.what = 'the realistic picture'; const { createRealView } = await again(/./, () => import('./hd/index')); p.real = await createRealView(p, (f, w) => { this.progress = f * 0.3; this.what = w; }); }
           p.real.setQuality(this.quality); const s = this.scenes(); if (s) await p.real.prepare(s.world, s.view, (f, w) => { this.progress = 0.3 + f * 0.7; this.what = w; }); p.real.cut();
         }
         p.setMode(to);

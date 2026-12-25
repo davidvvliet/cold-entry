@@ -9,7 +9,7 @@ import { Stagecraft } from './stagecraft';
 export type How = 'pistol' | 'sun' | 'drink' | 'shot' | 'hands';
 export interface Goals { score?: boolean; box?: boolean; live?: boolean; tray?: boolean; dosed?: boolean; served?: number; how?: How; dead?: number; found?: boolean; fell?: boolean; cp?: string[]; ashore?: boolean }
 /** Wardrobe places: where one reaches for the clothes, and what hangs there at first. */
-const PLACES: Record<string, { at: V3; has: Wear }> = { locker: { at: [LOCKER[0] + 0.25, C + 1.15, LOCKER[2]], has: 'stagehand' }, tails: { at: [TAILS[0], TAILS[1] + 1.2, TAILS[2] - 0.1], has: 'tails' }, jackets: { at: [JACKETS[0], C + 1.3, JACKETS[2] + 0.1], has: 'waiter' }, cloaks: { at: [CLOAKS[0] - 0.1, C + 1.25, CLOAKS[2]], has: 'domino' }, cloaks2: { at: [CLOAKS2[0] + 0.1, B + 1.25, CLOAKS2[2]], has: 'domino' } };
+const PLACES: Record<string, { at: V3; has: Wear }> = { locker: { at: [LOCKER[0] + 0.25, C + 1.15, LOCKER[2]], has: 'stagehand' }, tails: { at: [TAILS[0], TAILS[1] + 1.2, TAILS[2] - 0.1], has: 'tails' }, jackets: { at: [JACKETS[0], C + 1.3, JACKETS[2] + 0.1], has: 'waiter' }, cloaks: { at: [CLOAKS[0] - 0.36, C + 1.25, CLOAKS[2]], has: 'domino' }, cloaks2: { at: [CLOAKS2[0] + 0.36, B + 1.25, CLOAKS2[2]], has: 'domino' } };
 export const place = (id: string): V3 => PLACES[id].at;
 export const RULES = new WeakMap<Game, Rules>();
 /** Benches, and an empty seat in box 4. */

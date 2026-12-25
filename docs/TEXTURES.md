@@ -1,6 +1,6 @@
 # Textures
 
-321 textures in `public/tex`, described by `src/core/materials.json`. 222 use at least one external source, 99 are drawn entirely in code.
+346 textures in `public/tex`, described by `src/core/materials.json`. 222 use at least one external source, 124 are drawn entirely in code.
 
 Every external source below is **CC0 1.0 (public domain dedication)**: free to use, change and redistribute, no attribution required.
 - Poly Haven licence: https://polyhaven.com/license
@@ -45,8 +45,8 @@ Needs Python 3 with numpy and Pillow. Lettering uses the fonts installed on macO
 | [Poly Haven: concrete_slab_wall](https://polyhaven.com/a/concrete_slab_wall) | concrete_wall_c, pen_concrete |
 | [Poly Haven: concrete_moss](https://polyhaven.com/a/concrete_moss) | algae_concrete, waterline_concrete |
 | [Poly Haven: european_walnut_veneer_04](https://polyhaven.com/a/european_walnut_veneer_04) | office_panel |
-| [Poly Haven: rosewood_veneer1](https://polyhaven.com/a/rosewood_veneer1) | coach_door, coach_door_c, coach_mahogany, coach_maple, coach_walnut, desk_wood_b, gun_grip_wood |
-| [Poly Haven: teak_veneer](https://polyhaven.com/a/teak_veneer) | coach_boards, coach_boards_b, coach_door_b, coach_maple, cork_board, desk_wood, door_office, office_panel_b |
+| [Poly Haven: rosewood_veneer1](https://polyhaven.com/a/rosewood_veneer1) | coach_door, coach_door_c, coach_maple, coach_walnut, desk_wood_b, gun_grip_wood |
+| [Poly Haven: teak_veneer](https://polyhaven.com/a/teak_veneer) | coach_boards, coach_boards_b, coach_door_b, coach_mahogany, coach_maple, cork_board, desk_wood, door_office, office_panel_b |
 | [Poly Haven: dark_wood](https://polyhaven.com/a/dark_wood) | office_wall_lower, office_wall_lower_b |
 | [Poly Haven: old_wooden_floor_01](https://polyhaven.com/a/old_wooden_floor_01) | floorboards |
 | [Poly Haven: herringbone_parquet](https://polyhaven.com/a/herringbone_parquet) | parquet |
@@ -147,6 +147,6 @@ Needs Python 3 with numpy and Pillow. Lettering uses the fonts installed on macO
 | [Cleveland Museum of Art 169651: Andrea Appiani, Portrait of a Musician, c. 1800 (frame only)](https://openaccess-api.clevelandart.org/api/artworks/169651) | gold_frame |
 
 ## Drawn entirely in code
-alps, bare_branch, bare_branch_b, bathroom_tile, bathroom_tile_green, binders, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, bone_china, book_old, books, bottle_glass, bullet_hole_glass, bullet_hole_metal, bullet_hole_wood, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, carpet_blue, ceiling_tile, ceiling_tile_b, ceiling_vent, chain_link, chrome, clock_face, coach_laminate, coach_notices, coach_painted, coach_plates, coach_roof, coach_skin_blue, coach_skin_ochre, coach_skin_red, coach_tiles, crt_cam_a, crt_cam_b, crt_cam_c, crt_static, crt_text, dust, facade_night, face_a, face_b, face_c, face_d, face_e, face_f, fog_wisp, footprint_snow, frost_pane, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, hair_blond, hair_dark, hair_grey, lamp_panel_off, lamp_panel_on, leaf, light_cone, light_glow, map_wall, muzzle_flash_a, muzzle_flash_b, newspaper, paper_stack, plush_blue, poster_a, poster_b, poster_c, poster_d, radar_screen, raindrop, raised_floor, scorch, shadow_blob, sign_exit, sign_restricted, skin_base, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, wall_partition, water_dark, window_city_night, woodchip
+alps, bare_branch, bare_branch_b, bathroom_tile, bathroom_tile_green, binders, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, bone_china, book_old, books, bottle_glass, bullet_hole_glass, bullet_hole_metal, bullet_hole_wood, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, carpet_blue, ceiling_tile, ceiling_tile_b, ceiling_vent, chain_link, chrome, clock_face, coach_laminate, coach_notices, coach_painted, coach_plates, coach_roof, coach_skin_blue, coach_skin_ochre, coach_skin_red, coach_tiles, crt_cam_a, crt_cam_b, crt_cam_c, crt_static, crt_text, dust, facade_night, face_a, face_b, face_c, face_d, face_e, face_f, fir_snow, fog_wisp, footprint_snow, frost_pane, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, hair_blond, hair_dark, hair_grey, lamp_panel_off, lamp_panel_on, leaf, light_cone, light_glow, m7_acoustic, m7_alu, m7_bay, m7_card, m7_carpet, m7_cyc, m7_door, m7_door_t, m7_emblem, m7_enamel, m7_hammer, m7_label, m7_laminate, m7_leatherette, m7_louvre, m7_poster, m7_rota, m7_rounds, m7_signs, m7_slats, m7_spines, m7_terrazzo, m7_veneer, m7_vtr, map_wall, muzzle_flash_a, muzzle_flash_b, newspaper, paper_stack, plush_blue, poster_a, poster_b, poster_c, poster_d, radar_screen, raindrop, raised_floor, scorch, shadow_blob, sign_exit, sign_restricted, skin_base, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, wall_partition, water_dark, window_city_night, woodchip
 
 All names, brands, places, arms, flags and faces are invented.

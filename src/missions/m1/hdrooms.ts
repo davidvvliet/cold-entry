@@ -2,7 +2,7 @@ import type { RoomTable } from '../../core/hd/fitout';
 export default {
   style: 'office',
   skins: [
-    { mat: 'woodchip', size: 0.45 }, // chips of 5 to 10 mm
+    { mat: 'woodchip', size: 1.15 }, // chips of 3 to 10 mm
     { mat: 'garage_wall_stripe', size: [2.6, 2.9], top: -5.1 }, // grey paint to 1.3 m with the red stripe over it, bare concrete above; the picture used to start again at eye height
     { mat: 'tread_plate', size: 0.4 }, { mat: 'tread_plate_b', size: 0.6 }, // bars of 3 cm
     { mat: 'carpet_exec', to: 'carpet_exec_b', in: ['suite'] }, // green to the walnut: with red wool and warm lamps the whole room was one pink

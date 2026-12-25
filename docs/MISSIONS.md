@@ -1,4 +1,4 @@
-# The five missions
+# The missions
 
 Maps are small and dense (roughly 35 x 45 m, two or three storeys), 8-15 minutes for someone who knows them, much longer the first time.
 
@@ -74,3 +74,16 @@ Sleeping car train 311 over the Alps, February 1985, 01:40, snow. The courier Re
 **When it is missed:** three men with torches walk the train from the tail to the engine and open every room that is not bolted. It ends when they have been through.
 **Exit:** jump into the snow on a ramp, or step off the coach that was left behind. **Expert:** the train is late by an unknown amount; the kilometre boards beside the line give the true time.
 **For whoever builds on it:** the train stands still and `world.ts` moves everything else by one number, the distance run. `cull.ts` draws only the coach you are in and what its open doors show. `sway.ts` moves what hangs. `sky`, moon and station light come through one animated layer (`uFlash`).
+
+## 7. DEAD AIR  `m7_deadair`
+The television tower of the Moravan capital, 9 March 1989, 05:10. At six General Straka reads out a coup from Studio 2, two hundred metres up, over the fog. It must not go out.
+
+**The idea: the guards watch monitors, and a monitor only shows what is plugged into it.** Six cameras watch the corridors. In the apparatus room stand three tape recorders and a patch bay with labelled sockets. Record a quiet corridor, plug the tape into the guards' desks, and walk through while they look at an empty floor.
+- The engineer shows the trick himself, because he wants to smoke on the ledge: the player lies under the raised floor and sees it through a grille.
+- What gives a tape away: the clock in the picture, the watchman who turns his key there and is not in it, a man who comes by twice, a loop that is too short. The officer stays on a picture that bothers him, the small red lamp on that camera stays lit, he gets up, telephones, and one man goes to look. Only after 3 doubts (Normal 4, Expert 2) is it the alarm.
+- A camera can be shot out and a corridor put in the dark. Both count as one doubt.
+- Ways to do it: the **general** at his cigarette on the balcony; the **announcer**, sick with nerves, at the washbasin; both **transmitters**, the cooling valve of the main one and the crystal of the reserve; or a **different tape** at six, the rehearsal locked in the archive cage, on recorder 3 with the switch clock set.
+**Places:** cable shaft and the crawl among the cables; transmitter hall, apparatus room, tape archive, plant; lobby with the officer's glass booth, guardroom, green room, make-up, control room, Studio 2, the director's office, washroom; the revolving restaurant with chairs on the tables; the aerial platform; an outside ledge and stair.
+**Ways in and through:** the riser with crawls over both corridors and into the restaurant kitchen (no tape needed), the corridors behind a tape, the ledge and stair outside.
+**Exit:** down the window cleaners' rope from the platform, into the fog. **Alarm:** they go on the air early.
+**Expert:** every recorder records once; the rounds begin anywhere.

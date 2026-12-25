@@ -3,7 +3,7 @@
 materials.json keeps entries of modules that were not rebuilt."""
 import importlib, json, os, sys, time
 import lib
-MODULES = ['surfaces', 'office', 'extras', 'industrial', 'embassy', 'pen', 'castle', 'people', 'weapon', 'fx', 'checkin', 'blood', 'train', 'opera']
+MODULES = ['surfaces', 'office', 'extras', 'industrial', 'embassy', 'pen', 'castle', 'people', 'weapon', 'fx', 'checkin', 'blood', 'tv', 'train', 'opera']
 # photos loaded once and shared by several textures are recorded only against the first one; put that right here
 ALSO = {'marble_floor_b': ['Marble012', 'Marble016'], 'door_steel_b': ['rusty_metal_sheet', 'rust_coarse_01'], 'pine_branch_b': ['fir_twig'], 'uniform_winter': ['hessian_380'],
         'gun_steel_worn': ['Metal046A'], 'suppressor_black': ['Metal046A'], 'waterline_concrete': ['concrete_moss'], **{k: ['rust_coarse_01'] for k in ('hull_black', 'hull_red', 'grating_floor', 'rivet_plate')}}
