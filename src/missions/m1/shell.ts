@@ -109,7 +109,7 @@ export function shell(b: LevelBuilder) {
   spy(b, 29.6, 3.6, 2.7); spy(b, 26.1, 11, 2.5); spy(b, 21.4, 13.6, 2.7); spy(b, 17.2, 13.6, 2.5); spy(b, 11.2, 13.6, 2.5); spy(b, 26.1, 21, 2.5); spy(b, 28.4, 23.6, 2.7);
   drop(b, 'gStaff', 24.94, 3.6, 2.7); drop(b, 'gServer', 24.0, 16.4, 2.7); drop(b, 'gWc', 14.2, 12.74, 2.5); drop(b, 'gArch', 3, 13.6, 2.7); drop(b, 'gCtrl', 31.98, 25.2, 2.7);
   // low duct behind the panelling, archive to suite
-  b.duct([[8.6, 0.2, 10.78], [8.6, 0.2, 10.5], [2.2, 0.2, 10.5], [2.2, 0.2, 10.22]]); b.grate('gLowA', [8.6, 0.7, 11.2], [0, 0, 1]); b.grate('gLowS', [2.2, 0.7, 9.8], [0, 0, -1]);
+  b.duct([[8.6, 0.2, 10.78], [8.6, 0.2, 10.5], [2.2, 0.2, 10.5], [2.2, 0.2, 10.22]]); b.grate('gLowA', [8.6, 0.7, 11.2], [0, 0, 1]); b.grate('gLowS', [2.2, 0.7, 9.8], [0, 0, -1], undefined, undefined, /* the safe stands on the usual side */ true);
   // store to control room, straight through the wall
   b.air(30.0, 0.05, 29.44, 31.0, 1.05, 29.76, { wall: 'vent_metal', floor: 'vent_metal', ceil: 'vent_metal' }, { space: 'vent' }); b.grate('gStore', [30.5, 0.55, 29.68], [0, 0, 1]);
 

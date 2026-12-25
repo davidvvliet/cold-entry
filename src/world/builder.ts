@@ -23,7 +23,7 @@ export interface DoorDef {
   /** hinge at the low or high end of the axis */ hinge: 'lo' | 'hi'; swing: 1 | -1; locked?: boolean; key?: string; open?: boolean; auto?: boolean; double?: boolean; glass?: boolean;
   /** guards close it behind them and find it odd when open */ shut?: boolean; guardsUse?: boolean;
 }
-export interface GrateDef { id: string; pos: V3; n: V3; size: V2; mat?: Mat }
+export interface GrateDef { id: string; pos: V3; n: V3; size: V2; mat?: Mat; /** taken off, it hangs on the other side of the opening */ flip?: boolean; /** and this far from the wall, in front of panelling */ out?: number }
 export interface LmFace { mat: Mat; a: V3; b: V3; c: V3; d: V3; n: V3; chart: number; /** chart-space 0..1 corners */ l: [V2, V2, V2, V2]; uv: [V2, V2, V2, V2] }
 export interface Chart { o: V3; u: V3; v: V3; n: V3; w: number; h: number; tw: number; th: number; x: number; y: number; first: number; holes: [number, number, number, number][] | null; mat: Mat }
 export interface ClipBox { m: Matrix4; half: V3; surface: Surface; sight: boolean; bullet: boolean; move: boolean }
@@ -105,7 +105,7 @@ export class LevelBuilder {
     return this;
   }
   /** Removable grille covering an opening. `pos` centre, `n` the side it is seen from (into the room). */
-  grate(id: string, pos: V3, n: V3, size: V2 = [0.96, 0.96], mat?: Mat) { this.grates.push({ id, pos, n, size, mat }); return this; }
+  grate(id: string, pos: V3, n: V3, size: V2 = [0.96, 0.96], mat?: Mat, flip?: boolean, out?: number) { this.grates.push({ id, pos, n, size, mat, flip, out }); return this; }
 
   /** Straight flight from the bottom centre edge upwards. dir = degrees yaw of travel going UP (0 = towards -Z, 90 = towards -X). */
   stairs(x: number, y: number, z: number, dir: number, w: number, rise: number, run: number, o: { mat?: Mat; side?: Mat; riser?: Mat; surface?: Surface; solid?: boolean; steps?: number; rail?: boolean } = {}) {
@@ -268,6 +268,19 @@ export class LevelBuilder {
         this.faces.push({ mat, a: q[0], b: q[1], c: q[2], d: q[3], n: corners ? norm(cross(sub(q[1], q[0]), sub(q[3], q[0]))) : n, chart: ci, l: [[a0, b0], [a1, b0], [a1, b1], [a0, b1]], uv: [T(q[0]), T(q[1]), T(q[2]), T(q[3])] });
       }
     }
+  }
+
+  private twice: Set<number> | null = null;
+  /** Faces lying exactly under a later one: the floor of a room on the top of its slab. Both keep their place in the baked light, but only one is drawn, or the two would fight. */
+  doubled(): Set<number> {
+    if (this.twice) return this.twice; const out = this.twice = new Set<number>(), flat = new Map<string, { i: number; lo: V2; hi: V2; chart: number }[]>();
+    const cell = (x: number) => Math.floor(x / 4), box = (f: LmFace, a: number) => { const [u, w] = [0, 1, 2].filter((k) => k !== a), P = [f.a, f.b, f.c, f.d]; return { lo: [Math.min(...P.map((p) => p[u])), Math.min(...P.map((p) => p[w]))] as V2, hi: [Math.max(...P.map((p) => p[u])), Math.max(...P.map((p) => p[w]))] as V2 }; };
+    const axis = (f: LmFace) => { const a = f.n.findIndex((x) => Math.abs(x) > 0.9999); return a >= 0 && [f.b, f.c, f.d].every((p) => Math.abs(p[a] - f.a[a]) < 1e-5) ? a : -1; }, key = (f: LmFace, a: number, x: number, y: number) => `${a}${f.n[a] > 0 ? '+' : '-'}${Math.round(f.a[a] * 1e4)}|${x}|${y}`;
+    this.faces.forEach((f, i) => { const a = axis(f); if (a < 0) return; const q = { i, chart: f.chart, ...box(f, a) }; for (let x = cell(q.lo[0]); x <= cell(q.hi[0]); x++) for (let y = cell(q.lo[1]); y <= cell(q.hi[1]); y++) { const k = key(f, a, x, y), l = flat.get(k); if (l) l.push(q); else flat.set(k, [q]); } });
+    const at = [0.002, 0.25, 0.5, 0.75, 0.998];
+    // first what a later face covers, then what any face still drawn covers: a door sill on a slab
+    for (const any of [false, true]) this.faces.forEach((f, i) => { const a = axis(f); if (a < 0 || out.has(i)) return; const q = box(f, a); for (const s of at) for (const t of at) { const x = q.lo[0] + (q.hi[0] - q.lo[0]) * s, y = q.lo[1] + (q.hi[1] - q.lo[1]) * t; if (!flat.get(key(f, a, cell(x), cell(y)))?.some((o) => (any ? o.chart !== f.chart && !out.has(o.i) : o.chart > f.chart) && x >= o.lo[0] && x <= o.hi[0] && y >= o.lo[1] && y <= o.hi[1])) return; } out.add(i); });
+    return out;
   }
 
   private pack() {

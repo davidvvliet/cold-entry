@@ -43,6 +43,9 @@ def paint(kind, gun, P, N, M):
     smudge = lambda r, a=.1: cl(r + a * (fbm(x * .09, y * .09, f * .09, 8) - .5) * 2 + a * .4 * (small - .5) * 2, .06, 1)
     tone = .86 + .28 * big; stampf = kind in ('park', 'cover', 'stamp')
 
+    if kind in ('shell', 'slug'):                                                                      # rifle cartridges: lacquered steel, copper wash, a red ring of sealant at the neck
+        c = C3(.052, .056, .03) if kind == 'shell' else C3(.42, .17, .085); r = Z(.34) + .1 * mid + .1 * hair; w = cl(edge * .8 + deep * .5); b = mix(c * tone[:, None], C3(.3, .28, .25) if kind == 'shell' else C3(.55, .27, .14), w * .5)
+        k = ss(.45, .2, np.abs(f - 149 - 38.7)) if kind == 'shell' else Z(0.); return mix(b, C3(.3, .02, .012), k), smudge(mix(r, Z(.3), w), .08), Z(.55 if kind == 'shell' else 1.), .01 * (small - .5), occ
     if kind in ('park', 'cover', 'stamp', 'steel', 'carrier', 'under', 'ribmag', 'magcap', 'smgmag', 'blue', 'alloy', 'knurl'):
         ak = gun in ('akms', 'aks74u'); W = Z(1.25 if ak else 1.); m0 = 0.; phos = (.13, .127, .12); bare = (.42, .405, .385)
         if ak: c0 = C3(.018, .0182, .019); r0 = Z(.39)                                              # baked black enamel, a little gloss

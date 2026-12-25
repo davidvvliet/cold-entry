@@ -100,6 +100,11 @@ export class HdWeapon {
     const meshes = new Map<string, THREE.Mesh>(); gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.set(o.name, o as THREE.Mesh); });
     const [map, normal, orm] = await knifeMaps, raw = await knifeRaw, km = make('k', { map, normal, normalXY: true, orm }, false); km.name = 'hd_weapon_k'; mats.hd_weapon_k = km; const knife = new THREE.Mesh(knifeShape(raw), km); knife.name = 'knife'; meshes.set('knife', knife); return new HdWeapon(meshes, info, mats);
   }
+  /** Asked once for every captured gun that is in his hands without its realistic twin. */ wanted: ((gun: string) => void) | null = null; private asked = new Set<string>();
+  /** A guard's gun for the player's own hands: its parts as they come from tools/hd-guns/held.py, all in the gun's frame; `round` is moved to its own rim. */
+  addHeld(gun: string, parts: Map<string, THREE.BufferGeometry>, mat: THREE.Material, roundSize: [number, number]) {
+    for (const [n, geo] of parts) { const own = new THREE.Matrix4(); if (n === 'round') { geo.computeBoundingBox(); const b = geo.boundingBox!; geo.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -b.max.z); own.makeScale(1 / roundSize[1], 1 / roundSize[1], 1 / roundSize[0]); } this.kinds.set(`held:${gun}:${n}`, { geo, mat, own }); this.take(`held:${gun}:${n}`).visible = false; }
+  }
   private take(n: string): THREE.Mesh {
     const i = this.used.get(n) ?? 0, l = this.pool.get(n) ?? []; this.pool.set(n, l); this.used.set(n, i + 1); if (l[i]) return l[i];
     const k = this.kinds.get(n)!, q = new THREE.Mesh(k.geo, k.mat); q.name = 'hd_' + n; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; q.frustumCulled = false; l.push(q); this.group.add(q); return q;
@@ -113,6 +118,7 @@ export class HdWeapon {
     const walk = (o: THREE.Object3D) => {
       if (!o.visible || o === this.group) return; const n = o.userData.part as string | undefined;
       if (n && this.kinds.has(n)) { let own: THREE.Object3D | undefined; for (const c of o.children) if ((c as THREE.Mesh).isMesh) { own ??= c; c.userData.classicOnly = true; } const q = this.take(n); q.visible = true; q.matrixWorld.copy(o.matrixWorld); if (own) q.matrixWorld.multiply(basis.makeTranslation(own.position)); q.matrixWorld.multiply(this.kinds.get(n)!.own); q.matrix.copy(q.matrixWorld); }
+      else if (n?.startsWith('held:') && this.wanted) { const g = n.split(':')[1]; if (!this.asked.has(g)) { this.asked.add(g); this.wanted(g); } }
       // the rounds behind the count holes of a magazine that is out of the gun: this is how the player counts them
       if (o.userData.holes) { const m = o.parent!; if (o.children[1]?.visible && Math.hypot(m.position.x - SEAT[0], m.position.y - SEAT[1], m.position.z - SEAT[2]) > 0.006) { const q = this.take('head'); q.visible = true; q.matrixWorld.copy(o.matrixWorld).multiply(basis.makeTranslation(-Math.sign(o.position.x) * 0.0012, 0, 0.0152)).multiply(this.kinds.get('head')!.own); q.matrix.copy(q.matrixWorld); } return; }
       for (const c of o.children) walk(c);

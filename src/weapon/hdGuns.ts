@@ -10,10 +10,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { url } from '../core/assets';
+import { TAKE } from './longModel';
+import type { GunName } from './guns';
+import type { HdMaps, HdWeapon } from './hdWeapon';
 
 /** normalXY: X in red, Y in alpha, z = sqrt(1 - x*x - y*y). ppm: texels per metre */
 export interface GunMaps { map: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture; normalXY: boolean; ppm: number }
-interface Index { guns: Record<string, { set: string; tris: number[] }>; sets: Record<string, { ppm: number; normalXY: boolean }> }
+interface Index { held?: Record<string, { ppm: number; tris: number }>; guns: Record<string, { set: string; tris: number[] }>; sets: Record<string, { ppm: number; normalXY: boolean }> }
 interface Kit { geo: THREE.BufferGeometry[]; mat: THREE.Material }
 /** metres from the eye at which the middle and the far size take over */
 const FAR = [6, 16];
@@ -29,7 +32,7 @@ export class HdGuns {
   private set(s: string) { let q = this.sets.get(s); if (!q) this.sets.set(s, (q = Promise.all([this.load(`hd/guns/${s}_map.ktx2`, true), this.load(`hd/guns/${s}_normal.ktx2`, false), this.load(`hd/guns/${s}_orm.ktx2`, false)]).then(([map, normal, orm]) => this.make(s, { map, normal, orm, ...this.index!.sets[s] })))); return q; }
   private async build(n: string) {
     const [g, mat] = await Promise.all([this.gltf.loadAsync(url(`hd/guns/${n}.glb`)), this.set(this.index!.guns[n].set)]), geo: THREE.BufferGeometry[] = [];
-    g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; for (const [k, a] of Object.entries(m.geometry.attributes)) { const t = a as THREE.BufferAttribute, f = new Float32Array(t.count * t.itemSize); for (let i = 0; i < t.count; i++) for (let c = 0; c < t.itemSize; c++) f[i * t.itemSize + c] = t.getComponent(i, c); m.geometry.setAttribute(k, new THREE.BufferAttribute(f, t.itemSize)); } geo[+m.name.slice(3)] = m.geometry; });
+    g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; loose(m.geometry); geo[+m.name.slice(3)] = m.geometry; });
     for (const q of geo) q.boundingSphere = geo[0].boundingSphere ?? (geo[0].computeBoundingSphere(), geo[0].boundingSphere); this.ready.set(n, { geo, mat });
   }
   /** The realistic twin of a classic gun mesh ('gun:<name>'); null while it loads (asks for it) or if there is none. */
@@ -43,3 +46,17 @@ export class HdCarried {
   constructor(classic: THREE.Mesh, private k: Kit, name: string) { this.mesh = new THREE.Mesh(k.geo[0], k.mat); this.mesh.name = 'hd_gun_' + name; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.matrixWorld = classic.matrixWorld; }
   pick(distance: number) { this.mesh.geometry = this.k.geo[distance < FAR[0] ? 0 : distance < FAR[1] ? 1 : 2]; }
 }
+/** The same guns for the hands of the player: held_<gun>.glb with one mesh per part and a sheet of their own (tools/hd-guns/held.py). */
+export class HdHeld {
+  private index: Promise<Index | null> | null = null; private had = new Map<string, Promise<void>>(); private gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  constructor(private load: (file: string, srgb: boolean) => Promise<THREE.Texture>, private make: (maps: HdMaps) => THREE.Material) {}
+  /** Fetch a gun and hand its parts to the weapon that draws them. Until then, or without one, the classic gun is seen. */
+  into(w: HdWeapon, gun: string): Promise<void> { let p = this.had.get(gun); if (!p) this.had.set(gun, (p = this.get(w, gun).catch((e) => console.warn('hd gun in hand:', gun, e)))); return p; }
+  private async get(w: HdWeapon, gun: string) {
+    const ix = await (this.index ??= fetch(url('hd/guns/index.json')).then((r) => r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() as Promise<Index> : null).catch(() => null)); if (!ix?.held?.[gun]) return; const f = `hd/guns/held_${gun}`;
+    const [g, map, normal, orm] = await Promise.all([this.gltf.loadAsync(url(f + '.glb')), this.load(f + '_map.ktx2', true), this.load(f + '_normal.ktx2', false), this.load(f + '_orm.ktx2', false)]), parts = new Map<string, THREE.BufferGeometry>();
+    for (const t of [map, normal, orm]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) parts.set(m.name, loose(m.geometry)); }); w.addHeld(gun, parts, this.make({ map, normal, normalXY: true, orm }), TAKE[gun as GunName].round);
+  }
+}
+/** plain floats instead of packed numbers */
+function loose(g: THREE.BufferGeometry) { for (const [k, a] of Object.entries(g.attributes)) { const t = a as THREE.BufferAttribute, f = new Float32Array(t.count * t.itemSize); for (let i = 0; i < t.count; i++) for (let c = 0; c < t.itemSize; c++) f[i * t.itemSize + c] = t.getComponent(i, c); g.setAttribute(k, new THREE.BufferAttribute(f, t.itemSize)); } return g; }

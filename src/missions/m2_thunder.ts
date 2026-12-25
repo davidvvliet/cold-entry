@@ -48,7 +48,7 @@ export const info: MissionInfo = {
     'The storm is louder. After each flash of lightning comes the thunder, and while it rolls, for about three seconds, nobody hears a thing. So: see the flash, count the seconds, fire on the thunder. The storm is coming closer, so the count gets shorter each time: five seconds now, less than two when it is overhead, then longer again.',
     'The flash itself is your enemy. For half a second it is daylight and anyone facing you will see you. The wires and masts hum for two seconds before each strike. When you hear them, get behind something or be on the ground, and stay still.',
     'The diesels in the generator hall also cover shots, all the time, until the power goes. Orlov reports to his headquarters every four minutes; a red lamp burns over his windows while he is sending. If a station has stopped answering, he sends a man to look.',
-    'You are on the goat path below the wire. A drain leads under the fence, and the cable trench beyond it runs to all three buildings. The rope home hangs from the cliff in the south-east corner, by a white post.',
+    'You are on the goat path below the wire. A drain leads under the fence, and the cable trench beyond it runs to all three buildings. The rope home hangs from the cliff in the south-east corner, by a white post with a green light stick on it.',
   ],
   notes: ['Hum: hide. Flash: be still. Count. Thunder: fire.', 'Count gets shorter while the storm comes in.', 'Diesels cover shots too, while they run.'],
   fog: { color: '#0a0e15', near: 16, far: 120, max: 0.94 }, sky: { top: '#05070c', horizon: '#0d131d', ground: '#04060a', stars: 0, clouds: 1 }, weather: 'rain', weatherAmount: 1,

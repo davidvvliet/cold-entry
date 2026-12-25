@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { Npc, Stop } from '../../actors/npc';
-import type { V3 } from '../../core/mesh';
+import { MeshBuilder, type V3 } from '../../core/mesh';
+import { toDynamic } from '../../core/toMesh';
+import type { PsMaterial } from '../../core/psmaterial';
 import { G } from '../../core/psmaterial';
 import { rng } from '../../core/rng';
 import { Storm } from './storm';
@@ -43,19 +45,22 @@ export class Thunder {
 
   // ---- what is asked ---------------------------------------------------------------------------
   private goals() {
-    const g = this.g; g.objective('radar', 'Radar hut, under the dish: wreck the red-striped cabinet.'); g.objective('radio', 'Radio house, equipment room: wreck the cabinet.'); g.objective('power', 'Generator hall, switchboard: wreck the cabinet.'); g.objective('orlov', 'Kill Major Orlov, signals officer. Radio house, corner office.'); g.objective('rope', 'All torches are out. Rope at the white post on the cliff, south-east.', { hidden: true });
+    const g = this.g; g.objective('radar', 'Radar hut, under the dish: wreck the red-striped cabinet.'); g.objective('radio', 'Radio house, equipment room: wreck the cabinet.'); g.objective('power', 'Generator hall, switchboard: wreck the cabinet.'); g.objective('orlov', 'Kill Major Orlov, signals officer. Radio house, corner office.'); g.objective('rope', 'All torches are out. Rope at the white post on the cliff, south-east. A green light stick hangs on it.', { hidden: true });
     for (const k of Object.keys(CABS) as Cab[]) {
       const c = CABS[k], p = new THREE.Vector3(...c.hold); let snipped = 0;
-      g.interact({ id: 'cab_' + k, word: 'wreck the cabinet', pos: c.hold, r: 0.55, hold: g.skill.expert ? 7.5 : 6, holdSound: 'lock_pick', when: () => !this.v.cut[k], tick: (f) => { const n = Math.floor(f * 6); if (n !== snipped) { snipped = n; if (n) { g.sound(n % 2 ? 'metal_groan' : 'glass_break_small', p, 0.25); g.noise(p, 2.4, 'odd'); } } }, use: () => this.wreck(k, false) });
+      g.interact({ id: 'cab_' + k, word: 'wreck the cabinet', pos: c.hold, r: 0.55, hold: g.skill.expert ? 7.5 : 6, holdSound: 'lock_pick', when: () => !this.v.cut[k], tick: (f) => { const n = Math.floor(f * 6); if (n !== snipped) { snipped = n; if (n) { g.sound(n % 2 ? 'metal_groan' : 'glass_crunch', p, 0.25); g.noise(p, 2.4, 'odd'); } } }, use: () => this.wreck(k, false) });
       const t = { pos: p, r: 0.52, on: true, hit: (q: THREE.Vector3) => { t.on = false; g.noise(p, 13, 'break'); for (let i = 0; i < 14; i++) g.fx.puff('spark', q, new THREE.Vector3((Math.random() - 0.5) * 4, Math.random() * 2.4, (Math.random() - 0.5) * 4), 0.05, 0.6, { add: true, glow: 1, op: 1, g: 9, grow: 0 }); this.wreck(k, true); } }; if (!this.v.cut[k]) g.targets.push(t);
     }
     // the main breaker: takes the lights for as long as it takes Rybak to walk over
     g.interact({ id: 'breaker', word: () => (this.v.power ? 'power off' : 'power on'), pos: BREAKER, r: 0.4, hold: 0.5, once: false, sound: 'breaker_down', noise: 6, when: () => !this.v.cut.power, use: () => { if (this.v.power) this.blackout(); else this.restorePower(); } });
     // the rope
+    // two green light sticks, broken and tied on where the way home is: one high on the survey post, one at the rope. Without them nobody finds the place again in the dark
+    const stick = (at: V3, lean: number, size: number) => { const m = new MeshBuilder(); m.push([0, 0, 0], [0, 0, lean]); m.cyl('plastic_white#glow1', 0.013 * size, 0.013 * size, 0.17 * size, [0, 0, 0], { seg: 6 }); m.pop(); for (const a of [0, Math.PI / 3, -Math.PI / 3]) { const h = 0.24 * size, x = Math.cos(a) * h, z = Math.sin(a) * h; m.quad('light_glow#add#two#glow1#op0.3', [-x, -h, -z], [x, -h, z], [x, h, z], [-x, h, -z], { uv: [[0, 0], [1, 0], [1, 1], [0, 1]] }); } const o = toDynamic(m); for (const q of o.userData.mats as PsMaterial[]) q.uniforms.uColor.value.set(0x46ff6a); o.position.set(...at); g.level.scene.add(o); o.updateMatrixWorld(true); g.level.lightObj(o, new THREE.Vector3(...at)); };
+    stick([57.9, 1.62, 54.2], 0.25, 1.5); stick([56.55, 0.42, 54.76], 1.2, 1);
     // Normal: hall, Orlov, radio house, radar hut
     g.guide(() => {
       const v = this.v, p = g.player.pos, below = p.y < -0.6;
-      if (v.dark) return 'To the cliff in the south-east corner. The rope hangs by a white post. Everybody is up and looking: keep out of the torches.';
+      if (v.dark) return 'To the cliff in the south-east corner. A green light stick hangs on a white post, and the rope is beside it. Everybody is up and looking: keep out of the torches.';
       if (p.z > 48 && p.x < 8 && !Object.keys(v.cut).length) return 'A drain leads under the fence. Crawl through: it opens into the cable trench, and the trench reaches every building.';
       const house = p.x > 43 && p.z < 18 && !below, hut = p.x < 17 && p.z < 20 && !below; // whoever is in a building already is told about that one
       if (!v.cut.power && !(house && (!v.cut.radio || !g.isDone('orlov'))) && !(hut && !v.cut.radar)) return inHall(p) ? 'The switchboard is on the east wall. Hold {use} on the cabinet with the red stripe. The engines cover your shots in here.' : `${below ? 'Follow the trench to the main line and then east. The' : 'Back into the cable trench. From the main line, the'} first branch to the south ends under a hatch in the generator hall.`;
@@ -77,7 +82,7 @@ export class Thunder {
     this.progress();
   }
   private showWreck(k: Cab) { const L = this.g.level, c = CABS[k]; L.removeDyn(c.dyn); L.addDyn(c.dyn, 'm2_cabinet', c.pos, c.yaw, { dead: true }); }
-  private progress() { const g = this.g, v = this.v, n = Object.keys(v.cut).length + +g.isDone('orlov'); if (n === 4 && !v.dark) { v.dark = true; g.objective('rope', 'All torches are out. Rope at the white post on the cliff, south-east.'); g.sound('radio_chatter', [44, 1.5, 21], 1); if (v.power) { v.power = false; this.powerOff(true); } g.after(3, () => this.hunt()); } }
+  private progress() { const g = this.g, v = this.v, n = Object.keys(v.cut).length + +g.isDone('orlov'); if (n === 4 && !v.dark) { v.dark = true; g.objective('rope', 'All torches are out. Rope at the white post on the cliff, south-east. A green light stick hangs on it.'); g.sound('radio_chatter', [44, 1.5, 21], 1); if (v.power) { v.power = false; this.powerOff(true); } g.after(3, () => this.hunt()); } }
   private blackout() { const v = this.v; if (!v.power) return; v.power = false; this.powerOff(false); const r = this.g.get('rybak'); this.g.after(6, () => { if (!v.power && !v.cut.power && r?.alive && r.mode === 'routine') this.detour(r, [{ p: [26.3, 0, 42.4], wait: 4.5, pose: 'operate', yaw: -90, on: () => this.g.after(4, () => { if (r.alive && r.pos.distanceTo(new THREE.Vector3(26.3, 0, 42.4)) < 1) this.restorePower(); }) }]); }); }
   private powerOff(final: boolean) { const g = this.g; if (g.alarmed) this.siren?.stop(2.5); /* it runs on the same current */ g.level.setLight('mains', false); g.sound('power_down', [19, 1.5, 41], 1.4, { ref: 6 }); for (const e of this.engines) e.stop(); this.engines = []; for (const id of ['emHall', 'emCor']) g.level.setLight(id, true); this.torches(true); if (final) g.sound('spark_burst', CABS.power.hold, 1); }
   private restorePower() { const g = this.g, v = this.v; if (v.power || v.cut.power || v.dark) return; v.power = true; g.level.setLight('mains', true); for (const id of ['emHall', 'emCor']) g.level.setLight(id, false); g.sound('power_up', BREAKER, 1.2); this.startEngines(); this.torches(false); }

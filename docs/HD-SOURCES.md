@@ -254,4 +254,6 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | [Poly Haven: caban](https://polyhaven.com/a/caban) | colour and normal, regraded | wool of blankets, bunting and upholstery (`ph_wool`) |
 | [Poly Haven: coated_pine](https://polyhaven.com/a/coated_pine) | colour and normal, regraded | case and pallet wood (`ph_deal`) |
 | [Poly Haven: hessian_380](https://polyhaven.com/a/hessian_380) | colour and normal, regraded | canvas, webbing and rope (`ph_canvas`) |
+| own scripts in `tools/hd-props` (`textures.py`, `marks.py`, `radar.py`, `plates.py`, `words.py`) | `tex/props_*.ktx2`: dirt, grain, labels, marks of use, radar and oscilloscope pictures, drawn by the scripts | all |
+| the game's own picture `crt_cam_b` (see Textures) | `tex/photo_b*.ktx2`: the same in grey with a white border | cork_board |
 <!-- end props -->

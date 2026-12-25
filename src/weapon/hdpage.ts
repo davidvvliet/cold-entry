@@ -6,8 +6,9 @@
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { Rng } from '../core/rng';
-import { gunMesh, type GunName } from './guns';
-import { HdGuns } from './hdGuns';
+import { GUN, gunMesh, type GunName } from './guns';
+import { HdGuns, HdHeld } from './hdGuns';
+import { LongGun } from './longgun';
 import { HdPeople } from '../actors/hdPeople';
 import { CharacterModel, charactersReady, type Outfit } from '../actors/characterModel';
 import { HdWeapon } from './hdWeapon';
@@ -35,12 +36,12 @@ function draw() {
   r.render(vm.scene, c); for (const o of off) o.visible = true;
 }
 const show = { hands: true, nocan: false };
-interface Pose { do?: string; t?: number; ads?: boolean; first?: string[]; gap?: number; weapon?: WeaponName; at?: number[]; dur?: number; rise?: number }
+interface Pose { do?: string; t?: number; ads?: boolean; first?: string[]; gap?: number; weapon?: WeaponName; at?: number[]; dur?: number; rise?: number; long?: GunName; mag?: number; chamber?: boolean; side?: number[] }
 function pose(o: Pose = {}) {
-  own = false; Object.assign(show, { hands: true, nocan: false }); vm = new ViewModel(); gun = new Pistol({ mags: [13, 13, 13], chambered: true, suppressor: 'good', jams: 0 }, new Rng(3)); const c = ctx(), i = inp(); i.ads = !!o.ads; vm.equip(o.weapon ?? 'pistol', true); let rise: { t: number; dur: number; h: number; over: boolean } | null = null; world.position.set(0, 0, 0);
+  own = false; Object.assign(show, { hands: true, nocan: false }); vm = new ViewModel(); gun = new Pistol({ mags: [13, 13, 13], chambered: true, suppressor: 'good', jams: 0 }, new Rng(3)); const c = ctx(), i = inp(); i.ads = !!o.ads; if (o.long) { const L = new LongGun({ name: o.long, mag: o.mag ?? GUN[o.long].rounds, spare: [GUN[o.long].rounds], chambered: o.chamber ?? true }, 0, new Rng(3)); gun = L; vm.long = L; vm.prepare(o.long); } vm.equip(o.weapon ?? (o.long ? 'long' : 'pistol'), true); let rise: { t: number; dur: number; h: number; over: boolean } | null = null; world.position.set(0, 0, 0);
   const run = (s: number) => { for (let k = 0; k < Math.round(s * 120); k++) { gun.step(1 / 120, i, c); i.firePressed = i.reloadPressed = i.rackPressed = i.checkPressed = false; gun.events.length = 0; if (rise) { rise.t += 1 / 120 / rise.dur; const t = Math.min(1, rise.t), sm = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; world.position.set(0, rise.h * (sm((t - 0.2) / 0.45) - (rise.over ? sm((t - 0.7) / 0.3) : 0)), -(rise.over ? 1.1 : 0.7) * sm((t - 0.35) / 0.6)); } vm.camera.aspect = innerWidth / innerHeight; vm.sync(world); vm.update(1 / 120, gun, c, probe); } };
-  const go = (d?: string) => { if (d === 'reload') i.reloadPressed = true; else if (d === 'rack') i.rackPressed = true; else if (d === 'presscheck') i.checkPressed = true; else if (d === 'fire') i.firePressed = true; else if (d === 'knife' || d === 'pistol') vm.equip(d); else if (d === 'climb' || d === 'over') { rise = { t: 0, dur: o.dur ?? (d === 'over' ? 1.1 : 0.8), h: o.rise ?? 0.95, over: d === 'over' }; vm.action('climb', { dur: rise.dur, rise: rise.h, over: rise.over }); } else if (d === 'interactHeld') vm.action('interact', { dur: 2 }); else if (d) vm.action(d as 'throw'); };
-  run(0.8); for (const d of o.first ?? []) { go(d); run(o.gap ?? 0.35); } go(o.do); if (o.at) { const out: string[] = []; let t = 0; for (const x of o.at) { run(x - t); t = x; draw(); out.push(canvas.toDataURL('image/png')); } return out; } run(o.t ?? 0); draw(); return gun.state;
+  const go = (d?: string) => { if (d === 'reload') i.reloadPressed = true; else if (d === 'magcheck') i.reloadPressed = i.reloadHeld = true; else if (d === 'mode') i.lockPressed = true; else if (d === 'rack') i.rackPressed = true; else if (d === 'presscheck') i.checkPressed = true; else if (d === 'fire') i.firePressed = true; else if (d === 'knife' || d === 'pistol') vm.equip(d); else if (d === 'climb' || d === 'over') { rise = { t: 0, dur: o.dur ?? (d === 'over' ? 1.1 : 0.8), h: o.rise ?? 0.95, over: d === 'over' }; vm.action('climb', { dur: rise.dur, rise: rise.h, over: rise.over }); } else if (d === 'interactHeld') vm.action('interact', { dur: 2 }); else if (d) vm.action(d as 'throw'); };
+  run(0.8); for (const d of o.first ?? []) { go(d); run(o.gap ?? 0.35); } go(o.do); if (o.at) { const out: string[] = []; let t = 0; for (const x of o.at) { run(x - t); t = x; draw(); out.push(canvas.toDataURL('image/png')); } return out; } run(o.t ?? 0); if (o.side) { const [az, el, d, x, y, z, fov] = o.side, k = vm.camera; own = true; k.updateMatrixWorld(); const at = new THREE.Vector3(x, y, z).applyMatrix4(k.matrixWorld); cam.fov = fov ?? 30; cam.position.set(x + Math.sin(az) * Math.cos(el) * d, y + Math.sin(el) * d, z + Math.cos(az) * Math.cos(el) * d).applyMatrix4(k.matrixWorld); cam.up.set(0, 1, 0); cam.lookAt(at); } draw(); return gun.state;
 }
 const S = { yaw: -90, pitch: 12, dist: 0.5, at: [0, -0.045, -0.085] as [number, number, number], fov: 30, slide: 0, hammer: 1, hands: false, nocan: false };
 function study(o: Partial<typeof S> = {}) {
@@ -73,7 +74,9 @@ async function guard(o: { name: GunName; outfit?: Outfit; yaw?: number; pitch?: 
   if (o.classic) { const c = new THREE.Mesh(gunMesh(o.name).geometry, new THREE.MeshStandardMaterial({ color: 0x884422 })); c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrixWorld.copy(old.matrixWorld); s.add(c); } else s.add(g.mesh);
   const at = new THREE.Vector3().setFromMatrixPosition(old.matrixWorld), a = (o.yaw ?? -35) * Math.PI / 180, b = (o.pitch ?? 5) * Math.PI / 180, d = o.dist ?? 1.5, c = new THREE.PerspectiveCamera(o.fov ?? 40, innerWidth / innerHeight, 0.01, 60); at.y += o.h ?? 0; c.position.set(at.x + Math.sin(a) * Math.cos(b) * d, at.y + Math.sin(b) * d, at.z - Math.cos(a) * Math.cos(b) * d); c.lookAt(at); r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight); r.render(s, c); r.render(s, c); return true;
 }
-Object.assign(window as object, { guns, guard, pose, study, knife, impact, redraw: draw, parts: () => hd.group.children, THREE });
+/** the realistic twin of a captured gun, for pose({ long: 'akms', side: [azimuth, height, distance, x, y, z] }) */
+let twins: HdHeld | null = null; const held = (n: string) => (twins ??= new HdHeld(async (f, srgb) => { const t = await ktx.loadAsync(import.meta.env.BASE_URL + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; }, (m) => { const t = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normal, roughnessMap: m.orm, metalnessMap: m.orm, aoMap: m.orm, metalness: 1, roughness: 1 }); t.onBeforeCompile = twoChannel; return t; })).into(hd, n).then(() => { for (const o of hd.group.children) o.castShadow = o.receiveShadow = true; });
+Object.assign(window as object, { held, guns, guard, pose, study, knife, impact, redraw: draw, parts: () => hd.group.children, THREE });
 const ktx = new KTX2Loader().setTranscoderPath(import.meta.env.BASE_URL + 'hd/basis/').detectSupport(r);
 void HdWeapon.load(ktx, import.meta.env.BASE_URL + 'hd/weapon/', (k, m, skinned) => {
   const t = new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normal, roughnessMap: m.orm, metalnessMap: m.orm, aoMap: m.orm, metalness: 1, roughness: 1, envMapIntensity: 1 }); if (k === 's') { t.sheen = 0.5; t.sheenColor.set(0.1, 0.1, 0.07); t.sheenRoughness = 0.7; } t.onBeforeCompile = (h) => {

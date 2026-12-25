@@ -36,6 +36,7 @@ export class CharacterModel {
   group = new THREE.Group(); mats: PsMaterial[] = []; footstep = false; /** stains on his clothes, on the resting body: kept by src/blood.ts, read by both pictures */ readonly wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4(0, 0, 0, 0));
   /** Optional: keep a falling or dragged body out of walls. Move `p` (world, radius `r`) to a free place. */
   collide?: (p: THREE.Vector3, r: number) => void;
+  /** Height of what lies under a point, and how far one gets from a towards b before a wall (0 to 1): for the gun he lets go of. */ ground?: (p: THREE.Vector3) => number | null; free?: (a: THREE.Vector3, b: THREE.Vector3) => number;
   private rig: Rig; private body: Body; private sk: THREE.Skeleton; private meshes: THREE.SkinnedMesh[] = []; private bs = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
   private P = Array.from({ length: NB }, V); private O = Array.from({ length: NB }, Q);
   private gun: THREE.Mesh | null = null; private torch: THREE.Mesh | null = null; private lens: THREE.Mesh | null = null; private prop: THREE.Mesh | null = null; private propName: GearName | null = null; private gearMat: PsMaterial | null = null;
@@ -466,12 +467,18 @@ export class CharacterModel {
       o.p.addScaledVector(a5, Math.min(r - a5.length(), 0.9 * h) / L); }
     if (this.collide) for (const at of [-0.26, 0.4]) { a3.copy(o.p).addScaledVector(a2, at); a4.copy(a3); this.collide(a4, 0.05); o.p.x += a4.x - a3.x; o.p.z += a4.z - a3.z; }
   }
+  /** Nothing of the gun gets through a wall, a desk or a railing: first the grip, seen from his chest, then the barrel and the stock, seen from the grip. */
+  private keepGun() {
+    const o = this.drop, d = this.doll; if (!this.free || !d) return; d.get(R.neck, a3); let k = this.free(a3, o.p); if (k < 1) o.p.lerpVectors(a3, o.p, Math.max(0, k - 0.06));
+    a2.set(0, 0, -1).applyQuaternion(o.q); for (const at of [-0.26, Math.max(0.2, -this.spec!.muzzle[2])]) { a4.copy(o.p).addScaledVector(a2, at); a4.y = Math.max(a4.y, o.p.y) + 0.04; a5.copy(o.p).setY(o.p.y + 0.04); k = this.free(a5, a4); if (k < 1) { a5.subVectors(a4, a5).multiplyScalar(k - 1).setY(0); const L = a5.length(); o.p.add(a5.multiplyScalar(L > 0.001 ? 1 + 0.02 / L : 1)); } }
+  }
   private dropGun(dt: number) {
     if (!this.gun) return; const o = this.drop, g = this.group;
     if (!o.on) { const b = this.wk === 'pistol' ? 0 : B.chest, x = this.m.x, r = this.rig, sg = this.left ? -1 : 1; a1.set(x[M.wx] * sg, x[M.wy], x[M.wz]).multiply(r.scale).sub(r.rest[b]).applyQuaternion(this.O[b]).add(this.P[b]); this.gun.position.copy(a1); this.gun.quaternion.copy(this.O[b]).multiply(eq(x[M.wp], x[M.wyaw] * sg, x[M.wr] * sg, q1)); return; }
+    if (!o.rest) this.keepGun(); const y0 = (o.rest ? null : this.ground?.(o.p)) ?? g.position.y;
     if (!o.rest) for (let t = Math.min(dt, 0.1); t > 0; t -= 0.01) {
       const h = Math.min(t, 0.01); o.v.y -= 9.81 * h; o.p.addScaledVector(o.v, h); q1.set(o.w.x * h / 2, o.w.y * h / 2, o.w.z * h / 2, 1).normalize(); o.q.premultiply(q1).normalize(); this.clearGun(h);
-      if (o.p.y < g.position.y + 0.024) { o.p.y = g.position.y + 0.024; o.v.y = Math.abs(o.v.y) > 0.8 ? -o.v.y * 0.25 : 0; o.v.x *= 0.8; o.v.z *= 0.8; o.w.multiplyScalar(0.7);
+      if (o.p.y < y0 + 0.024) { o.p.y = y0 + 0.024; o.v.y = Math.abs(o.v.y) > 0.8 ? -o.v.y * 0.25 : 0; o.v.x *= 0.8; o.v.z *= 0.8; o.w.multiplyScalar(0.7);
         // tip over on to its side
         a1.set(1, 0, 0).applyQuaternion(o.q); a2.set(0, a1.y >= 0 ? 1 : -1, 0); q2.setFromUnitVectors(a1, a2); q1.identity().slerp(q2, 1 - Math.exp(-h * 22)); o.q.premultiply(q1); if (o.v.lengthSq() < 0.01 && Math.abs(a1.y) > 0.998 && this.deathTime > 3) { o.rest = true; break; } }
     }

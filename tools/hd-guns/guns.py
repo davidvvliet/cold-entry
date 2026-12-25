@@ -2,6 +2,7 @@
 Millimetres of each gun's own tracing, the same numbers as src/weapon/gunsGeo.ts: x right, y up, f forward. FRAME brings them to the hand,
 so grips, slings and muzzle flashes solved on the classic gun stay right. Ribs, rivets, chequering and grooves under 1.5 mm are painted (paint.py)."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hd-weapon'))
+import shape
 from shape import *
 FRAME = dict(mp5=(.97, 84, -92), akms=(1.01, 32, -62), aks74u=(1, 34, -62), skorpion=(1, 24, -66), uzi=(1, 146, -54), p1=(1, 32, -46))
 
@@ -16,7 +17,7 @@ def oval(p, n=20):
     return o
 def blade(mat, front, back, hw, p=.6, n=20, fine=4):
     """a grip, a magazine, a butt: front edge, back edge and half thickness at stations from top to bottom, faired through"""
-    m = len(front); hw = hw if isinstance(hw, (list, tuple)) else [hw] * m; st = [(*a, *b, w) for a, b, w in zip(front, back, hw)]; st = spline(st, fine) if fine > 1 else st; R = []
+    n = round(n * shape.FINE); fine = round(fine * shape.FINE) if fine > 1 else fine; m = len(front); hw = hw if isinstance(hw, (list, tuple)) else [hw] * m; st = [(*a, *b, w) for a, b, w in zip(front, back, hw)]; st = spline(st, fine) if fine > 1 else st; R = []
     for a, b, c, d, w in st: R.append([V(w * s, (b + d) / 2 + (b - d) / 2 * k, (a + c) / 2 + (a - c) / 2 * k) for k, s in oval(p, n)])
     return loft(R, mat=mat)
 def strap(mat, path, hw, t, r=5):

@@ -36,7 +36,8 @@ export class Arms {
       const m = GUN[l.load.name].muzzle, L0 = Math.max(0.16, -m[2]); grip.set(0, 0, 0.03).applyQuaternion(l.q).add(l.pos); tip.set(0, m[1] * 0.5, -L0).applyQuaternion(l.q).add(l.pos);
       // nearest the line of sight comes to the gun
       bore.subVectors(tip, grip); const len = bore.length(); bore.divideScalar(len); w.subVectors(grip, o); const b = bore.dot(d), e = 1 - b * b, s = e < 1e-4 ? 0 : (b * w.dot(d) - bore.dot(w)) / e; at.copy(grip).addScaledVector(bore, Math.max(0, Math.min(len, s)));
-      w.subVectors(at, o); const L = w.length(), a = w.dot(d); if (L > 2.45 || (a < 0 && L > 0.6)) return; const off = Math.sqrt(Math.max(0, L * L - a * a)); if (off > 0.12 + 0.03 * L) return; const score = 2 - off * 2.5 - L * 0.3; if (score <= bs) return;
+      w.subVectors(at, o); const L = w.length(), a = w.dot(d); if (L > 2.45 || (a < 0 && L > 0.6)) return; const off = Math.sqrt(Math.max(0, L * L - a * a)); if (off > 0.12 + 0.03 * L) return; const score = 2 - off * 2.5 - L * 0.3 + (off < 0.07 ? 0.25 : 0); // straight at the gun beats the radio on his belt
+      if (score <= bs) return;
       u.copy(at).setY(at.y + 0.1); if (L > 0.5 && !g.level.physics.clear('bullet', o, u) && !g.level.physics.clear('bullet', o, u.addScaledVector(d, -0.14))) return; bs = score; best = l;
     };
     for (const l of this.floor) if (l.mesh?.visible && l.pos.distanceToSquared(o) < 9) test(l);

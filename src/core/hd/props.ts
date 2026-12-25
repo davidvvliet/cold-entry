@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { url } from '../assets';
 import { matInfo } from '../mesh';
+import { G } from '../psmaterial';
 import { surface, type Shared, type Twin, type Twins, type Way } from './materials';
 import { common } from './wgsl';
 import { smp, T, tex, type N } from './gpu';
@@ -35,7 +36,11 @@ const propFn = T.wgslFn(/* wgsl */`fn prop(F: texture_2d<f32>, mA: texture_2d<f3
   let q = rained(R, F, P, n0, n, rough, metal, 0.); base *= q.alb; rough = q.rough;
   let nx = dpdx(n); let ny = dpdy(n); rough = clamp(sqrt(rough * rough + min((dot(nx, nx) + dot(ny, ny)) * .35, .12)), .045, 1.);
   gN = vec4f(n, select(d.z, -q.film, q.film > .01)); gM = vec4f(rough, metal, d.w / 8., d.y); let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.);
-  if (e.x > .5) { gL = vec4f(tc * e.x, -1.); } else { gL = vec4f(volIrr(volume(F, C, D, Ls, lit), n), 1.); }
+  if (e.x > 99.) { // radar tube: the picture holds echoes (r), rings and scale (g) and the dust of the phosphor (b); the turning beam lights them and they fade behind it. b.x: where the beam points
+    let r = uv - .5; let old = fract((atan2(r.y, r.x) - b.x) / 6.2831853); let q = length(r) * 2.; let after = .42 * exp(-old * 2.4) + .58 * exp(-old * 13.); let beam = exp(-old * 240.) * (1. - smoothstep(.93, .96, q));
+    let v = A.r * (after * 2.6 + .07) + A.g * (.34 + .5 * after) + A.b * (.016 + .19 * after) * (1. - smoothstep(.94, .97, q)) + beam * 1.1;
+    gL = vec4f((vec3f(.07, 1., .30) * v + vec3f(.55, .5, .45) * max(v - .9, 0.)) * (e.x - 100.), -1.); base = vec3f(.012, .022, .015); rough = .07; }
+  else if (e.x > .5) { gL = vec4f(A.rgb * tc * e.x, -1.); } else { gL = vec4f(volIrr(volume(F, C, D, Ls, lit), n), 1.); }
   return vec4f(sqrt(clamp(base, vec3f(0.), vec3f(.92))), ao);
 }`, [common, surface]);
 const labelFn = T.wgslFn(/* wgsl */`fn label(mA: texture_2d<f32>, mG: texture_2d<f32>, s: sampler, uv: vec2f, Ng: vec3f, front: f32, tint: vec4f) -> vec4f {
@@ -125,16 +130,17 @@ export class HdProps {
     const box = gs.reduce((b, g) => b.union(g.box), new THREE.Box3()), s = box.getBoundingSphere(new THREE.Sphere()), n = Math.max(...gs.map((g) => g.lods.length)); return { box, c: s.center, r: s.radius, size: Math.max(...gs.map((g) => g.size)), far: gs.find((g) => g.far)?.far, lods: Array.from({ length: n }, (_, i) => gs.flatMap((g) => g.lods[Math.min(i, g.lods.length - 1)])) };
   }
   private twin(mat: string, on: boolean): Twin {
-    const c = this.mats[mat] as Cls | undefined, map = c?.by?.[this.mission] ?? c?.map, id = mat + (mat === 'glow' ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)); let t = this.twins.get(id); if (t) return t;
+    const c = this.mats[mat] as Cls | undefined, lamp = c?.class === 'glow', radar = lamp && on && mat === 'radar', map = lamp && !on ? undefined : c?.by?.[this.mission] ?? c?.map, id = mat + (lamp ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)); let t = this.twins.get(id); if (t) return t;
     if (mat === 'glass' || c?.class === 'glass' && c.map) { // panes with a picture of their own (tint, dust, wiper arcs) are glass under another name; its alpha says how much the film covers
       const own = mat !== 'glass' && c?.map, tex = own ? 'glass_' + mat : 'glass'; if (own) (this.lib.table as Record<string, unknown>)[tex] ??= { map: '../props/' + c!.map };
       t = this.base.get({ tex, blend: true, opacity: own ? 1 : 0.22, double: true, key: tex + '#blend', cut: false }, false); if (own) for (const q of t.sets) this.waiting.push(q.ready); this.twins.set(id, t); return t; }
-    const cls = c?.class ?? 'tex', scan = cls === 'scan', set = c ? null : this.lib.get(mat), look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = recordable(new THREE.NodeMaterial()); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
+    const cls = c?.class ?? 'tex', scan = cls === 'scan', set = c ? null : this.lib.get(mat), look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = radar ? new THREE.NodeMaterial() /* its beam turns, so its numbers change all the time */ : recordable(new THREE.NodeMaterial()); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
     const mA = tex(FLAT.white), mN = tex(FLAT.normal), mO = tex(FLAT.orm), s = smp(set || map ? mA : this.grunge) /* the stand-in picture does not repeat, and dirt and wear would be one flat value */, Ls = smp(this.sh.lit), u = (...x: number[]) => T.uniform(new THREE.Vector4(...x)), F = tex(this.sh.F), uv = T.uv(), W = T.positionWorld, Ng = T.normalWorldGeometry ?? T.normalWorld, front = T.select(T.frontFacing, T.float(1), T.float(0)), mask = T.attribute('mask', 'vec4').toVarying(), ptint = T.attribute('ptint', 'vec4'), tint = (c?.tint ? ptint.mul(T.vec4(c.tint[0], c.tint[1], c.tint[2], 1)) : ptint).toVarying();
     const wear = c?.wear ?? (metalSet ? { color: [0.32, 0.31, 0.3], metal: 1, rough: 0.4 } : { mix: 0.32, color: [0.55, 0.5, 0.43], metal: 0, rough: 0.55 });
-    const A = u(c?.metal ?? 0, c?.amt ?? (scan ? 0 : 0.16), c?.k ?? 0.08, scan ? 0 : c?.grain ?? 0.08), B = u(wear.color[0], wear.color[1], wear.color[2], wear.mix ?? 1), Cc = u(wear.metal, wear.rough, 0, 0), D = u(set ? set.size : 1, c?.sheen ?? look?.sheen ?? 0, /^(desk_wood|parquet|bone_china|enamel_white)/.test(mat) ? 0.35 : 0, look?.kind ?? KIND.plain), E = u(cls === 'glow' && on ? 6 : 0, scan ? 2 : c?.even ? 0 /* one value all over: smooth paint */ : 1 / 0.45, scan ? 0 : 1, 1), sets = set ? [set] : [];
+    const A = u(c?.metal ?? 0, c?.amt ?? (scan ? 0 : 0.16), c?.k ?? 0.08, scan ? 0 : c?.grain ?? 0.08), B = u(wear.color[0], wear.color[1], wear.color[2], wear.mix ?? 1), Cc = u(wear.metal, wear.rough, 0, 0), D = u(set ? set.size : 1, c?.sheen ?? look?.sheen ?? 0, /^(desk_wood|parquet|bone_china|enamel_white)/.test(mat) ? 0.35 : 0, look?.kind ?? KIND.plain), E = u(radar ? 102.2 : cls === 'glow' && on ? 6 : /^crt_/.test(mat) ? 2 /* a lit tube; one that is off is made of another material */ : 0, scan ? 2 : c?.even ? 0 /* one value all over: smooth paint */ : 1 / 0.45, scan ? 0 : 1, 1), sets = set ? [set] : [];
+    if (radar) B.onObjectUpdate((_: unknown, self: N) => { self.value.x = -((G.uTime.value * 0.72) % (Math.PI * 2)); });
     if (set) { const put = () => { mA.value = set.map; if (set.normal) { mN.value = set.normal; Cc.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; Cc.value.w = 1; } E.value.w = set.hd ? bumpOf(set) : look!.bump; }; put(); this.waiting.push(set.ready.then(put)); }
-    if (map) this.wait(map, true, (x) => { mA.value = x; }); if (c?.normal) this.wait(c.normal, false, (x) => { mN.value = x; Cc.value.z = c.normalXY ? 2 : 1; }); if (c?.orm) this.wait(c.orm, false, (x) => { mO.value = x; Cc.value.w = 1; });
+    if (map) this.wait(map, !radar, (x) => { mA.value = x; }); if (c?.normal) this.wait(c.normal, false, (x) => { mN.value = x; Cc.value.z = c.normalXY ? 2 : 1; }); if (c?.orm) this.wait(c.orm, false, (x) => { mO.value = x; Cc.value.w = 1; });
     const out = ['gN', 'gM', 'gL', 'gV'].map((k) => T.expression(k, 'vec4'));
     if (cls === 'decal') {
       m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; m.fragmentNode = T.outputStruct(labelFn({ mA, mG: this.grunge, s, uv, Ng, front, tint }), ...out); t = { mat: m, way: 'decal', name: id, sets };

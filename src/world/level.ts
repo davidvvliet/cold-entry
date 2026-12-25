@@ -63,7 +63,7 @@ export class Grate {
     this.box = dynBox([w / 2, h / 2, 0.03], 'metal', { sight: false, bullet: false, tag: this }); this.box.m.copy(this.group.matrixWorld); this.box.inv.copy(this.box.m).invert();
   }
   /** Slide aside and hang by one corner. */
-  setOpen() { this.open = true; this.box.on = false; const n = new THREE.Vector3(...this.d.n), side = Math.abs(n.y) > 0.5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(n.z, 0, -n.x); this.group.position.addScaledVector(side, this.d.size[0] * 0.86).addScaledVector(n, 0.03); if (Math.abs(n.y) < 0.5) this.group.rotateZ(0.12); else this.group.rotateZ(0.5); this.group.updateMatrixWorld(true); }
+  setOpen() { this.open = true; this.box.on = false; const n = new THREE.Vector3(...this.d.n), side = Math.abs(n.y) > 0.5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(n.z, 0, -n.x), s = this.d.flip ? -1 : 1; this.group.position.addScaledVector(side, this.d.size[0] * 0.86 * s).addScaledVector(n, this.d.out ?? 0.03); if (Math.abs(n.y) < 0.5) this.group.rotateZ(0.12 * s); else this.group.rotateZ(0.5 * s); this.group.updateMatrixWorld(true); }
 }
 
 export class Lamp {
@@ -203,7 +203,7 @@ export class Level {
     const { b } = this, W = b.atlas.w, H = b.atlas.h;
     this.bytes = new Uint8Array(W * H * 4); this.lm = new THREE.DataTexture(this.bytes, W, H, THREE.RGBAFormat); this.lm.magFilter = this.lm.minFilter = THREE.LinearFilter; this.lm.colorSpace = THREE.NoColorSpace; this.lm.generateMipmaps = false;
     const cell = 14, bucket = new Map<string, { mat: string; f: number[] }>();
-    b.faces.forEach((f, i) => { if (f.mat.startsWith('sky')) return; const k = `${f.mat}|${Math.floor(f.a[0] / cell)}|${Math.floor(f.a[2] / cell)}`; let q = bucket.get(k); if (!q) bucket.set(k, (q = { mat: f.mat, f: [] })); q.f.push(i); });
+    const twice = b.doubled(); b.faces.forEach((f, i) => { if (f.mat.startsWith('sky') || twice.has(i)) return; const k = `${f.mat}|${Math.floor(f.a[0] / cell)}|${Math.floor(f.a[2] / cell)}`; let q = bucket.get(k); if (!q) bucket.set(k, (q = { mat: f.mat, f: [] })); q.f.push(i); });
     const mats = new Map<string, PsMaterial>(), mat = (k: string, l: 'lightmap' | 'vertex') => { const id = l + k; let m = mats.get(id); if (!m) mats.set(id, (m = materialFromKey(k, l, this.lm))); return m; };
     for (const { mat: mk, f } of bucket.values()) {
       const n = f.length * 4, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), lu = new Float32Array(n * 2), idx: number[] = []; let v = 0;

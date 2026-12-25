@@ -38,8 +38,8 @@ export class HdLevel {
     const where = (v: ReturnType<LevelBuilder['volAt']>, x: number, z: number) => (v && !v.o.sky && (v.max[0] - v.min[0]) * (v.max[2] - v.min[2]) > 5 ? 'v' + b.vols.indexOf(v) + (v.max[0] - v.min[0] > 24 || v.max[2] - v.min[2] > 24 ? `|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}` : '') : `${v?.o.sky ? 'o' : 's'}|${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`); // one piece per room, so that rooms behind walls can be left out
     const cell = (key: string, at: string) => { const k = `${key}|${at}`; let c = cells.get(k); if (!c) cells.set(k, (c = { key, at, pos: [], nor: [], uv: [], lit: [], tint: [], idx: [] })); return c; };
     const caster = (x: number, z: number) => { const k = `${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`; let c = cast.get(k); if (!c) cast.set(k, (c = [])); return c; };
-    for (const f of b.faces) {
-      if (f.mat.startsWith('sky')) continue; const fm = [0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3, c = cell(f.mat, where(b.volAt(fm), fm[0], fm[2])), v = c.pos.length / 3, q = b.charts[f.chart];
+    const twice = b.doubled(); for (const [i, f] of b.faces.entries()) {
+      if (f.mat.startsWith('sky') || twice.has(i)) continue; const fm = [0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3, c = cell(f.mat, where(b.volAt(fm), fm[0], fm[2])), v = c.pos.length / 3, q = b.charts[f.chart];
       [f.a, f.b, f.c, f.d].forEach((p, k) => { c.pos.push(...p); c.nor.push(...f.n); c.uv.push(...f.uv[k]); c.lit.push((q.x + 0.5 + f.l[k][0] * (q.tw - 1)) / lay.w, (q.y + 0.5 + f.l[k][1] * (q.th - 1)) / lay.h, -1, 0); c.tint.push(1); });
       c.idx.push(v, v + 1, v + 2, v, v + 2, v + 3); if (!isAlphaName(f.mat)) caster(f.a[0], f.a[2]).push(...f.a, ...f.b, ...f.c, ...f.a, ...f.c, ...f.d);
     }
