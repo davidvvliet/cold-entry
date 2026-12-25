@@ -8,6 +8,7 @@ export const G = {
   uTime: { value: 0 },
   uSnap: { value: new THREE.Vector2(640, 360) }, // vertex grid; 0 disables
   uSnapWorld: { value: 0 }, // walls hold still unless the coarse look is chosen: snapping opens hairline cracks between them
+  uBend: { value: new THREE.Vector4(0, 0, 0, 0) }, // a long straight thing drawn in a curve: how much, round which x, straight for how many metres; 0 = off. The picture only
   uAffine: { value: 0.25 },
   uFogColor: { value: new THREE.Color(0.05, 0.06, 0.08) },
   uFog: { value: new THREE.Vector3(8, 60, 1) }, // near, far, max amount
@@ -35,7 +36,7 @@ export const G = {
 const vert = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
-uniform vec2 uSnap; uniform float uTime; uniform float uSnapWorld;
+uniform vec2 uSnap; uniform float uTime; uniform float uSnapWorld; uniform vec4 uBend;
 uniform vec2 uScroll;
 #if defined(LM)
 attribute vec2 lmuv; attribute float tint; varying vec2 vLm;
@@ -63,6 +64,7 @@ void main(){
   #endif
   vec4 w = modelMatrix * vec4(transformed,1.);
   vW = w.xyz; vN = normalize(mat3(modelMatrix) * objectNormal);
+  if (uBend.x != 0.) { float far = max(0., abs(w.x - uBend.y) - uBend.z); w.z += uBend.x * far * far; }
   vec4 c = projectionMatrix * viewMatrix * w;
   #ifdef STILL
     // lies on something and is looked at closely: no snapping, and its depth 2 cm nearer, because the furniture under it does snap and would come through

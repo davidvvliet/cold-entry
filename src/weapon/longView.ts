@@ -64,7 +64,7 @@ export class LongView {
   private atBolt(back: number, base: Fr): Fr { const f = this.bolt.f; return mul(base, { p: f.p.clone().add(new V(0, 0, back * this.model.travel)), q: f.q.clone() }); }
   left(g: LongGun, base: Fr, S: [Fr, HandPose], magF: Fr): { t: number; k: Key[] } | null {
     const a = g.action; if (!a) return null; const T = g.w.t, t = a.t, hold = mul(magF, this.magHold), off = mul(base, mul(fr(-0.035, -0.02, 0.03), mul(inv(base), hold))), released = a.kind === 'reloadEmpty' ? T.emp.close : a.kind === 'rack' || a.kind === 'release' ? T.cock.rel : Infinity, /* once let go the handle flies forward, the hand does not */ bolt = this.atBolt(t < released ? g.handle : 1, base), beside = mul(base, mul(fr(-0.035, 0.005, 0.005), mul(inv(base), bolt)));
-    const M: [Fr, HandPose] = [hold, this.magPose], B: [Fr, HandPose] = [bolt, this.bolt.pose], open = (p: HandPose) => mixPose(p, REACH, 0.6);
+    const M: [Fr, HandPose] = [hold, this.magPose], B: [Fr, HandPose] = [bolt, this.bolt.pose], open = (p: HandPose) => { const o = mixPose(p, REACH, 0.6); for (let i = 16; i < 20; i++) o[i] = mixN(p[i], REACH[i], 0.2); return o; }; // the thumb stays bent round the gun
     switch (a.kind) {
       case 'reload': { const q = T.tac; return { t, k: [[0, ...S], [q.out - 0.26, off, open(this.magPose)], [q.out - 0.1, ...M], [q.in + 0.06, ...M], [q.in + 0.2, off, open(this.magPose)], [q.dur - 0.06, ...S]] }; }
       case 'magcheck': { const q = T.tac, b = a.backAt + T.chk.back; return { t, k: a.backAt < Infinity ? [[0, ...S], [q.out - 0.26, off, open(this.magPose)], [q.out - 0.1, ...M], [b + 0.06, ...M], [b + 0.18, off, open(this.magPose)], [a.dur, ...S]] : [[0, ...S], [q.out - 0.26, off, open(this.magPose)], [q.out - 0.1, ...M], [1e6, ...M]] }; }

@@ -96,7 +96,7 @@ def main():
     tot = sum(os.path.getsize(f'{OUT}/{f}') for f in keep)
     print(f'{len(man)} sounds, {len(keep)} files, {tot/1e6:.2f} MB, {bad} failed'); sys.exit(bad > 0)
 
-for m in ('r_gun', 'r_foley', 'r_world', 'r_amb', 'r_voice', 'r_music'):
+for m in ('r_gun', 'r_foley', 'r_world', 'r_amb', 'r_train', 'r_voice', 'r_music'):
     if os.path.exists(os.path.join(os.path.dirname(__file__), m + '.py')):
         RECIPES.update(importlib.import_module(m).RECIPES)
 if __name__ == '__main__': main()

@@ -139,6 +139,20 @@ DARK = 'vent office castle pen generator server fluorescent city garage radar_hu
 for nm, lk in dict(amb_vent=-34, amb_office=-39, amb_rain_window=-33, amb_rain_heavy=-25, amb_wind_snow=-28, amb_wind_mountain=-25, amb_castle=-37, amb_banquet=-27, amb_pen=-32,
                    amb_generator=-25, amb_server=-31, amb_fluorescent=-38, amb_city=-35, amb_fire=-29, amb_crowd_tense=-33, amb_garage=-36, amb_radar_hum=-31).items():
     S(nm, 'amb', lk, 3, 40, loop=True, lazy=True, wet=0, kbps=80 if nm[4:] in DARK else 112)
+# --- mission 6: the train
+S('train_inside', 'amb', -29, 3, 40, loop=True, lazy=True, wet=0, kbps=96)
+S('train_outside', 'amb', -22, 3, 40, loop=True, lazy=True, wet=0)
+S('train_tunnel', 'amb', -17, 3, 40, loop=True, lazy=True, wet=0, kbps=96)
+S('train_bridge', 'amb', -24, 3, 40, loop=True, lazy=True, wet=0, kbps=96)
+S('train_whistle', 'amb', -17, 16, 400, pv=0, lazy=True)
+S('ear_pressure', 'amb', -26, 3, 40, pv=0, lazy=True, wet=0)
+S('tunnel_hit', 'sfx', -8, 3, 40, pv=0, lazy=True, wet=0)
+S('train_brake', 'sfx', -14, 12, 300, pv=0, lazy=True)
+S('coupling', 'sfx', -15, 4, 120, pv=.03, lazy=True)
+S('knock_door', 'foley', -24, 2, 30, pv=.03, lazy=True)
+S('door_bell', 'sfx', -24, 2.4, 40, pv=0, lazy=True)
+S('square_key', 'foley', -28, 1.4, 18, pv=.03, lazy=True)
+S('chain_link', 'foley', -30, 1.4, 16, pv=.04, lazy=True)
 # --- voices
 S('guard_notice guard_investigate guard_lost guard_idle', 'voice', -26, 2.2, 45, pv=.02)
 S('guard_alert guard_body', 'voice', -15, 4, 120, pv=.02)

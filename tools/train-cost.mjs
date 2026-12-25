@@ -1,0 +1,12 @@
+// node tools/train-cost.mjs   Night Express: draw calls, triangles and frame time from places on and in the train, in motion.
+import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2);
+const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+try {
+  const pg = await br.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message)); await pg.goto(`http://localhost:${process.env.PORT ?? 5199}/cold-entry/?auto=m6_express&manual=1`); await pg.waitForFunction('window.ready', null, { timeout: 60000 });
+  const X = (i, u) => i * 16.8 + u, P = [['roof 6, forward', X(6, 8), 3.3, 0, 90, 240], ['roof 1, forest', X(1, 8), 3.3, 0, 90, 290], ['roof 7, back', X(7, 2), 3.3, 0, -90, 100], ['roof, in a tunnel (bellows)', X(3, 16.1), 2.4, 0, 90, 312], ['station', X(2, 8), 3.3, 0, 60, 511], ['corridor 3', X(3, 13), 0, -1, 90, 182], ['dining car', X(5, 12), 0, 0, 90, 100], ['saloon', X(7, 9), 0, 0, -90, 184], ['tail platform', X(7, 14.5), 0, 0, -90, 230]];
+  for (const [n, x, y, z, yaw, t] of P) console.log(n.padEnd(30), JSON.stringify(await pg.evaluate(([x, y, z, yaw, t]) => {
+    const w = window.ce, g = w.game, gl = document.getElementById('game').getContext('webgl2'), px = new Uint8Array(4); let calls = 0, tris = 0; const q = {}; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { q[k] = gl[k]; gl[k] = function (m, a, b, c, d) { calls++; tris += (k === 'drawElements' ? a : k === 'drawArrays' ? b : k === 'drawElementsInstanced' ? a * d : b * c) / 3; return q[k].apply(gl, arguments); }; }
+    g.over = null; window.m6.w.late = g.time - t; g.vars.late = window.m6.w.late; g.player.dead = false; g.player.place({ x, y, z }, yaw * Math.PI / 180); g.vars.safe = 1; w.advance(0.1); w.render(); calls = tris = 0; w.advance(1 / 60); w.render(); const c = calls, r = Math.round(tris), T = [];
+    for (let i = 0; i < 90; i++) { g.over = null; g.player.dead = false; const a = performance.now(); w.advance(1 / 60); w.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); T.push(performance.now() - a); } T.sort((a, b) => a - b); for (const k in q) delete gl[k]; return { calls: c, tris: r, median: +T[45].toFixed(1), p95: +T[85].toFixed(1), worst: +T[89].toFixed(1) };
+  }, [x, y, z, yaw, t])));
+} finally { await br.close(); }

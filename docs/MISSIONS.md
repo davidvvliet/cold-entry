@@ -63,3 +63,14 @@ Schloss Eisenruh, December 1986, heavy snow. King Aurel, eleven years in exile, 
 **Period:** 1980s inside a medieval shell: electric torches on the walls, telephone wires stapled to stone, a satellite dish on the tower, snowmobiles and a black saloon in the court, guards in loden with submachine guns, a gramophone playing.
 **Exit:** the cable car down the mountain, or the snowmobile, or back across the lake with whatever tracks you made.
 **Expert:** which man wears the darker sash, who has which routine and where the diary is are shuffled; both men have learned each other's manners except two tells.
+
+## 6. NIGHT EXPRESS  `m6_express`  (early version)
+Sleeping car train 311 over the Alps, February 1985, 01:40, snow. The courier Rehm is carrying forty names over the border. The train does not stop before it. The paper plan is the comment at the top of `src/missions/m6/plan.ts`.
+
+**The idea: the tunnels.** The notebook lists every tunnel with its second and its length, and the watch is above it. In a tunnel nobody hears a forced lock, a scuffle or a shot; but whatever sticks out past the train's outline is gone. On a roof or a footboard you die; lying on the bellows between two coaches, or in the pocket beside them, it passes over you. Whistle, portal lamp, coaches going dark one by one, pressure in the ears: in that order.
+**Three ways:** swap the case for its double in the dining car's cloakroom while he eats; take it from the frame of his bed in a tunnel; let the last coach go and take it in the silence afterwards.
+**His evening can be cut short:** the dining car's light hangs on a panel in the front vestibule of the kitchen coach. Without it there is half a minute of candles, then he goes to bed; the waiter comes to the panel.
+**The empty saloon:** while he eats, nobody is in his coach. Whoever gets in then can loosen the ring his chain will go through, and wait behind the curtain in the corner of the bedroom; later the case comes away without key, noise or tunnel. Crouched and still with the notebook open, the minutes go by six times as fast.
+**When it is missed:** three men with torches walk the train from the tail to the engine and open every room that is not bolted. It ends when they have been through.
+**Exit:** jump into the snow on a ramp, or step off the coach that was left behind. **Expert:** the train is late by an unknown amount; the kilometre boards beside the line give the true time.
+**For whoever builds on it:** the train stands still and `world.ts` moves everything else by one number, the distance run. `cull.ts` draws only the coach you are in and what its open doors show. `sway.ts` moves what hangs. `sky`, moon and station light come through one animated layer (`uFlash`).

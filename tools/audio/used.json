@@ -821,6 +821,51 @@
 "fsd/328616.wav",
 "ia/SSE_Library_MOTORS__MOTRTurb_Engine_room_high_whine_from_turbines_CS_USC.wav"
 ],
+"train_inside": [
+"ia/Red_Library_Trains__R17-32-Inside_A_Train.wav",
+"ia/Red_Library_Trains__R20-47-Interior_of_Moving_Train.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"train_outside": [
+"ia/Red_Library_Trains__R16-25-Train_Running.wav",
+"ia/Red_Library_Trains__R29-12-Large_Constant_Train_Moving_By.wav",
+"ia/SSE_Library_WIND__WIND_Whistling_wind_good_rumble_CS_USC.wav"
+],
+"train_tunnel": [
+"ia/Red_Library_Trains__R21-02-Train_Cars_Roll_By.wav",
+"ia/Red_Library_Trains__R29-12-Large_Constant_Train_Moving_By.wav"
+],
+"train_bridge": [
+"ia/Red_Library_Trains__R16-20-Train_Wheels_Clacking.wav"
+],
+"train_whistle": [],
+"ear_pressure": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"tunnel_hit": [
+"ia/Red_Library_Trains__R20-41-Locomotive_Stops_Hard_with_Steam.wav",
+"ia/Red_Library_Trains__R29-12-Large_Constant_Train_Moving_By.wav"
+],
+"train_brake": [
+"ia/Red_Library_Trains__R20-33-Train_Cars_Coupling.wav",
+"ia/Red_Library_Trains__R20-43-Diesel_Train_In_and_Stop.wav"
+],
+"coupling": [
+"ia/Red_Library_Trains__R20-33-Train_Cars_Coupling.wav"
+],
+"knock_door": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"door_bell": [],
+"square_key": [
+"ia/Red_Library_Doors__R09-43-Unlocking_Door_from_Inside.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
+"chain_link": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
 "guard_notice": [
 "fsd/344407.wav",
 "fsd/427972.wav",

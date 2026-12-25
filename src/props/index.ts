@@ -10,11 +10,12 @@ import * as industrial from './industrial';
 import * as perimeter from './perimeter';
 import * as outdoor from './outdoor';
 import * as embassy from './embassy';
+import * as train from './train';
 
 export type { PropFn } from './kit';
 const pick = (m: Record<string, unknown>) => Object.fromEntries(Object.entries(m).filter(([, v]) => typeof v === 'function' && (v as Function).length <= 2 )) as Record<string, PropFn>;
 /** Helpers exported beside props in the modules; not props themselves. */
-const helpers = new Set(['crt', 'reel', 'shade', 'flame', 'floodHead', 'put', 'coat', 'mirrorX', 'wheel', 'pedestal', 'blade', 'strip', 'railing', 'turned', 'mould', 'snowCap']);
+const helpers = new Set(['crt', 'reel', 'shade', 'flame', 'floodHead', 'put', 'coat', 'mirrorX', 'wheel', 'pedestal', 'blade', 'strip', 'railing', 'turned', 'mould', 'snowCap', 'lie']);
 /** Name of the function that draws a prop, as the modules know it. */
 export const propName = new Map<PropFn, string>();
 /** Darkens the reddish desk wood to old mahogany so desks and embassy furniture sit with the wainscot. */
@@ -24,5 +25,5 @@ const mahogany = (m: Record<string, PropFn>): Record<string, PropFn> => Object.f
   for (const [k, p] of b.parts) if (k.startsWith('desk_wood_b')) for (let i = start.get(k) ?? 0; i < p.tint.length; i++) p.tint[i] *= 0.62;
 }]));
 /** Every prop by name. Call as `props.desk(builder, { style: 'metal' })`. See CATALOG.md. */
-export const props: Record<string, PropFn> = mahogany({ ...stubs, ...pick(small), ...pick(lights), ...pick(office), ...pick(vehicles), ...pick(dock), ...pick(castle), ...pick(industrial), ...pick(perimeter), ...pick(outdoor), ...pick(embassy) });
+export const props: Record<string, PropFn> = mahogany({ ...stubs, ...pick(small), ...pick(lights), ...pick(office), ...pick(vehicles), ...pick(dock), ...pick(castle), ...pick(industrial), ...pick(perimeter), ...pick(outdoor), ...pick(embassy), ...pick(train) });
 for (const h of helpers) delete props[h];

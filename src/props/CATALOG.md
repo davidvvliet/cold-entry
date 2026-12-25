@@ -410,3 +410,68 @@ Build the fixed prop with the option, then add the moving part as its own object
 | stone_wall | 3 x 0.53 x 1.23 | 500 | 1 | broken, h, l, seed, snow | Rough stone garden or field wall along X, 3 x 1.1 x 0.5. o.l, o.h, o.snow, o.broken |
 | trash_bags | 0.71 x 1.09 x 0.58 | 402 | 1 | n | Tied refuse sacks. o.n 3 |
 | tree_stump | 0.81 x 0.73 x 0.45 | 106 | 1 | axe, h, seed, snow |  |
+
+## Trains (`train.ts`)
+
+| Prop | w x d x h (m) | tris | col | Options | Notes |
+|---|---|---|---|---|---|
+| air_cock | 0.1 x 0.3 x 0.1; y -0.05..0.06 | 124 | 0 | shut | Air cock on the end of the brake pipe: a red handle, along the pipe when open, across it when shut. o.shut; wall piece, pipe along +Z |
+| air_hose | 0.92 x 0.16 x 0.38; y -0.35..0.03 | 132 | 0 | parted | Brake hoses between two coaches along X, 0.9 apart, sagging. o.parted: hanging down |
+| bell_board | 0.42 x 0.06 x 0.28; y -0.08..0.2 | 228 | 0 | n | Bell board: six little windows, one drops when somebody rings. o.n which one (1..6), wall piece at its own height |
+| bell_push | 0.07 x 0.02 x 0.11; y -0.06..0.06 | 76 | 0 |  | Bell push on a brass plate, wall piece at its own height. |
+| bellows_light | 1.18 x 1.06 x 2.16 | 48 | 0 |  | Light that comes through the folds of the bellows: seven slits on each side. Its strength is set by the mission. |
+| brake_wheel | 0.37 x 0.37 x 1.02 | 420 | 1 |  | Brass hand-wheel of the screw brake on its column, 0.95 high. |
+| clothes_niche | 0.97 x 0.67 x 2.25 | 2430 | 4 | mat | Clothes recess in the corner of a sleeping compartment: a panel on one side, a brass rod, two coats, and a heavy curtain with a slit to look through. One can stand in it. 0.7 wide, 0.66 deep, 2.1 high, open side +Z; the panel at +X. o.mat |
+| coach_drift | 0.86 x 0.48 x 0.09 | 90 | 0 | d, h, seed, w | Snow blown in through the bellows: a drift along a wall, 0.5 deep, thinning out. o.w 0.9, o.h 0.09, o.seed |
+| coach_notice | 0.27 x 0.01 x 0.14; y -0.07..0.07 | 94 | 0 | n, w | Enamel notice, wall piece. o.n 0 lean out, 1 emergency brake, 2 WC, 3 smoking, 4 shut the door, 5 overhead wire, 6 do not open, 7 conductor; o.w 0.26 |
+| coach_plate | 0.43 x 0.01 x 0.22; y -0.11..0.11 | 94 | 0 | n, w | Enamel plate with the number and kind of the coach, wall piece. o.n 0..7, o.w 0.42 |
+| courier_case | 0.46 x 0.39 x 0.12 | 268 | 0 | chain | THE case: black leather, steel corners, a number plate, 0.46 x 0.34 x 0.12, lying on its back. o.chain a chain of that length leads off to -X |
+| door_light | 0.7 x 0.34 x 0.01 | 14 | 0 | mat, w | The light of a corridor under a shut door: a bright line and its reflection on the floor. Origin on the floor under the door, front +Z into the dark room. o.w 0.7, o.mat |
+| emergency_brake | 0.2 x 0.09 x 0.13; y -0.07..0.07 | 152 | 0 |  | Emergency brake: red handle in a box on the wall, lead seal. |
+| fir_far | 4.8 x 4.8 x 9.35; y -0.2..9.15 | 8 | 0 | h | Spruce with snow lying on its boughs, for distance: three crossed cards, 0.5 wide to 1 high. o.h 9, o.seed |
+| hanging_coat | 0.57 x 0.2 x 1.05; y -1.09..-0.04 | 348 | 0 | cap, mat | Overcoat on a hook, 1.05 long. o.mat, o.cap |
+| hanging_ladle | 0.08 x 0.08 x 0.37; y -0.37..0 | 138 | 0 |  | Ladle or skimmer on its hook. |
+| hanging_lantern | 0.16 x 0.15 x 0.41; y -0.41..0 | 306 | 0 | on | Guard's oil lantern on a hook, 0.42 long. o.on |
+| hanging_pan | 0.22 x 0.09 x 0.42; y -0.42..0 | 64 | 0 | copper, r | A saucepan on its hook over the range. o.r 0.11 |
+| hanging_strap | 0.13 x 0.12 x 0.26; y -0.26..0 | 180 | 0 |  | Leather strap with a ring, to hold on to. |
+| lookout_dome | 1.1 x 0.74 x 0.58; y -0.03..0.55 | 132 | 5 | d, w | Lookout box on a coach roof: four panes in an iron frame under a tin lid, 0.55 high. Origin on the roof. o.w 0.96, o.d 0.6 |
+| lookout_step | 0.66 x 0.44 x 2.06 | 232 | 1 |  | What one climbs to sit in the lookout: two iron steps, a foot board at 1.62 and a round leather seat at 2.06, on a pole. |
+| mail_frame | 1.51 x 0.5 x 2.11 | 884 | 1 | w | Pigeon-hole frame for sorting mail, 1.5 x 0.32 x 2.1, wall piece, with a sorting shelf at 0.86. |
+| mail_sacks | 1.61 x 0.98 x 0.78 | 960 | 1 | n | Mail sacks. o.n 1..6 in a heap; o.hung on a rail |
+| pantograph | 2.29 x 1.72 x 2.26 | 844 | 0 |  | Current collector on an engine roof: a hinged diamond of tubes, 2.25 up to the wire, on four insulators. |
+| rail_bogie | 3.43 x 2.16 x 0.93 | 1328 | 0 |  | Two-axle bogie, wheels 0.92, 2.5 m between axles; y = 0 at the top of the rail. |
+| rail_bridge | 12.14 x 5.74 x 3.99; y -1.05..2.94 | 1064 | 0 |  | Lattice girder on both sides, 12 m, deck below, nothing under it. |
+| rail_buffer | 0.57 x 0.41 x 0.42; y -0.21..0.21 | 148 | 0 |  | Side buffer, plate towards +X, 0.6 long. |
+| rail_ground | 24 x 352 x 54.85; y -0.89..53.96 | 240 | 0 | from, seed, to | Snow beside and below the track, 24 m. o.from, o.to: how the land lies at both ends (see `lie`), so that every piece meets the next one; o.seed |
+| rail_hill | 91.85 x 170 x 69.4; y -1.41..67.99 | 1468 | 0 | seed | The mountainside a tunnel goes into, to stand with `rail_portal`: rock where it is steep, snow where it can lie, firs on the ledges. 170 wide, 84 deep; meets level snow (`rail_ground` with 0, 0). o.seed |
+| rail_km_board | 0.85 x 0.5 x 3.3; y -0.8..2.5 | 200 | 0 |  | Board with the kilometre: white, 0.62 x 0.42, on a post on the north side. The number is drawn by the mission. |
+| rail_mast | 0.39 x 3.18 x 9.5; y -0.8..8.7 | 1104 | 0 |  | Mast of the overhead line on the south side: lattice, arm, insulators. |
+| rail_platform | 24 x 6.45 x 6.2; y -0.35..5.85 | 624 | 0 | kind | Island platform piece on the north side, 24 m: edge, lamps, snow, a bench. o.kind 'plain' | 'house' with the station building and its clock |
+| rail_portal | 5.78 x 13.08 x 9.63; y -1.6..8.03 | 2395 | 0 | back | Tunnel mouth, seen from +X: dressed stone round the arch, a wall with a coping, two stepped wing walls, black inside. The hill is a prop of its own (`rail_hill`). o.back: the far end, without the lamp bracket |
+| rail_portal_lamp | 0.8 x 10 x 7.6; y -4.6..3 | 96 | 0 |  | The lamp over a tunnel mouth, with its halo. The mission makes it larger with the distance, as a lamp in the night is. |
+| rail_track | 12 x 5.4 x 0.75; y -0.75..0 | 264 | 0 | l | Ballast, sleepers and two rails. o.l 12 |
+| rail_tunnel | 12 x 4.4 x 5.54; y -0.6..4.94 | 328 | 0 | l, lamp, mat, niche | Tunnel lining. o.l 12, o.lamp a caged lamp on the north wall, o.niche a refuge in the south wall |
+| rail_village | 26.4 x 20.3 x 17; y -1..16 | 2180 | 0 |  | Chapel and three houses in the snow, windows lit, 26 m wide; stands far off. |
+| roof_ventilator | 0.5 x 0.16 x 0.28; y -0.04..0.24 | 140 | 0 |  | Torpedo ventilator on a coach roof, 0.5 long along X, origin on the roof. |
+| screw_coupling | 1.34 x 0.14 x 0.44; y -0.32..0.12 | 376 | 0 | off, slack | Hook and screw coupling between two coaches along X, 1.3 long. o.slack 0..1, o.off: shackle lifted off and hanging |
+| signal_lantern | 0.6 x 0.15 x 0.6; y -0.53..0.07 | 190 | 0 | on | Oil lantern of the guard with a red and a white glass, 0.34 high, hanging from y 0. |
+| station_clock | 0.34 x 0.06 x 0.34; y -0.17..0.17 | 332 | 0 | r, t | Station clock with moving hands. o.t seconds since midnight, o.r 0.17; wall piece at its own height, centre at y 0 |
+| station_master | 0.74 x 0.53 x 1.81 | 462 | 0 |  | The man on the platform at night, 1.78: long coat, cap, a lantern in his hand. A figure for passing trains; nobody ever stands before him. |
+| suitcase | 0.6 x 0.2 x 0.45 | 174 | 0 | h, lying, mat, w, x, y, z | Travelling case, 0.6 x 0.4 x 0.19. o.lying, o.mat, o.w |
+| table_glasses | 0.26 x 0.14 x 0.17 | 240 | 0 |  | Two wine glasses and a carafe on a cloth: they tremble. Origin on the table. |
+| train_ashtray | 0.15 x 0.15 x 0.04 | 120 | 0 | stand | Brass ashtray and a pack on the wall ledge; standing ashtray 0.62 high with o.stand |
+| train_bench | 1.1 x 0.42 x 0.45 | 248 | 1 | w | Slatted bench along a wall, 0.44 high. o.w 1.1 |
+| train_berth | 0.8 x 1.84 x 0.7 | 544 | 1 | blanket, made, plush, seat, upper, wood | Sleeping berth, 0.8 x 1.84, head at -Z. o.upper adds the upper berth folded down, o.made false: slept in, o.seat day position with a back at -X. o.plush, o.blanket, o.wood materials |
+| train_counter | 1.04 x 0.52 x 1 | 308 | 1 | bar, w | Working counter of steel or, with o.bar, a dark bar with bottles behind it. Wall piece, 0.5 deep, o.w 1 |
+| train_curtain | 0.26 x 0.04 x 0.95; y -0.95..0 | 80 | 0 | h, mat, tie, w | One side of a pair of window curtains, gathered, 0.95 long. o.w 0.26, o.h, o.mat |
+| train_curtain_rod | 1.23 x 0.06 x 0.03 | 256 | 0 | w | Brass rod with two end knobs for a pair of curtains, wall piece. o.w 1.2 |
+| train_diner | 1.91 x 1 x 1.18 | 1540 | 5 | lamp, on, seats, set | Dining table on the car wall, reaching out to +Z, with high-backed seats on both sides. o.seats 4: 0.95 deep, two a side; 2: 0.6 deep. o.set laid, o.on candle lit |
+| train_dome_lamp | 0.23 x 0.22 x 0.07; y -0.07..0 | 136 | 0 | on | Opal ceiling dome, 0.22 across. o.on |
+| train_flap_table | 0.6 x 0.46 x 0.35 | 100 | 1 | dressed | Folding table under a window, 0.6 x 0.45, wall piece. o.dressed bottle and glass, papers |
+| train_fold_seat | 0.38 x 0.36 x 0.91 | 276 | 0 | down | Folding seat of the steward, wall piece. o.down |
+| train_heater | 1.02 x 0.07 x 0.22 | 300 | 0 | mat, w | Heater under a window: slotted sheet, warm pipes behind it. o.w 1, o.mat |
+| train_luggage_rack | 1.7 x 0.37 x 0.2; y -0.17..0.03 | 240 | 0 | bags, w | Rack of brass and net over the seats, 1.7 long, wall piece at its own height. o.bags |
+| train_night_lamp | 0.26 x 0.03 x 0.26; y -0.13..0.13 | 146 | 0 | on | Night light over a compartment door: a blue glass button in a nickel ring, wall piece. o.on |
+| train_railing | 2.04 x 0.05 x 1.04 | 516 | 1 | w | Platform railing along X. o.w 2 |
+| train_tulip_lamp | 0.09 x 0.12 x 0.15; y -0.03..0.12 | 176 | 0 | on | Small tulip lamp on a brass arm between two compartment doors, wall piece, 0.2 high. o.on |
+| train_washstand | 0.56 x 0.44 x 1.7 | 330 | 1 |  | Corner washstand with a lid, 0.52 wide, wall piece. |

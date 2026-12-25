@@ -85,7 +85,7 @@ export class Npc {
   // ---- movement ------------------------------------------------------------------------------
   private sideOf(d: Door) { return Math.sign(d.d.axis === 'x' ? this.pos.z - d.d.pos[2] : this.pos.x - d.d.pos[0]); }
   goTo(p: THREE.Vector3): boolean { const r = this.g.level.nav.path(this.pos, p); this.path = r ?? []; const o = this.path.length === 1 ? this.path[0] : null; this.pi = o && (Math.abs(o.y - this.pos.y) > 0.3 || Math.hypot(o.x - this.pos.x, o.z - this.pos.z) > 0.6) ? 0 : 1; /* one point: he is there already, unless he stands off the net (on a table): then it is his way back */ this.stuck = 0; this.repath = 0; return !!r; }
-  private crowd = 0;
+  private crowd = 0; /** 0 a whole man .. 1 turned sideways against the wall: missions with narrow passages let people pass each other so */ slim = 0;
   private follow(dt: number, speed: number): boolean {
     if (this.pi >= this.path.length) { this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 9); return true; }
     const q = this.path[this.pi], dx = q.x - this.pos.x, dz = q.z - this.pos.z, L = Math.hypot(dx, dz);
@@ -99,7 +99,7 @@ export class Npc {
     const s = Math.min(L, this.state.speed * dt); this.pos.x += dx / L * s; this.pos.z += dz / L * s;
     // people do not walk through each other
     this.crowd = Math.max(0, this.crowd - dt * 0.5);
-    for (const o of this.g.npcs) { if (o === this || o.dead) continue; const ex = this.pos.x - o.pos.x, ez = this.pos.z - o.pos.z, e = Math.hypot(ex, ez); if (e < 0.62 && e > 0.01 && Math.abs(o.pos.y - this.pos.y) < 1) { this.crowd += dt * 1.5; const k = (0.62 - e) * Math.min(1, dt * 6); v1.set(this.pos.x + ex / e * k - ez / e * k * 0.6, this.pos.y, this.pos.z + ez / e * k + ex / e * k * 0.6); if (this.g.level.nav.nearest(v1, 0.4) >= 0) { this.pos.x = v1.x; this.pos.z = v1.z; } } }
+    for (const o of this.g.npcs) { if (o === this || o.dead) continue; const ex = this.pos.x - o.pos.x, ez = this.pos.z - o.pos.z, e = Math.hypot(ex, ez); const R = 0.62 - 0.46 * Math.max(this.slim, o.slim); if (e < R && e > 0.01 && Math.abs(o.pos.y - this.pos.y) < 1) { this.crowd += dt * 1.5; const k = (R - e) * Math.min(1, dt * 6); v1.set(this.pos.x + ex / e * k - ez / e * k * 0.6, this.pos.y, this.pos.z + ez / e * k + ex / e * k * 0.6); if (this.g.level.nav.nearest(v1, 0.4) >= 0) { this.pos.x = v1.x; this.pos.z = v1.z; } } }
     const f = this.g.level.physics.floor(this.pos, 0.5, 0.8); if (f) this.pos.y += (f.y - this.pos.y) * Math.min(1, dt * 16);
     if (this.shut && this.shut.target > 0 && Math.hypot(this.shut.d.pos[0] - this.pos.x, this.shut.d.pos[2] - this.pos.z) > 1.05 && (this.sideOf(this.shut) !== this.shutSide || this.shut !== this.g.doorBetween(this.pos, dx / L, dz / L)) && this.mode !== 'alert') { if (this.mode === 'routine') this.g.closeDoor(this.shut, this); this.shut = null; }
     this.stuck = s < speed * dt * 0.2 ? this.stuck + dt : 0; if (this.stuck > 1.2) { const last = this.path[this.path.length - 1]; this.stuck = 0; this.goTo(last); } return false;

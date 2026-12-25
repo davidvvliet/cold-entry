@@ -1,6 +1,6 @@
 # Textures
 
-290 textures in `public/tex`, described by `src/core/materials.json`. 212 use at least one external source, 78 are drawn entirely in code.
+321 textures in `public/tex`, described by `src/core/materials.json`. 222 use at least one external source, 99 are drawn entirely in code.
 
 Every external source below is **CC0 1.0 (public domain dedication)**: free to use, change and redistribute, no attribution required.
 - Poly Haven licence: https://polyhaven.com/license
@@ -45,8 +45,8 @@ Needs Python 3 with numpy and Pillow. Lettering uses the fonts installed on macO
 | [Poly Haven: concrete_slab_wall](https://polyhaven.com/a/concrete_slab_wall) | concrete_wall_c, pen_concrete |
 | [Poly Haven: concrete_moss](https://polyhaven.com/a/concrete_moss) | algae_concrete, waterline_concrete |
 | [Poly Haven: european_walnut_veneer_04](https://polyhaven.com/a/european_walnut_veneer_04) | office_panel |
-| [Poly Haven: rosewood_veneer1](https://polyhaven.com/a/rosewood_veneer1) | desk_wood_b, gun_grip_wood |
-| [Poly Haven: teak_veneer](https://polyhaven.com/a/teak_veneer) | cork_board, desk_wood, door_office, office_panel_b |
+| [Poly Haven: rosewood_veneer1](https://polyhaven.com/a/rosewood_veneer1) | coach_door, coach_door_c, coach_mahogany, coach_maple, coach_walnut, desk_wood_b, gun_grip_wood |
+| [Poly Haven: teak_veneer](https://polyhaven.com/a/teak_veneer) | coach_boards, coach_boards_b, coach_door_b, coach_maple, cork_board, desk_wood, door_office, office_panel_b |
 | [Poly Haven: dark_wood](https://polyhaven.com/a/dark_wood) | office_wall_lower, office_wall_lower_b |
 | [Poly Haven: old_wooden_floor_01](https://polyhaven.com/a/old_wooden_floor_01) | floorboards |
 | [Poly Haven: herringbone_parquet](https://polyhaven.com/a/herringbone_parquet) | parquet |
@@ -65,7 +65,7 @@ Needs Python 3 with numpy and Pillow. Lettering uses the fonts installed on macO
 | [Poly Haven: rusty_metal_03](https://polyhaven.com/a/rusty_metal_03) | painted_metal_yellow |
 | [Poly Haven: rusty_metal_04](https://polyhaven.com/a/rusty_metal_04) | rust_metal, warning_stripe, warning_stripe_red |
 | [Poly Haven: rusty_metal_sheet](https://polyhaven.com/a/rusty_metal_sheet) | barrel_side, barrel_side_b, barrel_side_c, breaker_box, control_panel, desk_metal, door_steel, door_steel_b, electrical_panel, file_cabinet, file_cabinet_b, ladder_metal, machinery_panel, painted_door, painted_door_b, painted_door_c, painted_metal_grey_b, pipe, pipe_b, pipe_lagged, rivet_plate, server_front, warning_stripe, warning_stripe_red |
-| [Poly Haven: green_metal_rust](https://polyhaven.com/a/green_metal_rust) | painted_metal_green |
+| [Poly Haven: green_metal_rust](https://polyhaven.com/a/green_metal_rust) | coach_skin_green, painted_metal_green |
 | [Poly Haven: blue_metal_plate](https://polyhaven.com/a/blue_metal_plate) | hull_black, hull_red, painted_metal_blue |
 | [Poly Haven: rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | barrel_side, barrel_side_b, barrel_side_c, door_steel, door_steel_b, electrical_panel, grating_floor, hull_black, hull_red, ladder_metal, machinery_panel, pipe, pipe_b, rivet_plate, rust_metal_b |
 | [Poly Haven: corrugated_iron](https://polyhaven.com/a/corrugated_iron) | corrugated_c |
@@ -103,7 +103,7 @@ Needs Python 3 with numpy and Pillow. Lettering uses the fonts installed on macO
 | [Poly Haven: hessian_230](https://polyhaven.com/a/hessian_230) | sandbag |
 | [Poly Haven: hessian_380](https://polyhaven.com/a/hessian_380) | canvas_olive, uniform_soldier, uniform_winter, webbing |
 | [Poly Haven: poly_wool_herringbone](https://polyhaven.com/a/poly_wool_herringbone) | suit_black, suit_brown, suit_grey, uniform_castle, uniform_office_guard, wool_olive |
-| [Poly Haven: velour_velvet](https://polyhaven.com/a/velour_velvet) | curtain_green, curtain_red, velvet_red |
+| [Poly Haven: velour_velvet](https://polyhaven.com/a/velour_velvet) | coach_walnut, curtain_green, curtain_red, velvet_red, wool_navy |
 | [Poly Haven: curly_teddy_natural](https://polyhaven.com/a/curly_teddy_natural) | fur |
 | [Poly Haven: brown_leather](https://polyhaven.com/a/brown_leather) | leather_brown |
 | [Poly Haven: fabric_leather_01](https://polyhaven.com/a/fabric_leather_01) | leather_black |
@@ -147,6 +147,6 @@ Needs Python 3 with numpy and Pillow. Lettering uses the fonts installed on macO
 | [Cleveland Museum of Art 169651: Andrea Appiani, Portrait of a Musician, c. 1800 (frame only)](https://openaccess-api.clevelandart.org/api/artworks/169651) | gold_frame |
 
 ## Drawn entirely in code
-bare_branch, bare_branch_b, bathroom_tile, bathroom_tile_green, binders, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, bone_china, book_old, books, bottle_glass, bullet_hole_glass, bullet_hole_metal, bullet_hole_wood, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, ceiling_tile, ceiling_tile_b, ceiling_vent, chain_link, chrome, clock_face, crt_cam_a, crt_cam_b, crt_cam_c, crt_static, crt_text, dust, face_a, face_b, face_c, face_d, face_e, face_f, fog_wisp, footprint_snow, glass_dark, glass_dirty, glass_rain, glass_shattered, hair_blond, hair_dark, hair_grey, lamp_panel_off, lamp_panel_on, leaf, light_cone, light_glow, map_wall, muzzle_flash_a, muzzle_flash_b, newspaper, paper_stack, poster_a, poster_b, poster_c, poster_d, radar_screen, raindrop, scorch, shadow_blob, sign_exit, sign_restricted, skin_base, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, water_dark, window_city_night
+alps, bare_branch, bare_branch_b, bathroom_tile, bathroom_tile_green, binders, blinds, blinds_shut, blood_mist, blood_pool, blood_spat, blood_spray, bone_china, book_old, books, bottle_glass, bullet_hole_glass, bullet_hole_metal, bullet_hole_wood, cable_bundle, candle_wax, car_paint_blue, car_paint_silver, carpet_blue, ceiling_tile, ceiling_tile_b, ceiling_vent, chain_link, chrome, clock_face, coach_laminate, coach_notices, coach_painted, coach_plates, coach_roof, coach_skin_blue, coach_skin_ochre, coach_skin_red, coach_tiles, crt_cam_a, crt_cam_b, crt_cam_c, crt_static, crt_text, dust, facade_night, face_a, face_b, face_c, face_d, face_e, face_f, fog_wisp, footprint_snow, frost_pane, glass_dark, glass_dirty, glass_rain, glass_shattered, glow_red, glow_sodium, hair_blond, hair_dark, hair_grey, lamp_panel_off, lamp_panel_on, leaf, light_cone, light_glow, map_wall, muzzle_flash_a, muzzle_flash_b, newspaper, paper_stack, plush_blue, poster_a, poster_b, poster_c, poster_d, radar_screen, raindrop, raised_floor, scorch, shadow_blob, sign_exit, sign_restricted, skin_base, smoke_puff, snowflake, spark, stained_glass, tapestry_a, tapestry_b, tapestry_c, upholstery, wall_partition, water_dark, window_city_night, woodchip
 
 All names, brands, places, arms, flags and faces are invented.

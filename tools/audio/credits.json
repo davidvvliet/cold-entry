@@ -910,7 +910,7 @@
 },
 "fsd/97171.wav": {
 "set": "freesound",
-"title": "Vårjacka.wav",
+"title": "V\u00e5rjacka.wav",
 "by": "Ryding",
 "url": "https://freesound.org/s/97171/"
 },
@@ -1533,5 +1533,50 @@
 "set": "usc",
 "title": "WIND_Whistling wind; good rumble",
 "url": "https://archive.org/details/SSE_Library_WIND"
+},
+"ia/Red_Library_Trains__R17-32-Inside_A_Train.wav": {
+"set": "usc",
+"title": "R17-32-Inside A Train",
+"url": "https://archive.org/details/Red_Library_Trains"
+},
+"ia/Red_Library_Trains__R20-47-Interior_of_Moving_Train.wav": {
+"set": "usc",
+"title": "R20-47-Interior of Moving Train",
+"url": "https://archive.org/details/Red_Library_Trains"
+},
+"ia/Red_Library_Trains__R16-25-Train_Running.wav": {
+"set": "usc",
+"title": "R16-25-Train Running",
+"url": "https://archive.org/details/Red_Library_Trains"
+},
+"ia/Red_Library_Trains__R29-12-Large_Constant_Train_Moving_By.wav": {
+"set": "usc",
+"title": "R29-12-Large Constant Train Moving By",
+"url": "https://archive.org/details/Red_Library_Trains"
+},
+"ia/Red_Library_Trains__R21-02-Train_Cars_Roll_By.wav": {
+"set": "usc",
+"title": "R21-02-Train Cars Roll By",
+"url": "https://archive.org/details/Red_Library_Trains"
+},
+"ia/Red_Library_Trains__R16-20-Train_Wheels_Clacking.wav": {
+"set": "usc",
+"title": "R16-20-Train Wheels Clacking",
+"url": "https://archive.org/details/Red_Library_Trains"
+},
+"ia/Red_Library_Trains__R20-41-Locomotive_Stops_Hard_with_Steam.wav": {
+"set": "usc",
+"title": "R20-41-Locomotive Stops Hard with Steam",
+"url": "https://archive.org/details/Red_Library_Trains"
+},
+"ia/Red_Library_Trains__R20-33-Train_Cars_Coupling.wav": {
+"set": "usc",
+"title": "R20-33-Train Cars Coupling",
+"url": "https://archive.org/details/Red_Library_Trains"
+},
+"ia/Red_Library_Trains__R20-43-Diesel_Train_In_and_Stop.wav": {
+"set": "usc",
+"title": "R20-43-Diesel Train In and Stop",
+"url": "https://archive.org/details/Red_Library_Trains"
 }
 }

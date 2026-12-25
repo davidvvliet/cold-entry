@@ -28,7 +28,7 @@ export function standIn(): THREE.BufferGeometry {
 
 export interface BodyPart { geo: THREE.BufferGeometry; tex: THREE.Texture; cut?: boolean; double?: boolean; spec?: number; hat?: boolean }
 export interface Body { rig: RigData; parts: BodyPart[]; ready?: Promise<Body> }
-export interface BodyLook { outfit: string; face?: number; hair?: number; hat?: boolean }
+export interface BodyLook { outfit: string; face?: number; hair?: number; hat?: boolean; /** a head of its own instead of one of the outfit's: 'm2' or, with cap or helmet number 1 of the outfit, 'm2:1'; 'm2:1^' leaves out the glasses or goggles that belong to it */ head?: string }
 
 interface Group { n: number; i: number; lo: number[]; sc: number[]; pos: number; uv: number; nor: number; si: number; sw: number; idx: number }
 interface Entry { rig: RigData; groups: Record<string, Group>; heads?: string[] }
@@ -52,22 +52,24 @@ function skin(name: string): THREE.Texture {
   textures.set(name, n); return n;
 }
 /** `at`: the rig this part is worn on. Heads are moved to sit on its neck. */
-function geometry(key: string, e: Entry, group: string, at?: { id: string; rig: RigData }, hair = 1): THREE.BufferGeometry {
-  const id = `${key}/${group}/${at?.id ?? ''}/${hair}`, had = geos.get(id); if (had) return had;
+function geometry(key: string, e: Entry, group: string, at?: { id: string; rig: RigData }, hair = 1, bare = false): THREE.BufferGeometry {
+  const id = `${key}/${group}/${at?.id ?? ''}/${hair}${bare ? '^' : ''}`, had = geos.get(id); if (had) return had;
   const p = pack!, q = e.groups[group], b = p.base, P = new Uint16Array(p.buf, b + q.pos, q.n * 3), pos = new Float32Array(q.n * 3), d = [0, 0, 0];
   if (at) for (let k = 0; k < 3; k++) d[k] = at.rig.j[B.head][k] - e.rig.j[B.head][k];
   for (let i = 0; i < pos.length; i++) pos[i] = q.lo[i % 3] + P[i] / 65535 * q.sc[i % 3] + d[i % 3];
   const g = new THREE.BufferGeometry(), tint = new Float32Array(q.n).fill(1);
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(p.buf, b + q.nor, q.n * 3), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(p.buf, b + q.uv, q.n * 2), 2, true));
   g.setAttribute('tint', new THREE.BufferAttribute(tint, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(p.buf, b + q.si, q.n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(p.buf, b + q.sw, q.n * 4), 4, true));
-  g.setIndex(new THREE.BufferAttribute(new Uint16Array(p.buf, b + q.idx, q.i), 1)); geos.set(id, g); return g;
+  let ix = new Uint16Array(p.buf, b + q.idx, q.i);
+  if (bare) { for (let i = 0; i < pos.length; i += 3) { pos[i] *= 1.055; pos[i + 1] += 0.004; pos[i + 2] = (pos[i + 2] + 0.045) * 1.055 - 0.045; } /* roomier: it sits on hair, not on a hood */ const U = new Uint16Array(p.buf, b + q.uv, q.n * 2), eye = (i: number) => { const x = U[i * 2] / 65535 * 448, y = U[i * 2 + 1] / 65535 * 448; return x > 320 && x < 385 && y > 31 && y < 96; }, k: number[] = []; for (let i = 0; i < ix.length; i += 3) if (!(eye(ix[i]) && eye(ix[i + 1]) && eye(ix[i + 2]))) k.push(ix[i], ix[i + 1], ix[i + 2]); ix = new Uint16Array(k); } // the lenses have their own square in every outfit's picture
+  g.setIndex(new THREE.BufferAttribute(ix, 1)); geos.set(id, g); return g;
 }
 /** head kits made of cloth or fur: no shine */
 const SOFT: Record<string, number[]> = { soldier: [0, 2], winter: [0, 2], castle: [0, 2], gunman: [0, 3], engineer: [2], naval: [2], hostage_m: [0], hostage_f: [0], priest: [0] };
 function assemble(l: BodyLook): Body | null {
-  const o = pack!.outfits[l.outfit]; if (!o) return null; const hs = o.heads ?? [], pick = hs[(((l.face ?? 0) % hs.length) + hs.length) % hs.length] ?? '', [hn, kit] = pick.split(':'), at = { id: l.outfit, rig: o.rig }, tex = skin(l.outfit), parts: BodyPart[] = [{ geo: geometry(l.outfit, o, 'body'), tex, double: false }];
+  const o = pack!.outfits[l.outfit]; if (!o) return null; const hs = o.heads ?? [], pick = l.head ?? hs[(((l.face ?? 0) % hs.length) + hs.length) % hs.length] ?? '', [hn, kit0] = pick.split(':'), kit = kit0?.replace('^', ''), at = { id: l.outfit, rig: o.rig }, tex = skin(l.outfit), parts: BodyPart[] = [{ geo: geometry(l.outfit, o, 'body'), tex, double: false }];
   if (pack!.heads[hn]) { const h = pack!.heads[hn]; parts.push({ geo: geometry(hn, h, 'head', at), tex: skin('head_' + hn) }); if (h.groups.hair) parts.push({ geo: geometry(hn, h, 'hair', at), tex: skin('hair_' + hn), cut: true, double: true }); }
-  if (kit && o.groups['kit' + kit] && l.hat !== false) parts.push({ geo: geometry(l.outfit, o, 'kit' + kit), tex, hat: true, cut: true, double: true, spec: SOFT[l.outfit]?.includes(+kit) ? 0.04 : 0.5 }); // helmet, mask, hood ...
+  if (kit && o.groups['kit' + kit] && l.hat !== false) parts.push({ geo: geometry(l.outfit, o, 'kit' + kit, undefined, 1, kit0.endsWith('^')), tex, hat: true, cut: true, double: true, spec: SOFT[l.outfit]?.includes(+kit) ? 0.04 : 0.5 }); // helmet, mask, hood ...
   return { rig: o.rig, parts };
 }
 export function bodyFor(l: BodyLook): Body {

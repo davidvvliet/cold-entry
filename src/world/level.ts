@@ -39,15 +39,15 @@ export class Door {
   get isOpen() { return this.angle > 0.35; }
   get center() { return new THREE.Vector3(this.d.pos[0], this.d.pos[1] + 1.05, this.d.pos[2]); }
   place() {
-    const y = this.yaw0 + this.angle * this.d.swing * rad(98);
-    this.group.position.copy(this.pivot); this.group.rotation.set(0, y, 0); this.group.updateMatrixWorld(true);
+    const y = this.yaw0 + (this.d.slide ? 0 : this.angle * this.d.swing * rad(98));
+    this.group.position.copy(this.pivot); if (this.d.slide) this.group.position[this.d.axis] -= (this.d.hinge === 'lo' ? 1 : -1) * this.angle * (this.d.w - 0.06); this.group.rotation.set(0, y, 0); this.group.updateMatrixWorld(true);
     this.box.m.compose(new THREE.Vector3(this.d.w / 2, this.d.h / 2, 0).applyMatrix4(this.group.matrixWorld), this.group.quaternion, new THREE.Vector3(1, 1, 1)); this.box.inv.copy(this.box.m).invert();
   }
   /** Returns 'opened' | 'closed' on the frame it finishes moving. */
   update(dt: number, blocked: () => boolean): 'opened' | 'closed' | null {
     if (this.angle === this.target) return null;
     const old = this.angle, dir = Math.sign(this.target - this.angle); this.angle = dir > 0 ? Math.min(this.target, this.angle + this.speed * dt * (1.15 - this.angle * 0.5)) : Math.max(this.target, this.angle - this.speed * dt * (0.55 + this.angle * 0.6));
-    this.place(); if (blocked()) { this.angle = old; this.place(); return null; }
+    this.place(); if (!(this.d.slide && dir > 0) /* a sliding leaf goes into its wall: whoever stands close beside it does not stop it */ && blocked()) { this.angle = old; this.place(); return null; }
     void this.closedAt; return this.angle === this.target ? (dir > 0 ? 'opened' : 'closed') : null;
   }
 }
