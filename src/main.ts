@@ -58,7 +58,7 @@ let ending = false; addEventListener('keydown', (e) => { if (waiting) { caught(e
 
 function draw(now: number) {
   const W = ui.w, H = ui.h, t = (now - t0) / 1000, L = 44;
-  if (screen === 'title') { ui.begin(0.25); ui.text('COLD ENTRY', W / 2, H * 0.45, 46, '#d8d2be', { b: true, a: 'center', sp: 6 }); ui.text('1982 - 1989', W / 2, H * 0.45 + 22, 12, '#8a8574', { a: 'center', sp: 4 }); if (t % 1.4 < 1) ui.text('CLICK TO BEGIN', W / 2, H * 0.8, 12, '#b9b4a4', { a: 'center', sp: 2 }); ui.text('Best with headphones.', W / 2, H - 18, 10, '#6e6a5f', { a: 'center' }); if (ui.click) { void startAudio(); go('menu'); } }
+  if (screen === 'title') { ui.begin(0.25); ui.text('COLD ENTRY', W / 2, H * 0.45, 46, '#d8d2be', { b: true, a: 'center', sp: 6 }); ui.text('1982 - 1989', W / 2, H * 0.45 + 22, 13, '#d0cab6', { a: 'center', sp: 4 }); if (t % 1.4 < 1) ui.text('CLICK TO BEGIN', W / 2, H * 0.8, 12, '#b9b4a4', { a: 'center', sp: 2 }); ui.text('Best with headphones.', W / 2, H - 18, 10, '#949080', { a: 'center' }); if (ui.click) { void startAudio(); go('menu'); } }
   else if (screen === 'menu') {
     ui.begin(0.5); ui.text('COLD ENTRY', L, 48, 26, '#d8d2be', { b: true, sp: 3 }); ui.line(L, 60, 330);
     const room = H - 76 - 92 - 6, rowH = Math.min(30, room / mods.length), roomy = rowH > 26; // up to six with a line under each; more stand closer, and the line of the one under the pointer stands beside them
