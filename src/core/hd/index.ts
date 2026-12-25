@@ -3,6 +3,7 @@ import { HdGun } from './gun';
 import * as THREE from 'three/webgpu';
 import type { Pipeline } from '../pipeline';
 import { NotReady, Unsupported, type Quality, type RealView } from '../mode'; import { NOT_YET, released } from '../released';
+import { gear, gearAtlas } from '../../actors/charGear';
 import { G, psMaterial, type PsInfo, type PsMaterial } from '../psmaterial';
 import type { Level } from '../../world/level';
 import { HdLevel } from './hdlevel';
@@ -135,6 +136,7 @@ class Real implements RealView {
   private always = 0; private rare(world: THREE.Scene, view: THREE.Scene | undefined): THREE.Group {
     const first = !this.extras, add = (this.extras ??= new THREE.Group()), quad = new THREE.PlaneGeometry(0.01, 0.01); if (!first) add.children.length = this.always;
     if (first) for (const [tex, o, off] of [...['blood_spray', 'blood_pool', 'shadow_blob', 'bullet_hole_metal', 'bullet_hole_wood', 'bullet_hole_glass', 'bullet_hole_concrete'].map((t) => [t, { blend: true, depthWrite: false }, true] as const), ['blood_spray', { blend: true, depthWrite: false }, false] as const, ['smoke_puff', { blend: true, depthWrite: false }, false] as const, ['spark', { add: true, depthWrite: false }, false] as const, ['gun_steel', { spec: 0.4 }, false] as const, ['brass_case', { spec: 0.9 }, false] as const, ['copper_bullet', { spec: 0.6 }, false] as const]) { const m = psMaterial({ tex, light: 'dynamic', ...o }); m.polygonOffset = off; add.add(new THREE.Mesh(quad, m as unknown as THREE.Material)); }
+    if (first) add.add(new THREE.Mesh(gear('board'), psMaterial({ tex: gearAtlas(), spec: 0.35 }) as unknown as THREE.Material)); /* what people take into their hands: made when they take it */
     this.always = add.children.length; const smoke = (view?.userData.vm as ViewModel | undefined)?.smokeMat, puff = smoke && new THREE.Mesh(quad, smoke as unknown as THREE.Material); if (puff) add.add(puff);
     (view?.userData.vm as ViewModel | undefined)?.stock(); const once: THREE.Object3D[] = [...(world.userData.fx as Fx | undefined)?.stock() ?? []]; /* what comes up in play, drawn once beforehand: the first drawing of a mesh takes about a millisecond */
     for (const [name, o, n] of LATER[(world.userData.level as Level | undefined)?.name.slice(0, 2) ?? ''] ?? []) for (let i = this.spares.filter((s) => s.name === name && s.o === o).length; i < n; i++) { const g = this.props.loose(name, o); if (g) this.spares.push({ name, o, g }); }

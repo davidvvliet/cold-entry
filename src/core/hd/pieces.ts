@@ -101,7 +101,7 @@ const ARMY: Record<string, [string, Opts, number, number, number][]> = {
   truck_military: [...[2.35, -1.35, -2.6].map((z) => ['truck_wheel', {}, 0.98, 0.55, z] as [string, Opts, number, number, number]), ...[-1.35, -2.6].map((z) => ['truck_wheel', { inner: true }, 0.66, 0.55, z] as [string, Opts, number, number, number])], jeep: [1.08, -1.05].map((z) => ['jeep_wheel', {}, 0.68, 0.368, z]),
 };
 for (const n of Object.keys(ARMY)) RULES[n] = (o) => [{ name: n, o, m: new Matrix4() }, ...ARMY[n].flatMap(([name, q, x, y, z], i) => [1, -1].map((s) => ({ name, o: q, m: new Matrix4().makeRotationY(s > 0 ? 0 : Math.PI).multiply(new Matrix4().makeRotationX(((i * 3 + (s > 0 ? 0 : 1)) % 4) * Math.PI / 2)).setPosition(s * x, y, z) })))];
-for (const n of ['control_desk', 'radar_console', 'coffee_table']) RULES[n] = (o, l) => [{ name: n, o, m: new Matrix4() }, ...l.kids];
+for (const n of ['control_desk', 'radar_console', 'coffee_table', 'm7_console', 'm7_desk']) RULES[n] = (o, l) => [{ name: n, o, m: new Matrix4() }, ...l.kids];
 
 export type Box = [number[], number[]];
 const empty = (): Box => [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], grow = (b: Box, p: number[]) => { for (let k = 0; k < 3; k++) { b[0][k] = Math.min(b[0][k], p[k]); b[1][k] = Math.max(b[1][k], p[k]); } };

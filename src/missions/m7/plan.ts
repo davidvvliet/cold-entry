@@ -9,7 +9,7 @@
  * PLAN. Origin: the middle of the tower, x east, z south, y up. Round pod, outside radius 14.3, inside 13.5. Core 8.5 x 8.5 with stair (south), lift (north-east), cable riser (north-west).
  * Round the core on two floors runs a square corridor, 2 m wide.
  *
- *   y -7.6  landing in the open shaft: START. Stair to y -4.2, ladder into the cable floor (y -1.55, 1.1 m high)
+ *   y -7.6  landing in the open shaft: START. South of it the lamp niche: a passage through the cone to the floodlights, the city below it (NICHE in build.ts). Stair to y -4.2, ladder into the cable floor (y -1.55, 1.1 m high)
  *   T  y 0    north TRANSMITTER HALL | east APPARATUS ROOM (recorders, patch bay) | south TAPE ARCHIVE with the locked cage | west PLANT (switchboard, fans)
  *             south-east passage to the outside ledge, where the engineer smokes; the ledge runs round the south side to the outside stair in the west
  *   S  y 4.4  north LOBBY with the glass BOOTH of the duty officer | north-west GUARDROOM | north-east GREEN ROOM | east MAKE-UP, CONTROL ROOM (window to the studio)
@@ -41,6 +41,9 @@ export const START: V3 = [-2.4, -7.6, 2.7];
 /** Points of the round wall: k counts 15 degrees from east over south. */
 export const ring = (k: number, r: number): [number, number] => [Math.cos(k * Math.PI / 12) * r, Math.sin(k * Math.PI / 12) * r];
 
+/** Windows of the studio floor: bay, sill and head above the floor. */
+/** What the round wall is covered with on the studio floor, bay by bay. */ export const wS = (k: number) => (k <= 1 ? 'm7_slats' : k <= 8 ? 'm7_cyc' : k <= 11 ? 'bathroom_tile_green' : k <= 13 ? 'm7_veneer' : k <= 15 ? 'office_wall_lower' : k <= 18 ? 'm7_veneer' : k <= 21 ? 'm7_slats' : 'm7_laminate');
+export const WIN_S: Record<number, { sill: number; top: number }> = { 11: { sill: 0.8, top: 2.3 }, 13: { sill: 0.8, top: 2.3 }, 15: { sill: 1.0, top: 2.2 }, 19: { sill: 0.7, top: 2.3 }, 20: { sill: 0.7, top: 2.3 }, 22: { sill: 1.1, top: 2.2 } };
 export interface Cam { id: number; pos: V3; at: V3; fov: number; name: string; /** a clock is in the picture */ clock: boolean; /** where the rover turns his key */ key?: V3 }
 export const CAMS: Cam[] = [
   { id: 1, pos: [-5.95, 2.4, -4.55], at: [1.6, 0.6, -5.5], fov: 62, name: 'CHODBA T SEVER', clock: true },
@@ -57,6 +60,10 @@ export const CLOCKS: [number, number, number, number][] = [[1.0, 2.1, -6.23, 0],
 export const VTR: V3[] = [[9.6, 0, -4.9], [9.6, 0, -3.35], [9.6, 0, -1.8]];
 /** Patch bay, on the west wall, facing east. Centre of the panel. */
 export const BAY: V3 = [6.5, 1.3, -0.35];
+/** Small monitor on an arm at the end of the bay, turned to the man at the cords: it shows what he has just plugged. */
+export const CHECK: V3 = [6.86, 1.72, 0.86], CHECK_YAW = 160;
+/** Television set of the restaurant, by the south windows, turned to the man who comes out of the kitchen. It shows what the station sends. */
+export const SET: V3 = [-4.05, R, 10.01], SET_YAW = -154;
 export const TILE: V3 = [11.7, 0, 3.1];
 export const TIMER: V3 = [6.52, 1.35, 1.0];
 export const TAPE: V3 = [8.1, 0.8, 10.72];

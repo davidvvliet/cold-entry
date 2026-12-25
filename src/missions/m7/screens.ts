@@ -13,9 +13,9 @@ import { texture } from '../../core/assets';
 import { rod } from '../../props/kit';
 import { props } from '../../props/index';
 import { FPS, MAXF, type Cctv, type Pic } from './cctv';
-import { DESK, VT, WALL, glassOf } from './kit';
+import { CK, DESK, TVSET, VT, WALL, glassOf } from './kit';
 import { jackPos, keyPos, type Rules } from './rules';
-import { CAMS, CLOCKS, S, T0, TIMER, VTR } from './plan';
+import { CAMS, CHECK, CHECK_YAW, CLOCKS, S, SET, SET_YAW, AIR, T0, TIMER, VTR } from './plan';
 
 const W = 128, H = 96, COLS = 12, ROWS = MAXF / COLS, D2R = Math.PI / 180;
 type Source = () => Pic;
@@ -27,12 +27,12 @@ const FRAG = `varying vec2 u; uniform sampler2D map; uniform vec4 cell; uniform 
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime * 3.1 + seed) * 43758.5453); }
   void main(){ vec2 c = u - .5; vec2 p = u + c * dot(c, c) * .09; float roll = jump > 0. ? fract(p.y + jump * 1.7) : p.y; p.y = roll; p.x += jump * .06 * (h(vec2(floor(p.y * 40.), 1.)) - .5);
     vec3 t = texture2D(map, cell.xy + clamp(p, .006, .994) * cell.zw).rgb; float l = dot(t, vec3(.3, .59, .11)); vec3 q = mix(vec3(pow(l * gain, .82)) * vec3(.86, 1., .98), t * gain, colour);
-    float n = h(floor(u * vec2(96., 72.))); q = mix(vec3(n * .13 + .012), q + (n - .5) * .045, on); q *= .86 + .14 * step(.5, fract(u.y * 48.)); q *= 1. + .1 * smoothstep(.12, 0., abs(fract(u.y + uTime * .11) - .5)); q *= 1. - dot(c, c) * .9; vec3 o = max(q, 0.) + .012; if (dead > 0.) { float k = 1. - dead; o = mix(o * .015, o + vec3(.9, 1., .95) * dead * k * 3., smoothstep(.5 * k * k + .012, .5 * k * k, abs(u.y - .5)) * step(.001, k)); } gl_FragColor = vec4(o, 1.); }`;
+    float n = h(floor(u * vec2(96., 72.))); q = mix(vec3(n * (gain > 2. ? .8 : .13) + .012), q + (n - .5) * .045, on); q *= .86 + .14 * step(.5, fract(u.y * 48.)); q *= 1. + .1 * smoothstep(.12, 0., abs(fract(u.y + uTime * .11) - .5)); q *= 1. - dot(c, c) * .9; vec3 o = max(q, 0.) + .012; if (dead > 0.) { float k = 1. - dead; o = mix(o * .015, o + vec3(.9, 1., .95) * dead * k * 3., smoothstep(.5 * k * k + .012, .5 * k * k, abs(u.y - .5)) * step(.001, k)); } gl_FragColor = vec4(o, 1.); }`;
 
 export class Screens {
   private live: THREE.WebGLRenderTarget[]; private tapes: THREE.WebGLRenderTarget[]; private cams: THREE.PerspectiveCamera[]; private list: Screen[] = []; private groups: THREE.Vector3[] = []; private card: THREE.Texture; private black: THREE.Texture;
   private quad: THREE.Mesh; private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private blitScene = new THREE.Scene(); private body = new PlayerBody(); private skin: PsMaterial; private pb: Probe = { amb: new THREE.Color(), key: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0), flash: 0 };
-  private hands: { g: THREE.Object3D; per: number }[] = []; private lamps: { on: THREE.Object3D; off: THREE.Object3D; lit: () => boolean }[] = []; private reels: { g: THREE.Object3D; v: number }[] = []; private cords: THREE.Object3D[] = []; private cordKey = ''; private n = 0; private filled = new Set<number>();
+  private hands: { g: THREE.Object3D; per: number }[] = []; private lamps: { on: THREE.Object3D; off: THREE.Object3D; lit: () => boolean }[] = []; private reels: { g: THREE.Object3D; v: number }[] = []; private cords: THREE.Object3D[] = []; private cordKey = ''; private n = 0; private close = false; private filled = new Set<number>();
   constructor(private g: Game, private r: Rules) {
     const tv = r.tv, rt = (w: number, h: number) => new THREE.WebGLRenderTarget(w, h, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, generateMipmaps: false }); this.live = CAMS.map(() => rt(W, H)); this.live.push(rt(W, H)); this.tapes = [0, 1, 2].map(() => rt(W * COLS, H * ROWS));
     this.cams = CAMS.map((c) => { const q = new THREE.PerspectiveCamera(c.fov, W / H, 0.12, 40); q.position.set(...c.pos); q.lookAt(...c.at); q.updateMatrixWorld(); return q; }); { const q = new THREE.PerspectiveCamera(30, W / H, 0.5, 30); q.position.set(-2.4, S + 1.32, 8.6); q.lookAt(-2.4, S + 1.14, 12); q.updateMatrixWorld(); this.cams.push(q); }
@@ -43,10 +43,12 @@ export class Screens {
     const d = (n: number): Source => () => tv.into('D' + n), P = DESK, sg = glassOf(P.small.w, P.small.h, P.small.d), bg = glassOf(P.big.w, P.big.h, P.big.d), wg = glassOf(WALL.w, WALL.h, WALL.d), vg = glassOf(VT.tube.w, VT.tube.h, VT.tube.d);
     const wall: V3 = [10.1, 0, -6.22]; for (let i = 0; i < 6; i++) { const x = (i - 2.5) * WALL.dx; this.tube(wall, 0, [x, WALL.y1, 0.24], wg, () => tv.out('C' + (i + 1)), 0); this.tube(wall, 0, [x, WALL.y0, 0.24], wg, d(i + 1), 0); }
     for (const v of [0, 1, 2]) this.tube(VTR[v], -90, [VT.tube.x, VT.tube.y - 0.03, VT.tube.z - 0.05], vg, () => tv.out('V' + (v + 1)), 0);
+    /* what the last cord brings, beside the bay */ this.tube(CHECK, CHECK_YAW, [0, 0, 0], glassOf(CK.w, CK.h, CK.d), () => { const k = Object.keys(tv.s.cords).filter((n) => n[0] === 'D' || n[0] === 'I').pop(); return k ? tv.into(k) : { k: 'black' }; }, 0);
     const desk = (at: V3, yaw: number, ids: number[], group: number) => ids.forEach((n, i) => this.tube(at, yaw, [(i - (ids.length - 1) / 2) * P.small.dx, P.small.y, P.small.z], sg, d(n), group));
     desk([0, S, -12.58], 0, [1, 2, 3, 4, 5, 6], 1); this.tube([0, S, -12.58], 0, [0, P.big.y, P.big.z], bg, () => (tv.sel ? tv.into('D' + tv.sel) : { k: 'black' }), 1); desk([-7.0, 0, -9.2], 90, [1, 2, 3], 2); desk([12.4, S, 2.0], -90, [4, 5], 3);
-    this.groups = [new THREE.Vector3(9.8, 1.4, -3.6), new THREE.Vector3(0, S + 1.2, -12), new THREE.Vector3(-6.8, 1.2, -9.2), new THREE.Vector3(11.4, S + 1.2, 2)];
-    { const rows = Math.ceil(this.list.length / AC); this.atlas = new THREE.DataTexture(new Uint8Array(AC * W * rows * H * 4).fill(255), AC * W, rows * H); this.atlas.magFilter = THREE.LinearFilter; this.atlas.minFilter = THREE.LinearFilter; this.atlas.needsUpdate = true; const m = psMaterial({ tex: this.atlas, light: 'dynamic', glow: 1 });
+    /* what the station sends, on the guests' set in the restaurant */ this.tube(SET, SET_YAW, [0, TVSET.y, 0], glassOf(TVSET.w, TVSET.h, TVSET.d), () => (r.v.main && r.v.reserve ? { k: 'snow' } : r.show ?? { k: 'studio' }), 4);
+    this.groups = [new THREE.Vector3(9.8, 1.4, -3.6), new THREE.Vector3(0, S + 1.2, -12), new THREE.Vector3(-6.8, 1.2, -9.2), new THREE.Vector3(11.4, S + 1.2, 2), new THREE.Vector3(SET[0], SET[1] + 1, SET[2])];
+    { const rows = Math.ceil(this.list.length / AC); this.atlas = new THREE.DataTexture(new Uint8Array(AC * W * rows * H * 4).map((_, i) => (i % 4 === 3 ? 255 : 14)) /* a tube nobody has come near yet: grey glass */, AC * W, rows * H); this.atlas.magFilter = THREE.LinearFilter; this.atlas.minFilter = THREE.LinearFilter; this.atlas.needsUpdate = true; const m = psMaterial({ tex: this.atlas, light: 'dynamic', glow: 1 });
       for (const [i, s] of this.list.entries()) { const old = s.e.geometry as THREE.PlaneGeometry, h = old.clone(), uv = h.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < uv.count; k++) uv.setXY(k, (i % AC + 0.004 + uv.getX(k) * 0.992) / AC, (Math.floor(i / AC) + 0.005 + uv.getY(k) * 0.99) / rows); s.hd = new THREE.Mesh(h, m); s.hd.position.copy(s.e.position); s.hd.rotation.copy(s.e.rotation); s.hd.visible = false; g.level.scene.add(s.hd); s.hd.updateMatrixWorld(); } }
     // ---- lamps: what is on the air, what records, what he looks at, who has turned his key
     for (const v of [0, 1, 2]) {
@@ -67,7 +69,7 @@ export class Screens {
     const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: this.black }, cell: { value: new THREE.Vector4(0, 0, 1, 1) }, on: { value: 0 }, dead: { value: 0 }, gain: { value: 1.7 }, colour: { value: 0 }, jump: { value: 0 }, seed: { value: this.list.length * 0.37 }, uTime: G.uTime } });
     const e = new THREE.Mesh(new THREE.PlaneGeometry(q.w, q.h), m), a = yaw * D2R, x = p[0] + q.x, z = p[2] + q.z; e.position.set(at[0] + x * Math.cos(a) + z * Math.sin(a), at[1] + p[1] + q.y - q.h / 2 + (q.h / 2 + 0.015) - 0.015, at[2] - x * Math.sin(a) + z * Math.cos(a)); e.position.y = at[1] + p[1] + 0.015 + q.h / 2; e.rotation.y = a; this.g.level.scene.add(e); this.list.push({ e, m, src, group });
   }
-  private clocks(t: number) { for (const h of this.hands) { h.g.rotation.z = -((T0 + t) % h.per) / h.per * Math.PI * 2; h.g.updateMatrixWorld(true); } }
+  private clocks(t: number) { if (this.r.show) t = AIR - T0 + 8; for (const h of this.hands) { h.g.rotation.z = -((T0 + t) % h.per) / h.per * Math.PI * 2; h.g.updateMatrixWorld(true); } }
 
   // ---- the realistic picture ------------------------------------------------------------------------------------
   private atlas!: THREE.DataTexture; private px = new Uint8Array(W * H * 4); private cardPx: Uint8Array | null = null;
@@ -77,18 +79,18 @@ export class Screens {
   }
   /** One tube into its cell: grey and hard like the shader above, with snow, lines and darker corners. */
   private paint(i: number, src: Uint8Array | null, colour: boolean, dead: number) {
-    if (!shade) { shade = new Float32Array(W * H); curve = new Uint8Array(256); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = x / W - 0.5, b = y / H - 0.5; shade[y * W + x] = (y % 2 ? 1 : 0.86) * (1 - (a * a + b * b) * 0.9); } for (let k = 0; k < 256; k++) curve[k] = Math.min(255, 255 * Math.pow(Math.min(1, k / 255 * 1.7), 0.82)); }
+    if (!shade) { shade = new Float32Array(W * H); curve = new Uint8Array(256); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = x / W - 0.5, b = y / H - 0.5; shade[y * W + x] = (y % 2 ? 1 : 0.86) * (1 - (a * a + b * b) * 0.9); } for (let k = 0; k < 256; k++) curve[k] = 184 * Math.pow(Math.min(1, k / 255 * 1.35), 1.35) /* darker and harder than in the old picture: here the tube itself shines */; }
     const d = this.atlas.image.data as Uint8Array, row = AC * W * 4, x0 = (i % AC) * W * 4, y0 = Math.floor(i / AC) * H, k = 1 - dead, half = H * (0.5 * k * k + 0.012);
     for (let y = 0; y < H; y++) { let o = (y0 + y) * row + x0, p = y * W * 4; const dark = dead > 0 && (dead >= 1 || Math.abs(y - H / 2) > half), line = dead > 0 && !dark ? 190 * dead : 0; for (let x = 0; x < W; x++, o += 4, p += 4) {
-      const n = Math.random(), f = dark ? 0.015 : shade[y * W + x]; if (!src) { const v = (n * 34 + 5) * f + line; d[o] = d[o + 1] = d[o + 2] = v; } else if (colour) { d[o] = Math.min(255, src[p] * f + line); d[o + 1] = Math.min(255, src[p + 1] * f + line); d[o + 2] = Math.min(255, src[p + 2] * f + line); }
+      const n = Math.random(), f = dark ? 0.015 : shade[y * W + x]; if (!src) { const v = (n * (colour ? 190 : 34) + 5) * f + line; /* colour: the set of the guests, where snow is bright */ d[o] = d[o + 1] = d[o + 2] = v; } else if (colour) { d[o] = Math.min(255, src[p] * f + line); d[o + 1] = Math.min(255, src[p + 1] * f + line); d[o + 2] = Math.min(255, src[p + 2] * f + line); }
       else { const v = (curve![(src[p] * 77 + src[p + 1] * 151 + src[p + 2] * 28) >> 8] + (n - 0.5) * 12) * f + line; d[o] = Math.max(0, Math.min(255, v * 0.86)); d[o + 1] = Math.max(0, Math.min(255, v)); d[o + 2] = Math.max(0, Math.min(255, v * 0.98)); } } }
   }
   /** What has changed since the last step, near him. k: the camera that has just taken its picture. */
   private real(near: boolean[], k: number) {
     let any = false; const pics = new Map<number, Uint8Array>();
-    for (const [i, s] of this.list.entries()) { if (!near[s.group]) continue; const q = s.src(), dead = s.m.uniforms.dead.value as number, key = q.k + (q.k === 'live' ? q.c : q.k === 'tape' ? `v${q.v}/${q.f.i ?? q.i}` : '') + '/' + dead.toFixed(2); if (s.was === key && !(q.k === 'live' && q.c === k + 1) && (dead >= 1 || (this.n + i) % 7)) continue; s.was = key; any = true;
+    for (const [i, s] of this.list.entries()) { if (!near[s.group]) continue; const q = s.src(), dead = s.m.uniforms.dead.value as number, key = q.k + (q.k === 'live' ? q.c : q.k === 'tape' ? `v${q.v}/${q.f.i ?? q.i}` : '') + '/' + dead.toFixed(2); if (s.was === key && !(q.k === 'live' && q.c === k + 1) && (dead >= 1 || (q.k !== 'snow' && (this.n + i) % 7))) continue; s.was = key; any = true;
       let p: Uint8Array | null = null; if (dead < 1) { if (q.k === 'live') { p = pics.get(q.c) ?? null; if (!p) pics.set(q.c, (p = this.read(this.live[q.c - 1]).slice())); } else if (q.k === 'tape') { const f = q.f.i ?? q.i; p = this.read(this.tapes[q.v], (f % COLS) * W, Math.floor(f / COLS) * H); } else if (q.k === 'studio') p = this.cardPixels(); }
-      this.paint(i, p, q.k === 'studio', dead); }
+      this.paint(i, p, q.k === 'studio' || s.group === 4, dead); }
     if (any) this.atlas.needsUpdate = true;
   }
 
@@ -101,12 +103,12 @@ export class Screens {
   private get isReal() { return this.g.pipe.mode === 'real'; }
   private step() {
     if (this.list[0].hd!.visible !== this.isReal) for (const s of this.list) { s.e.visible = !this.isReal; s.hd!.visible = this.isReal; s.was = ''; }
-    const g = this.g, tv = this.r.tv, p = g.player, k = this.n++ % 7; const near = this.groups.map((q) => Math.abs(q.y - p.pos.y - 1) < 2.6 && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 11);
+    const g = this.g, r = this.r, tv = r.tv, p = g.player, n = this.n++, k = r.show ? 6 : n % 7; const near = this.groups.map((q) => Math.abs(q.y - p.pos.y - 1) < 2.6 && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 11); if (r.show) near[4] = true;
     for (const [v, m] of tv.s.vtr.entries()) if (!this.filled.has(v)) { if (m.mode === 'rec') this.filled.add(v); else if (m.frames.length) this.refill(v); }
-    const recs = tv.s.vtr.map((m, v) => (m.mode === 'rec' ? tv.into('I' + (v + 1)) : null)); if (!near.some(Boolean) && !recs.some(Boolean)) return;
-    if (k < 6 ? !tv.s.dead.includes(k + 1) : near[3]) { this.body.update(p, 1, 0); setProbe([this.skin], g.level.probe(p.chest(new THREE.Vector3()), this.pb)); g.level.scene.add(this.body.root); this.render(this.cams[k], this.live[k]); g.level.scene.remove(this.body.root); }
+    const recs = tv.s.vtr.map((m, v) => (m.mode === 'rec' ? tv.into('I' + (v + 1)) : null)); if (!near.some(Boolean) && !recs.some(Boolean)) return; const watched = near[0] || near[1] || near[2] || near[3] || recs.some(Boolean); // the guests' set alone needs no camera
+    if (r.show || (watched && (k < 6 ? !tv.s.dead.includes(k + 1) : near[3]))) { this.body.update(p, 1, 0); setProbe([this.skin], g.level.probe(p.chest(new THREE.Vector3()), this.pb)); if (r.show && !this.close) { /* the last look: the studio camera has gone closer, to the desk or to one man */ this.close = true; const c = this.cams[6], one = r.v.goal === 'tape'; c.fov = one ? 20 : 28; c.lookAt(one ? -1.86 : -2.4, S + (one ? 1.33 : 1.1), 12); c.updateProjectionMatrix(); c.updateMatrixWorld(); } if (!r.show) g.level.scene.add(this.body.root); this.render(this.cams[k], this.live[k]); g.level.scene.remove(this.body.root); }
     for (const [v, q] of recs.entries()) { const i = tv.s.vtr[v].frames.length - 1; if (!q || i < 0) continue; if (q.k === 'live' && q.c === k + 1) this.blit(this.live[k].texture, [0, 0, 1, 1], v, i); else if (q.k === 'tape' && q.v !== v && k === 0) this.blit(this.tapes[q.v].texture, this.cell(q.f.i ?? q.i), v, i); }
-    for (const s of this.list) if (near[s.group]) { const q = s.src(), u = s.m.uniforms, key = q.k + (q.k === 'live' ? q.c : q.k === 'tape' ? 'v' + q.v : ''); if (s.m.userData.key !== key) { s.m.userData.key = key; s.m.userData.t = g.time; } const age = g.time - s.m.userData.t; u.jump.value = age < 0.5 ? 1 - age * 2 : 0; const off = s.group === 0 && this.list.indexOf(s) < 12 && (this.r.v.wallOff ?? 0) > g.time; u.on.value = q.k === 'black' || q.k === 'air' ? 0 : 1; u.dead.value = off ? Math.min(1, u.dead.value + 0.22) : 0; u.colour.value = q.k === 'studio' ? 1 : 0; u.gain.value = q.k === 'studio' ? 1 : 1.7; u.map.value = q.k === 'live' ? this.live[q.c - 1].texture : q.k === 'tape' ? this.tapes[q.v].texture : q.k === 'studio' ? this.card : this.black; if (q.k === 'tape') u.cell.value.set(...this.cell(q.f.i ?? q.i)); else u.cell.value.set(0, 0, 1, 1); }
+    for (const s of this.list) if (near[s.group]) { const q = s.src(), u = s.m.uniforms, key = q.k + (q.k === 'live' ? q.c : q.k === 'tape' ? 'v' + q.v : ''); if (s.m.userData.key !== key) { s.m.userData.key = key; s.m.userData.t = g.time; } const age = g.time - s.m.userData.t; u.jump.value = age < 0.5 ? 1 - age * 2 : 0; const off = s.group === 0 && this.list.indexOf(s) < 12 && (this.r.v.wallOff ?? 0) > g.time; u.on.value = q.k === 'black' || q.k === 'air' || q.k === 'snow' ? 0 : 1; u.dead.value = off ? Math.min(1, u.dead.value + 0.22) : 0; u.colour.value = q.k === 'studio' || (s.group === 4 && q.k === 'live') ? 1 : 0; u.gain.value = q.k === 'studio' ? 1 : q.k === 'snow' ? 3 : s.group === 4 ? 1.25 : 1.7; u.map.value = q.k === 'live' ? this.live[q.c - 1].texture : q.k === 'tape' ? this.tapes[q.v].texture : q.k === 'studio' ? this.card : this.black; if (q.k === 'tape') u.cell.value.set(...this.cell(q.f.i ?? q.i)); else u.cell.value.set(0, 0, 1, 1); }
     if (this.isReal) this.real(near, k);
   }
   /** Lamps, reels and cords. */

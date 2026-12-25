@@ -4,7 +4,7 @@ import type { LevelBuilder, VolMats, VolOpts } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
 import { trim, type Room } from '../m3/kit';
 import { handrail, ladder } from './kit';
-import { C0, C1, DS, DT_, K, N, P, R, RI, RO, S, T, W0, ring } from './plan';
+import { C0, C1, DS, DT_, K, N, P, R, RI, RO, S, T, W0, WIN_S, wS, ring } from './plan';
 
 const O = 14.4, Q = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Room => ({ x0, y0, z0, x1, y1, z1 });
 /** Boxes of the rooms. On the outside they run past the round wall into the open; the wall is laid over them. */
@@ -89,14 +89,18 @@ export function build(b: LevelBuilder) {
 
   // ---- the round wall
   const skin = 'corrugated_c', wT = (k: number) => (k <= 1 || k >= 21 ? 'm7_acoustic' : k <= 6 ? 'office_wall_c' : k <= 14 ? 'brick_painted_b' : 'm7_enamel');
-  const wS = (k: number) => (k <= 1 ? 'm7_slats' : k <= 8 ? 'm7_cyc' : k <= 11 ? 'bathroom_tile_green' : k <= 13 ? 'm7_veneer' : k <= 15 ? 'office_wall_lower' : k <= 18 ? 'm7_veneer' : k <= 21 ? 'm7_slats' : 'm7_laminate');
-  const winS: Record<number, Pane> = { 11: { sill: 0.8, top: 2.3 }, 13: { sill: 0.8, top: 2.3 }, 15: { sill: 1.0, top: 2.2 }, 19: { sill: 0.7, top: 2.3 }, 20: { sill: 0.7, top: 2.3 }, 22: { sill: 1.1, top: 2.2 } };
   for (let k = 0; k < N; k++) {
     panel(b, k, -2, T, null, skin);
     if (k === 1) panel(b, k, 2.75, S, null, skin); else panel(b, k, T, S, null, skin);
     if (k !== 1) { const [a, c] = [ring(k, RI), ring(k + 1, RI)]; b.face(wT(k), [a[0], T, a[1]], [c[0], T, c[1]], [c[0], 3.95, c[1]], [a[0], 3.95, a[1]]); }
     if (k === 12) { panel(b, k, S + 2.75, R, wS(k), skin); panel(b, k, R + 2.75, P, 'm7_veneer', skin); continue; }
-    panel(b, k, S, R, wS(k), skin, winS[k]); panel(b, k, R, P, 'm7_veneer', skin, { sill: 0.5, top: 2.75 });
+    panel(b, k, S, R, wS(k), skin, WIN_S[k]); panel(b, k, R, P, 'm7_veneer', skin, { sill: 0.5, top: 2.75 });
+  }
+  // skirting along the round wall, as the straight walls have it; none under brick, tiles and the painted backdrop
+  for (let k = 0; k < N; k++) for (const y of [T, S, R]) {
+    const m = y === T ? wT(k) : y === S ? wS(k) : 'm7_veneer'; if ((y === T && k === 1) || (y !== T && k === 12) || /brick|tile|cyc/.test(m)) continue;
+    const f = (r: number, j: number, h: number): V3 => { const q = ring(j, r); return [q[0], y + h, q[1]]; }, c = m === 'm7_veneer' ? 'desk_wood_b' : 'plastic_black', H = 0.09, r = RI - 0.014;
+    b.noshadow.quad(c, f(r, k, 0), f(r, k + 1, 0), f(r, k + 1, H), f(r, k, H), { tess: 1 }); b.noshadow.quad(c, f(r, k, H), f(r, k + 1, H), f(RI, k + 1, H), f(RI, k, H), { tess: 1 });
   }
   // ---- stair in the core, one shaft from the technical floor to the roof
   b.solid(-C0, P, -C0, C0, P + 2.9, C0, { wall: 'corrugated_c', floor: 'asphalt_b' }, { density: 2.5 });
@@ -117,8 +121,9 @@ export function build(b: LevelBuilder) {
   }
   // floor tile in the apparatus room: a grille in the raised floor
   b.air(11.25, -0.46, 2.65, 12.15, 0.01, 3.55, { wall: 'galvanised' }, { space: 'vent', name: 'vent' }); b.grate('tile', [11.7, -0.02, 3.1], [0, 1, 0], [0.9, 0.9], 'vent_grate_b');
-  // and one to look through, under the engineer's feet
-  b.air(8.0, -0.46, -4.0, 8.9, 0.01, -3.1, { wall: 'galvanised' }, { space: 'vent', name: 'vent' }); b.grate('peep', [8.45, -0.02, -3.55], [0, 1, 0], [0.9, 0.9], 'vent_grate_b');
+  // and two to look through, under the engineer's feet: behind his machine, and beside the patch bay, where one sees his hands on the cords
+  b.air(8.0, -0.46, -4.0, 8.9, 0.01, -3.1, { wall: 'galvanised' }, { space: 'vent', name: 'vent' }); b.grate('peep', [8.45, -0.02, -3.55], [0, 1, 0], [0.9, 0.9], 'm7_floorgrid');
+  b.air(6.9, -0.46, -2.25, 7.8, 0.01, -1.15, { wall: 'galvanised' }, { space: 'vent', name: 'vent' }); b.grate('look', [7.35, -0.02, -1.7], [0, 1, 0], [0.9, 1.1], 'm7_floorgrid');
 
   // cable plate in the cage: bolted from above, the short way home
   // cable pit in the floor of the transmitter hall, where the feeders come up: likewise
@@ -184,11 +189,29 @@ function outside(b: LevelBuilder) {
     const p = ring(k, 13.95), r = ring(k + 1, 13.95); if (stairs) { const z = -1.05; handrail(b, [[p[0], y, p[1]], [-13.93, y, z]], m); continue; } handrail(b, [[p[0], y, p[1]], [r[0], y, r[1]]], m);
   }
 }
+/** Lamp niche: a passage from the first landing out through the cone, where the floodlights of the tower are changed. In front of it lies the city. */
+const NICHE = { k: 5, x0: 0.35, x1: 1.85, y0: -7.6, y1: -5.5, z: 6.85 };
+function niche(b: LevelBuilder) {
+  const { k, x0, x1, y0, y1, z } = NICHE, d = b.noshadow, c = 'concrete_stained', D = Math.cos(Math.PI / 24), a = (k + 0.5) * Math.PI / 12, r = (y: number) => 5.3 + (y + 9) / 7 * (RO - 5.3), at = (x: number, y: number): V3 => [x, y, (D * r(y) - Math.cos(a) * x) / Math.sin(a)], edge = (j: number, y: number): V3 => { const p = ring(j, r(y)); return [p[0], y, p[1]]; };
+  b.air(x0, y0, 3.5, x1, y1, z, { wall: 'concrete_wall_b', floor: 'concrete_floor_b', ceil: c }, { space: 'stairwell', name: 'lamp niche', density: 4 });
+  b.air(-9, -12.4, z - 0.01, 11, -1.9, 18, { wall: 'sky', ceil: 'sky', floor: 'sky' }, { sky: true, density: 1, space: 'outdoor', name: 'under the pod', apart: true }); // stays under the cable floor (K), whose lane to the cage lies above it
+  // the cone round its mouth, all in the plane of this one side
+  d.quad(c, edge(k + 1, -9), edge(k, -9), edge(k, y0), edge(k + 1, y0), { tess: 1.2 }); d.quad(c, edge(k + 1, y1), edge(k, y1), edge(k, -2), edge(k + 1, -2), { tess: 1.2 }); d.quad(c, edge(k + 1, y0), at(x0, y0), at(x0, y1), edge(k + 1, y1), { tess: 1.2 }); d.quad(c, at(x1, y0), edge(k, y0), edge(k, y1), at(x1, y1), { tess: 1.2 });
+  for (const [x, s] of [[x0, 1], [x1, -1]] as const) { const p: V3[] = [[x, y0, z - 0.02], at(x, y0), at(x, y1), [x, y1, z - 0.02]]; // from inside the wall of the niche, or the sky looks through a slit
+    if (s > 0) d.quad(c, p[1], p[0], p[3], p[2], { tess: 0.8 }); else d.quad(c, p[0], p[1], p[2], p[3], { tess: 0.8 }); }
+  d.quad(c, [x0, y1 - 0.001, z - 0.02], [x1, y1 - 0.001, z - 0.02], at(x1, y1), at(x0, y1), { tess: 0.8 }); d.box('galvanised_b', [x1 - x0 + 0.1, 0.05, 0.5], [(x0 + x1) / 2, y0 + 0.004, z + 0.02], { tess: 1 });
+  const e = b.detail, f = 'painted_metal_yellow'; for (const x of [x0 + 0.02, x1 - 0.02]) e.tube('painted_metal_grey', [at(x, y0 + 0.02), at(x, y1 - 0.02)], 0.035, { seg: 5 }); e.tube('painted_metal_grey', [at(x0, y1 - 0.03), at(x1, y1 - 0.03)], 0.035, { seg: 5 });
+  handrail(b, [[x0 + 0.03, y0, z - 0.14], [x1 - 0.03, y0, z - 0.14]], f); b.clipBox([x1 - x0, 1.1, 0.06], [(x0 + x1) / 2, y0 + 0.55, z - 0.14], 0, { surface: 'metal', sight: false, bullet: false });
+  // two floodlights on a bracket under the sill, their feed along the wall, and what a man leaves who sits here
+  e.tube('galvanised_b', [[x0 + 0.1, y0 - 0.12, z + 0.1], [x0 + 0.1, y0 - 0.12, z + 0.62]], 0.03, { seg: 6 }); e.tube('galvanised_b', [[x1 - 0.1, y0 - 0.12, z - 0.02], [x1 - 0.1, y0 - 0.12, z + 0.62]], 0.03, { seg: 6 }); e.tube('galvanised_b', [[x0 - 0.05, y0 - 0.12, z + 0.6], [x1 + 0.05, y0 - 0.12, z + 0.6]], 0.03, { seg: 6 });
+  e.box('m7_hammer', [0.09, 0.42, 0.3], [x0 + 0.045, y0 + 1.35, 5.4], { bevel: 0.01 }); e.tube('pipe', [[x0 + 0.03, y0 + 1.35, 5.25], [x0 + 0.03, y0 + 1.35, 3.62]], 0.014, { seg: 6 }); e.tube('plastic_black', [[x0 + 0.05, y0 + 1.14, 5.42], [x0 + 0.05, y0 + 0.12, 5.6], [x0 + 0.06, y0 + 0.03, 6.4], [x0 + 0.12, y0 - 0.02, z + 0.2], [x0 + 0.24, y0 - 0.1, z + 0.6]], 0.012, { seg: 5 });
+}
 /** What hangs under the pod: the cone, the shaft going down into the fog, inside and outside. */
 function below(b: LevelBuilder) {
   const d = b.noshadow, down = -46;
-  for (let k = 0; k < N; k++) { const a = ring(k, RO), c = ring(k + 1, RO), e = ring(k, 5.3), f = ring(k + 1, 5.3); d.quad('concrete_stained', [f[0], -9, f[1]], [e[0], -9, e[1]], [a[0], -2, a[1]], [c[0], -2, c[1]], { tess: 4 }); d.quad('concrete_stained', [f[0], down, f[1]], [e[0], down, e[1]], [e[0], -9, e[1]], [f[0], -9, f[1]], { tess: 9 }); }
+  for (let k = 0; k < N; k++) { const a = ring(k, RO), c = ring(k + 1, RO), e = ring(k, 5.3), f = ring(k + 1, 5.3); if (k !== NICHE.k) d.quad('concrete_stained', [f[0], -9, f[1]], [e[0], -9, e[1]], [a[0], -2, a[1]], [c[0], -2, c[1]], { tess: 4 }); d.quad('concrete_stained', [f[0], down, f[1]], [e[0], down, e[1]], [e[0], -9, e[1]], [f[0], -9, f[1]], { tess: 9 }); }
   const w = 3.6; d.quad('hull_black', [-w, down + 0.1, w], [w, down + 0.1, w], [w, down + 0.1, -w], [-w, down + 0.1, -w], { tess: 9, tint: 0.2 }); for (const [p, q] of [[[-w, -w], [w, -w]], [[w, -w], [w, w]], [[w, w], [-w, w]], [[-w, w], [-w, -w]]]) d.quad('concrete_wall_b', [p[0], down, p[1]], [q[0], down, q[1]], [q[0], -12, q[1]], [p[0], -12, p[1]], { tess: 3 });
+  niche(b);
   // landings and stairs of the shaft: four of them can be seen, one flight can be walked
   const deck = (y: number, x0: number, z0: number, x1: number, z1: number) => b.solid(x0, y - 0.08, z0, x1, y, z1, { wall: 'painted_metal_grey', floor: 'grating_floor', ceil: 'tread_plate' });
   const m = 'painted_metal_yellow', st = { mat: 'tread_plate', side: 'painted_metal_grey', riser: 'painted_metal_grey', slab: 0.08, cheek: 0.05 }, A = -7.6, M = -5.9, D = -4.2;

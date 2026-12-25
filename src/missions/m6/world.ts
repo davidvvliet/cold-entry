@@ -53,7 +53,7 @@ export class World {
     this.add('rail_portal', { back: true }, BORES.map((q) => q.d1), 14, 'open', () => [Math.PI, 0, 1, 1]); this.add('rail_hill', { seed: 5 }, BORES.map((q) => q.d1), 90, 'open', () => [Math.PI, 0, 1, 1]);
     this.add('rail_bridge', {}, BR.flatMap(([a, e]) => Array.from({ length: Math.ceil((e - a) / 12) }, (_, i) => a + 6 + i * 12)), 7);
     const pl = ST.flatMap(([a, e]) => { const n = Math.round((e - a) / CH); return Array.from({ length: n }, (_, i) => ({ d: a + (i + 0.5) * CH, house: i === n >> 1 })); });
-    this.add('rail_platform', {}, pl.filter((q) => !q.house).map((q) => q.d), 13, 'lamps'); pl.filter((q) => q.house).forEach((q, i) => this.add('rail_platform', { kind: 'house', name: Math.max(0, PLACES.indexOf(STATIONS[i].name as never)), style: (['timber', 'stone', 'plaster'] as const)[i % 3] }, [q.d], 13, 'lamps')); // each stop has its own house and its own name
+    this.add('rail_platform', {}, pl.filter((q) => !q.house).map((q) => q.d), 13, 'platform'); pl.filter((q) => q.house).forEach((q, i) => this.add('rail_platform', { kind: 'house', name: Math.max(0, PLACES.indexOf(STATIONS[i].name as never)), style: (['timber', 'stone', 'plaster'] as const)[i % 3] }, [q.d], 13, 'platform')); // each stop has its own house and its own name
     // one man on each platform, a little past the station house. He sees what sticks out, as the tunnel does
     this.men = ST.map(([a, e]) => (a + e) / 2 + 9); this.add('station_master', {}, this.men, 2, 'lamps', () => [0, -3.4, 1, 1], () => 0.25);
     this.add('rail_village', {}, BORES.filter((_, i) => i % 5 === 3).map((q) => q.d0 - 330), 16, 'open', () => [0, 44, 1, 1], (i) => ground(BORES.filter((_, j) => j % 5 === 3)[i].d0 - 330, 44));
@@ -96,8 +96,15 @@ export class World {
     for (const c of [...grp.children] as THREE.Mesh[]) { const m = new THREE.InstancedMesh(c.geometry, c.material as THREE.Material, most); m.frustumCulled = false; m.count = 0; m.name = 'line:' + name; const key = (c.material as PsMaterial).userData.ps?.key ?? ''; if (/#blend|#add/.test(key)) m.renderOrder = key.includes('#add') ? 3 : 2; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.userData.rail = { name, o }; meshes.push(m); this.root.add(m); }
     this.tone(meshes, tone); const f = new Float32Array(at.length * 4); for (let i = 0; i < at.length; i++) f.set(form ? form(i) : [0, 0, 1, 1], i * 4); const up = new Float32Array(at.length); if (lift) for (let i = 0; i < at.length; i++) up[i] = lift(i); this.kinds.push({ name, at: Float64Array.from(at), meshes, form: f, up, pad });
   }
+  /** A platform is warm near its lamps only (one every 12 m, at x 6 and -6 of each piece); the rest lies in the same moonlight as the field. Classic picture. */
+  private pools(m: PsMaterial) {
+    if (!m.uniforms.uAmb) return; const put = (s: string, a: string, b: string) => { if (!s.includes(a)) throw new Error('platform light: the shader has changed'); return s.replace(a, b); };
+    m.uniforms.uMoon = this.key; m.uniforms.uField = { value: new THREE.Vector3(0.12, 0.15, 0.22) };
+    m.vertexShader = put(put(m.vertexShader, 'varying float vTint;', 'varying float vTint; varying float vWarm;'), 'vTint = tint', 'vWarm = 1. - smoothstep(2.6, 7.6, length(vec3(mod(position.x, 12.) - 6., (position.y - 1.2) * .7, position.z + 3.6))); vTint = tint');
+    m.fragmentShader = put(put(m.fragmentShader, 'varying float vTint;', 'varying float vTint; varying float vWarm; uniform vec3 uMoon; uniform vec3 uField;'), 'L = uAmb * (.72 + .28 * n.y) + uKeyCol *', 'L = mix(uField, uAmb, vWarm) * (.72 + .28 * n.y) + mix(uMoon, uKeyCol, vWarm) *');
+  }
   /** Moonlight, lamplight or almost none: what lies beside the line has no baked light. */
-  private tone(l: THREE.Mesh[], t: string) { for (const m of l) { const u = (m.material as PsMaterial).uniforms; if (!u.uAmb) continue; u.uKeyDir = this.keyDir; if (t === 'bore') { u.uAmb.value.setRGB(0.055, 0.05, 0.045); u.uKeyCol.value.setRGB(0.02, 0.02, 0.02); } else if (t === 'portal') { u.uAmb.value.setRGB(0.17, 0.185, 0.23); u.uKeyCol = this.key; } else if (t === 'lamps') { u.uAmb.value.setRGB(0.34, 0.27, 0.2); u.uKeyCol.value.setRGB(0.3, 0.25, 0.2); } else { u.uAmb.value.setRGB(0.12, 0.15, 0.22); u.uKeyCol = this.key; } } }
+  private tone(l: THREE.Mesh[], t: string) { if (t === 'platform') { this.tone(l, 'lamps'); for (const m of l) this.pools(m.material as PsMaterial); return; } for (const m of l) { const u = (m.material as PsMaterial).uniforms; if (!u.uAmb) continue; u.uKeyDir = this.keyDir; if (t === 'bore') { u.uAmb.value.setRGB(0.055, 0.05, 0.045); u.uKeyCol.value.setRGB(0.02, 0.02, 0.02); } else if (t === 'portal') { u.uAmb.value.setRGB(0.17, 0.185, 0.23); u.uKeyCol = this.key; } else if (t === 'lamps') { u.uAmb.value.setRGB(0.34, 0.27, 0.2); u.uKeyCol.value.setRGB(0.3, 0.25, 0.2); } else { u.uAmb.value.setRGB(0.12, 0.15, 0.22); u.uKeyCol = this.key; } } }
 
   private panes: THREE.Mesh | null = null; private beam: THREE.Mesh | null = null; private arc = -1;
   /** Joints in the wire where the shoe jumps: always the same places on the line. Blue-white over the engine, a crackle, and for a moment the snow is lit. */

@@ -446,12 +446,12 @@ Build the fixed prop with the option, then add the moving part as its own object
 | rail_hill | 91.85 x 170 x 69.4; y -1.41..67.99 | 1468 | 0 | seed | The mountainside a tunnel goes into, to stand with `rail_portal`: rock where it is steep, snow where it can lie, firs on the ledges. 170 wide, 84 deep; meets level snow (`rail_ground` with 0, 0). o.seed |
 | rail_km_board | 0.85 x 0.5 x 3.3; y -0.8..2.5 | 200 | 0 |  | Board with the kilometre: white, 0.62 x 0.42, on a post on the north side. The number is drawn by the mission. |
 | rail_mast | 0.39 x 3.18 x 9.5; y -0.8..8.7 | 1104 | 0 |  | Mast of the overhead line on the south side: lattice, arm, insulators. |
-| rail_platform | 24 x 6.45 x 6.2; y -0.35..5.85 | 624 | 0 | kind | Island platform piece on the north side, 24 m: edge, lamps, snow, a bench. o.kind 'plain' | 'house' with the station building and its clock |
+| rail_platform | 24 x 6.45 x 6.2; y -0.35..5.85 | 624 | 0 | kind, style, name | Platform piece on the north side, 24 m: edge, lamps, snow, a bench. o.kind 'plain' | 'house': with the station building behind it (then 29.6 x 17.4 x 13.3, y -1.9..11.4, about 15,500 triangles); o.style 'stone' | 'timber' | 'plaster'; o.name picks the station's name |
 | rail_portal | 5.78 x 13.08 x 9.63; y -1.6..8.03 | 2395 | 0 | back | Tunnel mouth, seen from +X: dressed stone round the arch, a wall with a coping, two stepped wing walls, black inside. The hill is a prop of its own (`rail_hill`). o.back: the far end, without the lamp bracket |
 | rail_portal_lamp | 0.8 x 10 x 7.6; y -4.6..3 | 96 | 0 |  | The lamp over a tunnel mouth, with its halo. The mission makes it larger with the distance, as a lamp in the night is. |
 | rail_track | 12 x 5.4 x 0.75; y -0.75..0 | 264 | 0 | l | Ballast, sleepers and two rails. o.l 12 |
 | rail_tunnel | 12 x 4.4 x 5.54; y -0.6..4.94 | 328 | 0 | l, lamp, mat, niche | Tunnel lining. o.l 12, o.lamp a caged lamp on the north wall, o.niche a refuge in the south wall |
-| rail_village | 26.4 x 20.3 x 17; y -1..16 | 2180 | 0 |  | Chapel and three houses in the snow, windows lit, 26 m wide; stands far off. |
+| rail_village | 58.8 x 26.7 x 26.6; y -3..23.5 | 8224 | 0 |  | Church, inn, four houses and a barn on their own footings in the snow, windows lit. Its front faces -Z, towards the line; stands far off. |
 | roof_ventilator | 0.5 x 0.16 x 0.28; y -0.04..0.24 | 140 | 0 |  | Torpedo ventilator on a coach roof, 0.5 long along X, origin on the roof. |
 | screw_coupling | 1.34 x 0.14 x 0.44; y -0.32..0.12 | 376 | 0 | off, slack | Hook and screw coupling between two coaches along X, 1.3 long. o.slack 0..1, o.off: shackle lifted off and hanging |
 | signal_lantern | 0.6 x 0.15 x 0.6; y -0.53..0.07 | 190 | 0 | on | Oil lantern of the guard with a red and a white glass, 0.34 high, hanging from y 0. |

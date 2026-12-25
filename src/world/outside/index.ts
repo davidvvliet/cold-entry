@@ -24,6 +24,7 @@ export interface Look {
   /** windows that were walled up: [middle, foot, width, height], measured from the left */ blind?: [number, number, number, number][]; blindMat?: Mat;
   /** green at the foot of the wall: not under a roof */ moss?: boolean;
   /** windows with no room behind them */ fake?: ({ at: [number, number, number, number] } & part.Pane)[];
+  /** openings that `own` cuts itself, [middle, foot, width, height]: courses, plinth and bands make way */ made?: [number, number, number, number][];
   /** channelled courses between these heights */ rustic?: { from: number; to: number; h?: number; out?: number; mat?: Mat; tint?: number } | null;
   /** downpipes, metres from the left as seen from outside */ pipes?: number[]; hopper?: boolean;
   /** cable that feeds the lamps on this wall, at this height, from a fuse box at x */ feed?: { y: number; box?: number };
@@ -65,6 +66,7 @@ export function onWall(b: LevelBuilder, P: Pen, f: Frame, fn: () => void) {
 }
 
 function dress(w: Wall, k: Look, s: Stuff, ends: [End, End]) {
+  for (const [x, y, ww, h] of k.made ?? []) w.holes.push({ x0: x - ww / 2, x1: x + ww / 2, y, h, kind: 'door' });
   for (const [x, y, ww, h] of k.blind ?? []) w.holes.push({ x0: x - ww / 2, x1: x + ww / 2, y, h, kind: 'window', fake: { kind: 'brick', fill: k.blindMat } }); for (const { at: [x, y, ww, h], ...o } of k.fake ?? []) w.holes.push({ x0: x - ww / 2, x1: x + ww / 2, y, h, kind: 'window', fake: o });
   for (const h of w.holes) if (h.fake) w.pane(h.x0, h.x1, h.y, h.h, h.fake);
   const { P, L, H } = w, wear = k.wear ?? 0.6, base = k.plinth?.h ?? 0, po = k.plinth?.out ?? 0.09, topH = k.top ? k.top.h ?? 0.3 : 0, [ea, eb] = ends;

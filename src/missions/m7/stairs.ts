@@ -11,7 +11,7 @@ export function flight(b: LevelBuilder, x: number, y: number, z: number, dir: nu
   d.push([x, y, z], [0, yr, 0]);
   for (let i = 0; i < n; i++) {
     const z0 = -i * t, y1 = (i + 1) * r; // worn in the middle: a paler strip where everybody treads
-    d.quad(o.mat, [-I, y1, z0], [I, y1, z0], [I, y1, z0 - t], [-I, y1, z0 - t]); d.quad(o.riser ?? o.mat, [-I, y1 - r, z0], [I, y1 - r, z0], [I, y1, z0], [-I, y1, z0], { tint: 0.86 });
+    for (const [a, e] of [[0, 0.72], [0.72, 1]]) d.quad(o.mat, [-I, y1, z0 - t * a], [I, y1, z0 - t * a], [I, y1, z0 - t * e], [-I, y1, z0 - t * e]); /* two strips: the dark of the corner stays in the corner */ d.quad(o.riser ?? o.mat, [-I, y1 - r, z0], [I, y1 - r, z0], [I, y1, z0], [-I, y1, z0], { tint: 0.86 });
     d.box(edge, [I * 2 - 0.02, 0.005, 0.038], [0, y1 + 0.0022, z0 - 0.017], { tess: 9 }); d.box(edge, [I * 2 - 0.02, 0.026, 0.005], [0, y1 - 0.0085, z0 + 0.0022], { tess: 9 });
   }
   for (const s of [-1, 1]) for (let i = 0; i + 1 < cut.length; i++) { // one face from landing to landing: the light runs over it without a seam

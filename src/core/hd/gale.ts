@@ -4,10 +4,12 @@ import { G } from '../psmaterial';
 import type { Shared } from './materials';
 import { common } from './wgsl';
 import { T, tex, type N } from './gpu';
+import { cityTwin, type CityOwn } from './city';
 import type { Quality } from '../mode';
 
 /** What a mission leaves on its classic object. Numbers in metres and seconds; `now` values are read every frame. */
 export type Own =
+  | CityOwn
   | { kind: 'sea'; /** wave: direction times 2 pi / length (x, z), height, speed of phase */ swell: number[][]; /** middle, and from where to where the swell dies out */ calm: [number, number, number, number]; /** lamps over the water: x, y, z, r, g, b (linear, at 1 m) */ lamps: number[][]; /** a flame that shines on it: place, and its strength just now */ fire: [number, number, number]; burn: () => number; /** body that stands over the water, x0, y0, z0, x1, z1, and its round legs x, z, radius */ hull: number[]; legs: number[][] }
   | { kind: 'flare'; /** foot of the flame in the world, and height */ foot: [number, number, number]; high: number; burn: () => number; /** -1..1: which way the wind lays it, along x */ lean: () => number };
 
@@ -89,6 +91,6 @@ function flare(o: Extract<Own, { kind: 'flare' }>, sh: Shared): THREE.Object3D {
 const made = new WeakMap<object, THREE.Mesh[]>(), STEPS: Record<Quality, number> = { high: 34, medium: 22, low: 14 }; let quality: Quality = 'high';
 /** The twins of a tagged object, made once. They stand in world coordinates, and go when the shape of the classic object goes with its level. */
 export function ownTwins(o: THREE.Object3D, sh: Shared, q: Quality): THREE.Mesh[] {
-  quality = q; let l = made.get(o); if (l) return l; const w = o.userData.hdOwn as Own, g = w.kind === 'sea' ? sea(w, (o as THREE.Mesh).geometry, sh) : flare(w, sh); l = (g as THREE.Mesh).isMesh ? [g as THREE.Mesh] : [...g.children] as THREE.Mesh[]; for (const m of l) { m.frustumCulled = false; m.matrixAutoUpdate = false; } made.set(o, l);
+  quality = q; let l = made.get(o); if (l) return l; const w = o.userData.hdOwn as Own, g = w.kind === 'sea' ? sea(w, (o as THREE.Mesh).geometry, sh) : w.kind === 'flare' ? flare(w, sh) : cityTwin(w, (o as THREE.Mesh).geometry, sh); l = (g as THREE.Mesh).isMesh ? [g as THREE.Mesh] : [...g.children] as THREE.Mesh[]; for (const m of l) { m.frustumCulled = false; m.matrixAutoUpdate = false; } made.set(o, l);
   let src: THREE.BufferGeometry | undefined; o.traverse((c) => { src ??= (c as THREE.Mesh).geometry; }); const all = l, gone = () => { src!.removeEventListener('dispose', gone); made.delete(o); for (const m of all) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }; src?.addEventListener('dispose', gone); return l;
 }

@@ -2,6 +2,10 @@
 
 Maps are small and dense (roughly 35 x 45 m, two or three storeys), 8-15 minutes for someone who knows them, much longer the first time.
 
+**Errands, in every mission:** when the player makes somebody go somewhere (a fuse, a telephone, a noise), another errand can come in between and wipe out the first one, and the player waits for a man who never comes. So never remember only that he was *sent*: as long as the reason lasts, look again each second whether anybody is on his way, and if not send him again, or the next man if he is dead or stays away, and let the player hear who goes (`wall()` in `m7/rules.ts`).
+
+**Everything that moves gets its place when it is built**, not in the mission's first step. Until then it lies at the origin and is seen in every picture taken before the game runs: the helicopter's pool of light lay as a pale blue floor in the stair of Dead Air, and the gondola of The Third Act was the same fault on the same day.
+
 **One hint in every place, in the world, never on the screen.** Walk the first three minutes as somebody who has not read the briefing, and look at a picture of each place: what does he see, and what does it tell him to do?
 Where the answer is nothing, hang up what such a place really has: a door plate, the board of the evening, a slate with an order, a work rule. It says what is so, not what to do ("Nobody lets go of this line"), and it hangs in the light.
 How: `src/missions/m10/signs.ts`. Plates are drawn when the mission starts and lit like things that move, so neither geometry nor baked light changes. Look at them from where the player stands, in both pictures.
@@ -84,14 +88,15 @@ Sleeping car train 311 over the Alps, February 1985, 01:40, snow. The courier Re
 The television tower of the Moravan capital, 9 March 1989, 05:10. At six General Straka reads out a coup from Studio 2, two hundred metres up, over the fog. It must not go out.
 
 **The idea: the guards watch monitors, and a monitor only shows what is plugged into it.** Six cameras watch the corridors. In the apparatus room stand three tape recorders and a patch bay with labelled sockets. Record a quiet corridor, plug the tape into the guards' desks, and walk through while they look at an empty floor.
-- The engineer shows the trick himself, because he wants to smoke on the ledge: the player lies under the raised floor and sees it through a grille.
+- The engineer shows the trick himself, because he wants to smoke on the ledge: the player lies under the raised floor and sees his hands at the cords through a grille beside the patch bay; a small monitor there shows what the last cord brings.
 - The player makes his own opening: the breaker of the engineer's monitor wall is under the floor. When it goes dark he groans and walks to the fuses in the plant. Three times, on Expert once.
-- What gives a tape away: the clock in the picture, the watchman who turns his key there and is not in it, a man who comes by twice, a loop that is too short. The officer stays on a picture that bothers him, the small red lamp on that camera stays lit, he gets up, telephones, and one man goes to look. Only after 3 doubts (Normal 4, Expert 2) is it the alarm.
+- What gives a tape away: the clock in the picture, the watchman who turns his key there and is not in it, a man who comes by twice, a loop that is too short. The officer stays on a picture that bothers him, the small red lamp on that camera stays lit, he gets up, telephones, and one man goes to look. Only after 3 doubts (Normal 4, Expert 2) is it the alarm. Whoever slips into a picture once has 8 s to get out of it again before it can count as the next one.
 - A camera can be shot out and a corridor put in the dark. Both count as one doubt.
 - Ways to do it: the **general** at his cigarette on the balcony, and then the only copy of his proclamation from the desk behind the balcony door, before his adjutant comes to look for him; the **announcer**, sick with nerves, at the washbasin; both **transmitters**, the cooling valve of the main one and the crystal of the reserve; or a **different tape** at six, the rehearsal locked in the archive cage, on recorder 3 with the switch clock set.
-**Places:** cable shaft and the crawl among the cables; transmitter hall, apparatus room, tape archive, plant; lobby with the officer's glass booth, guardroom, green room, make-up, control room, Studio 2, the director's office, washroom; the round restaurant with chairs on the tables; the aerial platform; an outside ledge and stair.
+**Places:** cable shaft with a lamp niche that looks out over the city, and the crawl among the cables; transmitter hall, apparatus room, tape archive, plant; lobby with the officer's glass booth, guardroom, green room, make-up, control room, Studio 2, the director's office, washroom; the round restaurant with chairs on the tables; the aerial platform; an outside ledge and stair.
 **Ways in and through:** the riser with crawls over both corridors and into the restaurant kitchen (no tape needed), the corridors behind a tape, the ledge and stair outside. The floor plates in the archive cage and in the transmitter hall open only from above and lead back into the crawl.
 **Exit:** down the window cleaners' rope from the platform, into the fog. **Alarm:** they go on the air early.
+**Six o'clock:** the guests' television in the restaurant shows what the station sends. During the mission that is the test card, and snow as soon as both transmitters are dead. After the rope comes one last look (`m7/six.ts`): the men who are still alive stand before it and see the general losing his temper, snow, his empty desk, or him alone beside an empty chair.
 **Expert:** every recorder records once; the rounds begin anywhere.
 
 ## 8. HIGH WATER  `m8_highwater`  (early version)

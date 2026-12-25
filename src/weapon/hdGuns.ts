@@ -48,7 +48,7 @@ export class HdCarried {
   pick(distance: number) { this.mesh.geometry = this.k.geo[distance < FAR[0] ? 0 : distance < FAR[1] ? 1 : 2]; }
 }
 /** from the classic place of a cartridge in the port to the bore, metres in the cartridge's own size */
-const IN_BORE: Record<string, [number, number, number]> = { mp5: [-0.007, -0.021, 0], skorpion: [0, -0.019, 0], uzi: [-0.0187, -0.02, -0.012], p1: [0, -0.0085, 0] };
+const IN_BORE: Record<string, [number, number, number]> = { mp5: [-0.0058, -0.0158, 0.0025] /* 5 mm over the bore: the port sits too high for it, and its lower edge would hide the brass */, skorpion: [0, -0.019, 0], uzi: [-0.0187, -0.02, -0.012], p1: [0, -0.0085, 0] };
 /** The same guns for the hands of the player: held_<gun>.glb with one mesh per part and a sheet of their own (tools/hd-guns/held.py). */
 export class HdHeld {
   private index: Promise<Index | null> | null = null; private had = new Map<string, { p: Promise<void>; gone: boolean; maps: THREE.Texture[] }>(); private gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);

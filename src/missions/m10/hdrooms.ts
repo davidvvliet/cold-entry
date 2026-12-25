@@ -6,6 +6,7 @@ import { brassRail, buckets, doorcase, fields, galaLeaf, GOLD, letters, litWindo
 import { dressFronts, dressStone, plinths } from '../../core/hd/fronts';
 import type { V3 } from '../../core/mesh';
 import { bridge, bridgeFronts } from './bridge';
+import { boat, landings, washing, waterDoors } from './campo';
 import { FRONTS, FZ, LIT, PANES, WL } from './canal';
 import { B, C, DESK, edge, F, G_, S, T3, T4, U } from './plan';
 
@@ -26,7 +27,7 @@ export default {
   own,
 } satisfies RoomTable;
 
-function own(k: Kit) { front(k); canalWindows(k); bridge(k); { const l = [...FRONTS, ...bridgeFronts()]; plinths(k.m, FRONTS, 'istria', 'waterline_concrete'); dressFronts(k.m, l); dressStone(k.m, l); } house(k); behind(k); water(k); }
+function own(k: Kit) { front(k); canalWindows(k); bridge(k); waterDoors(k); washing(k); boat(k, -23.9, -39.0, 0.03); { const l = [...FRONTS, ...bridgeFronts(), ...landings(k)]; plinths(k.m, FRONTS, WL, 'istria', 'waterline_concrete', 'canal_steps_low', 'canal_steps'); dressFronts(k.m, l); dressStone(k.m, l); } house(k); behind(k); water(k); }
 const boxes = (k: Kit, name: string) => k.b.vols.filter((v) => v.air && v.o.name === name);
 
 /** Foyer, salon, box corridor. */

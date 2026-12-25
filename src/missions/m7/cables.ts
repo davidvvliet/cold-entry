@@ -24,7 +24,7 @@ export function cables(b: LevelBuilder) {
   run(d, [[6.68, C, -0.35], [6.68, K + 0.35, -0.38], [6.72, F, -0.7], [6.7, F, -2.6], [6.68, F, -4.6]], 9, 0.013, [0, 0, 1]); run(d, along([10.1, C, -5.34], [10.1, F + 0.05, -5.3], 0.5), 8, 0.014, [1, 0, 0]);
   // the lane to the riser: trays on brackets left, a water pipe of the transmitter right
   for (const [y, k] of [[F, 12], [K + 0.42, 9]] as const) { run(d, y === F ? along([6.7, y, -5.72], [-3.5, y, -5.72]) : [...along([6.7, y, -5.72], [-0.5, y, -5.72]), [-0.75, C - 0.03, -5.72], [-2.05, C - 0.03, -5.72], [-2.3, y, -5.72], [-3.5, y, -5.72]], k, 0.02); if (y !== F) for (let x = 6.2; x > -3.6; x -= 1.15) { if (x < -0.6 && x > -2.2) continue; d.box('galvanised', [0.03, 0.03, 0.3], [x, y - 0.045, -5.75]); d.box('galvanised', [0.03, 0.2, 0.03], [x, y - 0.13, -5.88]); } }
-  d.tube('copper_bullet', along([6.5, C - 0.08, -4.8], [-3.5, C - 0.08, -4.8], 2), 0.035, { seg: 8 }); d.tube('pipe', along([6.5, K + 0.12, -4.79], [-2.0, K + 0.12, -4.79], 2), 0.06, { seg: 9 });
+  d.tube('copper_bullet', along([6.5, C - 0.08, -4.8], [-3.5, C - 0.08, -4.8], 2), 0.035, { seg: 8 }); d.tube('pipe', along([6.5, K + 0.12, -4.79], [-2.0, K + 0.12, -4.79], 2), 0.06, { seg: 9 }); for (let x = -2.9; x <= 6.3; x += 1.84) { d.box('galvanised_b', [0.03, 0.055, 0.09], [x, C - 0.022, -4.8]); if (x > -1.9) d.box('galvanised_b', [0.05, 0.08, 0.17], [x, K + 0.04, -4.79]); }
   // the lane from the hatch, and the old one to the archive
   run(d, along([2.2, F, 3.5], [6.7, F, 3.5]), 8, 0.018); run(d, along([2.2, K + 0.55, 2.16], [6.5, K + 0.55, 2.16]), 6, 0.018); for (let x = 2.6; x < 6.6; x += 1) d.box('galvanised', [0.03, 0.03, 0.2], [x, K + 0.51, 2.2]);
   run(d, along([7.82, F, 3.7], [7.82, F, 8.0]), 6, 0.016, [1, 0, 0]);
@@ -37,9 +37,10 @@ export function cables(b: LevelBuilder) {
   for (const [i, r] of [0.062, 0.062, 0.045, 0.045, 0.03].entries()) d.tube(i === 4 ? 'copper_bullet' : 'plastic_black', along([-2.9 + i * 0.2, -45, -3.5], [-2.9 + i * 0.2, -2, -3.5], 6), r, { seg: 8 });
   run(d, along([-1.55, -45, -3.52], [-1.55, -2, -3.52], 4), 8, 0.022, [1, 0, 0]); for (let y = -2.8; y > -40; y -= 1.8) { d.box('galvanised', [1.7, 0.05, 0.03], [-2.2, y, -3.44]); d.box('galvanised', [0.05, 0.05, 0.16], [-3.05, y, -3.52]); d.box('galvanised', [0.05, 0.05, 0.16], [-1.35, y, -3.52]); }
   const p = (q: string, x: number, y: number, z: number, yaw = 0, o: Record<string, unknown> = {}) => b.prop(q, x, y, z, yaw, o);
-  p('toolbox', -3.25, -7.6, 3.32, 12); p('cable_reel', -0.4, -7.6, 3.2, 90); p('mug', -3.3, -7.6, 2.85, 40, { nocol: true }); p('newspaper', -2.75, -7.6, 3.35, 70, { nocol: true }); p('cardboard_box', 0.95, D_LAND, 3.3, 8);
+  p('toolbox', -3.25, -7.6, 3.32, 12); p('cable_reel', -0.4, -7.6, 3.2, 90); p('mug', -3.3, -7.6, 2.85, 40, { nocol: true }); p('newspaper', -2.75, -7.6, 3.35, 70, { nocol: true }); p('cardboard_box', 0.95, D_LAND, 3.3, 8); p('stool', 1.45, -7.6, 5.7, 20); p('bottle', 1.68, -7.6, 5.45, 0, { nocol: true }); p('ashtray', 1.2, -7.6, 5.35, 0, { nocol: true });
   // ---- things that fell under the floor in twenty years
   p('newspaper', 9.0, K, -4.4, 25, { nocol: true }); p('bottle', 9.35, K, -4.75, 0, { nocol: true }); p('cardboard_box', 11.75, K, -3.9, 15); p('toolbox', 11.9, K, -1.3, 80); p('cable_reel', 8.5, K, 1.45, 60); p('mug', 12.1, K, -1.75, 0, { nocol: true });
-  // the breaker of the monitor wall, and the lead up to it
+  // the breaker of the monitor wall, and the lead up to it; the labels of all six cameras say what hangs on it, and a small lamp lets the man at the grille read them
+  for (let i = 0; i < 6; i++) p('m7_sign', 12.592, K + 0.72 - Math.floor(i / 2) * 0.095, 2.97 + (i % 2) * 0.17, -90, { k: 'KAM' + (i + 1), w: 0.15 });
   p('breaker_panel', 12.585, K + 0.12, 2.55, -90, { nocol: true }); d.tube('pipe', [[12.54, K + 1.0, 2.55], [12.54, C + 0.02, 2.55]], 0.02, { seg: 7 }); run(d, [[12.5, K + 0.14, 2.4], [12.45, F, 2.2], [12.36, F, 1.7]], 3, 0.014, [0, 0, 1]);
 }

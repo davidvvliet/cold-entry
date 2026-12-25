@@ -25,3 +25,13 @@ export function soup(o: THREE.Object3D, root: THREE.Object3D, skip: (o: THREE.Ob
 export function pads(pz: HandPose, f: number, left: boolean): { p: THREE.Vector3; r: number; bone: number }[] {
   const o: { p: THREE.Vector3; r: number; bone: number }[] = []; digit(pz, f).forEach((b, i) => { for (const u of i === 2 ? [0.2, 0.45, 0.7, 0.88] : [0.25, 0.5, 0.75, 1]) { const x = b.p[0] + b.d[0] * b.len * u; o.push({ p: new V((left ? -x : x) / 1000, (b.p[1] + b.d[1] * b.len * u) / 1000, (b.p[2] + b.d[2] * b.len * u) / 1000), r: b.r * (u > 0.8 && i === 2 ? 0.8 : 0.95) / 1000, bone: i }); } }); return o;
 }
+
+/** The sleeve round the forearm: how thick at a distance from the wrist, metres (as in hands.ts, a little less: cloth gives). */
+const SLEEVE: [number, number][] = [[30, 32], [52, 38], [74, 41], [126, 45], [170, 47], [240, 52]];
+export const sleeveAt = (z: number) => { z *= 1000; if (z < 24 || z > 240) return 0; let i = 1; while (i < SLEEVE.length - 1 && SLEEVE[i][0] < z) i++; const [a, b] = [SLEEVE[i - 1], SLEEVE[i]]; return (a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0])))) / 1000; };
+/** Points spread over the surface of a triangle soup, none further than `step` from the next. */
+export function spread(pos: number[], step = 0.009): THREE.Vector3[] {
+  const seen = new Set<string>(), o: THREE.Vector3[] = []; for (let i = 0; i < pos.length; i += 9) { const a = new V(pos[i], pos[i + 1], pos[i + 2]), b = new V(pos[i + 3], pos[i + 4], pos[i + 5]), c = new V(pos[i + 6], pos[i + 7], pos[i + 8]), n = Math.min(40, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / step)); for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const p = a.clone().multiplyScalar(1 - (u + v) / n).addScaledVector(b, u / n).addScaledVector(c, v / n), k = p.toArray().map((x) => Math.round(x / step * 1.5)).join(); if (!seen.has(k)) { seen.add(k); o.push(p); } } } return o;
+}
+/** How deep metal at `p` (hand frame) sits in the sleeve whose forearm runs along `f`. */
+export const inSleeve = (p: THREE.Vector3, f: THREE.Vector3) => { const z = p.dot(f), r = sleeveAt(z); return r ? r - Math.sqrt(Math.max(0, p.lengthSq() - z * z)) : -1; };

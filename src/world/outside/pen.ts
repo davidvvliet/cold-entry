@@ -13,7 +13,7 @@ export interface Ink { tint?: number; /** no shadow in the realistic picture */ 
 
 export class Pen {
   readonly fine: boolean;
-  constructor(readonly big: MeshBuilder, readonly flat: MeshBuilder, /** below 1 for houses seen from further off: round things get fewer sides */ readonly sided = 1) { this.fine = big.fine; }
+  constructor(readonly big: MeshBuilder, readonly flat: MeshBuilder, /** below 1 for houses seen from further off: round things get fewer sides; 0.5 and less: so far off that the realistic picture is built as coarsely as classic */ readonly sided = 1) { this.fine = big.fine && sided > 0.5; }
   /** 0..1, fixed by the place it is asked for. */ h(a: number, b = 0) { return hash(Math.round(a * 100) * 0.129 + Math.round(b * 100) * 0.782 + 1.7); }
   at(pos: V3, rot: V3, fn: () => void) { const two = this.flat !== this.big; this.big.push(pos, rot); if (two) this.flat.push(pos, rot); try { fn(); } finally { this.big.pop(); if (two) this.flat.pop(); } return this; }
   private m(o?: Ink) { return o?.flat ? this.flat : this.big; }

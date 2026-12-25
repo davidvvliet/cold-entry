@@ -17,7 +17,7 @@ import { errand } from './people';
 export const FPS = 2, MAXF = 96;
 export interface Frame { t: number; c: number; who: string[]; me: number; /** the corridor was dark */ dim?: boolean; /** which drawn picture belongs to it */ i?: number }
 export interface Vtr { mode: 'stop' | 'rec' | 'play'; at: number; frames: Frame[]; used: number; air?: boolean }
-export type Pic = { k: 'live'; c: number } | { k: 'tape'; v: number; i: number; f: Frame; round: number } | { k: 'black' } | { k: 'studio' } | { k: 'air' };
+export type Pic = { k: 'live'; c: number } | { k: 'tape'; v: number; i: number; f: Frame; round: number } | { k: 'black' } | { k: 'studio' } | { k: 'air' } | { k: 'snow' };
 export type Slip = 'clock' | 'mate' | 'twice' | 'splice' | 'black' | 'wrong' | 'dark' | 'you';
 export interface State { cords: Record<string, string>; vtr: Vtr[]; hand: string | null; slips: number; quiet: number; /** shot out */ dead: number[]; /** pictures they know to be dark or gone, and no longer wonder about */ known: number[] }
 interface Doubt { clock: number; shape: number; mate: number; me: number; warned: number; round: number }
@@ -100,10 +100,10 @@ export class Cctv {
     const g = this.g, now = g.time, id = w.id + d; let q = this.doubt.get(id); if (!q) this.doubt.set(id, (q = { clock: 0, shape: 0, mate: 0, me: 0, warned: -99, round: 0 })); const eye = w.big ? (this.sel === d ? 1 : 0.28) : 0.45, p = this.into('D' + d), cam: Cam = CAMS[d - 1], sk = g.skill, slip = (k: Slip) => { this.slip(k, d, n, q!); return true; };
     // the player himself, live or on the tape
     const me = p.k === 'live' ? this.seen[p.c - 1].me : p.k === 'tape' ? p.f.me : 0;
-    if (me > 0.05) { q.me += me * eye * dt * 0.62 * sk.react * sk.sight; if (q.me > 0.38 && now - q.warned > 9) { q.warned = now; g.sound('radio_squelch', cam.pos, 1); g.stats.noticed++; g.emit('notice', n); } if (q.me >= 1) return slip('you'); } else q.me = Math.max(0, q.me - dt * 0.16);
+    if (me > 0.05 && now > this.s.quiet - 6 /* they have just sent a man: for a moment they wait for him, not for the next picture */) { q.me += me * eye * dt * 0.62 * sk.react * sk.sight; if (q.me > 0.38 && now - q.warned > 9) { q.warned = now; g.sound('radio_squelch', cam.pos, 1); g.stats.noticed++; g.emit('notice', n); } if (q.me >= 1) return slip('you'); } else q.me = Math.max(0, q.me - dt * 0.16);
     if (now < this.s.quiet) return false; const live = p.k === 'live' ? this.seen[p.c - 1] : null, who = live?.who ?? (p.k === 'tape' ? p.f.who : []);
     if (live && who.some((x) => x[0] === '+')) { q.shape += eye * dt * 0.8; if (q.shape > 1) { q.shape = 0; const b = g.get(who.find((x) => x[0] === '+')!.slice(1)); g.alarm(`${n.d.name} saw a body on camera ${d}.`, b?.pos.clone() ?? new THREE.Vector3(...cam.at)); return true; } return false; }
-    const odd: Slip | null = p.k === 'black' || p.k === 'air' || p.k === 'studio' ? 'black' : (p.k === 'live' ? p.c : p.f.c) !== d ? 'wrong' : (live ? live.dim : (p as { f: Frame }).f.dim) ? 'dark' : null;
+    const odd: Slip | null = p.k === 'black' || p.k === 'air' || p.k === 'studio' || p.k === 'snow' ? 'black' : (p.k === 'live' ? p.c : p.f.c) !== d ? 'wrong' : (live ? live.dim : (p as { f: Frame }).f.dim) ? 'dark' : null;
     if (odd) { if (this.s.known.includes(d)) return false; q.shape += eye * dt * (odd === 'black' ? 0.45 : 0.32); return q.shape > 1 ? slip(odd) : false; }
     if (this.s.known.includes(d)) this.s.known = this.s.known.filter((k) => k !== d);
     if (p.k === 'live') { q.shape = Math.max(0, q.shape - dt * 0.2); q.clock = q.mate = 0; q.round = 0; return false; }

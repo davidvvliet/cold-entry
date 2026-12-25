@@ -233,9 +233,9 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | [Poly Haven: chess_set](https://polyhaven.com/a/chess_set) | model with its maps | chess_table |
 | [Poly Haven: ClassicConsole_01](https://polyhaven.com/a/ClassicConsole_01) | model with its maps | console_table |
 | [Poly Haven: clipboard](https://polyhaven.com/a/clipboard) | model with its maps | clipboard, control_desk |
-| [Poly Haven: combination_wrench](https://polyhaven.com/a/combination_wrench) | model with its maps | tool_board, toolbox, workbench_set |
+| [Poly Haven: combination_wrench](https://polyhaven.com/a/combination_wrench) | model with its maps | cleaning_cart, tool_board, toolbox, workbench_set |
 | [Poly Haven: concrete_road_barrier_02](https://polyhaven.com/a/concrete_road_barrier_02) | model with its maps | jersey_barrier |
-| [Poly Haven: cross_pein_hammer](https://polyhaven.com/a/cross_pein_hammer) | model with its maps | tool_board, toolbox, workbench_set |
+| [Poly Haven: cross_pein_hammer](https://polyhaven.com/a/cross_pein_hammer) | model with its maps | cleaning_cart, tool_board, toolbox, workbench_set |
 | [Poly Haven: GothicBed_01](https://polyhaven.com/a/GothicBed_01) | model with its maps | four_poster_bed |
 | [Poly Haven: handsaw_wood](https://polyhaven.com/a/handsaw_wood) | model with its maps | tool_board, workbench_set |
 | [Poly Haven: kite_shield](https://polyhaven.com/a/kite_shield) | model with its maps | fireplace_stone, weapon_display |
@@ -250,11 +250,11 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | [Poly Haven: old_bed_frame](https://polyhaven.com/a/old_bed_frame) | model with its maps | barrack_bed |
 | [Poly Haven: old_gas_mask](https://polyhaven.com/a/old_gas_mask) | model with its maps | gas_mask, m4_set |
 | [Poly Haven: pipe_wrench](https://polyhaven.com/a/pipe_wrench) | model with its maps | tool_board, workbench_set |
-| [Poly Haven: pliers](https://polyhaven.com/a/pliers) | model with its maps | tool_board, toolbox, workbench_set |
+| [Poly Haven: pliers](https://polyhaven.com/a/pliers) | model with its maps | cleaning_cart, tool_board, toolbox, workbench_set |
 | [Poly Haven: portable_welding_cart](https://polyhaven.com/a/portable_welding_cart) | model with its maps | welding_set |
 | [Poly Haven: power_box_01](https://polyhaven.com/a/power_box_01) | model with its maps | breaker_panel |
 | [Poly Haven: rubber_boots](https://polyhaven.com/a/rubber_boots) | model with its maps | boots |
-| [Poly Haven: screwdriver](https://polyhaven.com/a/screwdriver) | model with its maps | tool_board, toolbox, workbench_set |
+| [Poly Haven: screwdriver](https://polyhaven.com/a/screwdriver) | model with its maps | cleaning_cart, tool_board, toolbox, workbench_set |
 | [Poly Haven: side_table_tall_01](https://polyhaven.com/a/side_table_tall_01) | model with its maps | chess_table |
 | [Poly Haven: standing_picture_frame_01](https://polyhaven.com/a/standing_picture_frame_01) | model with its maps | exec_desk, photo_frame |
 | [Poly Haven: stationery_supplies](https://polyhaven.com/a/stationery_supplies) | model with its maps | pen_pot |
@@ -270,6 +270,7 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | [Poly Haven: caban](https://polyhaven.com/a/caban) | colour and normal, regraded | wool of blankets, bunting and upholstery (`ph_wool`) |
 | [Poly Haven: coated_pine](https://polyhaven.com/a/coated_pine) | colour and normal, regraded | case and pallet wood (`ph_deal`) |
 | [Poly Haven: hessian_380](https://polyhaven.com/a/hessian_380) | colour and normal, regraded | canvas, webbing and rope (`ph_canvas`) |
+| own scripts `gilt.py`, `velvet.py`, `prints.py` | `ph_gilt`, `ph_giltb` (carved ornament), `ph_velvet`, `ph_print_*` (printed matter, listed in WORDING.md): drawn in code, no outside picture | opera, train |
 | own scripts in `tools/hd-props` (`textures.py`, `marks.py`, `radar.py`, `plates.py`, `words.py`) | `tex/props_*.ktx2`: dirt, grain, labels, marks of use, radar and oscilloscope pictures, drawn by the scripts | all |
 | the game's own picture `crt_cam_b` (see Textures) | `tex/photo_b*.ktx2`: the same in grey with a white border | cork_board |
 | [Cleveland Museum of Art 168322: Icon of the Mother of God and Infant Christ (Virgin Eleousa), c. 1425-50](https://openaccess-api.clevelandart.org/api/artworks/168322), CC0; the worn upper corners filled with gold from the same picture | `tex/icon_mary.ktx2` | m4_icon |

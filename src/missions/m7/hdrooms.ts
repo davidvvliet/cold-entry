@@ -1,9 +1,12 @@
-/** DEAD AIR: how the rooms are fitted out in the realistic picture (docs/HD-ROOMS.md). A showpiece of 1969 above, plain technical floors below. */
+/** DEAD AIR: how the rooms are fitted out in the realistic picture (docs/HD-ROOMS.md). A showpiece of 1969 above, plain technical floors below.
+ *  In public/hd/materials.json `by` turns painted_metal_grey into rig_grey for this mission, the same grey whole and satin: the paint of the other comes off in flakes, and the tower is proud of its stair. */
 import type { RoomTable } from '../../core/hd/fitout';
+import { N, RI } from './plan';
 
 const corridor = { style: 'office', litter: 0, wear: 0.35 } as const, show = { style: 'hall', switch: 'rocker', switchAt: 1.1, socket: 'flush', wear: 0.2 } as const;
 export default {
   style: 'office',
+  round: { x: 0, z: 0, r: RI * Math.cos(Math.PI / N) },
   rooms: {
     outside: 'none', porch: 'none', 'lobby door': 'none', vent: 'none', shaft: 'concrete', riser: { style: 'concrete', switch: 'none', socket: 'none' }, 'cable floor': { style: 'concrete', switch: 'none', socket: 'none', foot: 'none' }, stair: { style: 'concrete', wear: 0.7 }, passage: 'concrete',
     'T north': corridor, 'T south': corridor, 'T east': corridor, 'T west': corridor, 'S north': corridor, 'S south': corridor, 'S east': corridor, 'S west': corridor, lift: { style: 'hall', switch: 'none' }, hydrant: 'none', telephone: 'none',

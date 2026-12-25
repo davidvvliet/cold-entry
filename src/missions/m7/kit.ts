@@ -2,6 +2,7 @@
 import type { LevelBuilder } from '../../world/builder';
 import type { MeshBuilder, V3 } from '../../core/mesh';
 import { props } from '../../props/index';
+import { CHECK_YAW } from './plan';
 import { bx, cy, rod, drumZ, drumX, pic, flat, col, frame, torus, rngOf, M, type PropFn } from '../../props/kit';
 
 const rad = (d: number) => d * Math.PI / 180, H2 = Math.PI / 2;
@@ -37,6 +38,18 @@ reg('m7_tube', (b, o = {}) => { tube(b, o.w ?? 0.4, o.h ?? 0.33, o.d ?? 0.36, o.
 
 /** Two rows of six monitors in a steel frame on the wall, tally lamps between, name strips under each. Origin at the floor, back at z 0. */
 export const WALL = { w: 0.52, h: 0.42, d: 0.4, dx: 0.55, y0: 1.28, y1: 1.8 };
+/** Guests' television of the 1980s: veneered box on a steel trolley, rabbit ears. The picture is drawn by screens.ts; TVSET says where the tube sits. */
+export const TVSET = { w: 0.74, h: 0.52, d: 0.42, y: 0.66 };
+reg('m7_set', (b) => {
+  const { w, h, d, y } = TVSET, q = glassOf(w, h, d), f = d / 2;
+  for (const s of [-1, 1]) for (const z of [-0.17, 0.17]) { rod(b, 'm7_alu', [s * 0.34, 0.07, z], [s * 0.34, y - 0.012, z], 0.011, { seg: 6 }); b.cyl('hull_black', 0.032, 0.032, 0.02, [s * 0.34, 0.034, z], { rot: [0, 0, H2], seg: 10 }); }
+  bx(b, 'm7_laminate', 0.72, 0.018, 0.4, 0, 0.24, 0, { bevel: 0.004 }); bx(b, 'm7_laminate', 0.72, 0.018, 0.4, 0, y - 0.018, 0, { bevel: 0.004 }); bx(b, 'paper_stack', 0.24, 0.05, 0.3, -0.14, 0.258, 0.01, { rot: [0, 0.12, 0] });
+  bx(b, 'm7_veneer', w, h, d - 0.03, 0, y, -0.015, { bevel: 0.012 }); bx(b, 'hull_black', w * 0.66, h * 0.7, 0.13, -0.02, y + 0.07, -f - 0.05, { bevel: 0.03 }); bx(b, 'plastic_black', w - 0.03, h - 0.03, 0.03, 0, y + 0.015, f - 0.016, { bevel: 0.006 }); bx(b, 'hull_black', q.w + 0.012, q.h + 0.012, 0.004, q.x, y + 0.009, f - 0.001, {});
+  for (const [px, py, pw, ph] of [[q.x, y + 0.012, q.w + 0.03, 0.014], [q.x, y + 0.004 + q.h, q.w + 0.03, 0.014], [q.x - q.w / 2 - 0.007, y + 0.012, 0.014, q.h + 0.006], [q.x + q.w / 2 + 0.007, y + 0.012, 0.014, q.h + 0.006]]) bx(b, 'm7_alu', pw, ph, 0.016, px, py, f + 0.004, { bevel: 0.003 });
+  const kx = w * 0.39; for (const [r, v] of [[0.026, 0.4], [0.026, 0.32]]) { drumZ(b, 'm7_alu', r, 0.022, kx, y + v, f + 0.008, { seg: 14 }); bx(b, 'hull_black', 0.004, r * 1.5, 0.004, kx, y + v - r * 0.75, f + 0.021, {}); } for (let i = 0; i < 6; i++) bx(b, 'm7_alu', 0.02, 0.012, 0.012, kx, y + 0.25 - i * 0.019, f + 0.004, {}); for (let i = 0; i < 5; i++) bx(b, 'hull_black', 0.085, 0.004, 0.003, kx, y + 0.05 + i * 0.012, f + 0.0015, {}); b.sphere('painted_metal_red#glow1', [0.004, 0.004, 0.003], [kx, y + 0.115, f + 0.002], { seg: 6, rings: 4 });
+  b.sphere('hull_black', [0.05, 0.03, 0.05], [0.1, y + h, -0.03], { seg: 10, rings: 6 }); for (const s of [-1, 1]) rod(b, M.chrome, [0.1 + s * 0.02, y + h + 0.02, -0.03], [0.1 + s * 0.27, y + h + 0.52, -0.08], 0.0025, { seg: 4 }); b.tube('plastic_black', [[0.2, y + 0.1, -f - 0.11], [0.24, 0.4, -f - 0.16], [0.22, 0.02, -f - 0.2], [0.3, 0.012, -f - 0.75]], 0.006, { seg: 5 });
+  col(b, w, y + h, d + 0.08, 0, 0, -0.03, { surface: 'wood' });
+});
 reg('m7_monitors', (b) => {
   const f = 'm7_hammer', L = 6 * WALL.dx + 0.1; for (const s of [-1, 1]) for (const z of [0.05, 0.4]) bx(b, f, 0.05, 2.35, 0.05, s * L / 2, 0, z); for (const y of [WALL.y0 - 0.1, WALL.y1 - 0.075, 2.28]) bx(b, f, L, 0.04, 0.42, 0, y, 0.22);
   for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) { const x = (i - 2.5) * WALL.dx, y = r ? WALL.y0 : WALL.y1; b.at([x, y, 0.24], [0, 0, 0], () => tube(b, WALL.w, WALL.h, WALL.d, i % 2 ? 'plastic_cream' : 'm7_hammer')); pic(b, 'm7_signs', 0.2, 0.045, x - 0.06, y - 0.052, 0.435, { uv: [SIGN['KAM' + (i + 1)][0], SIGN['KAM' + (i + 1)][1] + 0.03, SIGN['KAM' + (i + 1)][2], SIGN['KAM' + (i + 1)][3] - 0.03], tess: 9 }); }
@@ -55,6 +68,23 @@ reg('m7_bay', (b) => {
   for (const [x, y] of Object.values(JACK)) { drumZ(b, M.brass, 0.021, 0.012, x, y, 0.086, { seg: 10 }); drumZ(b, 'hull_black', 0.012, 0.004, x, y, 0.0935, { seg: 8, tint: 0.4 }); }
   for (const s of [-1, 1]) for (const y of [-0.56, 0.56]) drumZ(b, M.steel, 0.014, 0.006, s * 0.81, y, 0.083, { seg: 6 }); bx(b, 'm7_hammer', 1.7, 0.66, 0.34, 0, -1.3, 0.17, { bevel: 0.01 }); for (let i = 0; i < 4; i++) bx(b, 'vent_grate_b', 0.36, 0.4, 0.01, -0.6 + i * 0.4, -1.2, 0.345); // plinth with the blowers
   for (let i = 0; i < 5; i++) b.tube(['plastic_black', M.red, M.yellow, 'plastic_black', M.green][i], [[0.66 + i * 0.03, 0.62, 0.05], [0.67 + i * 0.03, 0.9, 0.04], [0.6 + i * 0.05, 1.3, 0.05], [0.6 + i * 0.05, 1.9, 0.05]], 0.012, { seg: 5 }); col(b, 1.7, 0.66, 0.34, 0, -1.3, 0.17, { surface: 'metal' }); col(b, 1.7, 1.26, 0.1, 0, -0.62, 0.03, { surface: 'metal' });
+});
+/** Floodlight in a yoke, thrown upwards by o.tilt (radians over the horizon), towards +Z. Origin in the axle. */
+reg('m7_uplight', (b, o = {}) => {
+  bx(b, 'galvanised_b', 0.36, 0.012, 0.09, 0, -0.17, 0); for (const s of [-1, 1]) { bx(b, 'galvanised_b', 0.012, 0.2, 0.05, s * 0.18, -0.17, 0); drumX(b, M.steel, 0.022, 0.02, s * 0.19, 0, 0, { seg: 8 }); }
+  b.at([0, 0, 0], [-(o.tilt ?? 1.2), 0, 0], () => { drumZ(b, 'm7_hammer', 0.075, 0.12, 0, 0, -0.14, { seg: 12 }); drumZ(b, 'm7_hammer', 0.15, 0.16, 0, 0, -0.01, { seg: 16 }); drumZ(b, 'galvanised_b', 0.165, 0.025, 0, 0, 0.075, { seg: 16 }); drumZ(b, o.on === false ? 'plastic_white' : 'plastic_white#glow1', 0.14, 0.012, 0, 0, 0.09, { seg: 16, tint: o.on === false ? 0.45 : 2 }); for (let i = -1; i <= 1; i++) bx(b, 'galvanised_b', 0.3, 0.008, 0.008, 0, i * 0.07, 0.1); });
+  b.tube(M.black, [[0.05, 0, -0.1], [0.1, -0.12, -0.08], [0.14, -0.17, 0.0]], 0.01, { seg: 5 });
+});
+/** Strip lamp on two brackets over the bay. Wall at z 0, front +Z. */
+reg('m7_baylamp', (b, o = {}) => {
+  for (const s of [-1, 1]) b.tube(M.chrome, [[s * 0.5, -0.02, 0], [s * 0.5, 0.09, 0.05], [s * 0.5, 0.12, 0.2], [s * 0.5, 0.07, 0.36]], 0.008, { seg: 6 });
+  b.at([0, 0.05, 0.37], [-0.42, 0, 0], () => { bx(b, 'plastic_cream', 1.3, 0.05, 0.012, 0, -0.03, 0.05); bx(b, 'plastic_cream', 1.3, 0.012, 0.1, 0, 0.02, 0); bx(b, 'plastic_cream', 1.3, 0.05, 0.012, 0, -0.03, -0.05); for (const s of [-1, 1]) bx(b, 'plastic_black', 0.012, 0.055, 0.11, s * 0.652, -0.032, 0); drumX(b, o.on === false ? 'plastic_white' : 'plastic_white#glow1', 0.013, 1.24, 0, -0.012, 0, { seg: 8, tint: o.on === false ? 0.6 : 2 }); });
+});
+/** The monitor of the bay on its wall arm: origin on the wall behind it, tube at CHECK. */
+export const CK = { w: 0.34, h: 0.28, d: 0.3 };
+reg('m7_check', (b) => {
+  bx(b, 'm7_hammer', 0.12, 0.2, 0.02, 0, -0.16, 0.01, { bevel: 0.004 }); rod(b, 'm7_hammer', [0, -0.06, 0.02], [0, -0.06, 0.4], 0.018, { seg: 8 }); rod(b, 'm7_hammer', [0, -0.16, 0.02], [0, -0.075, 0.24], 0.01, { seg: 6 }); drumZ(b, M.steel, 0.026, 0.03, 0, -0.06, 0.4, { seg: 10 }); rod(b, 'm7_hammer', [0, -0.08, 0.4], [0, 0.0, 0.4], 0.03, { seg: 10 }); // arm and swivel
+  b.at([0, 0, 0.4], [0, (CHECK_YAW - 90) * Math.PI / 180, 0], () => tube(b, CK.w, CK.h, CK.d, 'm7_hammer')); b.tube(M.black, [[0.05, 0.1, 0.3], [0.09, -0.02, 0.2], [0.05, -0.3, 0.03], [0.05, -0.7, 0.02]], 0.007, { seg: 5 });
 });
 /** A plug with the start of its cord, stuck into a socket or in the hand. */
 reg('m7_plug', (b, o = {}) => { const c = o.c ?? 'painted_metal_red'; rod(b, M.brass, [0, 0, -0.01], [0, 0, 0.012], 0.007, { seg: 6 }); drumZ(b, c, 0.013, 0.05, 0, 0, 0.034, { seg: 8 }); });
@@ -153,7 +183,7 @@ reg('m7_trolley', (b, o = {}) => { const r = rngOf(o, 3), f = 'm7_hammer'; for (
 /** Scenery flats leaning against a wall (wall at z 0, foot at z 0.75): one can crawl behind them. */
 reg('m7_flats', (b) => { for (const [x, w, h, m, l] of [[-0.62, 1.2, 2.25, 'm7_cyc', 0.75], [0.6, 1.25, 2.05, 'office_panel', 0.7], [0.1, 0.9, 1.75, 'wallpaper_red', 0.84]] as const) { const a = Math.asin(l / h); b.at([x, 0, l], [-a, 0, 0], () => { bx(b, 'crate_wood', w, h, 0.03, 0, 0, 0); pic(b, m, w - 0.02, h - 0.02, 0, 0.01, 0.017, { tess: 1.5 }); }); b.collide([w, h, 0.05], [x, Math.cos(a) * h / 2, l / 2], { rot: [-a, 0, 0], surface: 'wood' }); } });
 /** Wardrobe rail on wheels with costumes, long side along X. */
-reg('m7_rail', (b, o = {}) => { const r = rngOf(o, 7); for (const s of [-1, 1]) { rod(b, M.steelS, [s * 0.75, 0.1, 0], [s * 0.75, 1.68, 0], 0.016, { seg: 6 }); rod(b, M.steelS, [s * 0.75, 0.1, -0.22], [s * 0.75, 0.1, 0.22], 0.016, { seg: 6 }); } rod(b, M.steelS, [-0.75, 1.68, 0], [0.75, 1.68, 0], 0.014, { seg: 6 }); for (let i = 0; i < 13; i++) { const x = -0.68 + i * 0.113, h = 0.95 + r.next() * 0.42, m = ['suit_black', 'suit_brown', 'velvet_red', 'suit_grey', 'uniform_castle', 'curtain_green', 'shirt_white'][(r.next() * 7) | 0]; bx(b, m, 0.085, h, 0.42 - r.next() * 0.06, x, 1.6 - h, 0, { bevel: 0.03, tess: 9 }); } bx(b, 'cardboard', 0.42, 0.3, 0.4, -0.4, 0.13, 0); col(b, 1.5, 1.45, 0.42, 0, 0.15, 0, { surface: 'fabric' }); });
+reg('m7_rail', (b, o = {}) => { const r = rngOf(o, 7); for (const s of [-1, 1]) { rod(b, M.steelS, [s * 0.75, 0.1, 0], [s * 0.75, 1.68, 0], 0.016, { seg: 6 }); rod(b, M.steelS, [s * 0.75, 0.1, -0.22], [s * 0.75, 0.1, 0.22], 0.016, { seg: 6 }); for (const z of [-0.2, 0.2]) { bx(b, M.steelS, 0.026, 0.05, 0.03, s * 0.75, 0.055, z); b.cyl(M.black, 0.036, 0.036, 0.02, [s * 0.75, 0.036, z], { rot: [0, 0, H2], seg: 10 }); } } rod(b, M.steelS, [-0.75, 1.68, 0], [0.75, 1.68, 0], 0.014, { seg: 6 }); for (let i = 0; i < 13; i++) { const x = -0.68 + i * 0.113, h = 0.95 + r.next() * 0.42, m = ['suit_black', 'suit_brown', 'velvet_red', 'suit_grey', 'uniform_castle', 'curtain_green', 'shirt_white'][(r.next() * 7) | 0]; bx(b, m, 0.085, h, 0.42 - r.next() * 0.06, x, 1.6 - h, 0, { bevel: 0.03, tess: 9 }); } bx(b, 'cardboard', 0.42, 0.3, 0.4, -0.4, 0.13, 0); col(b, 1.5, 1.45, 0.42, 0, 0.15, 0, { surface: 'fabric' }); });
 /** Low stage for the announcer's desk; flat, so nobody trips. */
 reg('m7_riser', (b) => { b.quad('carpet_office_b', [-2.6, 0.006, 1.3], [2.6, 0.006, 1.3], [2.6, 0.006, -1.4], [-2.6, 0.006, -1.4], { tess: 1.2 }); });
 /** Flag on a stand. */
@@ -182,3 +212,5 @@ reg('m7_meters', (b, o = {}) => { const r = rngOf(o, 21), w = 1.5; bx(b, 'm7_ena
 reg('m7_hatch', (b) => { bx(b, 'desk_wood', 1.9, 0.04, 0.34, 0, 0, 0.17, { bevel: 0.008 }); bx(b, 'm7_alu', 1.9, 0.05, 0.012, 0, -0.005, 0.345); for (const x of [-0.8, 0, 0.8]) bx(b, 'm7_alu', 0.03, 0.22, 0.24, x, -0.22, 0.12); bx(b, 'leather_black', 0.44, 0.012, 0.3, -0.35, 0.04, 0.17); for (const s of [-1, 1]) flat(b, 'paper_form', 0.205, 0.28, -0.35 + s * 0.105, 0.0535, 0.17, 0); b.sphere(M.brass, [0.045, 0.03, 0.045], [0.1, 0.05, 0.2], { seg: 10, rings: 6 }); cy(b, 'plastic_black', 0.05, 0.05, 0.012, 0.1, 0.04, 0.2, { seg: 12 }); rod(b, 'plastic_black', [-0.02, 0.058, 0.26], [0.02, 0.055, 0.14], 0.004, { seg: 5 }); });
 /** Pendant of 1969 on its cord: origin at the ceiling. */
 reg('m7_globe', (b, o = {}) => { const l = o.l ?? 0.75, m = o.on ? 'plastic_cream#glow1' : 'plastic_cream'; rod(b, M.black, [0, 0, 0], [0, -l, 0], 0.005, { seg: 4 }); cy(b, 'm7_alu', 0.06, 0.04, 0.03, 0, -0.03, 0, { seg: 10 }); b.sphere(o.c ?? 'm7_leatherette', [0.2, 0.15, 0.2], [0, -l - 0.12, 0], { seg: 14, rings: 9 }); cy(b, 'm7_alu', 0.205, 0.205, 0.02, 0, -l - 0.13, 0, { seg: 16 }); cy(b, m, 0.11, 0.09, 0.02, 0, -l - 0.275, 0, { seg: 12 }); });
+/** Pieces of wall given corner by corner, see seams.ts. */
+reg('m7_seam', (b, o: { q?: V3[][]; m?: string } = {}) => { for (const [a, c, d, e] of o.q ?? []) b.quad(o.m ?? 'concrete_stained', a, c, d, e, { tess: 2 }); });

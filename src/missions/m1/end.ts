@@ -14,7 +14,7 @@ export function nextRound(g: Game, m: M1, desk: Npc | null, reason: string) {
     s.at(0.25, () => { if (desk) g.sound('radio_squelch', desk.head(new THREE.Vector3()), 0.8, { bus: 'voice' }); else g.sound('phone_ring', RING, 0.9); }); s.at(0.8, call); if (!him || t < 2.3) return;
     // the man they call
     if (dead) dead.model.chestPos(head); else him.head(head);
-    s.at(2.3, () => { from = s.beside(head, dead ? 1.7 : 1.5, dead ? 0.9 : 0.1, dead ? undefined : him.yaw, dead ? 0 : 1.3); if (!dead) { him.frozen = true; him.state.speed = 0; } });
+    s.at(2.3, () => { from = dead ? s.over(dead, 1.7, 0.9) : s.beside(head, 1.5, 0.1, him.yaw, 1.3); if (!dead) { him.frozen = true; him.state.speed = 0; } });
     if (from) { const k = (t - 2.3) / 3.7; s.view([from[0] + (head.x - from[0]) * 0.12 * k, from[1], from[2] + (head.z - from[2]) * 0.12 * k], [head.x, head.y, head.z], 50); }
     if (dead) { s.at(3.9, call); return; }
     s.at(2.7, () => { if (him.state.pose === 'stand') him.state.pose = 'radio'; g.sound('radio_squelch', him.head(new THREE.Vector3()), 0.8); g.sound('radio_chatter', him.head(new THREE.Vector3()), 0.8, { delay: 0.25 }); });

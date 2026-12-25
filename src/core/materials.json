@@ -208,6 +208,7 @@
   "m7_door_t": {"size": 0.97, "surface": "metal", "alpha": false},
   "m7_emblem": {"size": 0.56, "surface": "wood", "alpha": false},
   "m7_enamel": {"size": 1.2, "surface": "metal", "alpha": false},
+  "m7_floorgrid": {"size": 0.9, "surface": "metal", "alpha": true},
   "m7_hammer": {"size": 0.8, "surface": "metal", "alpha": false},
   "m7_label": {"size": 0.26, "surface": "wood", "alpha": false},
   "m7_laminate": {"size": 1.2, "surface": "wood", "alpha": false},

@@ -52,6 +52,7 @@ The Russian and the German have not been read by a native speaker. Place names, 
 | electrical_panel | Thunder, Submarine pen | 380 В | 380 volts |
 | electrical_panel | Embassy | 415 V | (English) |
 | crate_wood | Check-in, Castle | LAGER 7 | Store 7 |
+| wall_signs_ru | Thunder, west gable of the hall | 1936 | Year the mine's machine house was built |
 | crate_wood | Thunder, Submarine pen | СКЛАД 7 | Store 7 |
 | crate_wood | Embassy | STORE 7 | (English) |
 | crate_mil | Embassy | CAL 7.62 / LOT 07-1107 / KEEP DRY | (English) |

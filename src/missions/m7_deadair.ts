@@ -28,6 +28,6 @@ export const info: MissionInfo = {
 };
 export function build(b: LevelBuilder) { tower(b); lamps(b); dress(b); cables(b); exterior(b); decor(b); marks(b); }
 export function start(g: Game) {
-  const rules = new Rules(g); people(g, rules.tv); new Screens(g, rules); new Sky(g); guide(g, rules);
+  const rules = new Rules(g); people(g, rules.tv); new Screens(g, rules); new Sky(g, () => !!rules.show); guide(g, rules);
   Object.assign(window, { m7: rules });
 }

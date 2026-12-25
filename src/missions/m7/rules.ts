@@ -2,13 +2,15 @@
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { V3 } from '../../core/mesh';
-import { Cctv } from './cctv';
+import { Cctv, type Pic } from './cctv';
 import { JACK, VT } from './kit';
+import { SIX, Six } from './six';
 import { SIDES } from './lamps';
-import { errand } from './people';
-import { AIR, BAY, CAMS, D_LAND, DS, DT_, K, MAIN, P, R, RESERVE, ROPE, S, T, T0, TAPE, TIMER, VTR } from './plan';
+import { busy, errand } from './people';
+import { AIR, BAY, CAMS, D_LAND, DS, DT_, K, MAIN, P, R, RESERVE, ROPE, S, SET, T, T0, TAPE, TIMER, VTR } from './plan';
 
 type Climb = { pts: THREE.Vector3[]; i: number; pause: number; crawl: boolean };
+/** Who goes to the fuses, in this order. */ const MEN = ['kubat', 'hron', 'marek'];
 export interface Goals { main?: boolean; reserve?: boolean; cage?: boolean; tape?: boolean; timer?: boolean; early?: number; goal?: string; plate?: boolean; pit?: boolean; text?: boolean; shot?: boolean; missed?: boolean; wall?: number; wallOff?: number }
 /** World position of a socket, and of a key on recorder v (0-2). */
 export const jackPos = (j: string): V3 => [BAY[0] + 0.09, BAY[1] + JACK[j][1], BAY[2] - JACK[j][0]];
@@ -26,6 +28,7 @@ export class Rules {
     g.masking = (p) => { const o = g.level.volAt(p)?.o; return o?.sky ? (p.y > P - 1 ? 0.62 : 0.5) : o?.porch ? 0.35 : o?.name === 'plant' || o?.name === 'transmitter hall' ? 0.3 : o?.name === 'washroom' && this.tap() ? 0.55 : 0; };
   }
   get done() { return !!this.v.goal; }
+  /** What the station sends in the last shot; before that it is the test card. */ show: Pic | null = null;
 
   /** The announcer lets the water run while he stands at the basin. */
   tap() { const n = this.g.get('hala'); return !!n?.alive && n.mode === 'routine' && n.d.route[n.stop]?.p === 'v_wash' && n.state.speed < 0.1 && n.pos.distanceTo(this.g.where('v_wash')) < 0.8; }
@@ -47,7 +50,7 @@ export class Rules {
     const hop = (id: string, hatch: string, y: number, from: V3, steps: V3[]) => g.interact({ id, word: 'climb up', pos: from, r: 0.36, once: false, when: () => !this.climbing && Math.abs(g.player.pos.y - y) < 0.6 && !!g.level.grates.find((q) => q.d.id === hatch)?.open, use: () => { this.climbing = { pts: steps.map((q) => new THREE.Vector3(...q)), i: 0, pause: 0, crawl: true }; } });
     hop('w_up', 'g_west', T, [-4.75, 1.15, 1.35], [[-4.75, 0.62, 1.7], [-4.8, 1.2, 1.7], [-5.2, 1.95, 1.8], [-5.25, 2.55, 1.75], [-5.25, DT_ + 0.02, 0.95]]); hop('s_up', 'g_wash', S, [-7.6, S + 1.0, 3.25], [[-7.6, S + 0.55, 3.75], [-7.6, S + 1.05, 3.6], [-7.6, S + 1.95, 4.0], [-7.6, S + 2.55, 4.1], [-6.75, DS + 0.02, 4.1]]);
     // out of the tower is out of the world
-    const fall = () => { if (g.over) return; g.player.dead = true; g.sound('amb_wind_snow', undefined, 1); g.fail('You fell from the tower.'); }; g.zone([-3.6, -13, -3.6], [3.6, -10.6, 3.6], fall); g.zone([-18, -6, -18], [18, -2.3, -3.7], fall); g.zone([-18, -6, 3.7], [18, -2.3, 18], fall); g.zone([-18, -6, -18], [-3.7, -2.3, 18], fall); g.zone([3.7, -6, -18], [18, -2.3, 18], fall);
+    const fall = () => { if (g.over) return; g.player.dead = true; g.sound('amb_wind_snow', undefined, 1); g.fail('You fell from the tower.'); }; g.zone([-3.6, -13, -3.6], [3.6, -10.6, 3.6], fall); g.zone([-9, -12.4, 6.9], [11, -8.3, 18], fall); g.zone([-18, -6, -18], [18, -2.3, -3.7], fall); g.zone([-18, -6, 3.7], [18, -2.3, 18], fall); g.zone([-18, -6, -18], [-3.7, -2.3, 18], fall); g.zone([3.7, -6, -18], [18, -2.3, 18], fall);
     // the plate in the cage and the pit in the transmitter hall are bolted from above: from below there is only their underside
     for (const [id, x, z] of [['plate', 7.4, 7.6], ['pit', -1.4, -7.45]] as const) { const q = g.level.grates.find((e) => e.d.id === id); if (!q) continue; g.level.grates.splice(g.level.grates.indexOf(q), 1); const open = () => { if (!q.open) q.setOpen(); g.level.sound.closed.set(id, 0); }; if (this.v[id]) open();
       g.interact({ id, word: 'unbolt the floor plate', pos: [x, 0.02, z], r: 0.4, hold: 1.8, noise: 3, when: () => g.player.pos.y > -0.5, use: () => { this.v[id] = true; open(); g.sound('vent_grate_off', [x, 0, z], 0.8); } }); }
@@ -67,9 +70,16 @@ export class Rules {
   /** The breaker of the monitor wall, under the floor: the engineer has to go to the fuses in the plant. Reset twice he looks no further; on Expert he does it once. */
   private wall() {
     const g = this.g, v = this.v, at: V3 = [12.42, K + 0.55, 2.55], home = () => { const e = g.get('kubat'); return !!e?.alive && e.mode === 'routine' && e.pos.y > -0.5 && e.pos.y < 2 && e.pos.x > 6.6 && e.pos.z < 4.5; };
+    // Somebody always goes, as long as the wall is dark: another errand may come in between (a doubt about a tape sends him to the patch bay first), then he goes after it. If he is dead or stays away, the watchman hears that the machines have stopped, and goes.
+    let idle = 0; const off = () => !g.over && (v.wallOff ?? 0) > g.time, going = (id: string) => { const n = g.get(id); return !!n?.alive && n.mode !== 'flee' && n.d.route.some((r) => r.p === 'k_fuse'); };
+    const fuse = (id: string) => errand(g, id, [...(id === 'kubat' ? [{ p: 'k_mid' }] : []), { p: 'k_fuse', wait: 9, pose: 'operate' as const, on: () => { v.wallOff = 0; g.sound('switch', g.where('k_fuse'), 0.8); } }]);
+    const go = () => {
+      if (!off()) return; g.after(1, go); if (MEN.some(going)) return; idle++; if (home() && !busy(g.get('kubat')!)) { if (idle > 1) g.say(g.get('kubat')!, 'guard_lost', 0.9); if (fuse('kubat')) idle = 0; return; }
+      const e = g.get('kubat'); if (e?.alive && idle < 25) return; const m = MEN.slice(1).map((id) => g.get(id)).find((n) => n?.alive && n.mode === 'routine' && !busy(n)); if (m && idle > 8) { g.say(m, 'guard_notice', 1); g.after(1.4, () => { if (m.alive && !g.over) g.say(m, 'guard_lost', 0.9); }); if (fuse(m.id)) idle = 0; }
+    };
     g.interact({ id: 'wall', word: 'switch off the monitor wall above', pos: at, r: 0.34, hold: 0.4, once: false, when: () => (v.wallOff ?? 0) < g.time && (v.wall ?? 0) < (g.skill.expert ? 1 : 3), use: () => {
-      v.wall = (v.wall ?? 0) + 1; v.wallOff = g.time + 150; g.sound('switch', at, 0.8); g.sound('power_down', [10.1, 1.4, -6], 0.45); let sent = false; g.after(0.7, () => { const e = g.get('kubat'); if (home() && e) { g.say(e, 'guard_notice', 1); g.after(1.4, () => { if (e.alive && !g.over) g.say(e, 'guard_lost', 0.9); }); } }); /* he groans, then he sighs and goes */
-      const go = () => { if (sent || g.over || (v.wallOff ?? 0) < g.time) return; if (!home()) { g.after(1, go); return; } sent = errand(g, 'kubat', [{ p: 'k_mid' }, { p: 'k_fuse', wait: 9, pose: 'operate', on: () => { v.wallOff = 0; g.sound('switch', g.where('k_fuse'), 0.8); } }]); }; g.after(3, go);
+      v.wall = (v.wall ?? 0) + 1; v.wallOff = g.time + 150; g.sound('switch', at, 0.8); g.sound('power_down', [10.1, 1.4, -6], 0.45); idle = 0; g.after(0.7, () => { const e = g.get('kubat'); if (home() && e) { g.say(e, 'guard_notice', 1); g.after(1.4, () => { if (e.alive && !g.over) g.say(e, 'guard_lost', 0.9); }); } }); /* he groans, then he sighs and goes */
+      g.after(3, go);
     } });
   }
   // ---- four ways to keep it off the air -------------------------------------------------------------------------
@@ -88,7 +98,8 @@ export class Rules {
     g.interact({ id: 'tape', word: 'take the rehearsal tape', pos: TAPE, r: 0.35, use: () => { v.tape = true; g.level.removeDyn('cassette'); g.sound('cloth', undefined, 0.6); g.note('Rehearsal of 04:20: he reads the whole thing, stumbles twice, and the general swears at him. "Not for broadcast."'); if (!g.alarmed) g.after(0.4, () => g.saveCheckpoint()); } }); if (v.tape) g.level.removeDyn('cassette');
     g.interact({ id: 'load', word: 'put the rehearsal tape on', pos: slotPos, r: 0.32, hold: 1.6, when: () => !!v.tape && !tv.s.vtr[2].air, use: () => { const m = tv.s.vtr[2]; m.mode = 'stop'; m.frames = []; m.air = true; g.sound('clockwork_tick', slotPos, 0.7); tv.onTape(2); this.check(); } });
     g.interact({ id: 'timer', word: 'set recorder 3 to start at 06:00', pos: [TIMER[0] + 0.06, TIMER[1], TIMER[2]], r: 0.2, hold: 1.2, when: () => tv.s.vtr[2].air === true, use: () => { v.timer = true; g.sound('switch', TIMER, 0.8); this.check(); } });
-    const both = () => { if (v.main && v.reserve) { g.complete('o_tx'); this.reach('transmitter', 'The main transmitter has tripped and the reserve has lost its crystal. Nothing will leave this tower today.'); } };
+    /* snow on the guests' set: the man at the windows sees it when he comes past */ const snow = () => { const n = g.get('pichler'); let left = 90; const look = () => { if (g.over || !n?.alive || left-- < 0) return; if (n.mode === 'routine' && n.d.route[n.stop]?.p === 'p1' && Math.hypot(n.pos.x - SET[0], n.pos.z - SET[2]) < 2.6) { g.say(n, 'guard_notice', 0.8); g.after(1.6, () => { if (n.alive && n.mode === 'routine') g.say(n, 'guard_lost', 0.7); }); return; } g.after(1, look); }; g.after(4, look); };
+    const both = () => { if (v.main && v.reserve) { g.complete('o_tx'); snow(); this.reach('transmitter', 'The main transmitter has tripped and the reserve has lost its crystal. Nothing will leave this tower today.'); } };
     g.interact({ id: 'main', word: 'close the cooling valve', pos: [MAIN[0], 0.35, MAIN[2] - 0.06], r: 0.3, hold: 3.2, noise: 4, use: () => { v.main = true; g.sound('valve_turn', MAIN, 0.8); both(); /* it takes a while to overheat; then it trips, and he looks */ g.after(22, () => this.trip()); } }); if (v.main) this.trip(true);
     g.interact({ id: 'reserve', word: 'take the crystal', pos: [RESERVE[0], RESERVE[1], RESERVE[2] + 0.2], r: 0.28, hold: 2.2, noise: 2, use: () => { v.reserve = true; g.sound('switch', RESERVE, 0.7); both(); } });
     g.on('kill', (x) => { const n = x as { id: string }; if (g.restoring) return; if (n.id === 'straka') { v.shot = true; g.door('balcony').locked = false; if (!v.text) g.note('Straka is dead. But his proclamation lies on the desk behind the balcony door, and any officer can read it out.'); this.general(); } if (n.id === 'hala') { g.complete('o_kill'); this.reach('announcer', 'The announcer will not read anything at six. Nobody else in the tower has a voice the country knows.'); } });
@@ -108,7 +119,7 @@ export class Rules {
 
   // ---- how it ends ----------------------------------------------------------------------------------------------
   private end() {
-    const g = this.g, v = this.v; g.interact({ id: 'rope', word: 'down the rope', pos: [ROPE[0] - 0.55, P + 1.15, ROPE[2] - 0.08], r: 0.5, hold: 1.2, los: false, when: () => !!v.goal, use: () => { g.sound('rope_slide', undefined, 0.9); g.complete('out'); g.after(0.8, () => g.win({ tape: 'At six the country watched a general lose his temper.', transmitter: 'At six there was snow on every screen.', general: 'At six the studio waited for an order that did not come.', announcer: 'At six the camera showed an empty chair.' }[v.goal!] ?? '')); } });
+    const g = this.g, v = this.v; g.interact({ id: 'rope', word: 'down the rope', pos: [ROPE[0] - 0.55, P + 1.15, ROPE[2] - 0.08], r: 0.5, hold: 1.2, los: false, when: () => !!v.goal, use: () => { g.sound('rope_slide', undefined, 0.9); g.complete('out'); g.after(0.8, () => { const said = { tape: 'At six the country watched a general lose his temper.', transmitter: 'At six there was snow on every screen.', general: 'At six the studio waited for an order that did not come.', announcer: 'At six the camera showed an empty chair.' }[v.goal!] ?? '', six = new Six(g, this); six.start(); g.last(SIX, (t, dt, s) => six.run(t, dt, s), said); }); } });
     const early = () => { const left = (v.early ?? 0) - g.time; g.after(Math.max(0.1, left), () => { if (!g.over && !v.goal) g.fail('They did not wait for six. The announcement went out early.'); }); };
     g.on('alarm', () => { g.sound('alarm_bell', [0, S + 2.4, -8], 0.7); if (!v.goal && !v.early) { v.early = g.time + (g.skill.easy ? 150 : g.skill.expert ? 75 : 100); g.note(`They are going on the air early. You have ${g.skill.easy ? 'two and a half minutes' : g.skill.expert ? 'seventy-five seconds' : 'a hundred seconds'} to stop it.`); early(); } }); if (v.early) early();
     g.after(Math.max(1, AIR - T0 - g.time), () => { if (!v.goal && !g.over) g.fail('Six o\'clock. The announcement went out.'); });
