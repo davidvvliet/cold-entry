@@ -356,5 +356,6 @@
   "window_city_night": {"size": 4, "surface": "glass", "alpha": false, "map": "window_city_night.ktx2", "px": 2048, "normal": "window_city_night_n.ktx2", "orm": "window_city_night_o.ktx2", "emissive": 1.6, "stochastic": false},
   "wine_label": {"size": 0.09, "surface": "fabric", "alpha": false, "fit": [0.09, 0.09], "map": "wine_label.ktx2", "px": 512, "normal": "wine_label_n.ktx2", "normalXY": true, "orm": "wine_label_o.ktx2", "stochastic": false},
   "woodchip": {"size": 1.6, "surface": "concrete", "alpha": false, "map": "woodchip.ktx2", "px": 1024, "normal": "woodchip_n.ktx2", "orm": "woodchip_o.ktx2", "detail": "detail_plaster", "detailSize": 0.3, "detailStrength": 0.3, "stochastic": false, "normalXY": true, "reflect": 0.6},
-  "wool_olive": {"size": 0.6, "surface": "fabric", "alpha": false, "map": "wool_olive.ktx2", "px": 512, "normal": "wool_olive_n.ktx2", "normalXY": true, "orm": "wool_olive_o.ktx2", "sheen": 0.6, "sheenRoughness": 0.6, "detail": "detail_fabric", "detailSize": 0.05, "detailStrength": 0.4, "stochastic": true}
+  "wool_olive": {"size": 0.6, "surface": "fabric", "alpha": false, "map": "wool_olive.ktx2", "px": 512, "normal": "wool_olive_n.ktx2", "normalXY": true, "orm": "wool_olive_o.ktx2", "sheen": 0.6, "sheenRoughness": 0.6, "detail": "detail_fabric", "detailSize": 0.05, "detailStrength": 0.4, "stochastic": true},
+  "room_marks": {"size": 1, "surface": "dirt", "alpha": true, "map": "room_marks.ktx2", "px": 1024, "alphaMode": "blend", "decal": 1, "stochastic": false}
 }
