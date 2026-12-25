@@ -6,15 +6,16 @@ import { url } from '../assets';
 import type { HdLayout } from './layout';
 
 interface Piece { name: string; mat: string; v: number; i: number; lo: number[]; hi: number[]; /** direction the picture is laid on from */ up: number[]; /** how much larger than life the picture is, for what is far away */ scale: number; /** faces are flat: the file has no normals */ flat?: boolean; vb: [number, number]; ib: [number, number]; ci?: number; cb?: [number, number] }
-interface Head { v: number; mission: string; /** classic pieces that this file replaces */ leaves: string[]; pieces: Piece[] }
+interface Head { v: number; mission: string; /** classic pieces that this file replaces */ leaves: string[]; spots?: Spot[]; pieces: Piece[] }
 export interface LandMesh { key: string; at: string; mesh: THREE.Mesh; /** thinner, for shadows */ caster: THREE.Mesh | null }
 
 /** Missions that have a landscape of their own; others are not asked for. */
-const HAS = new Set(['m2_thunder']);
+const HAS = new Set(['m2_thunder', 'm5_castle']);
 
+export type Spot = [string, number, number, number, number, number, Record<string, unknown>];
 export class Land {
-  leaves: Set<string>;
-  private constructor(private head: Head, private shapes: { v: Uint8Array; i: Uint32Array; c: Uint32Array | null }[]) { this.leaves = new Set(head.leaves); }
+  leaves: Set<string>; /** trees that stand outside the level: prop, x, y, z, turn in degrees, size, options */ spots: Spot[];
+  private constructor(private head: Head, private shapes: { v: Uint8Array; i: Uint32Array; c: Uint32Array | null }[]) { this.leaves = new Set(head.leaves); this.spots = head.spots ?? []; }
   static async read(raw: Uint8Array): Promise<Land> {
     if (raw[0] === 0x1f && raw[1] === 0x8b) raw = new Uint8Array(await new Response(new Blob([raw as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))) as Head, o = Math.ceil((n + 4) / 4) * 4; if (head.v !== 1) throw new Error('landscape of another version'); await MeshoptDecoder.ready;
@@ -26,7 +27,7 @@ export class Land {
     const lo = g.min.map((x, k) => x + (k === 1 ? 0.45 - Math.min(0, x) : g.sx * 0.75)), hi = g.min.map((x, k) => x + (g.n[k] - 1) * (k === 1 ? g.sy : g.sx) - g.sx * 0.75), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3();
     return this.head.pieces.map((p, k) => {
       let { v, i } = this.shapes[k]; const { c } = this.shapes[k]; if (p.flat) { const w = new Uint8Array(i.length * 12); i.forEach((q, t) => w.set(v.subarray(q * 12, q * 12 + 12), t * 12)); v = w; i = i.map((_, t) => t); }
-      const d = new DataView(v.buffer), n = v.length / 12, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), lit = new Float32Array(n * 4), tint = new Float32Array(n), size = matInfo(p.mat).size * p.scale, thick = /#drift|#scree/.test(p.mat);
+      const d = new DataView(v.buffer), n = v.length / 12, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), lit = new Float32Array(n * 4), tint = new Float32Array(n), size = matInfo(p.mat).size * p.scale, thick = /#drift|#scree|#powder/.test(p.mat);
       up.fromArray(p.up).normalize(); a.set(up.z, 0, -up.x); if (a.lengthSq() < 1e-6) a.set(1, 0, 0); a.normalize(); b.crossVectors(up, a); // along the slope, and up it
       const at = (q: number, e: number) => p.lo[e] + d.getUint16(q * 12 + e * 2, true) / 65535 * (p.hi[e] - p.lo[e]), A = new THREE.Vector3(), B = new THREE.Vector3();
       if (p.flat) for (let q = 0; q < n; q += 3) { A.set(at(q + 1, 0) - at(q, 0), at(q + 1, 1) - at(q, 1), at(q + 1, 2) - at(q, 2)); B.set(at(q + 2, 0) - at(q, 0), at(q + 2, 1) - at(q, 1), at(q + 2, 2) - at(q, 2)); A.cross(B).normalize(); for (let t = 0; t < 3; t++) A.toArray(nor, (q + t) * 3); }

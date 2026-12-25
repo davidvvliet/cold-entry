@@ -265,5 +265,15 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | the game's own picture `crt_cam_b` (see Textures) | `tex/photo_b*.ktx2`: the same in grey with a white border | cork_board |
 <!-- end props -->
 
+## Landscape of the castle (tools/hd-land)
+
+All from Poly Haven, CC0. Snow, lake ice, mountains and forest are made by the project's own programs.
+
+| Source | What was taken | Where it is used |
+|---|---|---|
+| [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) | twigs with their maps, arranged into boughs, photographed and snowed on | firs (`fir`, `fir_card`) |
+| [namaqualand_boulder_03](https://polyhaven.com/a/namaqualand_boulder_03) | scan with its maps, simplified, snow added | boulders on the shore |
+| [namaqualand_boulder_04](https://polyhaven.com/a/namaqualand_boulder_04) | the same | boulders on the shore |
+
 ## Built into the rooms (`src/core/hd/rooms.ts`)
 No outside pictures or models: skirting, clamps, conduit, switches, ceiling rails and frames are built in code while loading, the marks people leave (`public/hd/tex/room_marks.ktx2`) are drawn in code (`tools/hd-arch/marks.py`).

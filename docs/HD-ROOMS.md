@@ -46,7 +46,9 @@ A room name that the level does not have, or a style that does not exist, stops 
 - `skins: [{ mat, to?, size?, in?, hung? }]` beside `style` changes a surface in the realistic picture only: `size` is the metres its picture covers (when a pattern is too large), `to` another material, `in` only these rooms, `hung` starts it at the ceiling like wallpaper. A material or room that is not there stops with an error.
 - `wall: 'shutter'` puts board joints and tie holes on concrete, `'panels'` puts battens and a rail on panelling.
 - `nosing: 'steel'` gives every flight of `b.stairs` steel edges, and a handrail where it runs along a wall; `'worn'` rounds the edges.
-- A thing that the mission puts through a wall or a batten is moved for the realistic picture in `src/core/hd/nudge.json`.
+- `litter: 0..1` drops sheets of paper round desks and leads a cable from sockets to what stands beside them (`office` has 0.5).
+- A thing that the mission puts through a wall or a batten is moved for the realistic picture in `src/core/hd/nudge.json`. The same file can show another version or another prop: `{ "d": [x, y, z], "name": "painting", "o": { "i": 3 } }`.
+- Flat things that need no collision (a rug, a picture) can be added in `own(k)` with `k.b.prop(...)`. Whatever one could walk into belongs into the mission itself.
 
 ## Things of your own
 

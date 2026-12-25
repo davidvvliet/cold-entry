@@ -202,7 +202,7 @@ const bulbs = new WeakMap<Lamp, [number, number, number]>(), glow = new WeakMap<
 const bulb = (l: Lamp): [number, number, number] => {
   let q = bulbs.get(l); if (q) return q; q = l.d.pos as [number, number, number]; if (!l.onObj) { return q; } const box = new THREE.Box3(), one = new THREE.Box3(); l.onObj.updateMatrixWorld(true);
   if (l.d.type === 'point') { l.onObj.traverse((o) => { const m = o as unknown as THREE.Mesh, g = ((m.userData.hdPs ?? m.material) as { userData?: { ps?: { glow?: number } } } | undefined)?.userData?.ps?.glow ?? 0; if (!m.isMesh || g <= 0.98) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(one.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld)); }); if (!box.isEmpty()) { box.getSize(v); glow.set(l, Math.min(0.2, (v.x + v.y + v.z) / 6 * 1.5)); /* the glass around a bulb glows too, which softens its shadows */ } if (!box.isEmpty() && box.getCenter(v).distanceTo(v2.set(...q)) < 0.35) q = v.toArray() as [number, number, number]; }
-  bulbs.set(l, q); return q;
+  if (l.d.arm) { const f = (l.d.fixture?.yaw ?? 0) * Math.PI / 180; q = [q[0] + Math.sin(f) * l.d.arm, q[1], q[2] + Math.cos(f) * l.d.arm]; } bulbs.set(l, q); return q;
 };
 const spots = new WeakMap<Lamp, THREE.Vector3>();
 const spot = (l: Lamp) => { let p = spots.get(l); if (p) return p; const q = bulb(l); p = new THREE.Vector3(q[0], q[1], q[2]); if (l.d.type === 'area') p.addScaledVector(facing(l, d_), 0.04); if (!l.onObj || bulbs.has(l)) spots.set(l, p); return p; };

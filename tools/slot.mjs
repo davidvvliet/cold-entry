@@ -6,7 +6,7 @@ const alive = (p) => { try { process.kill(p, 0); return true; } catch (e) { retu
 const rm = (f) => { try { unlinkSync(f); } catch { /* gone */ } };
 const mineNow = new Map(); // a program that asks again while it still holds a place keeps that place, so it cannot wait for itself
 /** n = how many places of this kind the machine has, not how many you want. Returns a function that gives the place back. */
-export async function slot(kind, n, { first: ahead = false, key = kind } = {}) {
+export async function slot(kind, n, { first: ahead = !!process.env.CE_FIRST, key = kind } = {}) {
   if (process.env.CE_QUIET) return () => {}; // tools/quiet.mjs already holds every place for this program
   if (mineNow.has(key)) return mineNow.get(key);
   const q = `${dir}/${kind}.queue`, mine = `${ahead ? '000000000000001' : String(Date.now()).padStart(15, '0')}-${process.pid}${key === kind ? '' : `-${key.split('#')[1]}`}`; mkdirSync(q, { recursive: true }); writeFileSync(`${q}/${mine}`, '');

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { texture } from '../core/assets';
 import { materialFromKey, type PsMaterial } from '../core/psmaterial';
 
 /**
@@ -52,6 +53,9 @@ export const HANDS_TEX = '../models/hands';
 let GM: PsMaterial | undefined, SM: PsMaterial | undefined;
 export const gloveMat = (): PsMaterial => (GM ??= materialFromKey(HANDS_TEX + '#spec0.3', 'dynamic'));
 export const sleeveMat = (): PsMaterial => (SM ??= materialFromKey(HANDS_TEX, 'dynamic'));
+/** What he wears on hands and arms: his own kit; a blue overall and bare hands; a black tailcoat with a white cuff and bare hands; a waiter's white jacket and gloves; a black cloak and black gloves. */
+export type Dress = 'kit' | 'overall' | 'tails' | 'waiter' | 'cloak';
+export function dress(d: Dress) { const t = texture(HANDS_TEX + (d === 'kit' ? '' : '_' + d)); gloveMat().uniforms.map.value = sleeveMat().uniforms.map.value = t; gloveMat().uniforms.uSpec.value = { kit: 0.3, overall: 0.12, tails: 0.12, waiter: 0, cloak: 0.35 }[d]; }
 
 class Skin {
   pos: number[] = []; uv: number[] = []; idx: number[] = []; same: number[] = [];

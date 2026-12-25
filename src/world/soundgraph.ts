@@ -14,7 +14,7 @@ export class SoundGraph {
     this.vols = b.vols.filter((v) => v.air); this.at = this.vols.map(() => []);
     const e = 0.03;
     for (let i = 0; i < this.vols.length; i++) for (let j = i + 1; j < this.vols.length; j++) {
-      const A = this.vols[i], B = this.vols[j], lo = [0, 1, 2].map((k) => Math.max(A.min[k], B.min[k])), hi = [0, 1, 2].map((k) => Math.min(A.max[k], B.max[k])), d = hi.map((h, k) => h - lo[k]);
+      const A = this.vols[i], B = this.vols[j]; if ((A.o.apart && !B.o.porch) || (B.o.apart && !A.o.porch)) continue; const lo = [0, 1, 2].map((k) => Math.max(A.min[k], B.min[k])), hi = [0, 1, 2].map((k) => Math.min(A.max[k], B.max[k])), d = hi.map((h, k) => h - lo[k]);
       if (d.some((x) => x < -e) || d.filter((x) => x > 0.25).length < 2) continue;
       const p = lo.map((l, k) => (l + hi[k]) / 2) as V3; let q: V3 = p; if (!b.isAir(p)) { const t: V3 = [p[0] + 0.01, p[1], p[2] + 0.01]; if (!b.isAir(t)) q = [p[0], lo[1] + 0.5, p[2]]; }
       const gate = b.doors.find((o) => Math.hypot(o.pos[0] - p[0], o.pos[2] - p[2]) < 0.45 && Math.abs(o.pos[1] + o.h / 2 - p[1]) < 1.3)?.id ?? b.grates.find((g) => Math.hypot(g.pos[0] - p[0], g.pos[1] - p[1], g.pos[2] - p[2]) < 0.6)?.id ?? null;

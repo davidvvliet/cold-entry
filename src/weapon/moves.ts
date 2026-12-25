@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DIM } from './pistolDim';
 import { POSES, pose, type HandPose } from './hands';
-import { NOPOSE, axes, fr, inv, mul, type Fr, type Key, type V3 } from './motion';
+import { NOPOSE, axes, fr, inv, mixPose, mul, type Fr, type Key, type V3 } from './motion';
 
 /** What the hands do, as keyed frames. Camera space unless said otherwise: metres, x right, y up, -z ahead. Moves start and end in the frames they are handed, so they can begin from anywhere. */
 const V = THREE.Vector3, D = Math.PI / 180;
@@ -24,6 +24,8 @@ export const wristFrame = (p: V3, dev: number, ext: number, turn: number): Fr =>
   const y = rt.multiplyScalar(Math.cos(turn * D)).addScaledVector(up, Math.sin(turn * D)), x = new V().crossVectors(y, w), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, w));
   return { p: at, q: q.multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), dev * D).multiply(new THREE.Quaternion().setFromAxisAngle(new V(1, 0, 0), -ext * D)).invert()) };
 };
+/** the same for the left hand, in the mirror */
+export const leftFrame = (p: V3, dev: number, ext: number, turn: number): Fr => { const f = wristFrame([-p[0], p[1], p[2]], dev, ext, turn); return { p: new V(...p), q: new THREE.Quaternion(f.q.x, -f.q.y, -f.q.z, f.q.w) }; };
 const HOLD = inv(KGRIP), hk = (p: V3, dev: number, ext: number, turn: number): Fr => mul(wristFrame(p, dev, ext, turn), HOLD);
 export const KIDLE = hk([0.15, -0.148, -0.27], 18, 10, 58);
 /** Free hand, open and a little ahead of the knife. */
@@ -71,6 +73,23 @@ export const KNIFE_MOVES: Record<string, Move> = {
     roll: [[0, 0], [2.02, 0], [2.12, 80], [2.26, 280], [2.36, 360], [2.75, 360]],
     grip: (r) => [[0, ...r], [0.33, ...r], [0.41, r[0], CATCH], [0.76, r[0], CATCH], [0.84, ...r], [1.19, ...r], [1.27, r[0], CATCH], [1.75, r[0], CATCH], [1.84, ...r], [2.0, ...r], [2.12, r[0], ease(r[1], [0.6, 0.35, 0.2, 0.15, 0.2])], [2.26, r[0], ease(r[1], [0.3, 0.5, 0.45, 0.4, 0.5])], [2.38, ...r], [2.75, ...r]] },
   drawKnife: { dur: 0.3, weapon: (r) => [W(0, OFFR), W(0.17, hk([0.165, -0.15, -0.255], 0, 22, 56)), W(0.3, r)] },
+};
+// ---------------------------------------------------------------- nothing in the hands
+/** The arms hang and the hands are low at the edge of the picture, palms toward each other, the right one a little lower. That one is kept as the frame of a knife that is not there, so that both go the same ways. */
+export const NFREE = leftFrame([-0.158, -0.192, -0.3], 6, 10, 34);
+export const NIDLE = mul(wristFrame([0.166, -0.2, -0.292], 6, 10, 36), HOLD);
+export const NPOSE = pose([-3, 16, 24, 12], [-1, 21, 28, 14], [2, 27, 32, 16], [6, 32, 36, 18], [30, 24, 14, 10]);
+/** thumb and first finger closed on the edge of a cuff */
+const NIP = pose([-4, 39, 75, 40], [2, 62, 60, 30], [5, 70, 64, 30], [9, 74, 66, 30], [8, 31, -15, 0]);
+const SHOWN = { l: leftFrame([-0.118, -0.088, -0.315], 20, 12, 76), r: wristFrame([0.126, -0.094, -0.31], 20, 11, 74) }, OVERT = { l: leftFrame([-0.112, -0.092, -0.305], -12, -10, -52), r: wristFrame([0.12, -0.098, -0.3], -12, -10, -50) };
+/** the left hand held out and the right one at its cuff: worked out together, so that nothing but thumb and first finger touches the sleeve */
+const CUFF = leftFrame([-0.13, -0.06, -0.38], 0, 0, 41.5), ATCUFF = wristFrame([-0.041, -0.095, -0.239], 17.7, 11.2, 85);
+export const EMPTY_MOVES: Record<'raise' | 'look', Move> = {
+  raise: { dur: 0.3, weapon: (r) => [W(0, near(r, 0.05, -0.22, 0.1, -20)), W(0.3, r)] },
+  look: { dur: 4, // the backs of both hands, over to the palms, back again, then the left cuff drawn straight
+    weapon: (r) => { const h = (f: Fr, x = 0, y = 0, z = 0) => mul(near(f, x, y, z), HOLD); return [W(0, r), W(0.55, h(SHOWN.r)), W(1, h(SHOWN.r, 0.001, 0.002)), W(1.45, h(OVERT.r)), W(1.85, h(OVERT.r, 0, 0.002)), W(2.06, h(SHOWN.r, 0.03, -0.004, 0.02)), W(2.26, h(ATCUFF, 0.05, 0.012, 0.03)), W(2.46, h(ATCUFF)), W(2.58, h(ATCUFF)), W(2.72, h(ATCUFF, -0.003, 0.002, -0.006)), W(2.84, h(ATCUFF, -0.003, 0.002, -0.006)), W(3.06, h(ATCUFF, 0.06, -0.01, 0.035)), W(3.8, near(r, 0, -0.004, 0)), W(4, r)]; },
+    left: (r) => [[0, ...r], [0.5, SHOWN.l, POSES.open], [1, near(SHOWN.l, -0.001, 0.002, 0), POSES.open], [1.41, OVERT.l, POSES.relaxed], [1.8, near(OVERT.l, 0, 0.002, 0), POSES.relaxed], [2.2, CUFF, POSES.relaxed], [2.58, CUFF, POSES.relaxed], [2.72, near(CUFF, -0.003, 0.002, -0.006), POSES.relaxed], [2.84, near(CUFF, -0.003, 0.002, -0.006), POSES.relaxed], [3.1, near(CUFF, -0.006, -0.006, 0.01), POSES.relaxed], [3.85, ...r], [4, ...r]],
+    grip: (r) => [[0, ...r], [0.55, r[0], POSES.open], [1, r[0], POSES.open], [1.45, r[0], POSES.relaxed], [2.1, r[0], POSES.relaxed], [2.28, r[0], mixPose(NIP, POSES.open, 0.35)], [2.48, r[0], NIP], [2.86, r[0], NIP], [2.98, r[0], mixPose(NIP, POSES.open, 0.35)], [3.8, ...r], [4, ...r]] },
 };
 export const PISTOL_MOVES: Record<string, Move> = {
   inspectPistol: { dur: 3.5, // left side and suppressor, over to the port, slide eased back to see what is in the chamber, home

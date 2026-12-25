@@ -6,7 +6,7 @@ export type Space = 'vent' | 'smallroom' | 'office' | 'corridor' | 'hall' | 'sto
 
 /** Sides: px +X east, nx -X west, pz +Z south, nz -Z north, floor, ceil. `wall` covers all four, 'none' leaves a side undrawn. */
 export interface VolMats { wall?: Mat; px?: Mat; nx?: Mat; pz?: Mat; nz?: Mat; floor?: Mat; ceil?: Mat }
-export interface VolOpts { space?: Space; density?: number; name?: string; sky?: boolean; /** extra metres a sound must travel to pass here */ damp?: number }
+export interface VolOpts { space?: Space; density?: number; name?: string; sky?: boolean; /** extra metres a sound must travel to pass here */ damp?: number; /** lies round other rooms: sound passes to and from it only through volumes marked `porch` */ apart?: boolean; porch?: boolean }
 export interface Vol { i: number; air: boolean; min: V3; max: V3; mats: VolMats; o: VolOpts }
 
 export interface LightDef {
@@ -17,6 +17,7 @@ export interface LightDef {
   group?: string; on?: boolean; /** goes in the animated layer: lightning, firelight, sirens */ flash?: boolean;
   breakable?: boolean; /** how far from pos a bullet still breaks it */ hitR?: number;
   fixture?: { prop: string; pos: V3; yaw: number; o?: Record<string, unknown> };
+  /** realistic picture only: its light stands this much further from the wall, in metres, as if it hung on an arm, or it would light the wall at a grazing angle only */ arm?: number;
 }
 export interface DoorDef {
   id: string; pos: V3; /** wall direction the door spans: 'x' or 'z' */ axis: 'x' | 'z'; w: number; h: number; t: number; mat: Mat; metal?: boolean;

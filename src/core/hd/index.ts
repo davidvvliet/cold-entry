@@ -16,7 +16,7 @@ import { HdProps, type PropGroup } from './props';
 import { Lamps, type Mover } from './lamps';
 import { HdWeather } from './weather';
 import { Probes, type Shooter } from './probes';
-import { nextFrame, pass, Twins, type Shared, type Twin } from './materials';
+import { nextFrame, pass, Twins, type Shared, type Twin, type Ground } from './materials';
 import { TextureLibrary } from './textures';
 import { FR } from './wgsl';
 import type { ViewModel } from '../../weapon/viewmodel';
@@ -25,6 +25,7 @@ import { HandMesh } from '../../weapon/hands';
 import { Group, thrifty, Pass, smp, T, target, tex, type N } from './gpu';
 import { airFn, airPutFn, aoBlurFn, aoFn, downFn, filmFn, focusFn, lightFn, meterFn, resolveFn, ssrFn, upFn } from './passes';
 import { surfaceLib } from './shade';
+import { loadView, putView, viewLib, type Far } from './view';
 import { HdPeople, type HdPerson } from '../../actors/hdPeople';
 import { gunMaterial, personMaterial, visorMaterial } from '../../actors/hdPeopleMat';
 import { HdGuns } from '../../weapon/hdGuns';
@@ -79,7 +80,7 @@ class Real implements RealView {
     this.p = {
       ao: new Pass('occlusion', aoFn, { F: f, dep: s.depth, nor: t.gN, px }), aoBlur: new Pass('occlusion blur', aoBlurFn, { F: f, A: t.aoA, dep: s.depth, px }),
       ssr: new Pass('mirror', ssrFn, { F: f, dep: s.depth, gN: t.gN, gM: t.gM, last: t.old, Ls, px }),
-      light: new Pass('light', lightFn, { F: f, gA: t.gA, gN: t.gN, gM: t.gM, gL: t.gL, dep: s.depth, shS: s.shS, shD: s.shD, shT: s.torch, shU: s.sun, aoT: t.aoB, ssT: t.ssr, E: s.env, Ls, px }, { includes: lib }),
+      light: new Pass('light', lightFn, { F: f, gA: t.gA, gN: t.gN, gM: t.gM, gL: t.gL, dep: s.depth, shS: s.shS, shD: s.shD, shT: s.torch, shU: s.sun, aoT: t.aoB, ssT: t.ssr, E: s.env, View: this.farTex, Ls, px }, { includes: [...lib, viewLib] }),
       air: new Pass('air', airFn, { F: f, C: s.lit, D: s.dir, dep: s.depth, shS: s.shS, shD: s.shD, shT: s.torch, shU: s.sun, Ls, px }, { includes: [...lib, slatLib] }), airPut: new Pass('air laid on', airPutFn, { F: f, A: t.air, dep: s.depth, px }, { blending: 'over' }),
       copy: new Pass('keep', 'fn keep(A: texture_2d<f32>, s: sampler, uv: vec2f) -> vec4f { return vec4f(clamp(textureSampleLevel(A, s, uv, 0.).rgb, vec3f(0.), vec3f(64.)), 1.); }', { A: t.hdr, s: Ls, uv: T.uv() }),
       meter: new Pass('light meter', meterFn, { F: f, H: t.old, last: t.exOld, Ls, dt: u.dt, reset: u.reset, night: u.night }),
@@ -118,7 +119,7 @@ class Real implements RealView {
 
   async prepare(world: THREE.Scene, view: THREE.Scene | undefined, progress: (f: number, what: string) => void) {
     const lv = world.userData.level as Level | undefined, breath = () => new Promise((r) => setTimeout(r, 0)); progress(0, 'finer geometry'); this.tidy.ready = false; await breath(); if (lv && !released(lv.name)) throw new NotReady(NOT_YET);
-    if (lv) this.lib.mission = this.props.mission = lv.name; if (lv?.source) { let h = this.levels.get(lv); if (!h) { const [land, arch] = await Promise.all([loadLand(lv.name), Arch.load(lv.name, this.lib)]); do h = new HdLevel(lv, this.props, land, arch); while (!await h.build(breath)); for (const [k, q] of this.levels) if (k !== lv) { q.dispose(); this.levels.delete(k); } this.levels.set(lv, h); for (const m of h.meshes) { if (m.key === 'arch') { m.mesh.material = arch!.material(m.mesh.userData.arch as number, this.sh); m.mesh.userData.hdWay = 'solid'; continue; } const t = this.twins.get(parse(m.key), true); m.mesh.material = t.mat; m.mesh.userData.hdWay = t.way; const sc = parse(m.key).scroll; m.mesh.userData.hdStill = !sc || (!sc[0] && !sc[1]); } } if (this.hl !== h) { /* lists that are written over from the front keep the last mission's things behind their end, and through one of them the whole mission */ this.restore(); this.swaps.length = this.pool.length = this.movers.length = 0; HandMesh.forget(); } this.hl = h; this.lamps.setLevel(h); this.probes.setLevel(h); this.sh.lit.value = h.light.color; this.sh.dir.value = h.light.way; } else this.hl = null;
+    if (lv) this.lib.mission = this.props.mission = lv.name; if (lv?.source) { let h = this.levels.get(lv); if (!h) { const [land, arch, far] = await Promise.all([loadLand(lv.name), Arch.load(lv.name, this.lib), this.fars.has(lv.name) ? this.fars.get(lv.name)! : loadView(lv.name, this.lib)]); for (const [k, q] of this.fars) if (k !== lv.name) { q?.tex.dispose(); this.fars.delete(k); } this.fars.set(lv.name, far); do h = new HdLevel(lv, this.props, land, arch); while (!await h.build(breath)); for (const [k, q] of this.levels) if (k !== lv) { q.dispose(); this.levels.delete(k); } this.levels.set(lv, h); for (const m of h.meshes) { if (m.key === 'arch') { m.mesh.material = arch!.material(m.mesh.userData.arch as number, this.sh); m.mesh.userData.hdWay = 'solid'; continue; } const t = this.twins.get(parse(m.key), true); m.mesh.material = t.mat; m.mesh.userData.hdWay = t.way; const sc = parse(m.key).scroll; m.mesh.userData.hdStill = !sc || (!sc[0] && !sc[1]); } } if (this.hl !== h) { /* lists that are written over from the front keep the last mission's things behind their end, and through one of them the whole mission */ this.restore(); this.swaps.length = this.pool.length = this.movers.length = 0; HandMesh.forget(); } this.hl = h; this.lamps.setLevel(h); this.probes.setLevel(h); this.sh.lit.value = h.light.color; this.sh.dir.value = h.light.way; } else this.hl = null;
     const rare = this.rare(world, view), hidden: THREE.Object3D[] = []; for (const q of [world, view]) q?.traverse((o) => { if (!o.visible) { o.visible = true; hidden.push(o); } }); this.collect(world, view, undefined); this.restore(); for (const o of hidden) o.visible = false; world.remove(rare); progress(0.3, 'surfaces'); await this.twins.settle((f) => progress(0.3 + f * 0.5, 'surfaces')); await this.props.settle(); if (view) await this.gun.load(); const guns: string[] = [], who: CharacterModel[] = []; world.traverse((o) => { const m = o.userData.person as CharacterModel | undefined; if (m) who.push(m); if (o.name.startsWith('gun:')) guns.push(o.name.slice(4)); }); await Promise.all([this.people.fetch(who), this.arms.fetch(guns), view ? this.gun.fetch(guns) : null]); /* before warm(): his captured gun must not be prepared in the middle of play */ progress(0.85, 'shaders'); await breath(); this.warm(world, view); progress(0.95, 'shaders'); await (this.r.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); await this.tidy.now(); this.jump = true;
   }
   /** One frame with everything in it, seen or not, plus the things that only appear in a fight, so that nothing is compiled in the middle of play. Drawn black. */
@@ -237,7 +238,8 @@ class Real implements RealView {
     this.probes.update(s, eye, () => { hl.light.weigh(NOBODY); hl.light.update(this.r); }, all);
   }
   private white = (() => { const q = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); q.needsUpdate = true; return q; })();
-  private sky(l: Level) { const s = l.skyDef, d = this.data, c = (h?: string) => { const q = new THREE.Color(h ?? '#000'); return [q.r, q.g, q.b]; }, n = (a: number[]) => { const k = Math.hypot(...a) || 1; return a.map((x) => x / k); }; if (!s) { d.fill(0, FR.SKY * 4, (FR.SKY + 6) * 4); return; } d.set([...c(s.top), s.clouds ?? 0, ...c(s.horizon), s.stars ?? 0, ...c(s.ground ?? s.horizon), 0, ...n(s.moon ?? [0, -1, 0]), 0, ...c(s.glow), 0, ...n(s.glowDir ?? [0, 0, -1]), 0], FR.SKY * 4); if (!s.clouds) d[FR.SKY * 4 + 3] = 0.02; }
+  /** the picture of what is far away (view.ts), or one empty dot */ private fars = new Map<string, Far | null>(); private farTex = tex(this.blank);
+  private sky(l: Level) { const far = this.fars.get(l.name) ?? null; this.farTex.value = far?.tex ?? this.blank; putView(this.data, far); const s = l.skyDef, d = this.data, c = (h?: string) => { const q = new THREE.Color(h ?? '#000'); return [q.r, q.g, q.b]; }, n = (a: number[]) => { const k = Math.hypot(...a) || 1; return a.map((x) => x / k); }; if (!s) { d.fill(0, FR.SKY * 4, (FR.SKY + 6) * 4); return; } d.set([...c(s.top), s.clouds ?? 0, ...c(s.horizon), s.stars ?? 0, ...c(s.ground ?? s.horizon), 0, ...n(s.moon ?? [0, -1, 0]), 0, ...c(s.glow), 0, ...n(s.glowDir ?? [0, 0, -1]), 0], FR.SKY * 4); if (!s.clouds) d[FR.SKY * 4 + 3] = 0.02; }
 }
 const WANT = new Set(['core-features-and-limits', 'texture-compression-bc', 'texture-compression-astc', 'texture-compression-etc2', 'timestamp-query', 'float32-filterable', 'rg11b10ufloat-renderable', 'shader-f16', 'float32-blendable']);
 const SCALES = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.71, 0.67], SHARED = 0.71; // no smaller ones: when another program keeps the chip for many milliseconds at a time, even 432 lines missed more than a third of the refreshes
@@ -263,7 +265,7 @@ const NOROOF = new THREE.DataTexture(new Float32Array([1e3]), 1, 1, THREE.RedFor
 const NONE: THREE.Object3D[] = [];
 const scene = () => { const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; return s; };
 const pipeCanvas = (p: Pipeline) => p.renderer.domElement;
-const parse = (key: string): PsInfo & { drift?: 'drift' | 'scree' } => { const [t, ...f] = key.split('#'), num = (p: string) => { const q = f.find((x) => x.startsWith(p)); return q ? (q.length > p.length ? parseFloat(q.slice(p.length)) : 1) : undefined; }, blend = f.includes('blend'), add = f.includes('add'), al = isAlphaName(t); return { tex: t, key, glow: num('glow'), spec: num('spec'), opacity: num('op'), drift: (['drift', 'scree'] as const).find((x) => f.includes(x)), blend, add, double: f.includes('two') || al, cut: al && !blend && !add }; };
+const parse = (key: string): PsInfo & { drift?: Ground } => { const [t, ...f] = key.split('#'), num = (p: string) => { const q = f.find((x) => x.startsWith(p)); return q ? (q.length > p.length ? parseFloat(q.slice(p.length)) : 1) : undefined; }, blend = f.includes('blend'), add = f.includes('add'), al = isAlphaName(t); return { tex: t, key, glow: num('glow'), spec: num('spec'), opacity: num('op'), drift: (['drift', 'scree', 'powder', 'rink', 'ashlar', 'crag'] as const).find((x) => f.includes(x)), blend, add, double: f.includes('two') || al, cut: al && !blend && !add }; };
 import { isAlphaName } from '../alpha';
 
 /** Spaces under the open sky, and how much of the eye's opening is left there. */

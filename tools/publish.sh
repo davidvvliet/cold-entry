@@ -14,7 +14,7 @@ echo "publishing $(git log -1 --format='%h %s' "$rev")"; git worktree add --deta
 # the snapshot of the source (a list of its own: -f touches no file and not the real list), without the realistic files unless asked for
 sidx="$(mktemp -u)"; GIT_INDEX_FILE="$sidx" git read-tree "$rev"; GIT_INDEX_FILE="$sidx" git rm -f -q --cached --ignore-unmatch docs/HD-RESEARCH.md >/dev/null
 # the scripts that build the realistic files need tools and scans on the machine that made them: they stay local
-GIT_INDEX_FILE="$sidx" git rm -r -f -q --cached --ignore-unmatch tools/hd-props tools/hd-people tools/hd-weapon tools/hd-textures >/dev/null
+GIT_INDEX_FILE="$sidx" git rm -r -f -q --cached --ignore-unmatch tools/hd-props tools/hd-people tools/hd-weapon tools/hd-textures tools/hd-land >/dev/null
 [ "$HD" = 1 ] || { GIT_INDEX_FILE="$sidx" git rm -r -f -q --cached --ignore-unmatch public/hd >/dev/null; rm -rf "${tree:?}/public/hd"; }
 # with them, only what the released missions need (src/core/released.ts, tools/hd-released.json)
 [ "$HD" != 1 ] || { node "$tree/tools/hd-files.mjs" --prune "$tree/public"; GIT_INDEX_FILE="$sidx" git ls-files public/hd | while IFS= read -r f; do [ -e "$tree/$f" ] || echo "$f"; done | GIT_INDEX_FILE="$sidx" git update-index --force-remove --stdin; }

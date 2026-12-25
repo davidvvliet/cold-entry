@@ -14,6 +14,14 @@ First-person stealth, 1980s SAS, silenced pistol, vents. Browser game, hosted on
 - Simple to understand: do not be seen. Missions differ by one strong idea each.
 - 1980s only. Fictional places, factions and people.
 
+## Every structure could really stand there (David, 25 Dec 2026: binding for every map, both pictures)
+
+1. **It has a reason.** For every building, shaft, wall and route: what is it, who built it, when, of what, and how is it entered, drained, heated, lit and serviced? Whatever has no answer goes.
+2. **No block stairs, no staircase of cubes, no floating or unexplained shape.** A way in is a thing that exists: a shaft with climbing irons, a cat ladder, a scaffold, a coal chute, a light well, a dumb waiter, a cable duct, a ledge a man fits on. Its size, course and openings are those of the real thing.
+3. **A wall is never one flat box.** Up close and from afar: plinth, courses or panel joints, reveals at least 10 cm deep, sills and lintels, eaves with overhang, gutter and downpipe to a drain, roof with ridge, flashing and vents, doors with steps, lamps with conduit, cable runs, fuse box, signs, repairs, streaks below sills, splash dirt at the foot. The classic picture keeps the large ones as shapes and paints the rest.
+4. **Each map has buildings one remembers**, true to country and period, of different heights and ages, not one shed repeated.
+5. **Outside views are looked at before a release**: every building from 30 m, from 5 m and from the roof, in both pictures.
+
 ## Stack
 Vite + TypeScript + three.js + three-mesh-bvh. No framework. No runtime network access except our own files.
 All asset URLs go through `import.meta.env.BASE_URL` (the site lives under `/cold-entry/`).

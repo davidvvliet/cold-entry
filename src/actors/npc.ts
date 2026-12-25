@@ -5,7 +5,7 @@ import type { V3 } from '../core/mesh';
 import { rng } from '../core/rng';
 import type { Door } from '../world/level';
 
-export interface Stop { /** marker name or position */ p: string | V3; wait?: number; pose?: Pose; /** degrees; default keeps walking direction */ yaw?: number; run?: boolean; /** called on arrival */ on?: () => void; /** leave early when this returns true */ until?: () => boolean }
+export interface Stop { /** marker name or position */ p: string | V3; wait?: number; pose?: Pose; /** a seat the floor grid ends short of: from this far off he slides onto it (0.4 without) */ near?: number; /** degrees; default keeps walking direction */ yaw?: number; run?: boolean; /** called on arrival */ on?: () => void; /** leave early when this returns true */ until?: () => boolean }
 export interface NpcDef {
   id: string; name?: string; look: CharacterLook; route: Stop[]; loop?: boolean; /** start index in the route */ start?: number;
   armed?: boolean; radio?: boolean; torch?: boolean; /** flees and cowers instead of fighting */ civilian?: boolean; /** ignores everything */ passive?: boolean;
@@ -146,10 +146,11 @@ export class Npc {
   }
   private routine(dt: number) {
     const r = this.d.route, s = r[this.stop % r.length], at = this.g.where(s.p, spot), d = Math.hypot(at.x - this.pos.x, at.z - this.pos.z);
-    if (d > 0.4 || Math.abs(at.y - this.pos.y) > 1) { if (!this.path.length || this.pi >= this.path.length) { if ((this.repath -= dt) > 0) return; if (!this.goTo(at.clone())) { this.repath = 1; return; } } this.stand(); this.follow(dt, (this.d.speed ?? 1.25) * (s.run ? 2 : 1) * (this.wary > 0.5 ? 1.12 : 1)); this.calmPose = false; return; }
+    if (d > (s.near ?? 0.4) || Math.abs(at.y - this.pos.y) > 1) { if (!this.path.length || this.pi >= this.path.length) { if ((this.repath -= dt) > 0) return; if (!this.goTo(at.clone())) { this.repath = 1; return; } } this.stand(); this.follow(dt, (this.d.speed ?? 1.25) * (s.run ? 2 : 1) * (this.wary > 0.5 ? 1.12 : 1)); this.calmPose = false; return; }
     if (this.path.length) this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8);
     const yaw = s.yaw !== undefined ? s.yaw * D : typeof s.p === 'string' && (s.wait ?? 0) > 0 ? this.g.level.b.marks[s.p]?.yaw : undefined; const facing = yaw === undefined ? 0 : this.turnTo(yaw, dt, 3.2);
-    if (!this.calmPose && facing < 0.2) { this.calmPose = true; this.state.pose = this.overridePose ?? s.pose ?? 'stand'; this.wait = (s.wait ?? 0) * (0.9 + rng.next() * 0.2); s.on?.(); if (d > 0.02 && s.pose && s.pose !== 'stand') { this.pos.x = at.x; this.pos.z = at.z; } }
+    if (!this.calmPose && facing < 0.2) { this.calmPose = true; this.state.pose = this.overridePose ?? s.pose ?? 'stand'; this.wait = (s.wait ?? 0) * (0.9 + rng.next() * 0.2); s.on?.(); if (!s.near && d > 0.02 && s.pose && s.pose !== 'stand') { this.pos.x = at.x; this.pos.z = at.z; } }
+    if (s.near && this.calmPose && d > 0.005) { const k = Math.min(1, dt * 6); this.pos.x += (at.x - this.pos.x) * k; this.pos.z += (at.z - this.pos.z) * k; } // slides into the chair
     if (this.calmPose) { this.wait -= dt; if ((s.pose ?? 'stand') === 'stand' && this.lookT <= -1.5 && rng.chance(dt * 0.35)) { this.lookGoal = rng.range(-0.9, 0.9); this.lookT = rng.range(1, 2.4); } this.lookT = Math.max(this.lookT, -5) - (this.lookT <= 0 ? dt : 0);
       if ((this.wait <= 0 || s.until?.()) && (r.length > 1) && (this.d.loop !== false || this.stop < r.length - 1)) { this.stop = (this.stop + 1) % r.length; this.calmPose = false; this.stand(); } }
   }

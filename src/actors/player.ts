@@ -18,7 +18,7 @@ export class Player {
   mantle: { from: THREE.Vector3; to: THREE.Vector3; over?: THREE.Vector3 | null; t: number; dur: number; low?: number; /** missing: moved by a script, up a ladder, and he stands still at the end */ slope?: number } | null = null; mustCrouch = false; private onSill = false; private easy = 0;
   private air = 0;
   constructor(private level: Level) {}
-  place(p: { x: number; y: number; z: number }, yaw: number) { this.pos.set(p.x, p.y + 0.02, p.z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.eyeLag = this.prevEyeLag = this.lagV = 0; this.mantle = null; this.onSill = false; this.easy = 0; }
+  place(p: { x: number; y: number; z: number }, yaw: number) { this.pos.set(p.x, p.y + 0.02, p.z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.eyeLag = this.prevEyeLag = this.lagV = 0; this.mantle = null; this.onSill = false; this.easy = 0; if (this.level.physics.overlaps(this.pos, R - 0.02, STAND, 0.2)) this.crouchT = this.prevCrouch = 1; /* put back under a low ceiling: standing up there would push him out through it */ }
   get height() { return STAND + (CROUCH - STAND) * this.crouchT; }
   eyeHeight(c = this.crouchT) { return 1.65 + (0.78 - 1.65) * (c * c * (3 - 2 * c)); }
   /** Interpolated eye. */

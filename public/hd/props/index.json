@@ -9,9 +9,19 @@
   "variants with `paint` share a shape: the loader gives the material lacquer that colour, dust excepted (HdProps.own). `shift` moves the uv of the material plates to another field of its sheet. `far`: metres at which the second and third size take over. Material lacquer: car paint, no grunge."
  ],
  "materials": {
-  "$noise": {
-   "grunge": "tex/props_grunge.ktx2",
-   "grain": "tex/props_grain_n.ktx2"
+  "boulder_a": {
+   "class": "scan",
+   "map": "tex/boulder_a.ktx2",
+   "normal": "tex/boulder_a_n.ktx2",
+   "normalXY": true,
+   "orm": "tex/boulder_a_o.ktx2"
+  },
+  "boulder_b": {
+   "class": "scan",
+   "map": "tex/boulder_b.ktx2",
+   "normal": "tex/boulder_b_n.ktx2",
+   "normalXY": true,
+   "orm": "tex/boulder_b_o.ktx2"
   },
   "car_glass": {
    "class": "glass",
@@ -39,6 +49,20 @@
    "k": 0.08,
    "grain": 0.08
   },
+  "fir": {
+   "class": "leaf",
+   "map": "tex/fir.ktx2",
+   "normal": "tex/fir_n.ktx2",
+   "normalXY": true,
+   "orm": "tex/fir_o.ktx2"
+  },
+  "fir_card": {
+   "class": "leaf",
+   "map": "tex/fir_card.ktx2",
+   "normal": "tex/fir_card_n.ktx2",
+   "normalXY": true,
+   "orm": "tex/fir_card_o.ktx2"
+  },
   "glass": {
    "class": "glass",
    "metal": 0,
@@ -65,6 +89,12 @@
     "metal": 1,
     "rough": 0.42
    }
+  },
+  "marks": {
+   "class": "decal",
+   "map": "tex/props_marks.ktx2",
+   "blend": true,
+   "metal": 0
   },
   "metal": {
    "class": "metal",
@@ -519,6 +549,18 @@
    "normalXY": true,
    "orm": "tex/ph_wool_o.ktx2"
   },
+  "photo_b": {
+   "class": "print",
+   "map": "tex/photo_b.ktx2",
+   "by": {
+    "m2_thunder": "tex/photo_b_ru.ktx2",
+    "m4_pen": "tex/photo_b_ru.ktx2"
+   },
+   "metal": 0,
+   "amt": 0.1,
+   "k": 0.08,
+   "grain": 0.02
+  },
   "plain": {
    "class": "plain",
    "metal": 0,
@@ -549,24 +591,6 @@
    "k": 0,
    "grain": 0
   },
-  "marks": {
-   "class": "decal",
-   "map": "tex/props_marks.ktx2",
-   "blend": true,
-   "metal": 0
-  },
-  "photo_b": {
-   "class": "print",
-   "map": "tex/photo_b.ktx2",
-   "by": {
-    "m2_thunder": "tex/photo_b_ru.ktx2",
-    "m4_pen": "tex/photo_b_ru.ktx2"
-   },
-   "metal": 0,
-   "amt": 0.1,
-   "k": 0.08,
-   "grain": 0.02
-  },
   "radar": {
    "class": "glow",
    "map": "tex/props_radar.ktx2"
@@ -574,6 +598,10 @@
   "scope": {
    "class": "glow",
    "map": "tex/props_scope.ktx2"
+  },
+  "$noise": {
+   "grunge": "tex/props_grunge.ktx2",
+   "grain": "tex/props_grain_n.ktx2"
   }
  },
  "sets": {},
@@ -2041,6 +2069,104 @@
       "metal",
       "bed_linen",
       "ph_wool"
+     ]
+    }
+   ]
+  },
+  "bush": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "look": 0
+     },
+     "file": "bush.0.glbz",
+     "bytes": 122845,
+     "node": "bush.0",
+     "lo": [
+      -0.62,
+      -0.0662,
+      -0.62
+     ],
+     "hi": [
+      0.62,
+      0.8845,
+      0.62
+     ],
+     "tris": [
+      18012,
+      2066,
+      410
+     ],
+     "mats": [
+      "bark",
+      "snow"
+     ],
+     "far": [
+      5,
+      16
+     ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "bush.1.glbz",
+     "bytes": 123671,
+     "node": "bush.1",
+     "lo": [
+      -0.6805,
+      -0.0657,
+      -0.7151
+     ],
+     "hi": [
+      0.6364,
+      0.8654,
+      0.62
+     ],
+     "tris": [
+      17952,
+      2240,
+      398
+     ],
+     "mats": [
+      "bark",
+      "snow"
+     ],
+     "far": [
+      5,
+      16
+     ]
+    },
+    {
+     "opts": {
+      "look": 2
+     },
+     "file": "bush.2.glbz",
+     "bytes": 128955,
+     "node": "bush.2",
+     "lo": [
+      -0.62,
+      -0.0656,
+      -0.6791
+     ],
+     "hi": [
+      0.62,
+      0.963,
+      0.62
+     ],
+     "tris": [
+      18372,
+      2462,
+      446
+     ],
+     "mats": [
+      "bark",
+      "snow"
+     ],
+     "far": [
+      5,
+      16
      ]
     }
    ]
@@ -4191,6 +4317,73 @@
     }
    ]
   },
+  "dead_tree": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "look": 0
+     },
+     "file": "dead_tree.0.glbz",
+     "bytes": 176303,
+     "node": "dead_tree.0",
+     "lo": [
+      -1.8033,
+      -0.1642,
+      -1.57
+     ],
+     "hi": [
+      1.5009,
+      6.1774,
+      1.3763
+     ],
+     "tris": [
+      16216,
+      9948,
+      1212
+     ],
+     "mats": [
+      "bark",
+      "snow"
+     ],
+     "far": [
+      8,
+      26
+     ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "dead_tree.1.glbz",
+     "bytes": 175836,
+     "node": "dead_tree.1",
+     "lo": [
+      -2.3567,
+      -0.1396,
+      -1.1548
+     ],
+     "hi": [
+      1.1826,
+      6.1202,
+      2.6633
+     ],
+     "tris": [
+      16176,
+      9844,
+      1224
+     ],
+     "mats": [
+      "bark",
+      "snow"
+     ],
+     "far": [
+      8,
+      26
+     ]
+    }
+   ]
+  },
   "decanter_tray": {
    "on": "floor",
    "variants": [
@@ -5363,6 +5556,110 @@
       "metal",
       "decal",
       "plain"
+     ]
+    }
+   ]
+  },
+  "fir_wood": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "kind": 0
+     },
+     "file": "fir_wood.0.glbz",
+     "bytes": 70341,
+     "node": "fir_wood.0",
+     "lo": [
+      -2.375,
+      -0.5853,
+      -2.375
+     ],
+     "hi": [
+      2.375,
+      9.3,
+      2.375
+     ],
+     "tris": [
+      7588,
+      1020,
+      4
+     ],
+     "mats": [
+      "fir",
+      "bark",
+      "snow",
+      "fir_card"
+     ],
+     "far": [
+      20,
+      58
+     ]
+    },
+    {
+     "opts": {
+      "kind": 1
+     },
+     "file": "fir_wood.1.glbz",
+     "bytes": 67831,
+     "node": "fir_wood.1",
+     "lo": [
+      -2.375,
+      -0.3911,
+      -2.375
+     ],
+     "hi": [
+      2.375,
+      9.3,
+      2.375
+     ],
+     "tris": [
+      7540,
+      1148,
+      4
+     ],
+     "mats": [
+      "fir",
+      "bark",
+      "snow",
+      "fir_card"
+     ],
+     "far": [
+      20,
+      58
+     ]
+    },
+    {
+     "opts": {
+      "kind": 2
+     },
+     "file": "fir_wood.2.glbz",
+     "bytes": 55395,
+     "node": "fir_wood.2",
+     "lo": [
+      -2.375,
+      -0.3517,
+      -2.375
+     ],
+     "hi": [
+      2.375,
+      9.3,
+      2.375
+     ],
+     "tris": [
+      5876,
+      844,
+      4
+     ],
+     "mats": [
+      "fir",
+      "bark",
+      "snow",
+      "fir_card"
+     ],
+     "far": [
+      20,
+      58
      ]
     }
    ]
@@ -8797,6 +9094,104 @@
      "mats": [
       "ph_canvas",
       "metal"
+     ]
+    }
+   ]
+  },
+  "icicles": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "look": 0
+     },
+     "file": "icicles.0.glbz",
+     "bytes": 44431,
+     "node": "icicles.0",
+     "lo": [
+      -0.5035,
+      -0.3675,
+      -0.0442
+     ],
+     "hi": [
+      0.5006,
+      0.0665,
+      0.0433
+     ],
+     "tris": [
+      6852,
+      1578,
+      440
+     ],
+     "mats": [
+      "ice",
+      "snow"
+     ],
+     "far": [
+      4,
+      12
+     ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "icicles.1.glbz",
+     "bytes": 46761,
+     "node": "icicles.1",
+     "lo": [
+      -0.5006,
+      -0.3326,
+      -0.042
+     ],
+     "hi": [
+      0.5002,
+      0.0683,
+      0.0433
+     ],
+     "tris": [
+      7356,
+      1674,
+      456
+     ],
+     "mats": [
+      "ice",
+      "snow"
+     ],
+     "far": [
+      4,
+      12
+     ]
+    },
+    {
+     "opts": {
+      "look": 2
+     },
+     "file": "icicles.2.glbz",
+     "bytes": 44552,
+     "node": "icicles.2",
+     "lo": [
+      -0.5003,
+      -0.2661,
+      -0.0419
+     ],
+     "hi": [
+      0.5006,
+      0.067,
+      0.0458
+     ],
+     "tris": [
+      6852,
+      1578,
+      440
+     ],
+     "mats": [
+      "ice",
+      "snow"
+     ],
+     "far": [
+      4,
+      12
      ]
     }
    ]
@@ -15259,6 +15654,107 @@
     }
    ]
   },
+  "pine_tree": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "kind": 0
+     },
+     "file": "pine_tree.0.glbz",
+     "bytes": 184115,
+     "node": "pine_tree.0",
+     "lo": [
+      -1.9118,
+      -0.5853,
+      -1.9251
+     ],
+     "hi": [
+      1.8871,
+      9.1554,
+      1.931
+     ],
+     "tris": [
+      16664,
+      7588,
+      1020
+     ],
+     "mats": [
+      "fir",
+      "bark",
+      "snow"
+     ],
+     "far": [
+      9,
+      26
+     ]
+    },
+    {
+     "opts": {
+      "kind": 1
+     },
+     "file": "pine_tree.1.glbz",
+     "bytes": 167883,
+     "node": "pine_tree.1",
+     "lo": [
+      -1.2484,
+      -0.3911,
+      -1.3477
+     ],
+     "hi": [
+      1.2947,
+      9.1554,
+      1.2658
+     ],
+     "tris": [
+      14824,
+      7540,
+      1148
+     ],
+     "mats": [
+      "fir",
+      "bark",
+      "snow"
+     ],
+     "far": [
+      9,
+      26
+     ]
+    },
+    {
+     "opts": {
+      "kind": 2
+     },
+     "file": "pine_tree.2.glbz",
+     "bytes": 142223,
+     "node": "pine_tree.2",
+     "lo": [
+      -1.7639,
+      -0.3522,
+      -1.7863
+     ],
+     "hi": [
+      1.9149,
+      9.1554,
+      1.7264
+     ],
+     "tris": [
+      12608,
+      5876,
+      844
+     ],
+     "mats": [
+      "fir",
+      "bark",
+      "snow"
+     ],
+     "far": [
+      9,
+      26
+     ]
+    }
+   ]
+  },
   "pipe_valve": {
    "on": "wall",
    "variants": [
@@ -16080,6 +16576,104 @@
     }
    ]
   },
+  "rock": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "look": 0
+     },
+     "file": "rock.0.glbz",
+     "bytes": 104898,
+     "node": "rock.0",
+     "lo": [
+      -0.83,
+      -0.2185,
+      -0.56
+     ],
+     "hi": [
+      0.5593,
+      0.9617,
+      0.69
+     ],
+     "tris": [
+      12199,
+      3600,
+      859
+     ],
+     "mats": [
+      "boulder_a",
+      "snow"
+     ],
+     "far": [
+      5,
+      16
+     ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "rock.1.glbz",
+     "bytes": 104685,
+     "node": "rock.1",
+     "lo": [
+      -0.8299,
+      -0.2185,
+      -0.56
+     ],
+     "hi": [
+      0.56,
+      0.9894,
+      0.69
+     ],
+     "tris": [
+      12200,
+      3600,
+      859
+     ],
+     "mats": [
+      "boulder_a",
+      "snow"
+     ],
+     "far": [
+      5,
+      16
+     ]
+    },
+    {
+     "opts": {
+      "look": 2
+     },
+     "file": "rock.2.glbz",
+     "bytes": 106175,
+     "node": "rock.2",
+     "lo": [
+      -0.83,
+      -0.2187,
+      -0.56
+     ],
+     "hi": [
+      0.5599,
+      0.8978,
+      0.6881
+     ],
+     "tris": [
+      12198,
+      3599,
+      860
+     ],
+     "mats": [
+      "boulder_b",
+      "snow"
+     ],
+     "far": [
+      5,
+      16
+     ]
+    }
+   ]
+  },
   "rolodex": {
    "on": "floor",
    "variants": [
@@ -16436,6 +17030,131 @@
       "ph_deal",
       "decal",
       "metal"
+     ]
+    }
+   ]
+  },
+  "snow_drift": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "look": 0
+     },
+     "file": "snow_drift.0.glbz",
+     "bytes": 37490,
+     "node": "snow_drift.0",
+     "lo": [
+      -1.25,
+      -0.05,
+      -0.75
+     ],
+     "hi": [
+      1.25,
+      0.4157,
+      0.75
+     ],
+     "tris": [
+      13734,
+      2150,
+      340
+     ],
+     "mats": [
+      "snow"
+     ],
+     "far": [
+      7,
+      22
+     ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "snow_drift.1.glbz",
+     "bytes": 37780,
+     "node": "snow_drift.1",
+     "lo": [
+      -1.25,
+      -0.05,
+      -0.75
+     ],
+     "hi": [
+      1.25,
+      0.4406,
+      0.75
+     ],
+     "tris": [
+      13734,
+      2150,
+      340
+     ],
+     "mats": [
+      "snow"
+     ],
+     "far": [
+      7,
+      22
+     ]
+    },
+    {
+     "opts": {
+      "look": 2
+     },
+     "file": "snow_drift.2.glbz",
+     "bytes": 36511,
+     "node": "snow_drift.2",
+     "lo": [
+      -1.25,
+      -0.05,
+      -0.75
+     ],
+     "hi": [
+      1.25,
+      0.4781,
+      0.75
+     ],
+     "tris": [
+      13734,
+      2150,
+      340
+     ],
+     "mats": [
+      "snow"
+     ],
+     "far": [
+      7,
+      22
+     ]
+    },
+    {
+     "opts": {
+      "look": 3
+     },
+     "file": "snow_drift.3.glbz",
+     "bytes": 37900,
+     "node": "snow_drift.3",
+     "lo": [
+      -1.25,
+      -0.05,
+      -0.75
+     ],
+     "hi": [
+      1.25,
+      0.4426,
+      0.75
+     ],
+     "tris": [
+      13734,
+      2150,
+      340
+     ],
+     "mats": [
+      "snow"
+     ],
+     "far": [
+      7,
+      22
      ]
     }
    ]

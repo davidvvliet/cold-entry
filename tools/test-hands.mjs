@@ -16,5 +16,10 @@ try {
     await run(`${weapon}: ${d}`, { do: d, weapon, to: len[d] + 0.6 });
     for (const then of [...next[d], ...(d === 'inspect' && weapon === 'pistol' ? ['fire', 'reload'] : [])]) for (const k of [0.1, 0.3, 0.5, 0.7, 0.9]) await run(`${weapon}: ${d}, ${Math.round(k * 100)}% ${then}`, { do: d, weapon, cut: len[d] * k, then, to: len[d] * k + 1 });
   }
+  // both hands empty: putting away, taking out, the look at the hands, and what they do without a weapon
+  if (!guns.length) for (const weapon of ['pistol', 'knife']) { await run(`${weapon}: stow`, { do: 'stow', weapon, to: 1.2 }); for (const k of [0.1, 0.3, 0.5, 0.7, 0.9]) await run(`${weapon}: stow, ${Math.round(k * 100)}% unstow: knife, over`, { do: 'stow', weapon, cut: 0.5 * k, then: 'unstow', to: 1.5 }); }
+  if (!guns.length) for (const [d, len, then] of [['inspect', 4, ['inspectEnd', 'interact', 'climb']], ['interact', 0.5, ['climb', 'inspect']], ['interactHeld', 2.1, ['interactEnd']], ['climb', 1.1, ['interact']], ['over', 1.4, ['inspect']], ['throw', 0.45, ['inspect']], ['drag', 0.5, ['dragEnd']], ['unstow', 0.6, ['stow']]]) {
+    const o = { do: d, first: ['stow'], gap: 1, weapon: 'pistol' }; await run(`empty: ${d}`, { ...o, to: len + 0.6 }); for (const t of then) for (const k of [0.1, 0.3, 0.5, 0.7, 0.9]) await run(`empty: ${d}, ${Math.round(k * 100)}% ${t}${d === 'unstow' ? ': knife, over' : ''}`, { ...o, cut: len * k, then: t, to: len * k + 1 });
+  }
 } finally { await br.close(); }
 console.log(bad ? `${bad} of ${n} jump` : `all ${n} without a jump or a crooked wrist`); process.exitCode = bad ? 1 : 0;

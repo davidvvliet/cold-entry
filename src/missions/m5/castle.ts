@@ -1,8 +1,9 @@
 /** Schloss Eisenruh: geometry, light and set dressing. Pure and deterministic; the plan is drawn at the top of m5_castle.ts. */
 import type { LevelBuilder } from '../../world/builder';
 import type { V3, V2, Mat } from '../../core/mesh';
+import { near } from './world';
 import { exY, chain, sag, Rng } from '../../props/kit';
-import { ST, RUBBLE, vault, shaft, pillar, barrel, stairTower, flue, crenel, gable, spire, turret, lancet, buttress, ground, nz2 } from './kit';
+import { banked, outcrop, ST, RUBBLE, vault, shaft, pillar, barrel, stairTower, flue, crenel, gable, spire, turret, lancet, buttress, ground, nz2 } from './kit';
 
 export const Y0 = 3.5, Y1 = 8, Y2 = 12.5, Y3 = 17;
 export const SEAT: V3 = [12.55, Y1 + 0.18, -5.6], CHAND: V3 = [13.1, 13.0, -5.6];
@@ -33,10 +34,11 @@ export function build(b: LevelBuilder) {
 // ---------------------------------------------------------------- masses
 function shell(b: LevelBuilder) {
   b.air(-16, 0, -38, 52, 46, 58, { wall: 'sky', ceil: 'sky', floor: 'ice' }, { sky: true, space: 'outdoor', density: 1.1 });
-  const X: { wall: Mat; floor: Mat; ceil: Mat } = { wall: 'snow_stone', floor: 'snow', ceil: 'snow_stone' }, o = { density: 1.7 };
+  const hewn = better(b, 'walls') ? 'rock_b#ashlar' : ''; // the realistic picture lays its outer walls stone by stone (hd/winter.ts)
+  const X: { wall: Mat; floor: Mat; ceil: Mat } = { wall: hewn || 'snow_stone', floor: 'snow', ceil: 'snow_stone' }, o = { density: 1.7 };
   b.solid(-4, 0, -38, 40, Y1 - 0.12, -16, { wall: 'snow_rock', floor: 'snow' }, o); // the rock it stands on
   b.solid(-2.4, 0, -16.6, 38.2, Y1 - 0.12, 0, X, o);
-  const W = (wall: Mat) => ({ ...X, wall });
+  const W = (wall: Mat) => ({ ...X, wall: hewn || wall });
   b.solid(-2.4, 0, -16.2, 9.2, 19.6, 0, W('castle_stone_c'), o); // west block
   b.solid(9.2, 0, -16.6, 28.4, Y3, 0, W('castle_stone'), o); b.solid(9.2, 0, -11.2, 28.4, 19.2, 0, W('castle_stone'), o); // library under its terrace, hall in front
   b.solid(28.4, 0, -9.4, 37.6, Y3, 0, W('castle_stone_c'), o); // east block, cable terrace on top
@@ -263,20 +265,22 @@ export function balus(b: LevelBuilder, x0: number, z0: number, x1: number, z1: n
 }
 
 // ---------------------------------------------------------------- lake, shore, court
+/** Is there a finer piece of landscape under this name (src/core/hd/land.ts)? Never in the classic picture. */
+const better = (b: LevelBuilder, name: string) => (b as LevelBuilder & { hasLand?: (n: string) => boolean }).hasLand?.(name);
 function outside(b: LevelBuilder) {
   const d = b.detail, y = Y1, inside = (x: number, z: number) => x > -2.2 && x < 37.4 && z < -0.2 || (x > -4 && x < 40 && z < -16);
-  ground(b, -16, 52, -38, 24, 1.0, land, (x, z, s) => { const q = nearPath(x, z)[0]; return s > 0.95 || (x > -4 && x < 9 && z < 3) ? 'snow_rock' : 'snow'; void q; }, inside);
+  if (!better(b, 'snow')) ground(b, -16, 52, -38, 24, 1.0, land, (x, z, s) => { const q = nearPath(x, z)[0]; return s > 0.95 || (x > -4 && x < 9 && z < 3) ? 'snow_rock' : 'snow'; void q; }, inside);
   // the swept path: flagstones, dry enough not to take a print
-  b.shape((m) => { for (let i = 1; i < PATH.length; i++) { const a = PATH[i - 1], c = PATH[i], n = norm2(PATH[Math.max(0, i - 2)], c), e = norm2(a, PATH[Math.min(PATH.length - 1, i + 1)]), w = 0.8; m.quad('castle_floor_b', [a[0] - n[1] * w, a[1] + 0.06, a[2] + n[0] * w], [c[0] - e[1] * w, c[1] + 0.06, c[2] + e[0] * w], [c[0] + e[1] * w, c[1] + 0.06, c[2] - e[0] * w], [a[0] + n[1] * w, a[1] + 0.06, a[2] - n[0] * w], { tess: 1 }); for (const q of [-1, 1]) for (let k = 0; k < 5; k++) { const t = (k + 0.5) / 5, x = a[0] + (c[0] - a[0]) * t - n[1] * q * 1.05, z = a[2] + (c[2] - a[2]) * t + n[0] * q * 1.05; m.sphere('snow', [0.75, 0.16, 0.42], [x, a[1] + (c[1] - a[1]) * t + 0.02, z], { seg: 8, rings: 4 }); } } });
-  lake(b);
+  b.shape((m) => { for (let i = 1; i < PATH.length; i++) { const a = PATH[i - 1], c = PATH[i], n = norm2(PATH[Math.max(0, i - 2)], c), e = norm2(a, PATH[Math.min(PATH.length - 1, i + 1)]), w = 0.8; m.quad('castle_floor_b', [a[0] - n[1] * w, a[1] + 0.06, a[2] + n[0] * w], [c[0] - e[1] * w, c[1] + 0.06, c[2] + e[0] * w], [c[0] + e[1] * w, c[1] + 0.06, c[2] - e[0] * w], [a[0] + n[1] * w, a[1] + 0.06, a[2] - n[0] * w], { tess: 1 }); if (better(b, 'walls')) for (const q of [-1, 1]) { const E = (p: V3 | number[], u: V2, w2: number, dy: number): V3 => [p[0] - u[1] * q * w2, p[1] + dy, p[2] + u[0] * q * w2], A = E(a, n, w, 0.06), B = E(c, e, w, 0.06), C = E(c, e, w + 0.22, -0.4), D = E(a, n, w + 0.22, -0.4); if (q > 0) m.quad('snow', D, C, B, A, { tess: 1 }); else m.quad('snow', A, B, C, D, { tess: 1 }); } /* its edges run down into the snow */ for (const q of [-1, 1]) for (let k = 0; k < 5; k++) { const t = (k + 0.5) / 5, x = a[0] + (c[0] - a[0]) * t - n[1] * q * 1.05, z = a[2] + (c[2] - a[2]) * t + n[0] * q * 1.05; if (!better(b, 'snow')) m.sphere('snow', [0.75, 0.16, 0.42], [x, a[1] + (c[1] - a[1]) * t + 0.02, z], { seg: 8, rings: 4 }); } } });
+  lake(b); if (better(b, 'around')) near(b.detail);
   // rock steps up to the drain
-  const R = new Rng(77), slab = (x: number, z: number, r: number, top: number, h: number) => b.shape((m) => { const p: V2[] = []; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; p.push([Math.cos(a) * r * R.range(0.82, 1.1), Math.sin(a) * r * R.range(0.8, 1.05)]); } m.push([0, 0, 0]); exY(m, 'rock_b', p, h, [x, top - h, z], { sideMat: 'snow_rock' }); m.pop(); });
+  const R = new Rng(77), slab = (x: number, z: number, r: number, top: number, h: number) => b.shape((m) => { const p: V2[] = []; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; p.push([Math.cos(a) * r * R.range(0.82, 1.1), Math.sin(a) * r * R.range(0.8, 1.05)]); } if (better(b, 'walls')) { outcrop(m, p, h, [x, top - h, z], x * 3 + z); return; } m.push([0, 0, 0]); exY(m, 'rock_b', p, h, [x, top - h, z], { sideMat: 'snow_rock' }); m.pop(); });
   slab(2.4, 11.6, 1.0, 1.0, 1.6); slab(3.0, 9.4, 1.35, 1.35, 1.9); slab(1.9, 7.2, 1.3, 1.75, 2.2); slab(2.9, 4.9, 1.4, 2.35, 2.8); slab(2.2, 1.9, 1.95, 3.42, 3.8); slab(-1.5, 3.2, 1.6, 1.9, 2.6); slab(6.6, 3.4, 1.5, 2.1, 2.6); slab(9.5, 2.6, 1.6, 3.4, 3.2);
-  for (const [x, z, a] of [[-2, 21, 0], [6.5, 18.6, 50], [11, 17.8, 10], [24, 14.6, 130], [38, 17, 20], [43, 12, 70], [-13, 6, 30]]) b.prop('rock', x, land(x, z) - 0.15, z, a);
+  for (const [i, [x, z, a]] of [[-2, 21, 0], [6.5, 18.6, 50], [11, 17.8, 10], [24, 14.6, 130], [38, 17, 20], [43, 12, 70], [-13, 6, 30]].entries()) b.prop('rock', x, land(x, z) - 0.15, z, a, { look: i % 3 });
   for (const [x, z, a] of [[-14, 3, 0], [-12, -3, 60], [-9, 4.5, 130], [-14.5, 9, 200], [44, 6, 10], [47, 0, 90], [42.5, -4, 160], [48, 11, 45], [43, 16, 220], [50, 17, 300]]) b.prop('pine_tree', x, land(x, z) - 0.2, z, a, { seed: 5 + a });
-  for (const [x, z, a] of [[8, 9.2, 0], [16.5, 7.5, 40], [22, 6.4, 90], [35, 9, 20]]) b.prop('bush', x, land(x, z) - 0.05, z, a); b.prop('dead_tree', 17.8, land(17.8, 5) - 0.1, 5, 30); b.prop('dead_tree', 37.5, land(37.5, 11), 11, 200);
+  for (const [i, [x, z, a]] of [[8, 9.2, 0], [16.5, 7.5, 40], [22, 6.4, 90], [35, 9, 20]].entries()) b.prop('bush', x, land(x, z) - 0.05, z, a, { look: i % 3 }); b.prop('dead_tree', 17.8, land(17.8, 5) - 0.1, 5, 30, { look: 0 }); b.prop('dead_tree', 37.5, land(37.5, 11), 11, 200, { look: 1 });
   // lake: drifts to hide behind, a fishing hut, the stakes of the summer jetty
-  for (const [x, z, a] of [[13, 50.6, 10], [16.2, 47.4, 80], [8.5, 44, 160], [22, 39, 20], [12, 34, 100], [3.5, 30.5, 30], [18, 28, 60], [27, 30, 140], [9, 23.5, 15], [31, 22, 70]]) b.prop('snow_drift', x, -0.05, z, a);
+  for (const [i, [x, z, a]] of [[13, 50.6, 10], [16.2, 47.4, 80], [8.5, 44, 160], [22, 39, 20], [12, 34, 100], [3.5, 30.5, 30], [18, 28, 60], [27, 30, 140], [9, 23.5, 15], [31, 22, 70]].entries()) b.prop('snow_drift', x, -0.05, z, a, { look: i % 4, stone: true });
   d.at([18.6, 0, 50.2], [0, -0.35, 0], () => { const W = 1.9, H = 2.0; for (const [w, h, t, x, z] of [[W, H, 0.05, 0, -0.9], [0.05, H, 1.8, -W / 2, 0], [0.05, H, 1.8, W / 2, 0]] as number[][]) { d.box('castle_wood_c', [w, h, t], [x, h / 2, z]); d.collide([w, h, Math.max(t, 0.06)], [x, h / 2, z]); } d.box('snow', [W + 0.4, 0.14, 2.3], [0, H + 0.05, 0], { rot: [0.1, 0, 0], bevel: 0.05 }); d.box('castle_wood', [W + 0.3, 0.05, 2.2], [0, H - 0.04, 0], { rot: [0.1, 0, 0] }); }); b.prop('sledge', 16.6, 0, 51.4, 60); b.prop('crate', 18.4, 0, 49.9, 20); b.prop('lantern', 18.4, 0.6, 49.9, 0);
   for (let i = 0; i < 9; i++) { const x = -9.5 + (i % 2 ? 1.1 : -1.1), z = 20.5 + Math.floor(i / 2) * 1.8; d.cyl('castle_wood_b', 0.09, 0.08, 1.3, [x, 0.4, z], { seg: 6 }); d.sphere('snow', [0.11, 0.06, 0.11], [x, 1.06, z], { seg: 6, rings: 3 }); }
   // boathouse
@@ -285,15 +289,16 @@ function outside(b: LevelBuilder) {
   b.opening(-9.7, 0.1, 19.25, 'x', 2.8, 2.5, 0.5, { wall: 'castle_beam', floor: 'floorboards', ceil: 'castle_beam' }); b.opening(-5.95, 0.15, 15.6, 'z', 1.1, 2.1, 0.5, { wall: 'castle_beam', floor: 'floorboards', ceil: 'castle_beam' }); b.opening(-13.45, 1.2, 14.5, 'z', 0.9, 0.8, 0.5, { wall: 'castle_beam', floor: 'castle_beam', ceil: 'castle_beam' });
   d.at([-10.6, 0.15, 15.2], [0, 0.1, 0], () => { d.extrude('castle_wood', [[-0.75, 0.75], [-0.45, 0.12], [0.45, 0.12], [0.75, 0.75], [0.68, 0.75], [0.4, 0.2], [-0.4, 0.2], [-0.68, 0.75]], 3.6, [0, 0.15, 0]); for (const z of [-1, 0.4]) d.box('castle_wood_b', [1.2, 0.05, 0.3], [0, 0.7, z]); d.collide([1.4, 0.8, 3.7], [0, 0.45, 0]); }); // rowing boat laid up for winter
   b.prop('workbench_set', -12.9, 0.15, 13.4, 90); b.prop('tool_board', -13.27, 1.3, 13.4, 90); b.prop('stove', -7.0, 0.15, 12.5, 0); b.prop('visitor_chair', -7.9, 0.15, 13.2, 30); b.prop('crate_stack', -7.2, 0.15, 18.2, 90); b.prop('sledge', -12.4, 0.15, 17.6, 170); b.prop('barrel', -11.9, 0.15, 12.4, 0); b.prop('mooring_rope', -8.4, 0.15, 17.6, 20); b.prop('jerry_can', -12.7, 0.15, 15.2, 50); b.prop('keys_ring', -8.6, 1.5, 11.95, 0); b.prop('lantern', -12.9, 1.05, 13.0);
+  if (better(b, 'snow')) { const y = (x: number, z: number) => Math.max(land(x, z), drift(x, z)); b.shape((m) => { banked(m, [-13.6, 19.4], [-5.8, 19.4], y, 0.3, 1, [[2.3, 5.5]]); banked(m, [-5.8, 19.4], [-5.8, 11.6], y, 0.46, 2, [[3.0, 4.6]]); banked(m, [-5.8, 11.6], [-13.6, 11.6], y, 0.42, 3); banked(m, [-13.6, 11.6], [-13.6, 19.4], y, 0.26, 4); }); } // snow against the boards
   // masons' scaffold on the east wall: five lifts of planks
   const poles: V2[] = [[37.8, -8.4], [37.8, -5], [37.8, -1.6], [39.3, -8.4], [39.3, -5], [39.3, -1.6]]; for (const [x, z] of poles) d.cyl('galvanised', 0.03, 0.03, 13, [x, 9.6, z], { seg: 5, caps: false }); 
   [5.35, 7.2, 9.05, 10.9, 12.75].forEach((h, i) => { const z0 = i % 2 ? -5.1 : -8.5, z1 = i % 2 ? -1.5 : -4.9; b.shape((m) => m.box('castle_wood_b', [1.5, 0.07, z1 - z0], [38.55, h - 0.035, (z0 + z1) / 2]), { sight: false }); for (const z of [-8.4, -5, -1.6]) d.tube('galvanised', [[37.6, h - 0.1, z], [39.4, h - 0.1, z]], 0.025, { seg: 4 }); d.tube('galvanised', [[39.3, h + 1.0, z0], [39.3, h + 1.0, z1]], 0.022, { seg: 4 }); d.box('snow', [1.3, 0.035, 1.1], [38.6, h + 0.015, i % 2 ? -2.3 : -7.7]); }); b.prop('tool_chest', 39.0, 7.2, -1.9, -90); d.quad('tarpaulin#two', [39.35, 5.4, -1.6], [39.35, 5.4, -5], [39.35, 10.6, -5], [39.35, 10.9, -1.6]);
   // court
-  b.solid(9.2, 0, -33, 36.8, y, -16.6, { floor: 'castle_floor_c', wall: 'snow_stone' }, { density: 2 });
+  b.solid(9.2, 0, -33, 36.8, y, -16.6, { floor: 'castle_floor_c', wall: better(b, 'walls') ? 'rock_b#ashlar' : 'snow_stone' }, { density: 2 });
   b.air(21.4, y, -36.4, 25.4, 11.6, -32.9, { wall: 'castle_stone', floor: 'castle_floor_c', ceil: 'castle_stone' }, { space: 'corridor', name: 'gate' }); b.prop('portcullis', 23.4, y + 1.9, -34.6, 0);
   b.prop('snowmobile', 19.6, y, -29.8, 170); b.prop('snowmobile', 17.6, y, -30.0, 184); b.prop('parked_car', 30.4, y, -27.2, 112, { color: 'black' }); b.prop('stone_well', 21.8, y, -23.6, 0); b.prop('log_pile', 34.9, y, -18.2, 0); b.prop('sledge', 32.4, y, -17.6, 80); b.prop('jerry_can', 16.6, y, -30.9, 10); b.prop('barrel_group', 11.0, y, -31.6, 0); b.prop('van', 34.6, y, -30.4, 4);
   b.shape((m) => { const pile = (x: number, z: number, rx: number, rz: number, h: number) => m.lathe('snow', [[1, 0], [0.8, 0.35], [0.45, 0.8], [0.01, 1]].map(([a, c]) => [a, c * h] as V2), [x, y - 0.02, z], { seg: 9 }); void pile; });
-  for (const [x, z, a, s] of [[10.6, -18.4, 20, 0], [13.2, -17.4, 80, 0], [27.0, -31.9, 0, 0], [30, -32.1, 10, 0], [35.6, -23.4, 90, 0], [35.7, -21.0, 80, 0], [10.4, -24.0, 90, 0], [25.4, -17.3, 5, 0]]) { b.prop('snow_drift', x, y - 0.03, z, a); void s; }
+  for (const [x, z, a, s] of [[10.6, -18.4, 20, 0], [13.2, -17.4, 80, 0], [27.0, -31.9, 0, 0], [30, -32.1, 10, 0], [35.6, -23.4, 90, 0], [35.7, -21.0, 80, 0], [10.4, -24.0, 90, 0], [25.4, -17.3, 5, 0]]) { b.prop('snow_drift', x, y - 0.03, z, a, { look: Math.round(x * 3) % 4 }); void s; }
   // a snow carpet in the court with the used tracks left bare
   b.shape((m) => { for (let i = 0; i < 26; i++) for (let k = 0; k < 15; k++) { const x = 9.7 + i * 1.04, z = -32.5 + k * 1.04, cx = x + 0.5, cz = z + 0.5; if (Math.abs(cx - 23.4) < 1.9 && cz < -20 || Math.abs(cz + 20.2 - (cx - 23) * 0.1) < 1.5 && cx > 11 || Math.abs(cx - 18.7) < 1.4 && cz > -21 || Math.hypot(cx - 21.8, cz + 23.6) < 1.9 || nz2(cx * 0.4, cz * 0.4, 8) > 0.45) continue; m.quad(nz2(cx, cz, 4) > 0 ? 'snow' : 'snow_b', [x, y + 0.03, z + 1.05], [x + 1.05, y + 0.03, z + 1.05], [x + 1.05, y + 0.03, z], [x, y + 0.03, z], { tess: 2 }); } });
 }
@@ -309,10 +314,10 @@ export function drift(x: number, z: number): number {
 }
 function lake(b: LevelBuilder) {
   const d = b.detail, R = new Rng(31);
-  b.shape((m) => { const s = 2.2; for (let x = -16; x < 52; x += s) for (let z = 11; z < 58; z += s) { if (land(x + s / 2, z + s / 2) > 0.5) continue; const xb = Math.min(52, x + s), zb = Math.min(58, z + s), U = (p: number, q: number): V2 => [(p * 0.9 + q * 0.42) / 4.1, (q * 0.9 - p * 0.42) / 4.1], t = 1.15 + nz2(x * 0.12, z * 0.12, 21) * 0.35; m.quad('ice_b#spec0.35', [x, 0.012, zb], [xb, 0.012, zb], [xb, 0.012, z], [x, 0.012, z], { uv: [U(x, zb), U(xb, zb), U(xb, z), U(x, z)], tint: t }); } });
-  ground(b, -16, 52, 12, 58, 1, drift, () => 'snow', () => false);
-  // cracks run for the shore, with snow caught in them
-  for (const [x, z, a, n] of [[14, 57, 1.9, 15], [30, 52, 2.5, 13], [-6, 47, 0.7, 12], [6, 40, 1.25, 11], [24, 36, 2.0, 9], [44, 40, 2.7, 9], [9, 29, 0.5, 8]] as number[][]) { let px = x, pz = z, q = a; const go = (k: number, w: number) => { for (let i = 0; i < k; i++) { const L = R.range(1.1, 2.4), c = px + Math.cos(q) * L, e = pz - Math.sin(q) * L, nx = Math.sin(q) * w, nz = Math.cos(q) * w; if (land(c, e) > 0.02 || c < -15.5 || c > 51.5 || e > 57.5) return; d.quad('snow', [px - nx, 0.022, pz - nz], [px + nx, 0.022, pz + nz], [c + nx, 0.022, e + nz], [c - nx, 0.022, e - nz], { tess: 9, tint: 1.1 }); d.quad('snow', [px + nx, 0.021, pz + nz], [px - nx, 0.021, pz - nz], [c - nx, 0.021, e - nz], [c + nx, 0.021, e + nz], { tess: 9, tint: 1.1 }); px = c; pz = e; q += R.range(-0.5, 0.5); if (w > 0.03 && R.chance(0.3)) { const s: [number, number, number] = [px, pz, q]; q += R.chance(0.5) ? 0.9 : -0.9; go(3, 0.022); [px, pz, q] = s; } } }; go(n, 0.045); }
+  if (!better(b, 'ice')) b.shape((m) => { const s = 2.2; for (let x = -16; x < 52; x += s) for (let z = 11; z < 58; z += s) { if (land(x + s / 2, z + s / 2) > 0.5) continue; const xb = Math.min(52, x + s), zb = Math.min(58, z + s), U = (p: number, q: number): V2 => [(p * 0.9 + q * 0.42) / 4.1, (q * 0.9 - p * 0.42) / 4.1], t = 1.15 + nz2(x * 0.12, z * 0.12, 21) * 0.35; m.quad('ice_b#spec0.35', [x, 0.012, zb], [xb, 0.012, zb], [xb, 0.012, z], [x, 0.012, z], { uv: [U(x, zb), U(xb, zb), U(xb, z), U(x, z)], tint: t }); } });
+  if (!better(b, 'snow')) ground(b, -16, 52, 12, 58, 1, drift, () => 'snow', () => false);
+  const ice = better(b, 'ice'); // cracks run for the shore, with snow caught in them
+  for (const [x, z, a, n] of [[14, 57, 1.9, 15], [30, 52, 2.5, 13], [-6, 47, 0.7, 12], [6, 40, 1.25, 11], [24, 36, 2.0, 9], [44, 40, 2.7, 9], [9, 29, 0.5, 8]] as number[][]) { let px = x, pz = z, q = a; const go = (k: number, w: number) => { for (let i = 0; i < k; i++) { const L = R.range(1.1, 2.4), c = px + Math.cos(q) * L, e = pz - Math.sin(q) * L, nx = Math.sin(q) * w, nz = Math.cos(q) * w; if (land(c, e) > 0.02 || c < -15.5 || c > 51.5 || e > 57.5) return; if (!ice) { d.quad('snow', [px - nx, 0.022, pz - nz], [px + nx, 0.022, pz + nz], [c + nx, 0.022, e + nz], [c - nx, 0.022, e - nz], { tess: 9, tint: 1.1 }); d.quad('snow', [px + nx, 0.021, pz + nz], [px - nx, 0.021, pz - nz], [c - nx, 0.021, e - nz], [c + nx, 0.021, e + nz], { tess: 9, tint: 1.1 }); } px = c; pz = e; q += R.range(-0.5, 0.5); if (w > 0.03 && R.chance(0.3)) { const s: [number, number, number] = [px, pz, q]; q += R.chance(0.5) ? 0.9 : -0.9; go(3, 0.022); [px, pz, q] = s; } } }; go(n, 0.045); }
   // reeds frozen in along the shore
   for (let i = 0; i < 46; i++) { const x = -15 + i * 1.42 + R.range(-0.5, 0.5); if (Math.abs(x + 9.7) < 3.4 || Math.abs(x - 2.6) < 2.2 || R.chance(0.22)) continue; let z = 24; while (z > 12 && land(x, z) < 0.05) z -= 0.25; z += R.range(0, 0.9); for (let k = 0; k < 11; k++) { const a = R.range(0, 6.3), q = R.range(0.05, 0.4), X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, H = R.range(0.7, 1.55), lx = 0.16 * H + R.range(-0.18, 0.18), lz = R.range(-0.16, 0.16), yaw = R.range(0, 3.1), w = 0.013, cx = Math.cos(yaw) * w, cz = Math.sin(yaw) * w; d.quad('grass_dead#two', [X - cx, 0, Z - cz], [X + cx, 0, Z + cz], [X + lx + cx * 0.4, H, Z + lz + cz * 0.4], [X + lx - cx * 0.4, H, Z + lz - cz * 0.4], { tess: 9 }); if (k % 4 === 0) d.tube('fur', [[X + lx * 0.86, H * 0.86, Z + lz * 0.86], [X + lx * 1.05, H * 1.03, Z + lz * 1.05]], 0.022, { seg: 5 }); } }
   // the fishing hole by the hut
@@ -324,7 +329,7 @@ function norm2(a: V3, c: V3): V2 { const x = c[0] - a[0], z = c[2] - a[2], l = M
 function roofs(b: LevelBuilder) {
   const d = b.detail;
   for (const x of [9.6, 14.5, 19, 23.5, 28]) buttress(b, x, 0, 1, 15.6, 0); for (const z of [-21.8, -26.8]) buttress(b, -1.4, z, 6, 15, -90, 0.9, 1.3);
-  d.box('castle_stone', [19.4, 0.3, 0.3], [18.8, 17.9, 0.08], { bevel: 0.08 }); d.box('castle_stone', [9.6, 0.3, 0.3], [33, 16.5, 0.08], { bevel: 0.08 }); d.box('castle_stone', [11.7, 0.3, 0.3], [3.4, 18.6, 0.08], { bevel: 0.08 });
+  d.box(better(b, 'walls') ? 'rock_b#ashlar' : 'castle_stone', [19.4, 0.3, 0.3], [18.8, 17.9, 0.08], { bevel: 0.08 }); d.box(better(b, 'walls') ? 'rock_b#ashlar' : 'castle_stone', [9.6, 0.3, 0.3], [33, 16.5, 0.08], { bevel: 0.08 }); d.box(better(b, 'walls') ? 'rock_b#ashlar' : 'castle_stone', [11.7, 0.3, 0.3], [3.4, 18.6, 0.08], { bevel: 0.08 });
   crenel(b, 9.2, -0.22, 28.4, -0.22, 19.2, { base: 0.6, h: 0.75, clip: false }); gable(b, 9.3, 28.3, -11.1, -0.9, 19.25, 25.2, 'x');
   crenel(b, -2.4, -0.22, 9.2, -0.22, 19.6, { clip: false }); crenel(b, -2.18, -9.4, -2.18, 0, 19.6, { clip: false }); crenel(b, 8.98, -9.4, 8.98, 0, 19.6, { clip: false }); spire(b, -1.6, 8.4, -8.8, -0.8, 19.6, 27.5, 0);
   crenel(b, -2.4, -9.6, 5.2, -9.6, 24.5, { clip: false }); crenel(b, -2.4, -16, 5.2, -16, 24.5, { clip: false }); crenel(b, -2.2, -16.2, -2.2, -9.4, 24.5, { clip: false }); crenel(b, 5.0, -16.2, 5.0, -9.4, 24.5, { clip: false }); spire(b, -1.6, 4.4, -15.4, -10.2, 24.5, 31.5, 0);
@@ -336,7 +341,7 @@ function roofs(b: LevelBuilder) {
   // terrace over the library, and the cable terrace to the south
   crenel(b, 9.2, -16.38, 28.4, -16.38, Y3); crenel(b, 9.42, -16.2, 9.42, -11.2, Y3, { base: 1.1 });
   crenel(b, 28.4, -0.22, 32.2, -0.22, Y3); crenel(b, 37.38, -9.4, 37.38, 0, Y3); crenel(b, 28.62, -9.4, 28.62, -0.2, Y3, { base: 1.1 });
-  b.prop('satellite_dish', 11.4, Y3, -12.8, 40); b.prop('crate_stack', 13.2, Y3, -11.9, 0); b.prop('snow_drift', 16.5, Y3 - 0.05, -11.9, 0); b.prop('snow_drift', 21.5, Y3 - 0.05, -15.6, 5);
+  b.prop('satellite_dish', 11.4, Y3, -12.8, 40); b.prop('crate_stack', 13.2, Y3, -11.9, 0); b.prop('snow_drift', 16.5, Y3 - 0.05, -11.9, 0, { look: 1 }); b.prop('snow_drift', 21.5, Y3 - 0.05, -15.6, 5, { look: 2 });
   brazier(b, 25.8, Y3, -13.8); b.prop('log_pile', 27.4, Y3, -15.5, 0);
   // cable car station: timber roof on posts, the wheel, and the car hanging out over the drop
   for (const [x, z] of [[32.4, -0.4], [36.9, -0.4], [32.4, -4.6], [36.9, -4.6]]) { d.box('castle_beam', [0.24, 3.4, 0.24], [x, Y3 + 1.7, z], { bevel: 0.02 }); d.collide([0.24, 3.4, 0.24], [x, Y3 + 1.7, z]); } gable(b, 31.8, 37.5, -5.2, 0.7, Y3 + 3.35, Y3 + 5.1, 'z', { mat: 'castle_wood', ends: 'castle_wood_c' }); d.quad('castle_wood', [31.8, Y3 + 3.33, -5.2], [37.5, Y3 + 3.33, -5.2], [37.5, Y3 + 3.33, 0.7], [31.8, Y3 + 3.33, 0.7]);
@@ -344,7 +349,7 @@ function roofs(b: LevelBuilder) {
   for (const s of [-0.85, 0.85]) d.tube('hull_black', sag([34.65 + s, Y3 + 2.92, -3.7], [34.65 + s * 1.5 + 10, 7, 70], 3.4, 14), 0.03, { seg: 4 });
   // wires stapled to the stone, 1950s work
   d.tube('hull_black', sag([9.4, 16.8, -11.5], [28.2, 19.2, -11.4], 0.5, 10), 0.012, { seg: 3 });
-  for (const [x, yy] of [[14, 17.6], [21, 17.6], [25.5, 17.6], [31, 16.2]]) b.prop('icicles', x, yy, 0.2, 0);
+  for (const [i, [x, yy]] of [[14, 17.6], [21, 17.6], [25.5, 17.6], [31, 16.2]].entries()) b.prop('icicles', x, yy, 0.2, 0, { look: i % 3 });
 }
 export function brazier(b: LevelBuilder, x: number, y: number, z: number) {
   const d = b.detail; d.lathe('rust_metal', [[0.2, 0.5], [0.3, 0.55], [0.38, 0.95]], [x, y, z], { seg: 10 }); d.lathe('rust_metal', [[0.18, 0.52], [0.34, 0.95]], [x, y, z], { seg: 10, inside: true }); d.cyl('embers#glow', 0.34, 0.34, 0.03, [x, y + 0.88, z], { seg: 10 }); for (let i = 0; i < 3; i++) { const a = i * 2.1; d.tube('rust_metal', [[x + Math.cos(a) * 0.36, y, z + Math.sin(a) * 0.36], [x + Math.cos(a) * 0.2, y + 0.6, z + Math.sin(a) * 0.2]], 0.02, { seg: 4 }); } b.clipBox([0.6, 0.95, 0.6], [x, y + 0.47, z], 0, { surface: 'metal', sight: false });
@@ -381,7 +386,7 @@ function lights(b: LevelBuilder) {
   b.lamp('banker', 13.75, Y2 + 0.77, -13.3, { group: 'mains', id: 'desk', yaw: 90, power: 6 }); b.lamp('table', 20.3, Y2 + 0.72, -14.9, { group: 'mains', id: 'lib2', power: 4.4, breakable: false }); b.light({ id: 'libglow', pos: [16.8, 15.6, -13.6], color: WARM, power: 2.2, radius: 0.4, breakable: false, group: 'glow', range: 11 });
   b.lamp('table', 7.2, Y2 + 0.7, -7.4, { group: 'mains', id: 'bed', power: 4.4 }); b.lamp('bulb', 26.2, 15.9, -13.2, { group: 'mains', id: 'landing', power: 2.6, breakable: false }); b.lamp('desk', 33.2, Y2 + 0.75, -8.75, { group: 'mains', id: 'valet', power: 4.2 }); b.light({ id: 'gal', pos: [27.6, Y2 + 2.0, -6.8], color: WARM, power: 1.0, breakable: false, group: 'glow', range: 9 });
   // outside: iron lanterns along the front, dark over the rocks
-  for (const [i, x, y, p] of [[1, 12.3, 7.0, 5], [2, 21.3, 7.0, 5], [3, 28.9, 6.9, 5], [4, 36.4, 6.9, 5]]) b.lamp('sconce', x, y, 0.02, { id: 'wall' + i, yaw: 0, power: p * 1.6, range: 12, color: [1, 0.6, 0.27] });
+  for (const [i, x, y, p] of [[1, 12.3, 7.0, 5], [2, 21.3, 7.0, 5], [3, 28.9, 6.9, 5], [4, 36.4, 6.9, 5]]) b.lamp('sconce', x, y, 0.02, { id: 'wall' + i, yaw: 0, power: p * 1.6, range: 12, arm: 0.55, color: [1, 0.6, 0.27] });
   b.lamp('cage', 32.4, 6.7, 0.02, { group: 'mains', id: 'postern', power: 7 }); b.lamp('lantern', -7.4, 1.55, 18.2, { id: 'boat', power: 4 }); b.light({ id: 'balcony', pos: [4.2, Y2 + 2.75, 0.5], color: WARM, power: 1.4, breakable: true, hitR: 0.2 });
   b.lamp('street', 14.4, Y1, -23.4, { id: 'court1', yaw: 90, power: 30 }); b.lamp('street', 32.6, Y1, -22.4, { id: 'court2', yaw: -90, power: 26 }); b.lamp('sconce', 17.4, Y1 + 2.3, -16.62, { group: 'mains', yaw: 180, id: 'courtdoor', power: 3 }); b.lamp('cage', 34.65, Y3 + 3.3, -2.4, { id: 'station', power: 4.5 });
 }
