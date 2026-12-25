@@ -8,7 +8,10 @@ import { hdBuilder } from './layout';
 import { BakedLight } from './light';
 import { MeshBuilder, type Part, type V3 } from '../mesh';
 import { partGeometry } from '../toMesh';
+import type { Land } from './land';
+import type { Arch } from './arch';
 import type { HdProps, Placed, PropGroup } from './props';
+import later from './later.json'; /* props that a mission puts there while playing: fetched with the rest, or they would come late */
 
 export interface StaticMesh { key: string; /** the room or piece of ground it belongs to */ at: string; mesh: THREE.Mesh }
 /** `fn` with every new builder replaced by the fine one. */
@@ -17,8 +20,9 @@ export function withFine<X>(fn: () => X): X { const old = LevelBuilder.newMesh; 
 const CELL = 14;
 export class HdLevel {
   b: LevelBuilder; light: BakedLight; meshes: StaticMesh[] = []; /** things that block light, positions only */ casters: THREE.Mesh[] = []; cutCasters: StaticMesh[] = []; tris = 0; props: PropGroup[] = []; private placed: Placed[] = []; private wants: string[] = []; private ones = 0; private fineCache = new WeakMap<object, Map<string, THREE.BufferGeometry> | null>();
-  constructor(public level: Level, private lib: HdProps) {
+  constructor(public level: Level, private lib: HdProps, private land: Land | null = null, readonly arch: Arch | null = null) {
     this.b = withFine(() => hdBuilder(level.source!, (b) => {
+      if (land) (b as LevelBuilder & { hasLand?: (n: string) => boolean }).hasLand = (n) => land.leaves.has(n); // the classic mountains stay away where there are better ones
       const plain = b.prop.bind(b); b.prop = (name, x, y, z, yaw = 0, o) => {
         const c = b as unknown as { seed: number }, ps = lib.place(name, { seed: c.seed, ...o }); if (!ps) return plain(name, x, y, z, yaw, o); const t = o?.noshadow ? b.noshadow : b.detail; t.push([x, y, z], [0, yaw * Math.PI / 180, 0]); const m = t.m.clone() as unknown as THREE.Matrix4; t.pop(); c.seed++;
         const one = ps.some((p) => p.variant.far) ? ++this.ones : 0; for (const p of ps) this.placed.push({ one, name: p.name, variant: p.variant, on: (p.o.on ?? o?.on) !== false, m: m.clone().multiply(p.m), lo: [], hi: [], shadow: !o?.noshadow }); return b;
@@ -29,7 +33,7 @@ export class HdLevel {
         const lo = d.hinge === 'lo', e = lo ? -d.w / 2 : d.w / 2, m = new THREE.Matrix4().makeRotationY(axis === 'x' ? (lo ? 0 : Math.PI) : lo ? -Math.PI / 2 : Math.PI / 2).setPosition(axis === 'x' ? x + e : x, y, axis === 'x' ? z : z + e);
         two.forEach((q, k) => this.placed.push({ ...q!, on: true, m, lo: [], hi: [], shadow: true, from: new THREE.Vector3(d.w / 2, 1.05, (k ? -1 : 1) * (wall / 2 + 0.18)).applyMatrix4(m) })); return d;
       };
-    })); this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined; if (q) this.wants.push(...(lib.place(q.name, q.o) ?? []).map((p) => p.name)); }); this.light = new BakedLight(level, this.b);
+    })); this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined; if (q) this.wants.push(...(lib.place(q.name, q.o) ?? []).map((p) => p.name)); }); this.wants.push(...((later as Record<string, string[]>)[level.name.slice(0, 2)] ?? [])); this.light = new BakedLight(level, this.b); arch?.seat(this.light.layout, this.light.scene);
   }
   /** False if a prop could not be loaded: start again, it will then be left to classic. */
   async build(breath: () => Promise<unknown>): Promise<boolean> {
@@ -39,7 +43,7 @@ export class HdLevel {
     const cell = (key: string, at: string) => { const k = `${key}|${at}`; let c = cells.get(k); if (!c) cells.set(k, (c = { key, at, pos: [], nor: [], uv: [], lit: [], tint: [], idx: [] })); return c; };
     const caster = (x: number, z: number) => { const k = `${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`; let c = cast.get(k); if (!c) cast.set(k, (c = [])); return c; };
     const twice = b.doubled(); for (const [i, f] of b.faces.entries()) {
-      if (f.mat.startsWith('sky') || twice.has(i)) continue; const fm = [0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3, c = cell(f.mat, where(b.volAt(fm), fm[0], fm[2])), v = c.pos.length / 3, q = b.charts[f.chart];
+      if (f.mat.startsWith('sky') || twice.has(i)) continue; const fm = [0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3, vol = b.volAt(fm); if (this.arch && vol?.o.space === 'vent') { caster(f.a[0], f.a[2]).push(...f.a, ...f.b, ...f.c, ...f.a, ...f.c, ...f.d); continue; } /* built sheet metal is seen instead; this only throws shadows */ const c = cell(f.mat, where(vol, fm[0], fm[2])), v = c.pos.length / 3, q = b.charts[f.chart];
       [f.a, f.b, f.c, f.d].forEach((p, k) => { c.pos.push(...p); c.nor.push(...f.n); c.uv.push(...f.uv[k]); c.lit.push((q.x + 0.5 + f.l[k][0] * (q.tw - 1)) / lay.w, (q.y + 0.5 + f.l[k][1] * (q.th - 1)) / lay.h, -1, 0); c.tint.push(1); });
       c.idx.push(v, v + 1, v + 2, v, v + 2, v + 3); if (!isAlphaName(f.mat)) caster(f.a[0], f.a[2]).push(...f.a, ...f.b, ...f.c, ...f.a, ...f.c, ...f.d);
     }
@@ -48,7 +52,7 @@ export class HdLevel {
     const g = lay.grid, vols = new Map<number, ReturnType<LevelBuilder['volAt']>>(), volAt = (p: V3) => { const k = Math.round(p[0] * 4) * 73856093 ^ Math.round(p[1] * 4) * 19349663 ^ Math.round(p[2] * 4) * 83492791; let v = vols.get(k); if (v === undefined) vols.set(k, (v = b.volAt(p))); return v; };
     const spot: V3 = [0, 0, 0]; let done = 0;
     for (const [src, shadow] of [[b.detail, true], [b.noshadow, false]] as const) for (const [key, p] of src.parts) {
-      const n = p.pos.length / 3; if (!p.idx.length) continue; const map = new Map<string, { c: ReturnType<typeof cell>; m: Map<number, number> }>(), solid = shadow && !/#glow|#blend|#add/.test(key), cut = isAlphaName(key);
+      const n = p.pos.length / 3; if (!p.idx.length || (this.arch && key.startsWith('vent_seam'))) continue; const map = new Map<string, { c: ReturnType<typeof cell>; m: Map<number, number> }>(), solid = shadow && !/#glow|#blend|#add/.test(key), cut = isAlphaName(key);
       const at = new Float32Array(n * 3), home: string[] = []; for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) spot[k] = p.pos[i * 3 + k] + p.nor[i * 3 + k] * 0.12; const v = volAt(spot); home.push(where(v, spot[0], spot[2])); for (let k = 0; k < 3; k++) { let x = spot[k]; if (v) { const h = (v.max[k] - v.min[k]) / 2, s = Math.min(h, (k === 1 ? g.sy : g.sx) * 0.75); x = Math.min(v.max[k] - s, Math.max(v.min[k] + s, x)); } at[i * 3 + k] = x; } }
       for (let t = 0; t < p.idx.length; t += 3) {
         const x = p.pos[p.idx[t] * 3], z = p.pos[p.idx[t] * 3 + 2], ck = home[p.idx[t]]; let q = map.get(ck); if (!q) map.set(ck, (q = { c: cell(key, ck), m: new Map() })); const C = solid && !cut ? caster(x, z) : null;
@@ -67,16 +71,19 @@ export class HdLevel {
       const q = new THREE.BufferGeometry(), a = (name: string, d: number[], s: number) => q.setAttribute(name, new THREE.BufferAttribute(new Float32Array(d), s)); a('position', c.pos, 3); a('normal', c.nor, 3); a('uv', c.uv, 2); a('lit', c.lit, 4); a('tint', c.tint, 1); q.setIndex(c.idx); q.computeBoundingSphere(); q.computeBoundingBox();
       const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; m.name = c.key; this.meshes.push({ key: c.key, at: c.at, mesh: m }); this.tris += c.idx.length / 3; if (isAlphaName(c.key) && !/#blend|#add/.test(c.key)) this.cutCasters.push({ key: c.key, at: c.at, mesh: m });
     }
+    if (this.land) for (const p of this.land.meshes(lay.grid)) { this.meshes.push({ key: p.key, at: p.at, mesh: p.mesh }); this.tris += p.mesh.geometry.index!.count / 3; if (p.caster) this.casters.push(p.caster); }
+    if (this.arch) for (const p of this.arch.meshes()) { this.meshes.push({ key: 'arch', at: p.at, mesh: p.mesh }); this.tris += p.tris; }
     for (const c of cast.values()) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c), 3)); q.computeBoundingSphere(); const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; this.casters.push(m); }
     await this.light.load(); return true;
   }
   /** Finer shape for one mesh of a movable object, or null if nobody knows how to draw it finer. */
   fineOf(mesh: THREE.Object3D, key: string | undefined): THREE.BufferGeometry | null {
+    const gr = this.arch && mesh.parent && key ? this.level.grates.find((q) => q.group === mesh.parent) : null, own = gr && this.arch!.grille(gr.d.id, key!); if (own) return own;
     const g = mesh.parent, make = g?.userData.make as ((b: MeshBuilder) => void) | undefined; if (!g || !make || !key) return null; let m = this.fineCache.get(make);
     if (m === undefined) { try { const f = withFine(() => { const q = new FineBuilder(); make(q); return q; }); m = new Map([...f.parts].filter(([, p]) => p.idx.length).map(([k, p]: [string, Part]) => [k, partGeometry(p) as unknown as THREE.BufferGeometry])); } catch (e) { console.warn('finer shape failed', e); m = null; } this.fineCache.set(make, m); }
     return m?.get(key) ?? null;
   }
-  dispose() { this.light.dispose(); for (const m of this.meshes) m.mesh.geometry.dispose(); for (const m of this.casters) m.geometry.dispose(); for (const g of this.props) for (const l of g.lods) for (const q of l) { q.mesh.geometry.dispose(); q.mesh.dispose(); } }
+  dispose() { this.light.dispose(); this.arch?.dispose(); for (const m of this.meshes) m.mesh.geometry.dispose(); for (const m of this.casters) m.geometry.dispose(); for (const g of this.props) for (const l of g.lods) for (const q of l) { q.mesh.geometry.dispose(); q.mesh.dispose(); } }
   /** Which of the three sizes to draw from `d` metres away. */
   static lod(g: PropGroup, d: number) { const e = Math.max(0, d - g.r), k = e / Math.max(0.5, g.size), [a, b] = g.far ?? [3.5, 9], x = g.far ? e : k; return g.lods[Math.min(g.lods.length - 1, x < a ? 0 : x < b ? 1 : 2)] ?? []; }
 }

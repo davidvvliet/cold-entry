@@ -3,6 +3,7 @@ import { Level, Door, Grate, type Lamp, type SkyDef } from './world/level';
 import { LevelBuilder } from './world/builder';
 import { Player } from './actors/player';
 import { Npc, type NpcDef } from './actors/npc';
+import type { Pose } from './actors/characterModel';
 import { Pistol, type PistolOptions, type PistolContext, type PistolInput } from './weapon/pistol';
 import { Arms, LooseGun, type ArmsSave } from './weapon/arms';
 import { WORK, type GunName, type LongGun } from './weapon/longgun';
@@ -165,7 +166,7 @@ export class Game {
   frame(dt: number) {
     dt = Math.min(dt, 0.1); const inp = this.input, p = this.player;
     if (!this.paused) {
-      inp.pollPad(dt); const zoom = 1 - this.gun.ads * 0.35, s = 0.0011 * settings.sens * zoom; if (!p.dead && !this.over) { p.yaw -= inp.dx * s; p.pitch = Math.max(-1.52, Math.min(1.52, p.pitch - inp.dy * s * (settings.invert ? -1 : 1))); } this.look.dx += inp.dx * s; this.look.dy += inp.dy * s;
+      inp.pollPad(dt); const zoom = 1 - this.gun.ads * 0.2 /* as much as the picture narrows, like a scope in Counter-Strike */, s = 0.022 * Math.PI / 180 * settings.sens * zoom; if (!p.dead && !this.over) { p.yaw -= inp.dx * s; p.pitch = Math.max(-1.52, Math.min(1.52, p.pitch - inp.dy * s * (settings.invert ? -1 : 1))); } this.look.dx += inp.dx * s; this.look.dy += inp.dy * s;
       this.acc += dt * this.timeScale; let n = 0; while (this.acc >= DT && n < 14) { this.step(DT); this.acc -= DT; n++; } if (n >= 14) this.acc = 0;
     } inp.dx = inp.dy = 0; this.draw(dt, this.paused ? 1 : this.acc / DT);
   }
@@ -348,15 +349,15 @@ export class Game {
   dispose() { this.arms.dispose(); for (const l of this.loops) if (l.on) l.h.stop(0.3); this.loops = []; for (const h of this.endless) h.stop(0.3); this.endless = this.sirens = []; this.breath?.stop(0.2); this.hs?.stop(0.1); audio.setMuffle(0); for (let i = 0; i < 3; i++) { this.pipe.setSpot(i, null); this.pipe.setCast(i, null); } G.uFlash.value.setRGB(0, 0, 0); G.uPointCol.value.setRGB(0, 0, 0); for (const n of this.npcs) n.model.dispose(); this.level.dispose(); }
 }
 
-export interface Snapshot { time: number; vars: Record<string, unknown>; pos: V3; yaw: number; crouch: boolean; objectives: Objective[]; notes: string[]; npcs: Record<string, { dead: boolean; pos: V3; yaw: number; hidden: boolean; stop: number }>; doors: Record<string, { open: boolean; locked: boolean; swing: 1 | -1 }>; grates: string[]; lamps: { id: string; on: boolean; broken: boolean }[]; used: string[]; pistol: unknown; arms?: ArmsSave; weapon?: WeaponName; stats: Game['stats']; coins: number }
+export interface Snapshot { time: number; vars: Record<string, unknown>; pos: V3; yaw: number; crouch: boolean; objectives: Objective[]; notes: string[]; npcs: Record<string, { dead: boolean; pos: V3; yaw: number; hidden: boolean; stop: number; /** how he sat or stood when he died */ pose?: Pose }>; doors: Record<string, { open: boolean; locked: boolean; swing: 1 | -1 }>; grates: string[]; lamps: { id: string; on: boolean; broken: boolean }[]; used: string[]; pistol: unknown; arms?: ArmsSave; weapon?: WeaponName; stats: Game['stats']; coins: number }
 function snapshot(g: Game): Snapshot {
-  return structuredClone({ time: g.time, vars: g.vars, pos: g.player.pos.toArray() as V3, yaw: g.player.yaw, crouch: g.input.crouchOn, objectives: g.objectives, notes: g.notebook.notes, npcs: Object.fromEntries(g.npcs.map((n) => [n.id, { dead: n.dead, pos: n.pos.toArray() as V3, yaw: n.yaw, hidden: n.hidden, stop: n.stop }])), doors: Object.fromEntries(g.level.doors.map((d) => [d.d.id, { open: d.target > 0.5, locked: d.locked, swing: d.d.swing }])), grates: g.level.grates.filter((q) => q.open).map((q) => q.d.id), lamps: g.level.lamps.map((l) => ({ id: l.d.id, on: l.on, broken: l.broken })), used: g.interacts.filter((i) => i.done).map((i) => i.id), pistol: g.pistol.save(), arms: g.arms.save(), weapon: g.view.weapon, stats: g.stats, coins: g.coins });
+  return structuredClone({ time: g.time, vars: g.vars, pos: g.player.pos.toArray() as V3, yaw: g.player.yaw, crouch: g.input.crouchOn, objectives: g.objectives, notes: g.notebook.notes, npcs: Object.fromEntries(g.npcs.map((n) => [n.id, { dead: n.dead, pos: n.pos.toArray() as V3, yaw: n.yaw, hidden: n.hidden, stop: n.stop, pose: n.dead ? n.state.pose : undefined }])), doors: Object.fromEntries(g.level.doors.map((d) => [d.d.id, { open: d.target > 0.5, locked: d.locked, swing: d.d.swing }])), grates: g.level.grates.filter((q) => q.open).map((q) => q.d.id), lamps: g.level.lamps.map((l) => ({ id: l.d.id, on: l.on, broken: l.broken })), used: g.interacts.filter((i) => i.done).map((i) => i.id), pistol: g.pistol.save(), arms: g.arms.save(), weapon: g.view.weapon, stats: g.stats, coins: g.coins });
 }
 declare module './actors/npc' { interface Npc { prb?: Probe; lampFor?: { pos: THREE.Vector3; power: number } | null } }
 // restoring lives on the prototype to keep the class above readable
 (Game.prototype as unknown as { restore(s: Snapshot): void }).restore = function (this: Game, s: Snapshot) {
   s = structuredClone(s); /* vars: begin() set them before start(), and the mission holds on to that object */ this.objectives = s.objectives; this.notebook.notes = s.notes; this.stats = s.stats; this.coins = s.coins; this.player.place(new THREE.Vector3(...s.pos), s.yaw); this.input.crouchOn = s.crouch; this.pistol.restore(s.pistol); this.arms.restore(s.arms); this.view.long = this.arms.long; if (this.arms.long) this.view.prepare(this.arms.long.name); this.view.equip(s.weapon ?? 'pistol', true);
-  for (const n of [...this.npcs]) { const q = s.npcs[n.id]; if (!q) continue; if (q.dead) { n.pos.set(...q.pos); n.prev.copy(n.pos); n.yaw = n.prevYaw = q.yaw; n.mode = 'dead'; n.hidden = q.hidden; n.model.die('fall', 0); for (let i = 0; i < 90; i++) n.model.update(1 / 30, n.state); } else { n.stop = q.stop; const p = this.where(n.d.route[q.stop].p); n.pos.copy(p); n.prev.copy(p); } }
+  for (const n of [...this.npcs]) { const q = s.npcs[n.id]; if (!q) continue; if (q.dead) { n.pos.set(...q.pos); n.prev.copy(n.pos); n.yaw = n.prevYaw = q.yaw; n.mode = 'dead'; n.hidden = q.hidden; if (q.pose) { n.state.pose = q.pose; n.sync(1); n.model.update(1 / 60, n.state); } n.model.die('fall', 0); for (let i = 0; i < 90; i++) n.model.update(1 / 30, n.state); } else { n.stop = q.stop; const p = this.where(n.d.route[q.stop].p); n.pos.copy(p); n.prev.copy(p); } }
   for (const d of this.level.doors) { const q = s.doors[d.d.id]; if (q) { d.locked = q.locked; d.d.swing = q.swing; d.angle = d.target = q.open ? 1 : 0; d.place(); this.level.sound.closed.set(d.d.id, q.open ? 0 : d.d.metal ? 11 : 7); } } for (const q of this.level.grates) if (s.grates.includes(q.d.id) && !q.open) { q.setOpen(); this.level.sound.closed.set(q.d.id, 0); } for (const l of s.lamps) this.level.setLight(l.id, l.on, l.broken); for (const i of this.interacts) if (s.used.includes(i.id)) i.done = true; this.notebook.dirty = true;
 };
 export interface Game { restore(s: Snapshot): void }

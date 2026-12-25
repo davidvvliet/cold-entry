@@ -1,0 +1,5 @@
+{
+ "m1": ["car_lamps","car_wheel","number_plate","parked_car","photo_frame","safe_door","venetian_blind"],
+ "m2": ["m2_cabinet"],
+ "m3": ["clipboard","decanter_tray","m3_chair","m3_mirror_broken","m3_timer","m3_wreck","telephone"]
+}

@@ -19,7 +19,7 @@ export const flashPow = (x: number) => Math.pow(Math.max(0, x), 2.2);
 
 export class BakedLight {
   layout: HdLayout; rt: THREE.RenderTarget; ok = false; bytes = 0; version = 0;
-  private ind: Block[] = []; private dir: Block[] = []; private meshI: THREE.Mesh | null = null; private meshD: THREE.Mesh | null = null; private wI!: THREE.InstancedBufferAttribute; private wD!: THREE.InstancedBufferAttribute; private scene = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private dirty = true; private tex: THREE.Texture[] = [];
+  private ind: Block[] = []; private dir: Block[] = []; private meshI: THREE.Mesh | null = null; private meshD: THREE.Mesh | null = null; private wI!: THREE.InstancedBufferAttribute; private wD!: THREE.InstancedBufferAttribute; /** summed whenever it changes; others may add to it */ readonly scene = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private dirty = true; private tex: THREE.Texture[] = [];
   constructor(private level: Level, private b: LevelBuilder) { this.layout = hdLayout(b); const { w, h } = this.layout; this.rt = target(w, h, THREE.HalfFloatType, { count: 2, names: ['lit', 'way'] }); }
   get color() { return this.rt.textures[0]; }
   get way() { return this.rt.textures[1]; }
@@ -66,6 +66,7 @@ export class BakedLight {
     for (const l of this.level.lamps) { const k = this.dir.find((q) => q.name === l.d.id); if (!k || !k.n) continue; const w = ((l.d.flash ? strikes(this.level, layerOf(l.d)) : l.on) ? x * this.power(layerOf(l.d)) : 0) * (1 - (live.get(l.d.id) ?? 0)), c = l.d.flash ? fl : l.d.color; set(k, this.wD, c[0] * w, c[1] * w, c[2] * w); }
     if (ch) this.dirty = true;
   }
+  /** Something added to the scene has changed. */ touch() { this.dirty = true; }
   /** Sum the tiles again if anything changed. */
   update(r: THREE.WebGPURenderer): boolean { if (!this.dirty || !this.ok) return false; this.dirty = false; this.version++; r.setMRT(null); r.setRenderTarget(this.rt); const a = r.autoClear; r.autoClear = false; r.setClearColor(0x000000, 0); r.clear(true, false, false); r.render(this.scene, this.cam); r.autoClear = a; return true; }
   dispose() { this.rt.dispose(); for (const t of this.tex) t.dispose(); for (const m of [this.meshI, this.meshD]) { m?.geometry.dispose(); (m?.material as THREE.Material | undefined)?.dispose(); } }

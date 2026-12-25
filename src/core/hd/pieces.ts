@@ -1,7 +1,7 @@
 // Which realistic pieces stand for a prop that a mission asks for. Used by the game and by tools/hd-props/classic.ts, so that both make the same choice.
 // A stack, a row or a lamp on a cord is put together from single pieces: the classic function runs and tells what it places where, with the seed of the
 // mission, so each piece stands where its collision is. What does not fit the classic outline is not drawn: the classic prop stays.
-import { Matrix4, Vector3 } from 'three';
+import { Euler, Matrix4, Vector3 } from 'three';
 import { MeshBuilder, type V3 } from '../mesh';
 import { props as classic, propName, type PropFn } from '../../props/index';
 import harmless from './outlines.json';
@@ -40,6 +40,11 @@ RULES.bulb_bare = hung('bulb_bare', 0.5); RULES.pendant_industrial = hung('penda
 const leafy = (o: Opts) => { const b = new MeshBuilder(); classic.vase(b, o); return [...b.parts.keys()].some((k) => /leaf/.test(k)); };
 RULES.console_table = (o, l) => [{ name: 'console_table', o: {}, m: new Matrix4() }, ...l.kids.map((k) => (k.name === 'vase' && leafy(k.o) ? { ...k, o: { ...k.o, flowers: true } } : k)), ...(o.dressed !== false ? [{ name: 'desk_set', o: { part: 'sheets' }, m: at(0.02, 0.84, 0.03) }] : [])];
 RULES.grand_piano = (o) => [{ name: 'grand_piano', o: {}, m: new Matrix4() }, ...(o.stool !== false ? [{ name: 'grand_piano', o: { part: 'stool' }, m: at(0.05, 0, 1.36) }] : [])];
+/** Furniture thrown across a doorway, from pieces that are there anyway, each filling a collision box of the classic one: desk with boxes on it, open cabinet, mattress on end. */
+RULES.barricade = (_, l) => { const box = { w: 0.45, h: 0.32, d: 0.35 }, put = (name: string, o: Opts, x: number, y: number, z: number, r: [number, number, number]) => ({ name, o, m: new Matrix4().makeRotationFromEuler(new Euler(...r, 'YXZ')).setPosition(x, y, z) }), pile = (x: number, z: number, a: number) => put('paper_pile', { part: 'loose' }, x, 0.002, z, [0, a, 0]);
+  return [put('desk', {}, -0.35, 0, 0.02, [0, Math.PI + 0.05, 0]), put('cardboard_box', box, -0.82, 0.742, 0.06, [0, 0.12, 0]), put('cardboard_box', box, -0.32, 0.742, 0.0, [0, -0.1, 0]), put('cardboard_box', box, 0.16, 0.742, 0.05, [0, 0.2, 0]), { name: 'filing_cabinet', o: { part: 'cabinet', drawers: 4, n: 1, open: 2, out: 0.22 }, m: l.spots[1] }, { name: 'mattress', o: { part: 'mattress' }, m: l.spots[2] },
+    put('m3_chair', { down: true }, 0.3, 1.062, 0.0, [0, 0.35, 0]), put('m3_chair', { down: true }, 0.55, 0, 0.62, [0, -0.3, 0]), ...l.kids.filter((k) => k.name === 'binders'), pile(-0.5, 0.72, 0.7), pile(0.85, 0.95, 2.4)]; };
+RULES.banquet_set = (o, l) => [{ name: 'banquet_table', o: (o.l ?? 6) === 6 ? {} : { l: o.l }, m: new Matrix4() }, ...l.kids.filter((k) => k.name === 'banquet_chair')];      // the chairs as they were pushed back or knocked over
 RULES.vase = (_, l) => [{ name: 'vase', o: [...l.parts.keys()].some((k) => /leaf/.test(k)) ? { flowers: true } : {}, m: new Matrix4() }];
 /** Slats of one length, stretched along; as many as the height needs, turned as asked, the drawn-up ones flat on each other above the bottom rail. */
 RULES.venetian_blind = (o) => {

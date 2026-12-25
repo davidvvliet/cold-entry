@@ -1,0 +1,56 @@
+"""What lies in the ducts of each mission, and why; and the light behind each grille."""
+import numpy as np, math
+def V(*x): return np.array(x, float)
+X, Y, Z = np.eye(3)
+class Story:
+    keys = {}
+    def grille(s, g, J):
+        into = V(*g['into']); k = int(np.argmax(abs(into))); pos = V(*g['pos']); own = s.keys.get(g['id'], {}); room = g['room']
+        # where blades run: across the way to the light, so that it throws bars; upright grilles have level blades
+        run = own.get('run', 0 if k != 0 else 2); across = 3 - k - run
+        if 'pos' in own: key = V(*own['pos'])
+        else:   # a bright patch of floor below, or a lamp outside, a little to one side
+            near = sorted(J['lights'], key=lambda l: sum((np.array(l['pos']) - pos) ** 2)); t = (V(*near[0]['pos']) - pos) if near else V(1, 0, 1); t[k] = 0; t = t / (np.linalg.norm(t) + 1e-6); key = pos - into * (1.7 if k == 1 else 2.6) + t * .7 + (Y * .5 if k != 1 else 0)
+        m = (pos[across] - key[across]) / abs((pos - key) @ into); flat = k == 1; tilt = own.get('tilt', (35 if flat else 50) if m >= 0 else (145 if flat else 130))   # blades in a floor lie flatter, so that he sees the room between them as he crawls up
+        return dict(key=dict(pos=key.tolist(), size=own.get('size', .025), power=own.get('power', 4.2), color=own.get('color', [1, 1, 1])), blades=dict(run=run, across=across, pitch=own.get('pitch', .06), width=own.get('width', .034 if flat else .05), tilt=tilt, thick=.0015), probe=own.get('probe', (pos - into * 1.1).tolist()), gain=own.get('gain', 1))
+    def holes(s, d): pass
+    def dress(s, d): pass
+def lying(d, i, p, yaw):
+    """a bolt that fell on the sheet"""
+    a = V(math.cos(yaw), .05, math.sin(yaw)); a /= np.linalg.norm(a); d.turn(p + Y * .0050, a, [[0, -.0068], [.0052, -.0066], [.0058, -.006], [.0058, 0], [.0026, 0], [.0026, .016], [.0020, .0168], [0, .0168]], 10, 4, i, rand=.93)
+class Thunder(Story):
+    keys = {'loft': dict(pos=[51.35, 4.75, 1.2], power=13, size=.03, gain=2.4, probe=[50.5, 3.2, 3.6]), 'loft_eq': dict(pos=[50.85, 1.45, 8.75], power=11, size=.014, probe=[50.8, 1.5, 8.4]),
+            'loft_co': dict(pos=[53.15, 1.15, 11.25], power=12, size=.014, probe=[53.5, 1.5, 11.7]), 'loft_or': dict(pos=[56.95, 1.5, 15.35], power=12, size=.015, probe=[56.8, 1.5, 15.2])}
+    def holes(s, d): s.c = d.branch(0, 0, -1, (8.93, 3.56)); d.flats.append(((0, 1, 50.0), (10.27, 3.52), .23, .17))
+    def dress(s, d):
+        r = np.random.default_rng(12); C = 10   # card
+        # which way the air goes, sprayed on before the duct was put up; the stamp of the mill
+        d.paint(0, 0, -1, (7.05, 3.60), 1, .40, .086, (0, 1536, 1024, 1756)); d.paint(0, 0, -1, (7.36, 3.598), 1, .118, .072, (640, 1760, 1000, 1980))
+        d.paint(0, 0, 1, (7.35, 3.87), -1, .30, .033, (0, 1892, 640, 1962)); d.paint(1, 2, 1, (53.9, 3.86), 1, .30, .033, (0, 1892, 640, 1962))
+        # the cover for cleaning. Somebody undid it from in here: one bolt is missing and lies below
+        d.plate(0, 0, 1, (10.27, 3.52), .46, .34); d.paint(0, 0, 1, (10.27, 3.29), -1, .23, .047, (0, 1760, 640, 1890)); lying(d, 0, V(50.13, 3.0, 10.05), .7); lying(d, 0, V(50.09, 3.0, 10.41), 2.4); lying(d, 1, V(52.35, 3.0, 12.02), 1.2)
+        # someone was here before: a thin line taped along the top corner, from the louvre to a button microphone over the officer's desk
+        def line(a, b, off, seg, n):
+            t = np.linspace(0, 1, n); L = np.linalg.norm(b - a); q = a + (b - a) * t[:, None]; ph = t * L / .74; q = q - Y * (.026 * np.sin(np.pi * (ph % 1)) ** 2 * (1 + .5 * np.sin(np.floor(ph) * 2.4)))[:, None]; ax = d.segs[seg]['ax']; j = np.array(d.segs[seg]['joints']); near = np.exp(-(np.min(abs(q[:, ax:ax + 1] - j[None]), 1) / .035) ** 2); q = q + off * (near * .030)[:, None]; d.tube(q, .0021, 7, seg, n=6)
+            for m in range(int(L / .74) + 1): p = a + (b - a) * min(1, m * .74 / L); w = d.segs[seg]; side = (b - a) / L; up = np.cross(Y, side); up = off if abs(up @ off) > .5 else up; d.card(p + off * .0046, np.cross(Y, off), Y, .030, .062, (1024, 1536, 1536, 1696), seg, cls=C, bend=.0030, n=5)
+        line(V(50.012, 3.905, 5.02), V(50.012, 3.905, 12.18), X, 0, 170); line(V(50.02, 3.905, 12.188), V(56.88, 3.905, 12.188), -Z, 1, 170); line(V(56.888, 3.905, 12.2), V(56.888, 3.905, 14.55), -X, 2, 60)
+        q = np.array([[56.888, 3.905, 14.55], [56.889, 3.86, 14.60], [56.890, 3.5, 14.615], [56.889, 3.12, 14.60], [56.878, 3.022, 14.62], [56.855, 3.010, 14.66], [56.838, 3.012, 14.72], [56.825, 3.010, 14.76]]); t = np.linspace(0, 7, 60); d.tube(np.stack([np.interp(t, np.arange(8), q[:, c]) for c in range(3)], 1), .0021, 7, 2, n=6); a = V(-.95, .22, .2); a /= np.linalg.norm(a); d.turn(V(56.825, 3.010, 14.76), a, [[0, 0], [.0062, .0005], [.0070, .002], [.0070, .015], [.0062, .017], [.0055, .0165], [0, .0160]], 18, 5, 2, rand=.7); d.card(V(56.852, 3.0095, 14.668), V(1, 0, -1), V(1, 0, 1), .028, .055, (1024, 1536, 1536, 1696), 2, cls=C, bend=.004, n=5)
+        # he smoked while he listened
+        for p, y in ((V(56.06, 3.0, 14.17), .4), (V(56.13, 3.0, 14.21), 2.0)): a = V(math.cos(y), .03, math.sin(y)); d.turn(p + Y * .0042, a, [[0, -.013], [.0036, -.0128], [.0040, -.012], [.0040, .009], [.0031, .0135], [.0014, .0155], [0, .0155]], 14, 8, 2, rand=.94)
+        d.card(V(56.10, 3.0022, 14.19), X, -Z, .11, .10, (1536, 1536, 1792, 1792), 2, cls=C, n=4)
+        # a moth that came for the light; needles and grit the wind brought in
+        d.card(V(52.93, 3.0075, 11.43), V(1, 0, .5), V(.5, 0, -1), .052, .052, (1024, 1024, 1536, 1536), 1, cls=C, bend=-.003, n=6, rand=.4); d.card(V(50.72, 3.006, 7.38), V(-.4, 0, 1), V(1, 0, .4), .040, .040, (1024, 1024, 1536, 1536), 0, cls=C, bend=-.002, n=6, rand=.7)
+        for z, x, w, y in ((5.24, 50.30, .34, .2), (5.33, 50.72, .38, 1.9), (5.72, 50.16, .28, 3.0), (6.02, 50.84, .26, 4.4), (6.44, 50.1, .22, .9)): d.card(V(x, 3.0045, z), V(math.cos(y), 0, math.sin(y)), V(math.sin(y), 0, -math.cos(y)), w, w, (1536, 1024, 2048, 1536), 0, cls=C, wave=.002, n=5)
+        # fluff where the air slows down: behind the joints, in the corners, at the end
+        q = np.random.default_rng(41)   # no two alike, and only half of the places
+        def fl(i, x, z, w):
+            if q.random() < .5: return
+            w *= q.choice([.35, .6, 1., 1.25], p=[.35, .3, .25, .1]); d.card(V(x, 3.0 + w * .10, z), V(math.cos(x * 9 + z * 7), 0, math.sin(x * 9 + z * 7)), V(math.sin(x * 9 + z * 7), .1, -math.cos(x * 9 + z * 7)), w, w * q.uniform(.32, .95), ((0, 1024, 512, 1536), (512, 1024, 1024, 1536), (512, 1024, 0, 1536), (1024, 1536, 512, 1024))[q.integers(4)], i, cls=C, bend=w * .16, n=6, rand=q.random())
+        for z in (6.56, 6.6, 9.57, 9.62, 11.07, 11.9, 12.1): fl(0, 50.06 + r.uniform(0, .06), z + r.uniform(-.02, .03), r.uniform(.07, .15)); fl(0, 50.93 - r.uniform(0, .05), z + r.uniform(-.02, .03), r.uniform(.05, .13))
+        for x in (50.1, 50.16, 51.58, 52.0, 54.58, 54.9, 55.6): fl(1, x + r.uniform(-.02, .03), 12.13 - r.uniform(0, .04), r.uniform(.07, .16)); (fl(1, x + 1.1 + r.uniform(-.02, .03), 11.26 + r.uniform(0, .04), r.uniform(.05, .12)) if x < 54.5 else 0)
+        for z in (12.76, 13.2, 14.27, 15.6, 15.8, 15.83): fl(2, 55.98 + r.uniform(0, .04), z, r.uniform(.07, .17)); fl(2, 56.83 - r.uniform(0, .04), z + .03, r.uniform(.06, .15))
+        web = lambda i, c, a, b, w: d.card(c + (a + b) * w / 2, a, -b, w, w, (0, 0, 1024, 1024), i, cls=C, bend=.03 * w, n=8, wave=.006)
+        web(0, V(50.0, 4, 11.06), X, -Y, .34); web(0, V(51, 4, 9.56), -X, -Y, .26); web(1, V(50.02, 4, 12.18), X, -Y, .42); web(1, V(54.55, 4, 12.2), -Z, -Y, .30); web(1, V(51.55, 4, 11.2), Z, -Y, .22); web(2, V(55.9, 4, 15.88), X, -Y, .46); web(2, V(56.9, 4, 15.86), -X, -Y, .38); web(2, V(56.9, 4, 14.25), -X, -Y, .25); web(0, V(50, 4, 5.07), X, -Y, .24)
+        d.card(V(56.4, 3.80, 15.80), X, Y, .92, .42, (1024, 0, 2048, 1024), 2, cls=C, bend=.05, n=9, wave=.012); d.card(V(50.36, 3.86, 12.02), V(1, 0, -.35), Y, .62, .30, (1024, 0, 2048, 1024), 1, cls=C, bend=.05, n=8, wave=.01)
+ALL = {'m2_thunder': Thunder}
+of = lambda id: ALL.get(id, Story)()

@@ -5,6 +5,13 @@ The player switches between them at any moment (key **H**, and in Settings), in 
 
 Order of work: classic comes first and is never broken or delayed by this. The realistic mode is built in a separate checkout (`~/Developer/cold-entry-hd`, branch `hd`, dev server on port 5200) and merged when it is stable.
 
+## The bar: assets, not only light
+Everything in the realistic mode must look real by itself: every object, surface, garment and weapon, down to the inside of the ventilation ducts. The player should feel they are really crawling through them. Good light on a plain box is not enough. Classic keeps its simplified assets.
+- Judge at the distance the player sees it: ducts, desks and doors from 30-50 cm.
+- Every piece has thickness, joints, fixings and wear with a cause. No two neighbours are identical.
+- Dark places stay dark, but shapes and glints can be read once the eye has adapted.
+- Thunder sets the standard; the other missions are held to it before they are released.
+
 ## Rules
 1. **The simulation does not know which mode is on.** Physics, navigation, sound, guards, gun and mission scripts are shared and identical. Guards judge light from the same baked probes in both modes, so the realistic picture must show the same light and dark: same lamps, same positions, same colours, same power. Dark enough to hide in classic is dark enough to hide in realistic.
 2. **Everything visible is declared once.** Levels stay in `build(b)`. The realistic level view is a second set of meshes made from the same declarations, with finer geometry and materials. Silhouettes that matter to play (cover, gaps, sight lines) match the collision within 3 cm.
@@ -42,7 +49,7 @@ Realism lives in cloth weight, folds, straps, stitching, scuffed rubber, wet lea
 2. Every edge has a bevel (0.5-1 mm machined metal, 2-4 mm moulded parts, more on wood and stone), hardened and weighted normals. Vertex colour carries masks: R occlusion, G edge wear, B grime, A tint. Wear only where hands, feet, water or friction would cause it.
 3. The weapon is where every other piece fails: it must take the room's light and shadows, with the finest texture in the game on worn metal, sleeves and fingers. Own depth range, narrower lens; no occlusion, blur or fog on it.
 4. Soldiers: folds modelled into the cloth at knee and elbow, separate curved plates, pouches, helmet and filters, hands fixed to the rifle, feet driven by distance walked. Nobody has shown a convincing slow guard walk yet; we should.
-5. Exposure darkens fast and brightens slowly. Bloom at most 0.09. Vignette at most 0.2. Night is dark: haze must not lift the blacks.
+5. Exposure darkens fast and brightens slowly. Where the whole view is dark (ducts, not a dim room) the eye opens up to ten times, over about eight seconds, with less colour, bluish, and more grain; back in the light it closes in half a second. It goes by the mean light of the view, so a dark corner beside a lamp stays dark. Under the open sky it opens 2.6 times at most, and a toe in the curve keeps the darkest tenth black. Never brighten a dark place to make up for a still taken before the eye has opened (`meterFn` in passes.ts). Bloom at most 0.09. Vignette at most 0.2. Night is dark: haze must not lift the blacks.
 6. Rain stops under roofs (cover map from above), snow tracks go into a depth texture, drops and flakes are lit by lamps.
 7. Fewer than 600 draw calls a view, at most about 2.3 million shaded pixels, shaders warmed up while loading, lamps go to zero intensity and are never made invisible (that recompiles shaders).
 8. Fake-look checklist before anything is called done: weapon ignoring the room's light, missing contact shadows, wear without a cause, texture on everything, greyish colour, sharp edges, uniform density of detail, haze, bloom, teal and orange, night too bright.
@@ -79,6 +86,8 @@ The game knows nothing of the mode: missions, guards and colliders are written o
 |---|---|---|
 | Material | `public/hd/materials.json`, pictures in `public/hd/tex` (KTX2, made by `tools/hd-textures`) | Key is the classic material name. `size`: metres one tile covers. `normalXY`, `orm` (occlusion, roughness, metal), `detail` with `detailSize` and `detailStrength`: fine relief for looking closely. `coat`: varnish or wax. `sheen`: cloth. `stochastic`: hides the repeat. `by`: other pictures for one mission, for writing in the language of the place. `reflect`: share of light a surface throws back, for white paint and tiles |
 | Prop | `public/hd/props/*.glb` and `index.json`, made by `tools/hd-props` | Same name, origin and size as the classic prop; three sizes by distance |
+| Ducts | `public/hd/arch/<mission>.bin` and five shared pictures, made by `tools/hd-arch` (`export.mts`, `ducts.py`, `stories.py`, `textures.py`), read by `arch.ts` | Take the place of walls and ribs in every volume with space `vent`, which stay as shadow casters. The bake holds nothing usable there, so they shade themselves (`gL.a = -1`): spread light from a small map per run, bars of light through the blades worked out in the shader, both as strong as the game's own light in the room behind each grille (`Arch.frame`). Only the picture; guards judge by the classic light. `reference.py` path-traces the same scene for comparison |
+| Landscape | `public/hd/land/<mission>.bin`, made by `tools/hd-land` (`classic.mts`, `m2.py`, `far.py`, `pack.mjs`), read by `land.ts` | Takes the place of the pieces a mission draws with `land(b, name, ...)`, which nobody can touch. Without the file the classic ground stays. `open.mts` checks that nothing stands where one can be, `skyline.mjs` that men are seen against the same outline |
 | Person | `public/hd/people`, made by `tools/hd-people` | By outfit; the classic skeleton moves them |
 | Gun in the hand | `public/hd/weapon` (`src/weapon/hdWeapon.ts`) | Guns carried by others: `public/hd/guns` |
 | Finer edges and shapes of the map | `src/core/hd/fine.ts` | Made from the level while loading; no work in the mission |

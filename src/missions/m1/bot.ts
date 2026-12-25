@@ -7,7 +7,7 @@ import { ROOF, GY } from './shell';
 type G = Generator<unknown, void, unknown>;
 export function* bot(g: Game, b: Bot): G {
   const route = typeof location === 'undefined' ? 'careful' : new URLSearchParams(location.search).get('plan') ?? 'careful'; b.say('route ' + route);
-  yield* answering(g, b, { careful, kill, silence, reckless, watch }[route]!(g, b));
+  const way = { careful, kill, silence, reckless, watch }[route]; if (!way) throw new Error(`m1 has no route "${route}"`); yield* answering(g, b, way(g, b));
 }
 /** Whatever the plan, answer when the dead man's tune plays. */
 function* answering(g: Game, b: Bot, plan: G): G {
@@ -61,10 +61,15 @@ function* suite(g: Game, b: Bot): G {
   yield* b.to([2.2, 0, 8.9], { mode: 'crouch' }); yield* b.to([2.2, 0.2, 10.5], { mode: 'crouch' }); yield* b.to([4, 0.2, 10.5], { mode: 'crouch' }); yield* b.wait(() => at(g, 'weiss', 'w_south', 3), 90); yield* b.to([8.6, 0.2, 10.5], { mode: 'crouch' }); yield* b.to([8.6, 0, 11.8], { mode: 'crouch' });
   yield* b.go([3.9, 0, 12.2], { mode: 'crouch' }); yield* b.climb([2.8, 1.32, 12.75]); yield* b.climb([3, 1.72, 13.6], { near: 0.12 }); yield* b.look([3.6, 3.4, 13.6]); yield* b.climb([3.9, 2.9, 13.6]); b.say('back in the duct');
 }
+/** Up to the grille over the corridor, and across it when there is nobody under it, nobody walking towards it, and nobody getting up behind the control room door. */
+function* overCorridor(g: Game, b: Bot): G {
+  yield* b.to([26.1, 3, 18.2], { mode: 'crouch' }); const near = (n: Game['npcs'][number]) => { if (n.dead || n.pos.y < -1) return false; const dx = 26.1 - n.pos.x, dz = 20.8 - n.pos.z, d = Math.hypot(dx, dz), to = (-Math.sin(n.yaw) * dx - Math.cos(n.yaw) * dz) / (d || 1); return d < 3 || n.state.speed > 0.2 && d < (to > 0.2 ? 8 : 4.5); };
+  yield* b.wait(() => !g.npcs.some(near), 90); yield* b.to([26.1, 3, 21], { mode: 'crouch' });
+}
 /** Through the ceiling of the control room while Hoff is at the coffee machine; Brandt watches his pictures. */
 function* key(g: Game, b: Bot): G {
-  yield* b.to([26.1, 3, 13.6], { mode: 'crouch' }); /* the corridor lights the duct through the grille: not over a man's head */ yield* b.wait(() => g.npcs.every((n) => n.dead || n.pos.y < -1 || n.pos.z < 18.5 || n.pos.z > 23.2 || Math.abs(n.pos.x - 26.1) > 7), 60); yield* b.to([26.1, 3, 21], { mode: 'crouch' }); yield* b.to([28.4, 3, 21], { mode: 'crouch' }); yield* b.to([28.4, 3, 25.2], { mode: 'crouch' }); yield* b.to([31.1, 3, 25.2], { mode: 'crouch' }); b.say('over the control room');
-  yield* b.wait(() => g.get('hoff')!.pos.z < 20 && g.get('hoff')!.pos.distanceTo(g.where('h_coffee')) > 3 && (g.get('ruhl')!.dead || g.get('ruhl')!.pos.x < 24.5 && g.get('ruhl')!.stop % 4 !== 2), 330); yield* b.use([31.98, 2.7, 25.2], () => grate(g, 'gCtrl').open); yield* b.to([31.98, 1.6, 25.2], { mode: 'crouch' }); yield* b.wait(0.3); yield* b.to([31.6, 0, 26.6], { mode: 'crouch' }); yield* b.use([32.42, 1.53, 26.95], () => m().v.key); b.say('lift key'); yield* clearGoods(g, b);
+  yield* b.to([26.1, 3, 13.6], { mode: 'crouch' }); /* the corridor lights the duct through the grille: not over a man's head */ yield* overCorridor(g, b); yield* b.to([28.4, 3, 21], { mode: 'crouch' }); yield* b.to([28.4, 3, 25.2], { mode: 'crouch' }); yield* b.to([31.1, 3, 25.2], { mode: 'crouch' }); b.say('over the control room');
+  yield* b.wait(() => g.get('hoff')!.pos.z < 20 && g.get('hoff')!.pos.distanceTo(g.where('h_coffee')) > 3 && (g.get('ruhl')!.dead || (g.get('ruhl')!.stop % 4 === 3 && g.get('ruhl')!.pos.x < 24.5 || g.get('ruhl')!.stop % 4 === 0)), 330); /* he walks through on the third leg of his lap and looks in: be out again long before */ yield* b.use([31.98, 2.7, 25.2], () => grate(g, 'gCtrl').open); yield* b.to([31.98, 1.6, 25.2], { mode: 'crouch' }); yield* b.wait(0.3); yield* b.to([31.6, 0, 26.6], { mode: 'crouch' }); yield* b.use([32.42, 1.53, 26.95], () => m().v.key); b.say('lift key'); yield* clearGoods(g, b);
   yield* b.go([33.6, 0, 28.2], { mode: 'walk' }); yield* shut(g, b, 'ctrlE');
 }
 /** Dorn in the washroom, his radio, his tune. */

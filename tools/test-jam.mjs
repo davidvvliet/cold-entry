@@ -1,0 +1,16 @@
+// node tools/test-jam.mjs [--pics folder]   Jams the pistol and a captured gun in the real game and clears them with the real X key, standing, walking, crouched, aiming. PORT picks the dev server.
+import { chromium } from 'playwright'; import sharp from 'sharp'; import { mkdirSync } from 'node:fs'; import { slot } from './slot.mjs'; await slot('browser', 2);
+const a = process.argv.slice(2), dir = a.includes('--pics') ? a[a.indexOf('--pics') + 1] : null; if (dir) mkdirSync(dir, { recursive: true });
+const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] }); let bad = 0; const ok = (n, v, x = '') => { console.log(v ? '  ok  ' : '  BAD ', n, x); if (!v) bad++; };
+try {
+  const pg = await br.newPage({ viewport: { width: 960, height: 540 } }); pg.on('pageerror', (e) => { console.log('[pageerror]', e.message); bad++; });
+  await pg.goto(`http://localhost:${process.env.PORT ?? 5199}/cold-entry/?auto=m2_thunder&manual=1&classic=1`); await pg.waitForFunction('window.ready', null, { timeout: 120000 });
+  await pg.evaluate(() => { const { game: g, input } = window.ce; input.locked = true; g.hurtPlayer = () => {}; g.alarm = () => {}; for (const n of g.npcs) { n.frozen = true; n.d.passive = true; } window.run = (s) => { let top = 0; for (let t = 0; t < s; t += 1 / 60) { window.ce.advance(1 / 60); g.draw(1 / 60, 1); top = Math.max(top, g.gun.slide); } return top; }; window.run(1); });
+  const run = (s) => pg.evaluate((s) => window.run(s), s), state = () => pg.evaluate(() => window.ce.game.gun.state), force = (j) => pg.evaluate((j) => window.ce.game.gun.force(j), j), fired = () => pg.evaluate(() => window.ce.game.stats.shots);
+  const round = async (gun, jams) => { for (const j of jams) for (const [how, keys] of [['standing', []], ['walking', ['w']], ['crouched', ['Control']], ['X hammered', []]]) {
+    for (const k of keys) await pg.keyboard.down(k); await run(0.3); await force(j); const was = await state(); let top = 0; await pg.keyboard.press('x'); if (how === 'X hammered') { top = await run(0.15); await pg.keyboard.press('x'); } top = Math.max(top, await run(2.6)); for (const k of keys) await pg.keyboard.up(k); const now = await state(), n0 = await fired();
+    await pg.evaluate(() => { const i = window.ce.input; i.press('fire'); }); await run(0.6); const n1 = await fired(); ok(`${gun}, ${j}, ${how}`, was === j && now === 'ready' && top > 0.95 && n1 > n0, `${was} -> ${now}, slide back ${top.toFixed(2)}, shots after it ${n1 - n0}`); await pg.evaluate(() => { const g = window.ce.game.gun; g.magIn = Math.max(g.magIn ?? 0, 8); }); await run(0.3); } };
+  await round('pistol', ['stovepipe', 'dud', 'ftf']);
+  if (dir) for (const j of ['stovepipe', 'ftf']) { await force(j); await run(0.05); const im = []; im.push(await pg.screenshot()); await pg.keyboard.press('x'); for (let k = 0; k < 15; k++) { await run(0.09); im.push(await pg.screenshot()); } await sharp({ create: { width: 1920, height: 1080, channels: 3, background: '#000' } }).composite(await Promise.all(im.map(async (b, k) => ({ input: await sharp(b).resize(480, 270).png().toBuffer(), left: (k % 4) * 480, top: Math.floor(k / 4) * 270 })))).png().toFile(`${dir}/${j}.png`); }
+} finally { await br.close(); }
+console.log(bad ? `${bad} BAD` : 'all good'); process.exit(bad ? 1 : 0);

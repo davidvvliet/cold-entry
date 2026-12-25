@@ -23,6 +23,7 @@ export class Pipeline {
   /** 0..1 red-dark edge when hurt */ hurt = 0;
   /** 0..1 whole-screen soft darkening (death, near miss) */ dim = 0;
   brightness = 1;
+  /** whether a stopped picture would go unnoticed just now: nobody moves, turns, aims or shoots, and no one is after him */ calm: () => boolean = () => false;
   mode: PictureMode = 'classic'; real: RealView | null = null; /** short fade while the picture changes, on top of `fade` */ modeFade = 1;
   /** who throws a shadow and from which lamp, as last given to `setCast` */ casts: ({ lamp: THREE.Vector3; power: number; center: THREE.Vector3; radius: number; obj: THREE.Object3D } | null)[] = Array(MAX_CASTS).fill(null);
   width = 640; height = 360;

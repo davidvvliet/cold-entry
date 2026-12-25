@@ -5,7 +5,7 @@ import { B, BONES, NB, PARENT, Rig, Springs, basisQ, clamp, eq, limbFrom, mix, r
 import { bodyFor, type Body } from './charGeo';
 import { gear, gearAtlas, type GearName } from './charGear';
 import { GUN, GUN_MAT, gunGeometry, type GunName, type GunSpec } from '../weapon/guns';
-import { C, CAPTIVE, NC, PROP, poseTargets } from './charPoses';
+import { C, CAPTIVE, NC, PROP, SEATS, poseTargets } from './charPoses';
 import { R, RN, Ragdoll } from './charRagdoll';
 import { WOUNDS } from './charWounds';
 
@@ -24,7 +24,7 @@ const TAU = Math.PI * 2, wrap = (a: number) => a - TAU * Math.round(a / TAU);
 /** what must not come to lie on a dropped gun, and how far from its axis */ const UNDER: [number, number][] = [[R.neck, 0.17], [R.shL, 0.19], [R.shR, 0.19], [R.hipL, 0.21], [R.hipR, 0.21], [R.knL, 0.13], [R.knR, 0.13], [R.elL, 0.1], [R.elR, 0.1]];
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
-const a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), a6 = V(), pole = V(), q1 = Q(), q2 = Q(), q3 = Q(), q4 = Q(), invG = Q();
+const a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), a6 = V(), a7 = V(), pole = V(), q1 = Q(), q2 = Q(), q3 = Q(), q4 = Q(), invG = Q();
 
 interface Foot { /** where the flat foot stands: world */ x: number; y: number; z: number; yaw: number; sw: boolean; s: number; dur: number; fx: number; fy: number; fz: number; fyaw: number; /** heel up positive */ pitch: number; lift: number; auto: boolean; /** no two steps land alike: sideways, forward, turned */ jx: number; jz: number; ja: number; /** heel height it left the ground with */ fp: number }
 interface Kick { x: number; v: number }
@@ -117,9 +117,14 @@ export class CharacterModel {
   private coughT = 9;
   die(kind: 'head' | 'chest' | 'choke' | 'fall', dirLocal: number) {
     if (this.dead) return; if (this.first) this.update(1 / 60, { speed: 0, pose: 'stand', lookYaw: 0, lookPitch: 0, alert: 0, aimPitch: 0 });
-    this.dead = true; this.deathTime = 0; this.kind = kind; this.deathDir = dirLocal + (Math.random() - 0.5) * 0.7; const seated = this.m.x[M.pose] > 0.5 && this.pt.x[C.py] < this.rig.hipH * 0.75;
+    this.dead = true; this.deathTime = 0; this.kind = kind; this.deathDir = dirLocal + (Math.random() - 0.5) * 0.7; const seated = this.m.x[M.pose] > 0.5 && this.pt.x[C.py] < this.rig.hipH * 0.75; this.sat = seated && SEATS.has(this.posed);
     this.pre = seated ? 0 : kind === 'chest' ? (this.hitDir = this.left ? -dirLocal : dirLocal, this.hit.v += 17, 0.09 + Math.random() * 0.1) : kind === 'choke' ? 0.42 : 0; if (this.lens) this.lens.visible = false; this.footstep = false;
     this.lastG.copy(this.group.position); this.lastGY = this.group.rotation.y; if (this.pre === 0) this.goLimp();
+  }
+  /** He died on a chair: he goes over the table in front of him, or, where there is none, off the chair to the side. */ private sat = false; private posed: Pose = 'stand';
+  /** Height of whatever stands in front of a seated man between his lap and his chin, or 0. */
+  private table(fx: number, fz: number): number {
+    if (!this.collide) return 0; const g = this.group.position, p = a7; for (let y = 1.02; y > 0.5; y -= 0.03) for (const far of [0.42, 0.56]) { p.set(g.x + fx * far, g.y + y, g.z + fz * far); const x = p.x, z = p.z; this.collide(p, 0.03); if (Math.hypot(p.x - x, p.z - z) > 0.004 || Math.abs(p.y - g.y - y) > 0.004) return y + 0.03; } return 0;
   }
   private hand = new THREE.Vector3();
   /** The hand that holds him, or null. Copied: the caller's vector is anybody's a moment later. */
@@ -138,7 +143,7 @@ export class CharacterModel {
     if (this.left) { const g = this.group, r = g.rotation; this.at.position.set(-g.position.x, g.position.y, g.position.z); this.at.rotation.set(r.x, -r.y, -r.z, r.order); s = { ...s, lookYaw: -s.lookYaw, strafe: -(s.strafe ?? 0) }; }
     const m = this.m, T = m.t, x = m.x, g = this.at, rig = this.rig, first = this.first, H = rig.hipH; let yaw = g.rotation.y;
     const captive = CAPTIVE.has(s.pose), posing = s.pose !== 'stand' && (captive || s.alert < 0.35) && s.speed < 0.25 ? 1 : 0, wpn = this.wk;
-    if (posing && !dying) poseTargets(s.pose, this.pt.t, this.time, H, this.coughT < 1.5 ? 1 : 0);
+    if (posing && !dying) this.posed = s.pose; if (posing && !dying) poseTargets(s.pose, this.pt.t, this.time, H, this.coughT < 1.5 ? 1 : 0);
     if (posing && (first || x[M.pose] < 0.02)) this.pt.snap(); this.pt.step(dt);
     // ---- motion of the body through the world
     if (first) { this.prev.copy(g.position); this.prevYaw = yaw; }
@@ -420,8 +425,11 @@ export class CharacterModel {
     D(R.shL, R.shR); D(R.neck, R.shL); D(R.neck, R.shR); D(R.hipL, R.hipR); const tor = rd(B.uarmL, B.thighL), torX = Math.hypot(tor, rig.rest[B.uarmL].x - rig.rest[B.thighR].x), nh = rd(B.neck, B.thighL);
     d.dist(R.shL, R.hipL, tor * 0.84, tor * 1.02, 0.9); d.dist(R.shR, R.hipR, tor * 0.84, tor * 1.02, 0.9); d.dist(R.shL, R.hipR, torX * 0.88, torX * 1.02, 0.9); d.dist(R.shR, R.hipL, torX * 0.88, torX * 1.02, 0.9); d.dist(R.neck, R.hipL, nh * 0.86, nh * 1.01); d.dist(R.neck, R.hipR, nh * 0.86, nh * 1.01);
     for (const [sh, el, wr, l, osh] of [[R.shL, R.elL, R.wrL, rig.armL, R.shR], [R.shR, R.elR, R.wrR, rig.armR, R.shL]] as const) { d.dist(sh, el, l.l1, l.l1); d.dist(el, wr, l.l2, l.l2); d.dist(sh, wr, 0.2, (l.l1 + l.l2) * 0.985); d.dist(el, osh, 0.34, 9, 0.5); }
-    for (const [hp, kn, an, to, l, okn, ohp] of [[R.hipL, R.knL, R.anL, R.toeL, rig.legL, R.knR, R.hipR], [R.hipR, R.knR, R.anR, R.toeR, rig.legR, R.knL, R.hipL]] as const) { d.dist(hp, kn, l.l1, l.l1); d.dist(kn, an, l.l2, l.l2); { const L = d.dist(hp, an, 0.36, (l.l1 + l.l2) * 0.99, 1, 0.5 + Math.random() * 0.3); L.push(L[3]); d.legs.push(L); } d.dist(kn, okn, 0.13, 0.62, 0.5); d.dist(kn, ohp, 0.3, 9, 0.6); D(an, to); d.dist(kn, to, l.l2 * 0.98, l.l2 * 1.13, 0.7); const sh = hp === R.hipL ? R.shL : R.shR; d.dist(sh, kn, 0.45, 9, 0.6, 0.7 + Math.random() * 0.13); }
-    { const to = k === 'choke' ? a + rnd() * 1.4 : a + rnd() * 0.5; d.topple = [-Math.sin(to), -Math.cos(to)]; }
+    for (const [hp, kn, an, to, l, okn, ohp] of [[R.hipL, R.knL, R.anL, R.toeL, rig.legL, R.knR, R.hipR], [R.hipR, R.knR, R.anR, R.toeR, rig.legR, R.knL, R.hipL]] as const) { d.dist(hp, kn, l.l1, l.l1); d.dist(kn, an, l.l2, l.l2); { const L = d.dist(hp, an, 0.36, (l.l1 + l.l2) * 0.99, 1, 0.5 + Math.random() * 0.3); L.push(L[3]); if (this.sat) L[5] = 0.38; d.legs.push(L); } d.dist(kn, okn, 0.13, 0.62, 0.5); d.dist(kn, ohp, 0.3, 9, 0.6); D(an, to); d.dist(kn, to, l.l2 * 0.98, l.l2 * 1.13, 0.7); const sh = hp === R.hipL ? R.shL : R.shR; d.dist(sh, kn, this.sat ? 0.26 : 0.45, 9, 0.6, this.sat ? 0.3 : 0.7 + Math.random() * 0.13); }
+    { const to = k === 'choke' ? a + rnd() * 1.4 : a + rnd() * 0.5; d.topple = [-Math.sin(to), -Math.cos(to)];
+      if (this.sat) { // a chair holds the hips: only the trunk goes, and it goes where there is something to lie on, or nothing at all
+        const free = (side: number) => { a7.set(g.position.x - fwz * side * 0.5, g.position.y + 0.3, g.position.z + fwx * side * 0.5); const x = a7.x, z = a7.z; this.collide?.(a7, 0.15); return Math.hypot(a7.x - x, a7.z - z) < 0.02; }, side = free(lead ? 1 : -1) ? (lead ? 1 : -1) : lead ? -1 : 1, desk = this.table(fwx, fwz) > 0; d.seat = desk;
+        d.topple = desk ? [fwx - fwz * side * 0.25, fwz + fwx * side * 0.25] : [fwx * 0.35 - fwz * side, fwz * 0.35 + fwx * side]; } }
     d.dist(R.anL, R.anR, 0.12, 9, 0.6); if (k === 'choke') d.damp = 2.2;
     this.blendQ = O.map((q) => g.quaternion.clone().multiply(q)); this.rootOff.copy(P[0]); this.toWorld(this.rootOff); d.get(R.hipL, a1); d.get(R.hipR, a2); this.rootOff.sub(a1.add(a2).multiplyScalar(0.5)); this.deathTime = Math.max(this.deathTime, 1e-4); this.limpT = 0; d.pin = this.anchor;
     // hinge axes as posed, in the world

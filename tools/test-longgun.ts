@@ -21,7 +21,7 @@ for (const n of Object.keys(WORK) as GunName[]) {
   const before = g.roundsTotal; run(g, 1.3, { rackPressed: true }); ok(g.roundsTotal === before - (open ? 0 : 1) && g.state === 'ready', `${n} cocking loses one: ${before} ${g.roundsTotal}`);
   // empty chamber: a click, then cocked
   g = make(n, { chambered: false }); c = 0; run(g, 0.4, { firePressed: true, fireHeld: true }, (e) => { if (e.type === 'fire') c++; }); ok(c === 0, n + ' does not fire uncocked'); run(g, 1.3, { rackPressed: true }); ok(g.state === 'ready', n + ' cocked: ' + g.state);
-  for (const j of ['dud', 'stovepipe', 'ftf'] as const) { if (open && j === 'dud') continue; g = make(n); g.force(j); ok(g.state === j, `${n} ${j}: ${g.state}`); let k = 0; while (g.state !== 'ready' && k++ < 3) run(g, 1.3, { rackPressed: true }); ok(g.state === 'ready' && k === (j === 'ftf' ? 2 : 1), `${n} ${j} cleared in ${k}, ${g.state}`); }
+  for (const j of ['dud', 'stovepipe', 'ftf'] as const) { if (open && j === 'dud') continue; g = make(n); g.force(j); ok(g.state === j, `${n} ${j}: ${g.state}`); let k = 0; while (g.state !== 'ready' && k++ < 3) run(g, 2.6, { rackPressed: true }); ok(g.state === 'ready' && k === 1, `${n} ${j} cleared in ${k}, ${g.state}`); }
   // snapshot in the middle of a burst
   g = make(n); run(g, 0.4, { firePressed: true, fireHeld: true }); const s = structuredClone(g.save()), h = make('p1'); h.restore(s); run(g, 1); run(h, 1); ok(h.name === n && h.roundsTotal === g.roundsTotal && h.state === g.state, `${n} restored ${h.name} ${h.roundsTotal}/${g.roundsTotal} ${h.state}/${g.state}`);
   // same trouble as often as meant

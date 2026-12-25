@@ -44,11 +44,18 @@ test('holding R looks at the magazine and puts the same one back', () => {
   assert.equal(r.p.magIn, 12); assert.equal(r.p.state, 'ready');
 });
 test('press check changes nothing', () => { const r = new Rig(opts()); r.tap({ checkPressed: true }, 1.4); assert.equal(r.p.state, 'ready'); assert.equal(r.p.magIn, 13); });
-for (const [j, racks] of [['stovepipe', 1], ['dud', 1], ['ftf', 2]] as [Jam, number][]) test(`${j} clears with ${racks} rack(s)`, () => {
+for (const j of ['stovepipe', 'dud', 'ftf'] as Jam[]) for (const [how, c, i] of [['standing', {}, {}], ['running', { speed: 4 }, {}], ['crouched and aiming', { crouched: true }, { ads: true }], ['trigger held', {}, { fireHeld: true }]] as [string, Partial<PistolContext>, Partial<PistolInput>][]) test(`${j}: one press of X clears it, ${how}`, () => {
   const r = new Rig(opts({ jams: 0 })); r.p.force(j); assert.equal(r.p.roundsTotal, r.start);
-  r.tap({ firePressed: true }, 0.2); assert.equal(r.fired, 0, 'jammed gun does not fire');
-  for (let k = 0; k < racks; k++) { assert.equal(r.p.state, j); r.tap({ rackPressed: true }, 0.8); }
+  r.tap({ firePressed: true }, 0.2); assert.equal(r.fired, 0, 'jammed gun does not fire'); assert.equal(r.p.state, j);
+  r.step({ rackPressed: true, ...i }, c); r.run(1.3, i, c);
   assert.equal(r.p.state, 'ready'); r.tap({ firePressed: true }, 0.3); assert.equal(r.fired, 1);
+});
+test('X always works the slide: ready, twice in a hurry, empty chamber, case left in it, no magazine left', () => {
+  const back = (r: Rig, n = 1) => { let top = 0; for (let k = 0; k < n; k++) { r.step({ rackPressed: true }); for (let q = 0; q < 14; q++) { r.step(); top = Math.max(top, r.p.slide); } } for (let q = 0; q < 170; q++) { r.step(); top = Math.max(top, r.p.slide); } return top; };
+  let r = new Rig(opts({ jams: 0 })); assert.ok(back(r) > 0.99); assert.equal(r.ejectedLive, 1); assert.equal(r.p.state, 'ready');
+  for (const j of ['stovepipe', 'dud', 'ftf'] as Jam[]) { r = new Rig(opts({ jams: 0 })); r.p.force(j); assert.ok(back(r, 4) > 0.99); assert.equal(r.p.state, 'ready', j + ' with X hammered'); }
+  r = new Rig(opts({ jams: 0, chambered: false })); assert.equal(r.p.state, 'dry'); assert.ok(back(r) > 0.99); assert.equal(r.p.state, 'ready');
+  r = new Rig(opts({ jams: 0 })); r.tap({ lockPressed: true }, 1); r.tap({ firePressed: true }, 0.5); assert.equal(r.p.state, 'spent'); assert.ok(back(r) > 0.99); assert.equal(r.p.state, 'ready');
 });
 test('early trigger presses are kept, and the cycle limits the rate', () => {
   const r = new Rig(opts({ jams: 0 })); r.step({ firePressed: true });

@@ -5,6 +5,7 @@ import type { HdLevel } from './hdlevel';
 import { FR, MAX_PROBES } from './wgsl';
 import { Pass, smp, T, target, tex, type N } from './gpu';
 import { surfaceLib } from './shade';
+import { G } from '../psmaterial';
 import { AXES } from './lamps';
 
 export const ENV_LODS = 5; const FACE = 64, ENV = 96, KEEP = 32, TAN = 1 / 0.9004;
@@ -45,12 +46,15 @@ export class Probes {
     for (const q of near) q.r.used = this.frame; let n = all ? 72 : this.frame % 3 ? 0 : 1; const todo = near.filter((q) => q.r.seen !== key(q.r)); let baked = false;
     // the moment the lamps change is dear enough by itself (the light is summed anew, shadows, often something broken): the pictures follow a sixth of a second later
     if (!todo.length && !this.job) this.calm = this.frame; if (!all && !this.job && this.frame - this.calm < 10) n = 0;
+    // while a strike or the helicopter lights the sky, a picture would keep that light: it waits, though not for ever; one that cannot wait is taken again afterwards. The blue lamps' faint pulse does not count
+    const fl = G.uFlash.value, bright = fl.r + fl.g + fl.b > 0.2, lit = bright && this.held < 1200; if (!bright) this.held = 0; else if (todo.length || this.job) { this.held++; if (!all && lit) n = 0; }
     while (n-- > 0) {
       if (!this.job) { const t = todo.shift(); if (!t) break; if (t.r.layer < 0) t.r.layer = this.slot(); this.job = { room: t.r, face: 0, key: key(t.r) }; } if (!baked) { bake(); baked = true; }
-      const j = this.job; this.shoot(s, j.room.at, j.face, j.room.out); if (++j.face === 6) { for (let i = 0; i < ENV_LODS; i++) { this.rough.value = i / (ENV_LODS - 1) * 0.9; this.gather.render(s.r, this.env, j.room.layer * ENV_LODS + i); } j.room.seen = j.key; this.job = null; }
+      const j = this.job; this.shoot(s, j.room.at, j.face, j.room.out); if (++j.face === 6) { for (let i = 0; i < ENV_LODS; i++) { this.rough.value = i / (ENV_LODS - 1) * 0.9; this.gather.render(s.r, this.env, j.room.layer * ENV_LODS + i); } j.room.seen = lit ? j.key + '!' : j.key; this.job = null; }
     }
     const d = s.data, ok = near.filter((q) => q.r.seen).slice(0, MAX_PROBES).sort((a, b) => a.r.size - b.r.size); d[FR.COUNTS * 4 + 2] = ok.length; ok.forEach(({ r }, i) => { d.set([...r.min, 1, ...r.max, r.out ? 1 : 0, r.at.x, r.at.y, r.at.z, r.layer], (FR.PROBES + i * FR.PROBE_STRIDE) * 4); }); return baked;
   }
+  /** frames a picture has waited for the sky to go dark */ private held = 0;
   private slot() { const used = new Set(this.rooms.map((r) => r.layer)); for (let i = 0; i < KEEP; i++) if (!used.has(i)) return i; const old = this.rooms.filter((r) => r.layer >= 0 && r.used < this.frame).sort((a, b) => a.used - b.used)[0] ?? this.rooms.find((r) => r.layer >= 0)!; const l = old.layer; old.layer = -1; old.seen = ''; return l; }
   private shoot(s: Shooter, p: THREE.Vector3, f: number, out: boolean) {
     const { r, data: d } = s, keep = d.slice(), c = this.cam, [z, u] = AXES[f], near = 0.05, far = out ? 160 : 60, t = TAN * near; c.near = near; c.far = far; c.projectionMatrix.makePerspective(-t, t, t, -t, near, far, THREE.WebGPUCoordinateSystem); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); const x = new THREE.Vector3().crossVectors(z, u).normalize(), y = new THREE.Vector3().crossVectors(x, z); c.matrixWorld.makeBasis(x, y, z.clone().negate()).setPosition(p); c.matrixWorldInverse.copy(c.matrixWorld).invert();

@@ -9,7 +9,10 @@ FRAME = dict(mp5=(.97, 84, -92), akms=(1.01, 32, -62), aks74u=(1, 34, -62), skor
 # ---------------------------------------------------------------- more ways to make a solid
 def half(h, f, s=1, dy=0): r = [(x * s, y + dy) for x, y in h]; return [V(x, y, f) for x, y in r + [(-x, y) for x, y in reversed(r)]]
 def run(mat, st): """symmetric section, given as its right half from the bottom up, at several stations"""; return loft([half(*a) for a in st], mat=mat)
-def soft(h, r, n=5): """rounds the corners of a half section"""; q = fillet([(-x, y) for x, y in reversed(h)] + [(x, y, r) for x, y in h], n); return [p for p in q if p[0] > .05]
+def soft(h, r, n=5):
+    """rounds the corners of a half section; sections of one run need the same count"""
+    q = fillet([(-x, y) for x, y in reversed(h)] + [(x, y, r) for x, y in h], n, n * shape.FINE if shape.FINE > 1 else 0)
+    return [p for p in q if p[0] > .05]
 def oval(p, n=20):
     """unit ring between circle (p = 1) and box (p near 0)"""
     o = []

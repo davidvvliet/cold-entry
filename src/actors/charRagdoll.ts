@@ -15,6 +15,7 @@ export class Ragdoll {
   private inv = MASS.map((m) => 1 / m); private c: number[][] = []; // a, b, min, max, stiffness, min once settled
   /** direction he goes over in, world (x, z) */ topple = [0, 0]; /** legs give way: 0 at once .. 1 slowly */ legs: number[][] = [];
   private grip = 0; private open = 0; /** has been dragged: comes to rest gently */ private hauled = false;
+  /** He sits on something and has a table before him: his hips stay on the seat, only the trunk goes over. Until somebody hauls him off. */ seat = false; private hips = new Float64Array(6);
   t = 0; asleep = false; floor = 0; private acc = 0; private still = 0; pin: THREE.Vector3 | null = null;
   /** optional: push a point (radius r) out of walls */ collide?: (p: THREE.Vector3, r: number) => void;
   private v = new THREE.Vector3(); private pinAt = new THREE.Vector3(); damp = 0.6;
@@ -22,7 +23,7 @@ export class Ragdoll {
   init(pts: THREE.Vector3[], vel: (i: number, out: THREE.Vector3) => void) {
     const v = this.v;
     for (let i = 0; i < RN; i++) { const a = pts[i]; vel(i, v); for (let k = 0; k < 3; k++) { const c = a.getComponent(k); this.p[i * 3 + k] = c; this.q[i * 3 + k] = c - v.getComponent(k) * STEP; } }
-    this.t = 0; this.open = 0; this.hauled = false; this.asleep = false; this.still = 0; this.c.length = 0;
+    for (let k = 0; k < 6; k++) this.hips[k] = this.p[R.hipL * 3 + k]; this.t = 0; this.open = 0; this.hauled = false; this.asleep = false; this.still = 0; this.c.length = 0;
   }
   dist(a: number, b: number, lo: number, hi: number, k = 1, lo2 = lo) { const q = [a, b, lo, hi, k, lo2]; this.c.push(q); return q; }
   get(i: number, out: THREE.Vector3) { return out.set(this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2]); }
@@ -34,7 +35,7 @@ export class Ragdoll {
     this.acc = Math.min(this.acc + dt, 0.12); while (this.acc >= STEP) { this.acc -= STEP; this.step(); if (this.asleep) { this.acc = 0; break; } }
   }
   private step() {
-    const { p, q } = this; this.t += STEP; this.open += clamp((this.pin ? 0 : sstep(0.4, 0.95, this.t)) - this.open, -STEP * 5, STEP * (this.hauled ? 0.9 : 9)); const open = this.open; if (this.pin) this.hauled = true; const sh = (p[R.shL * 3 + 1] + p[R.shR * 3 + 1]) / 2 - this.floor, tip = this.pin ? 0 : clamp((sh - 0.2) * 4, 0, 1) * sstep(0.05, 0.4, this.t) * (this.hauled ? 2.2 : 6.5) * STEP * STEP; const late = this.pin ? 0.35 : clamp((this.t - 0.75) / 0.55, 0, 1), air = 1 - STEP * (this.damp + late * 9); let e = 0;
+    const { p, q } = this; this.t += STEP; this.open += clamp((this.pin ? 0 : sstep(0.4, 0.95, this.t)) - this.open, -STEP * 5, STEP * (this.hauled ? 0.9 : 9)); const open = this.open; if (this.pin) { this.hauled = true; this.seat = false; } const sh = (p[R.shL * 3 + 1] + p[R.shR * 3 + 1]) / 2 - this.floor, tip = this.pin ? 0 : clamp((sh - 0.2) * 4, 0, 1) * sstep(0.05, 0.4, this.t) * (this.hauled ? 2.2 : this.seat ? 5 * clamp((this.lean() - 0.42) * 5, 0, 1) : 6.5) * STEP * STEP; const late = this.pin ? 0.35 : clamp((this.t - 0.75) / 0.55, 0, 1), air = 1 - STEP * (this.damp + late * 9); let e = 0;
     for (let i = 0; i < RN * 3; i += 3) {
       let vx = (p[i] - q[i]) * air, vy = (p[i + 1] - q[i + 1]) * air, vz = (p[i + 2] - q[i + 2]) * air; const s = Math.hypot(vx, vy, vz), mx = 9 * STEP; if (s > mx) { vx *= mx / s; vy *= mx / s; vz *= mx / s; }
       q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2]; p[i] += vx; p[i + 1] += vy - 9.81 * STEP * STEP; p[i + 2] += vz; e = Math.max(e, s);
@@ -54,13 +55,18 @@ export class Ragdoll {
       this.hinges();
       if (this.pin && this.pinAt.lengthSq() > 0) { p[R.neck * 3] = this.pinAt.x; p[R.neck * 3 + 1] = Math.max(this.pinAt.y, this.floor + 0.1); p[R.neck * 3 + 2] = this.pinAt.z; }
       for (let i = 0; i < RN; i++) { const y = this.floor + RAD[i]; if (p[i * 3 + 1] < y) p[i * 3 + 1] = y; }
+      if (this.seat) this.sit();
     }
-    if (this.collide) for (let i = 0; i < RN; i++) { this.get(i, this.v); this.collide(this.v, RAD[i] * 0.8); p[i * 3] = this.v.x; p[i * 3 + 1] = Math.max(this.v.y, this.floor + RAD[i]); p[i * 3 + 2] = this.v.z; }
+    if (this.collide) for (let i = 0; i < RN; i++) { if (this.seat && (i === R.hipL || i === R.hipR)) continue; this.get(i, this.v); this.collide(this.v, RAD[i] * 0.8); p[i * 3] = this.v.x; p[i * 3 + 1] = Math.max(this.v.y, this.floor + RAD[i]); p[i * 3 + 2] = this.v.z; }
     if (this.collide && ++this.beat % 6 === 0) this.fence();
     // floor friction, and no bounce
     for (let i = 0; i < RN; i++) { const j = i * 3; if (p[j + 1] < this.floor + RAD[i] + 0.004) { const heel = i >= R.anL && !this.pin ? 0.75 : 1, f = this.pin ? 0.12 : (0.24 + late * 0.35) * heel; q[j] += (p[j] - q[j]) * f; q[j + 2] += (p[j + 2] - q[j + 2]) * f; if (q[j + 1] > p[j + 1]) q[j + 1] = p[j + 1] + (q[j + 1] - p[j + 1]) * 0; } }
     if (!this.pin) { this.still = e < 0.05 * STEP * 1.6 ? this.still + STEP : 0; const down = Math.max(sh, (p[R.hipL * 3 + 1] + p[R.hipR * 3 + 1]) / 2 - this.floor) < 0.34, foot = Math.max(p[R.anL * 3 + 1], p[R.anR * 3 + 1]) - this.floor; /* a foot still in the air has not finished falling */ if ((this.t > 0.6 && this.still > 0.12 && down) || (this.t > 1.55 && down && foot < 0.16) || this.t > 3) { this.asleep = true; this.q.set(this.p); } }
   }
+  /** 1 upright, 0 lying: the trunk against the plumb line. */
+  private lean() { const p = this.p, x = p[6] - (p[27] + p[30]) / 2, y = p[7] - (p[28] + p[31]) / 2, z = p[8] - (p[29] + p[32]) / 2; return y / (Math.hypot(x, y, z) || 1); }
+  /** The seat bears his hips, and cloth on it does not slide far. */
+  private sit() { const { p, hips } = this; for (let k = 0; k < 6; k += 3) { const i = R.hipL * 3 + k, dx = p[i] - hips[k], dz = p[i + 2] - hips[k + 2], L = Math.hypot(dx, dz), m = 0.05; if (L > m) { p[i] -= dx * (1 - m / L); p[i + 2] -= dz * (1 - m / L); } if (p[i + 1] < hips[k + 1] - 0.03) p[i + 1] = hips[k + 1] - 0.03; } }
   private beat = 0; private w = new THREE.Vector3();
   /** Pushing a point out of a wall fails once it is past the middle: it comes out on the far side. So feel along each limb from the trunk, and where a wall is in the way bring its end back to the near side. */
   private fence() {

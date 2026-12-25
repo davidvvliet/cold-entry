@@ -5,8 +5,8 @@ export const surfaceLib = T.code(/* wgsl */`
 // ---- shadow lookups. Points on the lamp's own shape are used as light positions, so a tube throws a soft shadow along its length and a sharp one across.
 fn linz(d: f32, far: f32) -> f32 { return SH_NEAR * far / max(far - d * (far - SH_NEAR), 1e-5); }
 fn tap(S: texture_depth_2d_array, layer: i32, q: vec3f, far: f32) -> f32 { let n = f32(textureDimensions(S).x); return linz(textureLoad(S, vec2i(clamp(q.xy, vec2f(0.), vec2f(.9999)) * n), layer, 0), far); }
-struct Lamp { pos: vec3f, kind: f32, col: vec3f, range: f32, dir: vec3f, co: f32, u: vec3f, ci: f32, v: vec3f, rad: f32, base: i32, far: f32, mask: i32, d0: vec4f, d1: vec4f };
-fn lampOf(F: texture_2d<f32>, i: i32) -> Lamp { let l = LAMPS + i * LAMP_STRIDE; let a = fr(F, l); let b = fr(F, l + 1); let c = fr(F, l + 2); let d = fr(F, l + 3); let e = fr(F, l + 4); let f = fr(F, l + 5); return Lamp(a.xyz, a.w, b.rgb, b.w, c.xyz, c.w, d.xyz, d.w, e.xyz, e.w, i32(f.x), f.y, i32(f.z), fr(F, l + 6), fr(F, l + 7)); }
+struct Lamp { pos: vec3f, kind: f32, col: vec3f, range: f32, dir: vec3f, co: f32, u: vec3f, ci: f32, v: vec3f, rad: f32, base: i32, far: f32, mask: i32, fire: f32, d0: vec4f, d1: vec4f };
+fn lampOf(F: texture_2d<f32>, i: i32) -> Lamp { let l = LAMPS + i * LAMP_STRIDE; let a = fr(F, l); let b = fr(F, l + 1); let c = fr(F, l + 2); let d = fr(F, l + 3); let e = fr(F, l + 4); let f = fr(F, l + 5); return Lamp(a.xyz, a.w, b.rgb, b.w, c.xyz, c.w, d.xyz, d.w, e.xyz, e.w, i32(f.x), f.y, i32(f.z), f.w, fr(F, l + 6), fr(F, l + 7)); }
 fn lampBlock(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_depth_2d_array, x: vec3f) -> f32 {
   let d = x - (*l).pos; let f = faceOf(d); let q = faceUV(d, f); var b = 1e3; if ((((*l).mask >> u32(f)) & 1) == 1) { b = tap(S, (*l).base + f, q, (*l).far); }
   let dl = i32(select((*l).d1[f & 3], (*l).d0[f & 3], f < 4)); if (dl >= 0) { b = min(b, tap(D, dl, q, (*l).far)); }
@@ -24,10 +24,14 @@ fn lampShadow(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_dept
   // a lamp that adds little here gets one look from its middle. Never sample far along the ray without knowing where the blocker is: past a thin wall everything looks lit
   // (but a wide bulb close by has shadows so soft that one hard look would show as a band)
   if (share < .02 || (share < .1 && (*l).rad < dist * .06)) { return select(0., 1., lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.); }
+  let hard = lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.;
+  // a small lamp far away: its shadows are sharp but for the squares of the map
+  if ((*l).kind < 1.5 && (*l).rad < dist * .012) { let more = lampBlock(l, S, D, p + spread(B, 1, 2., fract(noise + .37), cell * 1.3)) <= 0.; return (select(0., .5, hard) + select(0., .5, more)); }
+  // most places are wholly lit or wholly dark: when the first three looks agree (from here, and two far apart along the way and on the lamp), that is the answer; at the soft edge the rest follow
   let m = select(3, 4, share > .35);
-  for (var i = 0; i < m + 1; i++) { let k = (f32(i) + fract(noise * 7.7 + f32(i) * .618)) / f32(m + 1); let o = outOf(onLamp(l, vogel((i * 2 + 1) % (m + 1), f32(m + 1), noise)), c, p, N); let s = k * k * .8 + .015; let g = lampBlock(l, S, D, mix(p, c + o, s)); if (g > 0.) { zb = min(zb, s * dist + g); nb += 1.; } }
+  for (var j = 0; j < m + 1; j++) { let i = (j * 3 + 1) % (m + 1); let k = (f32(i) + fract(noise * 7.7 + f32(i) * .618)) / f32(m + 1); let o = outOf(onLamp(l, vogel((i * 2 + 1) % (m + 1), f32(m + 1), noise)), c, p, N); let s = k * k * .8 + .015; let g = lampBlock(l, S, D, mix(p, c + o, s)); if (g > 0.) { zb = min(zb, s * dist + g); nb += 1.; } if (j == 1) { if (nb > 1.5 && !hard) { return 0.; } if (nb < .5 && hard) { return 1.; } } }
   if (nb > f32(m) + .5) { return 0.; } // every look blocked: the heart of the shadow
-  if (nb < .5) { return select(0., 1., lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.); }
+  if (nb < .5) { return select(0., 1., hard); }
   let s = clamp(zb / max(dist, .01) * .8, .004, .9);   // well below the blocker found: what hides this place from the middle of the lamp may be a wall just above the ledge that hides it from the rest
   var lit = 0.;
   for (var i = 0; i < m; i++) { let o = outOf(onLamp(l, vogel(i, f32(m), fract(noise + .37))), c, p, N); if (lampBlock(l, S, D, mix(p + spread(B, i, f32(m), noise, cell), c + o, s)) <= 0.) { lit += 1.; } }
@@ -52,7 +56,7 @@ fn through(q: vec3f, col: vec3f, range: f32) -> f32 { let d2 = dot(q, q); return
 struct Beam { e: vec3f, l: vec3f, q: f32, d: f32 };
 fn beam(l: ptr<function, Lamp>, P: vec3f) -> Beam {
   var b: Beam; let t = (*l).pos - P; let d2 = dot(t, t); b.d = sqrt(d2); b.l = t / max(b.d, 1e-4); b.q = -dot(b.l, (*l).dir); var f = 1. / (d2 + .12);
-  if ((*l).kind > 1.5) { f *= max(b.q, 0.) * .9 + .06 * smoothstep(-1.2, .1, b.q); } else if ((*l).kind > .5) { f *= smoothstep((*l).co, (*l).ci, b.q); }
+  if ((*l).kind > 1.5) { f *= max(b.q, 0.) * .9 + .06 * smoothstep(-1.2, .1, b.q); } else if ((*l).kind > .5) { f *= smoothstep((*l).co, (*l).ci, b.q); } else if ((*l).fire > .5) { f = mix(.22, 1., smoothstep(-.98, .05, -b.l.y)) / (d2 + .3); }
   f *= max(0., 1. - sq(b.d / (*l).range)); b.e = (*l).col * f; return b;
 }
 struct Surf { alb: vec3f, n: vec3f, v: vec3f, f0: vec3f, rough: f32, metal: f32, coat: f32, sheen: f32, kind: i32, nv: f32 };
@@ -91,7 +95,7 @@ fn lampLit(l: ptr<function, Lamp>, P: vec3f, s: Surf, b: Beam) -> vec3f {
     if (s.sheen > 0.) { o += velvet(s, nh, max(nl, 1e-3)) * nl; }
     return matte(s, b.l, b.e) + min(o * PI, vec3f(60.)) * b.e;
   }
-  let rad = (*l).rad; let cr = dot(to, r) * r - to; let near = to + cr * sat(rad / max(length(cr), 1e-4)); let solid = PI * rad * rad / max(b.d * b.d, 1e-3); let L = normalize(near); return matte(s, b.l, b.e) + spec(s, L, b.e, solid) * max(dot(s.n, L), 0.);
+  let shade = (*l).fire > .3 && (*l).fire < .5; let rad = select((*l).rad, .17, shade); let cr = dot(to, r) * r - to; let near = to + cr * sat(rad / max(length(cr), 1e-4)); let solid = PI * rad * rad / max(b.d * b.d, 1e-3); let L = normalize(near); var q = s; var weak = 1.; if ((*l).fire > .5) { q.rough = max(q.rough, .62); q.coat = 0.; q.f0 *= .5; } else if (shade) { q.rough = max(q.rough, .5); q.coat *= .04; q.f0 *= .6; weak = .3; } else if ((*l).fire > .1) { q.coat = 0.; q.rough = max(q.rough, .6); weak = .1; /* light that stands for what comes from elsewhere: there is no lamp to be mirrored */ } /* a shade of cloth is far less bright than the bulb in it; flames are no ball of light: in polished wood they are a broad warm sheen */ return matte(s, b.l, b.e) + spec(q, L, b.e * weak, solid) * max(dot(s.n, L), 0.);
 }
 // ---- torches carried by people: hot core, ring, wide spill, like a real reflector
 fn torch(F: texture_2d<f32>, W: texture_depth_2d_array, i: i32, P: vec3f, N: vec3f, noise: f32, taps: i32) -> vec4f {

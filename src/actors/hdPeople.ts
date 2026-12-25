@@ -7,6 +7,7 @@
  * Clothes come in sheets (garments that share one set of pictures: suit, kit, police ...). A sheet is fetched once however many outfits use it; index.json says who wears what.
  * No renderer in here: `load` fetches a KTX2 picture, `make` turns maps into a material.
  */
+import { bytes } from '../core/unzip';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -48,7 +49,7 @@ export class HdPeople {
   private kit(o: string, kind: number) { const id = o + kind; let k = this.kits.get(id); if (!k) this.kits.set(id, (k = this.build(o, kind).then((x) => { this.ready.set(id, x); return x; }, (e) => { this.bad.add(o); console.warn(`hd people: ${o} stays in classic clothes:`, (e as Error)?.message ?? e); return null; }))); return k; }
   private sheet(n: string) { let q = this.sheets.get(n); if (!q) this.sheets.set(n, (q = this.fetchSheet(n))); return q; }
   private async fetchSheet(n: string): Promise<[Garments, Omit<PersonMaps, 'dye'>]> {
-    const h = this.index!.sheets[n], pic = (k: string) => this.load(`hd/people/${n}_${k}.ktx2`, k === 'c'), [g, map, normal, orm, bent] = await Promise.all([this.gltf.loadAsync(url(`hd/people/${n}.glb`)), pic('c'), pic('n'), pic('o'), h.bend ? pic('b') : undefined]), geo: Garments = {};
+    const h = this.index!.sheets[n], pic = (k: string) => this.load(`hd/people/${n}_${k}.ktx2`, k === 'c'), [g, map, normal, orm, bent] = await Promise.all([bytes(url(`hd/people/${n}.glb`)).then((b) => this.gltf.parseAsync(b, '')), pic('c'), pic('n'), pic('o'), h.bend ? pic('b') : undefined]), geo: Garments = {};
     g.scene.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; const [name, l] = m.name.replace(/\.?lod(\d)$/, '|$1').split('|'), q = m.geometry, c = q.getAttribute('_cls') ?? q.getAttribute('_CLS'), cls = new Float32Array(c.count * 3); for (let i = 0; i < c.count; i++) { cls[i * 3] = c.getX(i); cls[i * 3 + 1] = c.getZ(i) / 255; cls[i * 3 + 2] = c.getW(i) / 1000; /* how far outside he wears it, in metres */ } q.deleteAttribute('_cls'); q.deleteAttribute('_CLS'); q.setAttribute('cls', new THREE.BufferAttribute(cls, 3)); plain(q); (geo[name] ??= [])[+l] = q; });
     return [geo, { map, normal, orm, bent, ppm: h.ppm, size: h.size }];
   }

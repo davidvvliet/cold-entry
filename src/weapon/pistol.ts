@@ -311,6 +311,7 @@ export class Pistol {
       this.action = null;
       // a fresh magazine under an empty chamber: load it, as anyone would
       if (a.kind === 'reload' && !this.chamber && !this.jam && !this.locked && this.magIn) this.begin('rack');
+      else if (a.kind === 'rack' && this.jam) this.begin('rack'); // a round hung up on the ramp takes two pulls: one press of the key does both
     }
   }
 

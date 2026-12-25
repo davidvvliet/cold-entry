@@ -380,8 +380,13 @@ export class ViewModel {
   private wanted: { n: number; s: number } = { n: 0, s: 1 };
   private puff(n: number, s: number) { this.wanted = { n: this.wanted.n + n, s }; }
   private emit(p: THREE.Vector3, v: THREE.Vector3, life: number, s: number, g: number, a: number) {
-    let q = this.puffs.find((x) => x.t >= x.life); if (!q) { if (this.puffs.length >= 26) return; const m = new THREE.Mesh(quad(), this.smokeMat.clone()); const u = (m.material as PsMaterial).uniforms; for (const k of Object.keys(G)) u[k] = (this.smokeMat.uniforms as never)[k]; u.uAmb = this.smokeMat.uniforms.uAmb; u.uKeyCol = this.smokeMat.uniforms.uKeyCol; u.uKeyDir = this.smokeMat.uniforms.uKeyDir; u.uAmbFlash = this.smokeMat.uniforms.uAmbFlash; u.map = this.smokeMat.uniforms.map; m.frustumCulled = false; m.renderOrder = 5; this.rig.add(m); q = { m, p: new V(), v: new V(), t: 0, life: 1, s: 1, g: 0, a: 1 }; this.puffs.push(q); }
+    let q = this.puffs.find((x) => x.t >= x.life) ?? this.another(); if (!q) return;
     q.p.copy(p); q.v.copy(v); q.t = 0; q.life = life; q.s = s; q.g = g; q.a = a; q.m.rotation.z = Math.random() * 6;
+  }
+  /** All the puffs there can be, made before play: the realistic renderer takes a while over every mesh it has not drawn before. */
+  stock() { let q: Puff | null; while ((q = this.another())) { q.t = q.life; q.m.visible = false; } }
+  private another(): Puff | null {
+    if (this.puffs.length >= 26) return null; const m = new THREE.Mesh(quad(), this.smokeMat.clone()); const u = (m.material as PsMaterial).uniforms; for (const k of Object.keys(G)) u[k] = (this.smokeMat.uniforms as never)[k]; u.uAmb = this.smokeMat.uniforms.uAmb; u.uKeyCol = this.smokeMat.uniforms.uKeyCol; u.uKeyDir = this.smokeMat.uniforms.uKeyDir; u.uAmbFlash = this.smokeMat.uniforms.uAmbFlash; u.map = this.smokeMat.uniforms.map; m.frustumCulled = false; m.renderOrder = 5; this.rig.add(m); const q: Puff = { m, p: new V(), v: new V(), t: 0, life: 1, s: 1, g: 0, a: 1 }; this.puffs.push(q); return q;
   }
   private smoke(dt: number, p: Pistol, ctx: ViewContext, base: Fr, mz: THREE.Vector3) {
     const r = Math.random, fwd = new V(0, 0, -1).applyQuaternion(base.q), port = (this.lv ? this.lv.model.port.clone() : new V(0.004, 0.012, DIM.portZ)).applyQuaternion(base.q).add(base.p);

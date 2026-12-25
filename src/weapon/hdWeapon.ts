@@ -1,3 +1,4 @@
+import { bytes } from '../core/unzip';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -94,16 +95,18 @@ export class HdWeapon {
   static async load(ktx2: KTX2Loader, base: string, make: MakeMaterial, progress: (f: number) => void = () => {}): Promise<HdWeapon> {
     const info = await (await fetch(base + 'weapon.json')).json() as Info; let done = 0; const step = <T>(p: Promise<T>) => p.then((v) => { progress(++done / 17); return v; });
     const tex = async (f: string, srgb: boolean) => { const t = await step(ktx2.loadAsync(base + f)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
-    const knifeMaps = Promise.all([tex('knife_map.ktx2', true), tex('knife_normal.ktx2', false), tex('knife_orm.ktx2', false)]), knifeRaw = step(fetch(base + 'knife.bin').then((r) => { if (!r.ok) throw new Error('knife.bin ' + r.status); return r.arrayBuffer(); })); knifeMaps.catch(() => {}); knifeRaw.catch(() => {}); // reported when they are waited for
-    const names = (Object.keys(info.sheets) as (keyof Info['sheets'])[]).filter((k) => info.sheets[k].px), [gltf, ...sheets] = await Promise.all([step(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + 'weapon.glb')), ...names.map(async (k) => { const s = info.sheets[k], [map, normal, orm] = await Promise.all([tex(s.map, true), tex(s.normal, false), tex(s.orm, false)]); return { map, normal, normalXY: !!s.normalXY, orm }; })]);
+    const knifeMaps = Promise.all([tex('knife_map.ktx2', true), tex('knife_normal.ktx2', false), tex('knife_orm.ktx2', false)]), knifeRaw = step(bytes(base + 'knife.bin')); knifeMaps.catch(() => {}); knifeRaw.catch(() => {}); // reported when they are waited for
+    const names = (Object.keys(info.sheets) as (keyof Info['sheets'])[]).filter((k) => info.sheets[k].px), [gltf, ...sheets] = await Promise.all([step(bytes(base + 'weapon.glb').then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b, ''))), ...names.map(async (k) => { const s = info.sheets[k], [map, normal, orm] = await Promise.all([tex(s.map, true), tex(s.normal, false), tex(s.orm, false)]); return { map, normal, normalXY: !!s.normalXY, orm }; })]);
     const mats: Record<string, THREE.Material> = {}; names.forEach((k, i) => { const skin = k === 'g' || k === 's'; const m = make(k, sheets[i], skin); if (k === 's') m.side = THREE.DoubleSide; mats[(skin ? 'hd_skin_' : 'hd_weapon_') + k] = m; });
     const meshes = new Map<string, THREE.Mesh>(); gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.set(o.name, o as THREE.Mesh); });
     const [map, normal, orm] = await knifeMaps, raw = await knifeRaw, km = make('k', { map, normal, normalXY: true, orm }, false); km.name = 'hd_weapon_k'; mats.hd_weapon_k = km; const knife = new THREE.Mesh(knifeShape(raw), km); knife.name = 'knife'; meshes.set('knife', knife); return new HdWeapon(meshes, info, mats);
   }
   /** Asked once for every captured gun that is in his hands without its realistic twin. */ wanted: ((gun: string) => void) | null = null; private asked = new Set<string>();
   /** A guard's gun for the player's own hands: its parts as they come from tools/hd-guns/held.py, all in the gun's frame; `round` is moved to its own rim. */
-  addHeld(gun: string, parts: Map<string, THREE.BufferGeometry>, mat: THREE.Material, roundSize: [number, number]) {
+  addHeld(gun: string, parts: Map<string, THREE.BufferGeometry>, mat: THREE.Material, roundSize: [number, number], inPort?: [number, number, number]) {
     for (const [n, geo] of parts) { const own = new THREE.Matrix4(); if (n === 'round') { geo.computeBoundingBox(); const b = geo.boundingBox!; geo.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -b.max.z); own.makeScale(1 / roundSize[1], 1 / roundSize[1], 1 / roundSize[0]); } this.kinds.set(`held:${gun}:${n}`, { geo, mat, own }); this.take(`held:${gun}:${n}`).visible = false; }
+    // the pistol cartridge in an open port: the hollow gun lets it lie in the bore, the flat classic one shows it in the wall
+    const r = this.kinds.get('round'); if (inPort && r && !parts.has('round')) { this.kinds.set(`held:${gun}:inport`, { ...r, own: new THREE.Matrix4().makeTranslation(...inPort).multiply(r.own) }); this.take(`held:${gun}:inport`).visible = false; }
   }
   private take(n: string): THREE.Mesh {
     const i = this.used.get(n) ?? 0, l = this.pool.get(n) ?? []; this.pool.set(n, l); this.used.set(n, i + 1); if (l[i]) return l[i];

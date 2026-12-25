@@ -33,8 +33,8 @@ export class HdGun {
   async load() {
     if (this.w) return; try { this.w = await HdWeapon.load(this.lib.ktx, url('hd/weapon/'), (sheet, maps, skinned) => { for (const t of [maps.map, maps.normal, maps.orm]) this.lib.weigh(t); return material(this.sh, sheet, maps, skinned) as never; }); } catch (e) { console.warn('realistic pistol missing, using the classic one', e); return; } this.w.wanted = (g) => { void this.held.into(this.w!, g); };
   }
-  /** The guns the guards of this mission carry, in the version for his own hands: fetched one after the other while he plays. */
-  async fetch(names: Iterable<string>) { if (this.w) for (const n of new Set(names)) await this.held.into(this.w, n); }
+  /** The guns the guards of this mission carry, in the version for his own hands. */
+  async fetch(names: Iterable<string>) { if (this.w) await Promise.all([...new Set(names)].map((n) => this.held.into(this.w!, n))); }
   /** Follow the classic gun and hands; returns what to draw. The classic scene itself is not changed, apart from marks that only this picture reads. */
   follow(view: THREE.Scene): THREE.Object3D[] { const vm = view.userData.vm as ViewModel | undefined; if (!this.w || !vm) return []; this.w.sync(view as never, vm.right, vm.left); HandMesh.asleep = true; return this.w.group.children.filter((o) => o.visible) as unknown as THREE.Object3D[]; }
 }

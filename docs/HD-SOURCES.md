@@ -186,7 +186,14 @@ All names, places, flags, arms and makers shown are invented.
 
 Clothes, helmets, straps, pouches, gloves, boots and all their maps are made in code (`tools/hd-people`); folds come from a cloth simulation in Blender. No real maker's or force's insignia.
 
+## Landscape (`public/hd/land`)
+Made from numbers alone by the scripts in `tools/hd-land`: ridges, water, frost, scree, stones and snow, starting from the shapes of the classic level. No height data of real places, no scans. The materials on it are those of the first section.
+
 <!-- props: written by tools/hd-props/docs.py -->
+## Ducts (`public/hd/arch`)
+
+No outside pictures or models: zinc, grime, dust, the crawl track, cobwebs, fluff, the moth and the stencils are drawn in code (`tools/hd-arch/textures.py`), the sheet metal is built in code (`ducts.py`, what lies in it: `stories.py`). Photographs of ducts were looked at for reference only; nothing of them is in the files.
+
 ## Props (`public/hd/props`)
 Shapes are built in Blender by the scripts in `tools/hd-props` (one function per piece in `sets/`), or adapted from the CC0 models below: scaled to the classic sizes, parts removed or added, colours changed, textures reduced. Tiled materials are those of the section above. The label sheet (dials, gauges, letters, stencils in four languages) and the wear picture are drawn in code; every name and maker on them is invented.
 

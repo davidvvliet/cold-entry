@@ -58,17 +58,20 @@ fn rained(R: texture_2d<f32>, F: texture_2d<f32>, P: vec3f, n0: vec3f, n: vec3f,
 }
 `, [common]);
 
-const solidSrc = /* wgsl */`fn solid(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec4f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, cur: vec4f, prv: vec4f, gun: f32, gain: f32, fine: f32, pa: vec4f, pk: vec4f, pd: vec4f, Pl: vec3f, hot: vec4f) -> vec4f {
+const solidSrc = /* wgsl */`fn solid(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec4f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, cur: vec4f, prv: vec4f, gun: f32, gain: f32, fine: f32, pa: vec4f, pk: vec4f, pd: vec4f, Pl: vec3f, hot: vec4f, matt: f32) -> vec4f {
+  // matt: how matt this is made against its own gloss map; whitewash and plaster overhead always are
   // a: rough, metal, coat, sheen   b: glow, emission strength, normal map (0 none, 1 xyz, 2 two channels), has ORM   c: kind, tile breaking, detail repeats per uv, bump strength
   let bias = fr(F, MISC).x; let t = tiler(uv, c.y, bias); var A = pick(mA, s, t); let cutw = abs(col.a);
   if (col.a < 0.) { if (A.a < .5) { discard; } }
   var n0 = normalize(Ng) * select(-1., 1., front > .5); let fm = frame(n0, P, uv); var n = n0; var rough = a.x; var metal = a.y; var ao = 1.;
   if (b.z > .5) { var m = bumps(pick(mN, s, t), b.z); m = vec3f(m.xy * c.w, max(m.z, .1)); let px = max(dot(t.dx, t.dx), dot(t.dy, t.dy)) * c.z * c.z; /* share of the detail picture in one pixel, squared: gone where nobody could see it */ if (c.z > 0. && px < .001) { let q = textureSampleGrad(mD, s, uv * c.z, t.dx * c.z, t.dy * c.z).xyz * 2. - 1.; m = vec3f(m.xy + q.xy * fine * smoothstep(.001, .0004, px), m.z); } n = normalize(fm * m); }
-  if (b.w > .5) { let o = pick(mO, s, t).rgb; ao = o.r; rough = o.g; metal = o.b; }
+  if (b.w > .5) { let o = pick(mO, s, t).rgb; ao = o.r; rough = o.g; metal = o.b; } if (matt > 0.) { rough = mix(rough, max(rough, .92), select(matt, 1., n0.y < -.7)); }
   let V = normalize(fr(F, CAM).xyz - P); if (dot(n, V) < .02 && gun < .5) { n = normalize(n + V * (.02 - dot(n, V))); }
   // slow variation nothing real is without: cloudy dirt in tone, polish and dust in gloss
   if (lit.w < 1.5 && gun < .5) { let w = fbm3(P * .55) - .5; let w2 = vnoise(P * 3.1) - .5; A = vec4f(A.rgb * (1. + w * .26 + w2 * .08), A.a); rough = rough * (1. + w * .35 + w2 * .12); }
-  var damp = 1.; var film = 0.; if (gun < .5 && b.x < .5) { let q = rained(R, F, P, n0, n, rough, metal, select(0., ao, b.w > .5)); damp = select(q.alb, 1., lit.w > 1.5); film = q.film; n = select(q.n, n, lit.w > 1.5); rough = select(q.rough, mix(rough, q.rough, .6), lit.w > 1.5); }
+  var damp = 1.; var film = 0.; if (gun < .5 && b.x < .5) { let q = rained(R, F, P, n0, n, rough, metal, select(select(0., ao, b.w > .5), 9., lit.w > 1.05 && lit.w < 1.5)); damp = select(q.alb, 1., lit.w > 1.5); film = q.film; n = select(q.n, n, lit.w > 1.5); rough = select(q.rough, mix(rough, q.rough, .6), lit.w > 1.5); }
+  if (lit.w > 1.05 && lit.w < 1.5) { film *= .3; rough = max(rough, .6); } // it runs off
+  /*drift*/
   // fine bumps that the pixel can no longer show become roughness, or they would glitter
   let nx = dpdx(n); let ny = dpdy(n); let v = min((dot(nx, nx) + dot(ny, ny)) * .35, .12); rough = clamp(sqrt(rough * rough + v), .045, 1.);
   let alb = clamp(A.rgb * damp * gain * gammaIn(col.rgb) * pow(max(tint, .02), 2.2), vec3f(0.), vec3f(.92)); let k = b.x;
@@ -80,7 +83,12 @@ const solidSrc = /* wgsl */`fn solid(F: texture_2d<f32>, mA: texture_2d<f32>, mN
   return vec4f(sqrt(alb), ao * max(cutw, 1.)); // colour goes in as its square root: 8 bits are too few for dark paint otherwise
 }`;
 /** Only cut-out surfaces may contain a `discard`: its mere presence stops the GPU from skipping whatever is hidden behind something else. */
-const CUT = '  if (col.a < 0.) { if (A.a < .5) { discard; } }\n', cutFn = T.wgslFn(solidSrc, [common, surface]), solidFn = T.wgslFn(solidSrc.replace(CUT, ''), [common, surface]);
+const CUT = '  if (col.a < 0.) { if (A.a < .5) { discard; } }\n', DRIFT = /* wgsl */`  let px0 = length(dpdx(P)) + length(dpdy(P)); let left = (lit.w - 1.1) * 2. - (vnoise(P * 2.1) * .16 + vnoise(P * 6.3) * .1 + vnoise(P * 21.) * .05 + vnoise(P * 67.) * .07); if (left < 0.) { discard; }
+`, SCREE = '  if ((lit.w - 1.1) * 2. - (vnoise(P * 3.3) * .1 + vnoise(P * 11.) * .09 + vnoise(P * 43.) * .07) < 0.) { discard; }\n', DRIFTED = /* wgsl */`{ // rough and grainy even when wet; ripples of the wind, and dirt that the rain washed down in runs or that melted out where it lies thin
+    let near = smoothstep(.16, .03, px0); let bend = 5. * vnoise(P * .8) + 1.5 * vnoise(P * 2.7); let a1 = dot(P, vec3f(13., 5., 7.)) + bend; let a2 = dot(P, vec3f(31., 9., 22.)) + bend * 2.; n = normalize(n + vec3f(.8, .2, .5) * (cos(a1) * .11 * smoothstep(.4, .1, px0) + cos(a2) * .07 * near) * (.25 + vnoise(P * .37)));
+    let run = vnoise(vec3f(P.x * 1.6, P.y * .3, P.z * 1.6)) * .6 + vnoise(vec3f(P.x * 5.5, P.y * .6, P.z * 5.5)) * .4; let dirt = smoothstep(.48, .8, run) * .5 + (1. - smoothstep(0., .14, left)) * .45; A = vec4f(A.rgb * mix(vec3f(1.), vec3f(.52, .47, .41), min(dirt, .8)), A.a); damp = mix(1., damp, .4); film = 0.; rough = max(rough, .74); }`;
+/** Old snow and loose stones on a slope: they thin out pixel by pixel towards their edge. */
+const driftFn = T.wgslFn(solidSrc.replace(CUT, DRIFT).replace('/*drift*/', DRIFTED), [common, surface]), screeFn = T.wgslFn(solidSrc.replace(CUT, SCREE), [common, surface]), cutFn = T.wgslFn(solidSrc, [common, surface]), solidFn = T.wgslFn(solidSrc.replace(CUT, ''), [common, surface]);
 
 const decalFn = T.wgslFn(/* wgsl */`fn stain(mA: texture_2d<f32>, mO: texture_2d<f32>, s: sampler, uv: vec2f, Ng: vec3f, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f) -> vec4f {
   let A = textureSample(mA, s, uv); let k = A.a * col.a; if (k < .004) { discard; } var rough = a.x; if (b.w > .5) { rough = textureSample(mO, s, uv).g; }
@@ -91,7 +99,7 @@ const decalFn = T.wgslFn(/* wgsl */`fn stain(mA: texture_2d<f32>, mO: texture_2d
 const clearFn = T.wgslFn(/* wgsl */`fn seeThrough(F: texture_2d<f32>, mA: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, shS: texture_depth_2d_array, shD: texture_depth_2d_array, shT: texture_depth_2d_array, E: texture_2d_array<f32>, dep: texture_depth_2d, px: vec2f, uv: vec2f, P: vec3f, Ng: vec3f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, mode: f32) -> vec4f {
   let A = textureSample(mA, s, uv); var al = A.a * col.a; let cam = fr(F, CAM).xyz; let V = normalize(cam - P); var n = normalize(Ng) * select(-1., 1., front > .5); let base = A.rgb * gammaIn(col.rgb) * pow(max(tint, .02), 2.2); let noise = ign(px, fr(F, SIZE).w);
   let fog = fr(F, FOG); let dist = length(cam - P); let q = sat((dist - fog.x) / (fog.y - fog.x)); let clear = 1. - q * (2. - q) * fog.z;
-  if (mode > 1.5) { gM = vec4f(min(al * lum(base) * 4., .9)); return vec4f(base * al * b.y * clear, 1.); }          // adds light
+  if (mode > 1.5) { gM = vec4f(min(al * lum(base) * 4., .9)); let dim = select(1., pow(b.x, 1.5), b.x > 0. && b.x < .98); return vec4f(base * al * b.y * dim * clear, 1.); }          // adds light; a faint glow is given as the classic picture adds it, on top of its gamma
   if (mode > .5) {                                                                                              // smoke, dust, steam: soft where it meets things
     let zw = worldAt(F, px / fr(F, SIZE).xy, textureLoad(dep, vec2i(px), 0)); al *= sat((length(cam - zw) - dist) * 5.) * sat((dist - .15) * 3.);
     let v = volume(F, C, D, Ls, P); var e = v.e * 1.5; let cnt = i32(fr(F, COUNTS).x);
@@ -113,6 +121,8 @@ const clearFn = T.wgslFn(/* wgsl */`fn seeThrough(F: texture_2d<f32>, mA: textur
   gM = vec4f(sat(al * .4 + lum(sp))); let cover = sat(al + f); return vec4f((sp + df * base * al * .3) * clear, 1. - cover); // a thin film of dirt catches far less light than a painted wall
 }`, [common, surface, surfaceLib]);
 
+/** Walls and ceilings whose sets shine more than paper and whitewash do, and how far they are taken back; the names also serve things of plastic, so only what is built into the level. */
+const MATT: [RegExp, number][] = [[/^wallpaper/, 0.6], [/^(plastic_white|plaster|ceiling)/, 0.01]];
 const GLASS = /glass|water|ice_clear|window/, VEIL = /curtain_net/, AIR = /smoke|puff|steam|fog|dust|breath|spark|flame|fire|beam|halo|glow|cone|mist|spray|flash/;
 let frameNo = 0; export const nextFrame = () => { frameNo++; }; export const pass = { gun: 0 };
 const prev = new WeakMap<THREE.Object3D, { f: number; now: THREE.Matrix4; old: THREE.Matrix4 }>();
@@ -129,8 +139,8 @@ export class Twins {
   constructor(private lib: TextureLibrary, private sh: Shared) { this.samplers = null; void this.samplers; }
   wayOf(p: PsInfo, polyOffset: boolean): Way { if (p.add) return 'air'; if (!p.blend) return 'solid'; const n = typeof p.tex === 'string' ? p.tex : p.tex.name; if (AIR.test(n) && !/burn|soot/.test(n)) return 'air'; return !polyOffset && (GLASS.test(n) || VEIL.test(n)) ? 'glass' : 'decal'; }
   /** `lit` = baked level geometry with its own `lit` attribute; otherwise a movable thing read from the light grid. */
-  get(p: PsInfo, lit: boolean, polyOffset = false, skinned = false): Twin {
-    const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), tone = own ? undefined : reflectOf(this.lib.table, name, this.lib.mission), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : '', own || this.lib.real(name) === name ? '' : this.lib.real(name), tone ?? ''].join('|');
+  get(p: PsInfo & { drift?: 'drift' | 'scree' }, lit: boolean, polyOffset = false, skinned = false): Twin {
+    const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), tone = own ? undefined : reflectOf(this.lib.table, name, this.lib.mission), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', p.drift ?? '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : '', own || this.lib.real(name) === name ? '' : this.lib.real(name), tone ?? ''].join('|');
     let t = this.all.get(id); if (t) return t; const set = own ? null : this.lib.get(name), look = own ? { rough: 0.85, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0, fixed: false } : guessLook(name), e = set?.entry, m = recordable(new THREE.NodeMaterial()); m.name = id; m.lights = false; m.fog = false; m.toneMapped = false; m.side = p.double || way === 'glass' ? THREE.DoubleSide : THREE.FrontSide;
     const F = tex(this.sh.F), mA = tex(own ? this.fix(p.tex as THREE.Texture) : FLAT.map), mN = tex(FLAT.normal), mO = tex(FLAT.orm), mD = tex(FLAT.normal), u = (x: number[]) => T.uniform(new THREE.Vector4(...x)), s = smp(mA), Ls = smp(this.sh.lit);
     const shine = !set?.hd && (p.spec ?? 0) > 0 && !look.metal && !look.fixed ? Math.min(look.rough, 0.62 - Math.min(0.45, p.spec! * 0.5)) : look.rough;
@@ -150,7 +160,7 @@ export class Twins {
       const mats = T.wgslFn('fn clipOf(F: texture_2d<f32>, p: vec3f, i: i32, j: i32, gun: f32) -> vec4f { return frm(F, select(i, j, gun > .5)) * vec4f(p, 1.); }', [common]);
       const gain = set?.hd !== undefined ? T.wgslFn('fn toneOf(m: texture_2d<f32>, s: sampler, want: f32) -> f32 { if (want <= 0.) { return 1.; } let c = textureSampleLevel(m, s, vec2f(.5), 20.); return clamp(want / max(lum(c.rgb), .003), .55, 4.); }', [common])({ m: mA, s, want }).toVarying() : T.float(1);
       const cur = mats({ F, p: T.modelWorldMatrix.mul(T.vec4(T.positionLocal, 1)).xyz, i: T.int(0), j: T.int(16), gun }).toVarying(), prv = mats({ F, p: old.mul(T.vec4(T.positionPrevious, 1)).xyz, i: T.int(4), j: T.int(20), gun }).toVarying();
-      m.fragmentNode = T.outputStruct((p.cut ? cutFn : solidFn)({ F, mA, mN, mO, mD, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, uv, P: W, Ng, lit: litN, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, cur, prv, gun, gain, fine: (m.userData.look = C, m.userData.fine = T.uniform((e?.detailStrength as number) ?? 0.6)), pa: game('uAmb'), pk: game('uKeyCol'), pd: game('uKeyDir'), Pl: T.positionLocal.toVarying(), hot: T.uniform(new THREE.Vector4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const l = object.userData.hdHot as THREE.Sphere | undefined; if (l) self.value.set(l.center.x, l.center.y, l.center.z, l.radius); else self.value.w = 0; }) }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending;
+      m.fragmentNode = T.outputStruct((p.drift === 'drift' ? driftFn : p.drift ? screeFn : p.cut ? cutFn : solidFn)({ F, mA, mN, mO, mD, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, uv, P: W, Ng, lit: litN, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, cur, prv, gun, gain, fine: (m.userData.look = C, m.userData.fine = T.uniform((e?.detailStrength as number) ?? 0.6)), pa: game('uAmb'), pk: game('uKeyCol'), pd: game('uKeyDir'), matt: T.float(lit ? MATT.find(([q]) => q.test(name))?.[1] ?? 0 : 0), Pl: T.positionLocal.toVarying(), hot: T.uniform(new THREE.Vector4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const l = object.userData.hdHot as THREE.Sphere | undefined; if (l) self.value.set(l.center.x, l.center.y, l.center.z, l.radius); else self.value.w = 0; }) }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4')); m.blending = THREE.NoBlending;
     } else if (way === 'decal') {
       m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
       m.fragmentNode = T.outputStruct(decalFn({ mA, mO, s, uv, Ng, front, col: colr, a: A, b: B, c: C }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4'));

@@ -1,5 +1,5 @@
 // Machine-wide limit on heavy jobs (headless browsers, bakes), shared by everyone working in this checkout. First come, first served.
-// Kinds: 'browser' (2), 'bake' (1, old-school light bakes), 'real' (1, realistic light bakes and Blender).
+// Kinds: 'sim' (3, robots without a browser), 'browser' (2), 'bake' (1, old-school light bakes), 'real' (1, realistic light bakes and Blender).
 import { mkdirSync, writeFileSync, readFileSync, unlinkSync, readdirSync } from 'node:fs';
 const dir = '/private/tmp/cold-entry-slots'; mkdirSync(dir, { recursive: true });
 const alive = (p) => { try { process.kill(p, 0); return true; } catch (e) { return e.code === 'EPERM'; } };

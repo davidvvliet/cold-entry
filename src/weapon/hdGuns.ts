@@ -6,6 +6,7 @@
  *   each frame, if it is drawn: g.pick(distance); draw g.mesh instead of the classic one
  * No renderer in here: `load` fetches a KTX2 picture, `make` turns the maps into a material (once per set).
  */
+import { bytes } from '../core/unzip';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -31,7 +32,7 @@ export class HdGuns {
   private kit(n: string) { let k = this.kits.get(n); if (!k) this.kits.set(n, (k = this.build(n).catch((e) => console.warn('hd guns:', n, e)))); return k; }
   private set(s: string) { let q = this.sets.get(s); if (!q) this.sets.set(s, (q = Promise.all([this.load(`hd/guns/${s}_map.ktx2`, true), this.load(`hd/guns/${s}_normal.ktx2`, false), this.load(`hd/guns/${s}_orm.ktx2`, false)]).then(([map, normal, orm]) => this.make(s, { map, normal, orm, ...this.index!.sets[s] })))); return q; }
   private async build(n: string) {
-    const [g, mat] = await Promise.all([this.gltf.loadAsync(url(`hd/guns/${n}.glb`)), this.set(this.index!.guns[n].set)]), geo: THREE.BufferGeometry[] = [];
+    const [g, mat] = await Promise.all([bytes(url(`hd/guns/${n}.glb`)).then((b) => this.gltf.parseAsync(b, '')), this.set(this.index!.guns[n].set)]), geo: THREE.BufferGeometry[] = [];
     g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; loose(m.geometry); geo[+m.name.slice(3)] = m.geometry; });
     for (const q of geo) q.boundingSphere = geo[0].boundingSphere ?? (geo[0].computeBoundingSphere(), geo[0].boundingSphere); this.ready.set(n, { geo, mat });
   }
@@ -46,6 +47,8 @@ export class HdCarried {
   constructor(classic: THREE.Mesh, private k: Kit, name: string) { this.mesh = new THREE.Mesh(k.geo[0], k.mat); this.mesh.name = 'hd_gun_' + name; this.mesh.matrixAutoUpdate = this.mesh.matrixWorldAutoUpdate = false; this.mesh.matrixWorld = classic.matrixWorld; }
   pick(distance: number) { this.mesh.geometry = this.k.geo[distance < FAR[0] ? 0 : distance < FAR[1] ? 1 : 2]; }
 }
+/** from the classic place of a cartridge in the port to the bore, metres in the cartridge's own size */
+const IN_BORE: Record<string, [number, number, number]> = { mp5: [-0.007, -0.021, 0], skorpion: [0, -0.019, 0], uzi: [-0.0187, -0.02, -0.012], p1: [0, -0.0085, 0] };
 /** The same guns for the hands of the player: held_<gun>.glb with one mesh per part and a sheet of their own (tools/hd-guns/held.py). */
 export class HdHeld {
   private index: Promise<Index | null> | null = null; private had = new Map<string, Promise<void>>(); private gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -54,8 +57,8 @@ export class HdHeld {
   into(w: HdWeapon, gun: string): Promise<void> { let p = this.had.get(gun); if (!p) this.had.set(gun, (p = this.get(w, gun).catch((e) => console.warn('hd gun in hand:', gun, e)))); return p; }
   private async get(w: HdWeapon, gun: string) {
     const ix = await (this.index ??= fetch(url('hd/guns/index.json')).then((r) => r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() as Promise<Index> : null).catch(() => null)); if (!ix?.held?.[gun]) return; const f = `hd/guns/held_${gun}`;
-    const [g, map, normal, orm] = await Promise.all([this.gltf.loadAsync(url(f + '.glb')), this.load(f + '_map.ktx2', true), this.load(f + '_normal.ktx2', false), this.load(f + '_orm.ktx2', false)]), parts = new Map<string, THREE.BufferGeometry>();
-    for (const t of [map, normal, orm]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) parts.set(m.name, loose(m.geometry)); }); w.addHeld(gun, parts, this.make({ map, normal, normalXY: true, orm }), TAKE[gun as GunName].round);
+    const [g, map, normal, orm] = await Promise.all([bytes(url(f + '.glb')).then((b) => this.gltf.parseAsync(b, '')), this.load(f + '_map.ktx2', true), this.load(f + '_normal.ktx2', false), this.load(f + '_orm.ktx2', false)]), parts = new Map<string, THREE.BufferGeometry>();
+    for (const t of [map, normal, orm]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) parts.set(m.name, loose(m.geometry)); }); w.addHeld(gun, parts, this.make({ map, normal, normalXY: true, orm }), TAKE[gun as GunName].round, IN_BORE[gun]);
   }
 }
 /** plain floats instead of packed numbers */

@@ -3,8 +3,8 @@ import { actionOf, loadKeys, ownKeys, type Action } from './keys';
 export type { Action };
 /** Outside full screen a page cannot keep Ctrl+W on Windows and Linux: crouching forward would close the tab. */
 const MAC = /Mac|iP(hone|ad)/.test(navigator.platform);
-export const settings = { full: !MAC, sens: 1, invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, fov: 72, brightness: 1, picture: 'classic' as 'classic' | 'real', quality: 'high' as 'high' | 'medium' | 'low', dot: true, toggleAds: false, toggleCrouch: true, bob: 1, level: 'hard' as 'normal' | 'hard' | 'expert' };
-try { const o = JSON.parse(localStorage.getItem('ce.settings') ?? '{}'); loadKeys(o.keys); delete o.keys; Object.assign(settings, o); } catch { /* fresh */ }
+export const settings = { full: !MAC, /** in the units of Counter-Strike: 0.022 degrees for each count of the mouse, times this */ sens: 1.75, unit: 'cs', invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, fov: 72, brightness: 1, picture: 'classic' as 'classic' | 'real', quality: 'high' as 'high' | 'medium' | 'low', dot: true, toggleAds: false, toggleCrouch: true, bob: 1, level: 'hard' as 'normal' | 'hard' | 'expert' };
+try { const o = JSON.parse(localStorage.getItem('ce.settings') ?? '{}'); loadKeys(o.keys); delete o.keys; if (o.unit !== 'cs') delete o.sens; /* kept from before the change of units */ Object.assign(settings, o); } catch { /* fresh */ }
 export const saveSettings = () => { try { localStorage.setItem('ce.settings', JSON.stringify({ ...settings, keys: ownKeys() })); } catch { /* private mode */ } };
 
 export class Input {
@@ -41,7 +41,7 @@ export class Input {
   pollPad(dt: number) {
     const p = navigator.getGamepads?.().find((g) => g && g.mapping === 'standard'); if (!p) { this.pad.x = this.pad.y = 0; return; }
     const dz = (x: number) => (Math.abs(x) < 0.14 ? 0 : (Math.abs(x) - 0.14) / 0.86 * Math.sign(x)); this.pad.x = dz(p.axes[0]); this.pad.y = dz(p.axes[1]);
-    const c = (x: number) => dz(x) * Math.abs(dz(x)) * 1500 * dt; this.dx += c(p.axes[2]); this.dy += c(p.axes[3]) * 0.75;
+    const c = (x: number) => dz(x) * Math.abs(dz(x)) * 2455 * dt; this.dx += c(p.axes[2]); this.dy += c(p.axes[3]) * 0.75;
     const map: [number, Action][] = [[7, 'fire'], [6, 'ads'], [2, 'reload'], [3, 'rack'], [0, 'jump'], [4, 'leanL'], [5, 'leanR'], [11, 'takedown'], [12, 'check'], [13, 'throw'], [8, 'notebook'], [10, 'walk']];
     for (const [i, a] of map) { const d = !!p.buttons[i]?.pressed; if (d && !this.pb[i]) this.press(a); if (d) this.held.add(a); else if (this.pb[i]) this.held.delete(a); this.pb[i] = d; }
     const u = !!p.buttons[14]?.pressed || !!p.buttons[15]?.pressed; if (u && !this.pb[14]) this.press('use'); this.pb[14] = u;

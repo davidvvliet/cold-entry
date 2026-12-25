@@ -15,6 +15,9 @@ export const PROP: Partial<Record<Pose, [GearName, 'L' | 'R']>> = { smoke: ['cig
 /** Poses that go on whatever happens around them. */
 export const CAPTIVE = new Set<Pose>(['cuffed', 'cower']);
 
+/** Poses on a chair. */
+export const SEATS = new Set<Pose>(['sit', 'sit_desk', 'type', 'eat', 'sleep_chair']);
+
 type T = Float64Array;
 /** Hand target. `space` 0: moves with the chest (coordinates as if standing upright), 1: fixed in the room. */
 const L = (t: T, x: number, y: number, z: number, space = 0, curl = 0.35) => { t[C.lw] = 1; t[C.lSpace] = space; t[C.lx] = x; t[C.ly] = y; t[C.lz] = z; t[C.lCurl] = curl; };

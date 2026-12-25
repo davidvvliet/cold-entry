@@ -151,7 +151,7 @@ export class LongGun extends Pistol {
       case 'slidelock': if (at(0.12)) { this.mode = this.mode === 'auto' ? 'semi' : 'auto'; this.snd('gun_slide_lock', 0.6, undefined, 1.15); } break;
       case 'presscheck': if (at(T.press.grab)) this.snd('gun_presscheck', 0.9, undefined, 0.9); break;
     }
-    this.move(a); if (t >= a.dur) { this.action = null; this.handle = this.name === 'mp5' || this.open ? 0 : this.slide; if (a.kind === 'reload' && !this.charged && !this.jam && this.magIn) this.begin('rack'); }
+    this.move(a); if (t >= a.dur) { this.action = null; this.handle = this.name === 'mp5' || this.open ? 0 : this.slide; if (a.kind === 'reload' && !this.charged && !this.jam && this.magIn || a.kind === 'rack' && this.jam) this.begin('rack'); }
   }
   private magOut(a: NonNullable<Pistol['action']>) { a.done = 1; if (this.magIn !== null) { this.hand = this.magIn; this.magIn = null; this.snd('gun_mag_out', 1, undefined, 0.88); } }
   /** Where bolt and handle stand during hand work. */

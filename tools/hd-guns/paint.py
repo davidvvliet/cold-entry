@@ -13,6 +13,18 @@ AT = dict(akms=(-1, 232, -.5), aks74u=(-1, 236, -3), mp5=(-1, 246, 5.5), skorpio
 RIV = dict(akms=[(0, 238, 1, 3, .8), (0, 240, -20, 3, .8), (0, 226, -20, 3, .8), (0, 40, -23, 2.8, .8), (0, 47, 2.5, 2.6, .8), (0, 118, -26, 2.4, .6), (0, 71, -26, 2.4, .6), (0, 82, -12, 3.4, .5), (0, 103, -14, 3.4, .5), (-1, 94, -4, 3.2, .5)],
            aks74u=[(0, 250, 3, 3, .8), (0, 252, -22, 3, .8), (0, 236, -24, 3, .8), (0, 14, -4, 3, .8), (0, 15, -26, 3, .8), (0, 122, -30, 2.4, .6), (0, 77, -30, 2.4, .6), (0, 88, -14, 3.4, .5), (0, 108, -16, 3.4, .5), (-1, 99, -5, 3.2, .5)], mp5=[], uzi=[(0, 140, -20, 2.2, .4), (0, 215, -20, 2.2, .4)], skorpion=[], p1=[])
 RED, WHITE = (.42, .02, .012), (.55, .54, .5); DOTS = [('p1', -1, 24, -11.5, RED)] + [('mp5', s, *q) for s in (-1, 1) for q in ((117, -37, WHITE), (121, -46, RED), (118, -55, RED))]
+# only on the guns for the player's hands, whose sheets are fine enough: gun, side, finish, start and foot of the line, colour
+HELD = any(a.startswith('held_') for a in sys.argv); E_ = Q.engrave; WORDS = [] if not HELD else [(g, s, k, a, c, E_(t, h, w, .05, 60 + i), col) for i, (g, s, k, a, c, t, h, w, col) in enumerate([
+    *[('mp5', s, 'poly', 117 - 1.2 * s, y, t, 3.4, .55, col) for s in (-1, 1) for t, y, col in (('S', -38.6, WHITE), ('E', -47.6, RED), ('F', -56.6, RED))], ('mp5', -1, 'stamp', 228, -31, 'MP5A3', 3.2, .42, None), ('mp5', -1, 'stamp', 229, -37, 'KAL. 9MM X 19', 2, .3, None),
+    ('akms', 1, 'park', 150, -14.6, 'AB', 2.8, .42, None), ('akms', 1, 'park', 150, -28.4, 'OД', 2.8, .42, None), ('aks74u', 1, 'park', 157, -9.4, 'AB', 2.8, .42, None), ('aks74u', 1, 'park', 157, -26, 'OД', 2.8, .42, None)])]
+# where it is handled: f, y, radius, how much
+RUB = dict(akms=[(100, -58, 26, .8), (145, 0, 20, .9), (232, 20, 26, .7), (586, 40, 22, .8), (175, -40, 26, .6), (30, 26, 22, .5), (-240, -60, 60, .6)], aks74u=[(103, -60, 26, .8), (152, 5, 20, .9), (250, 20, 26, .7), (411, 50, 22, .8), (178, -44, 26, .6), (480, 0, 24, .7)],
+           mp5=[(214, -60, 24, .9), (326, 27, 30, .9), (222, 32, 16, .8), (416, 30, 26, .7), (190, 2, 26, .6), (72, 48, 18, .7), (440, -9, 24, .8)], skorpion=[(177, 2, 24, .9), (118, -44, 24, .7), (35, -32, 18, .7), (240, -8, 26, .8)], uzi=[(268, 40, 24, .9), (157, 18, 40, .5), (386, 0, 26, .8), (350, 45, 20, .8), (155, -170, 26, .8)], p1=[(20, -4, 20, .8), (196, 0, 26, .9), (75, -24, 20, .6), (100, 8, 34, .5)])
+def words(kind, gun, x, y, f, nx, h, b):
+    for g, s, k, a, c, im, col in WORDS:
+        if g == gun and k == kind: e = np.where(nx * s > .8, stamp(im, (a - f) if s < 0 else (f - a), y - c), 0); h = h - .2 * e; b = mix(b, C(*col, len(x)) if col else C(.05, .048, .044, len(x)), e * (.9 if col else .75))
+    return h, b
+def C(r, g, b, n): return np.tile(np.array((r, g, b), F), (n, 1))
 OVAL = dict(akms=(172, -13, 13, 4.2), aks74u=(196, -17, 13, 4.2))     # pressed guide above the magazine
 CURVE = dict(akms=([(204, -26), (206.6, -48), (214, -74), (229, -97), (251, -118), (288, -137)], [(146, -26), (150, -60), (161, -96), (181, -134), (211, -165), (261, -196)]),
              aks74u=([(212, -28), (216, -56), (223, -86), (234, -115), (248, -143), (266, -171)], [(144, -28), (151, -68), (162, -105), (176, -140), (193, -172), (211, -203)]),
@@ -38,7 +50,11 @@ def paint(kind, gun, P, N, M):
         g = cl(ss(.66, .2, narrow) * (.6 + .5 * mid) * amt); return mix(b, C3(*col), g * .8), mix(r, Z(.78), g), m * (1 - g * .9)
     def finish(b0, r0, wear, bare=(.42, .405, .385), phos=(.13, .127, .12), m0=0., scr=1.):
         """paint over grey phosphate over steel, rubbed through in runs along handled edges"""
-        run = ss(.34, .66, fbm(x * .05, y * .05, f * .05, 81 + sd)); e = edge * wear * (.4 + .85 * run); t1 = ss(.22, .66, e * (.6 + .8 * mid) + (small - .5) * .22); t2 = ss(.48, .9, e * (.55 + .75 * small) + (mid - .5) * .35); s = deep * scr * ss(.4, .64, big + .06); q = cl(nick * cl(edge * 1.6 - .1) + s * .55)
+        run = ss(.34, .66, fbm(x * .05, y * .05, f * .05, 81 + sd)); lone = .4 + .85 * run
+        if HELD: # from a hand's breadth an even bright rim is wrong: bare only at outer corners, round rivets, and where hands, sling and magazine rub
+            lone = .1 + .5 * ss(.52, .74, fbm(x * .035, y * .035, f * .035, 81 + sd)) + .25 * ss(.6, .8, vn(x * .5, y * .5, f * .5, 83 + sd)) + .55 * ss(.8, .97, wide)
+            for a, c, R, k in RUB.get(gun, []): lone = lone + k * np.exp(-((f - a) ** 2 + (y - c) ** 2) / (R * R)) * (.45 + .8 * mid)
+        e = edge * wear * lone; t1 = ss(.22, .66, e * (.6 + .8 * mid) + (small - .5) * .22); t2 = ss(.48, .9, e * (.55 + .75 * small) + (mid - .5) * .35); s = deep * scr * ss(.4, .64, big + .06); q = cl(nick * cl(edge * 1.6 - .1) + s * .55)
         b = mix(b0, C3(*phos), cl(t1 * .8 + s * .5 + hair * .12 * scr)); b = mix(b, C3(*bare) * (.7 + .5 * small)[:, None], cl(t2 * .9 + q * .5)); r = mix(r0, Z(.52), t1 * .6); r = mix(r, .28 + .2 * small, t2) + .1 * hair * scr + .05 * fine; m = mix(Z(m0), Z(1.), cl(t2 + t1 * .35 + q)); return b, r, m, -.012 * s - .002 * hair * scr - .02 * t2 - .02 * nick * cl(edge * 1.6 - .2)
     smudge = lambda r, a=.1: cl(r + a * (fbm(x * .09, y * .09, f * .09, 8) - .5) * 2 + a * .4 * (small - .5) * 2, .06, 1)
     tone = .86 + .28 * big; stampf = kind in ('park', 'cover', 'stamp')
@@ -74,6 +90,7 @@ def paint(kind, gun, P, N, M):
             if gun == 'mp5' and kind == 'stamp':                                                       # flutes pressed along the receiver
                 for c in (-12.5, 8): h -= flat * .7 * ss(2.1, 1., np.abs(y - c)) * ss(44, 50, f) * ss(262, 256, f) * (~((f > 158) & (f < 220) & (y > -4) & (nx > 0)))
             s, a, c = AT[gun]; e = np.where((nx * s > .8) & (kind != 'steel'), stamp(SER[gun], (a - f) if s < 0 else (f - a), y - c), 0); h -= .22 * e; b = mix(b, C3(.05, .048, .044), e * .75); r = mix(r, Z(.7), e * .7)
+        if WORDS: h, b = words(kind, gun, x, y, f, nx, h, b)
         if gun == 'skorpion' and kind == 'stamp':
             up = ss(.8, .95, ax) * (y > -12); h -= .8 * up * ss(2.1, 1.3, np.hypot(np.maximum(np.maximum(98 - f, f - 172), 0), y - .8)); low = np.maximum(low, .8 * up * ss(2, 1, np.hypot(np.maximum(np.maximum(98 - f, f - 172), 0), y - .8)))      # slot of the cocking knobs
             h += .6 * (y > -12) * ss(30.4, 31.4, f) * ss(50.8, 49.8, f); h -= .5 * (y > -12) * ss(.8, .3, np.abs(f - 12))                               # pressed band, seam of the rear cover
@@ -131,8 +148,9 @@ def paint(kind, gun, P, N, M):
     b = C3(.0125, .0127, .013) * tone[:, None]; r = Z(.5); g_ = ss(.0, 1., dust)
     if kind == 'poly':
         for g_, s_, a, c, col in DOTS:
-            if g_ == gun: b = mix(b, C3(*col), ss(1.5, 1.1, np.hypot(f - a, y - c)) * (nx * s_ > .8) * .85)
+            if g_ == gun and not HELD: b = mix(b, C3(*col), ss(1.5, 1.1, np.hypot(f - a, y - c)) * (nx * s_ > .8) * .85)
         r = .46 + .06 * mid; h += .02 * (dust - .5)
+        if WORDS: h, b = words(kind, gun, x, y, f, nx, h, b)
     if kind == 'polyg': peb = vn(x * 1.15, y * 1.15, f * 1.15, 90) * .6 + vn(x * 2.1, y * 2.1, f * 2.1, 91) * .4; h += .16 * ss(.3, .7, peb); r = Z(.62) - .1 * ss(.55, .8, peb); b = mix(b, C3(.022, .0215, .021), ss(.6, .8, peb) * .5)
     if kind == 'plastic':
         A = [(52, -34), (51, -48), (48.5, -64), (44.6, -80), (41.4, -94), (40, -108)]; B = [(11, -34), (16.5, -43), (14.6, -56), (9.4, -72), (4.2, -88), (2.4, -104), (3, -112)]; yy = -y; lo = np.interp(yy, [-q[1] for q in B], [q[0] for q in B]); hi = np.interp(yy, [-q[1] for q in A], [q[0] for q in A]); top = 35 + 5.5 * ((f - 31) / 20) ** 2; d = np.minimum(np.minimum(f - lo, hi - f), np.minimum(yy - top, 112 - yy)); d = np.minimum(d, np.hypot(f - 19, y + 63) - 7)

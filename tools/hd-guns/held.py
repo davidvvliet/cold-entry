@@ -1,6 +1,6 @@
 """The guards' guns once more, for the hands of the player: seen from a hand's breadth, taken apart where he works them, hollow where he can look in.
 Same tracing, same builders as guns.py, with more facets; HELD[gun]() -> {part: solids}. Parts: body, moving (what goes with the cocking handle), mag, trigger, lever."""
-import guns, shape
+import os, guns, shape
 from guns import *
 shape.FINE = 2
 PART = {}
@@ -13,7 +13,7 @@ def knob(mat, pts, r, n=12):
 
 def ak_receiver(f1, bot, top, mag, port, cover_end, y0=8):
     """a pressed box: well for the magazine, chamber face, a carrier that runs back under the cover"""
-    well = (mag[0] - 1.6, mag[1] + 1.6); r = cross([(-15.7, 9.5), (-15.7, bot, 3), (15.7, bot, 3), (15.7, 9.5)], -4, f1, mat='park', seg=3); cut(r, side([(-6, bot - 2), (-6, bot + 5), (0, bot - 2)], -20, 20, mat='park'))
+    well = (mag[0] - 1.6, mag[1] + 1.6); r = cross([(-15.7, 9.5), (-15.7, bot, 3), (15.7, bot, 3), (15.7, 9.5)], -4, f1 + 2.4, mat='park', seg=5, ease=2.4, esteps=4); cut(r, side([(-6, bot - 2), (-6, bot + 5), (0, bot - 2)], -20, 20, mat='park'))
     cut(r, side([(18, bot + 1.6), (port[1] + 1, bot + 1.6), (port[1] + 1, 14), (18, 14)], -14.2, 14.2, mat='under')); cut(r, plan([(-12.9, well[0], 1.5), (12.9, well[0], 1.5), (12.9, well[1], 1.5), (-12.9, well[1], 1.5)], bot - 3, bot + 4, mat='park', seg=3)); cut(r, turn([(5.8, port[1] - 1), (5.6, port[1] + 24)], mat='steel', n=20, cy=-1))
     H = soft([(14.9, y0), (14.9, y0 + 13), (11.8, top - 4), (3.4, top)], 6, 3); c = run('cover', [([(x * .93, y0 + (y - y0) * .16) for x, y in H], 0), ([(x * .97, y0 + (y - y0) * .60) for x, y in H], 9), (H, 23), (H, cover_end)])
     I = soft([(13.5, y0 - 3), (13.5, y0 + 12.4), (10.6, top - 5.2), (3, top - 1.6)], 5, 3); cut(c, run('under', [(I, 25), (I, cover_end + 4)]))
@@ -25,7 +25,7 @@ def ak_receiver(f1, bot, top, mag, port, cover_end, y0=8):
     PART['moving'] = [car, bolt, knob('carrier', [V(10, y0 + 5, h), V(17, y0 + 5, h), V(24, y0 + 5.4, h + 1.4), V(30, y0 + 6.4, h + 4.6), V(33.4, y0 + 7.2, h + 7.8)], [4.4, 4.0, 3.9, 4.3, 4.5])]
     spring = [turn([(1.5, 20), (1.5, port[1] - 96)], mat='steel', n=10, cy=y0 + 8)] + [tube([V(3.4 * cos(k * tau / 10), y0 + 8 + 3.4 * sin(k * tau / 10), 22 + k * .46) for k in range(150)], .55, 5, mat='steel')]
     ej = box('steel', well[0] - 2, well[1] - 20, -8, -4, -13.6, -11.6)
-    return [r, c, box('steel', -5, 3, y0 + 5, y0 + 11, -4.5, 4.5, 1), ej] + spring
+    return [r, c, side([(-5, y0 + 5, .6), (3, y0 + 5, 1), (3, y0 + 11, 1), (-5, y0 + 11, 2)], -4.5, 4.5, mat='steel', seg=5, ease=1, esteps=3), ej] + spring
 def ak_guard(f, y): g, t = GUARD(f, y); PART['trigger'] = [t]; return [g]
 def ak_lever(f, y, tip): PART['lever'] = LEVER(f, y, tip); return []
 GUARD, LEVER = guns.ak_guard, guns.ak_lever
@@ -37,6 +37,12 @@ def ak_mag(mat, cap, F, K, hw, p, floor, floorhw):
     fol = side([(f0 + 4, top - 14), (f0 + 4, top - 8.5, 2), (f1 - 12, top - 7.5, 3), (f1 - 5, top - 11, 2), (f1 - 5, top - 14)], -w + .5, w - .5, mat=mat, seg=4, ease=1, esteps=2)
     return [m, *both(lip), fol, side([(f1 - 1.6, top - 13), (f1 - 1.6, top - 5), (f1 + 3.2, top - 6.5, 1), (f1 + 3.6, top - 12, 1.5)], -5.5, 5.5, mat=mat, seg=3), side([(f0 + 1, top - 21), (f0 - 4.6, top - 20, 1.5), (f0 - 4.2, top - 11.5, 1), (f0 + 1, top - 10)], -4.6, 4.6, mat=mat, seg=3), blade(cap, *floor, floorhw, p, 22, 1)]
 
+def smg_mag(mat, F, K, hw, p, floor, floorhw, rise, slope=0):
+    """a slim box for pistol cartridges: open mouth, two lips over the front half, follower"""
+    f0, f1, top = K[0][0], F[0][0], F[0][1] + rise; m = blade(mat, [(f1 - slope, top)] + F, [(f0 - slope, top)] + K, hw, p, 20, 3); a, b = f0 - slope, f1 - slope; w = hw - 1.2
+    cut(m, box(mat, a + 1.3, b - 1.3, top - 16, top + 3, -w, w, .8), side([(a + 17, top + 3), (a + 21, top - 4.5, 3), (b + 3, top - 5), (b + 3, top + 3)], -20, 20, mat=mat, seg=4)); lip = lambda s: loft([[V(s * x, y, f) for x, y in ((w + .1, top - 3), (w + .1, top + .2), (w - 1.6, top + 1.1), (w - 4.2, top + .1), (w - 3.8, top - .8), (w - 1.6, top - .8))] for f in (a + 1.6, a + 18)], mat=mat)
+    fol = side([(a + 2, top - 15), (a + 2, top - 9, 2), (b - 5, top - 8, 2), (b - 2, top - 11, 1), (b - 2, top - 15)], -w + .4, w - .4, mat='steel', seg=4, ease=1, esteps=2); return [m, *both(lip), fol, blade(mat, *floor, floorhw, p, 18, 1)]
+
 def rifle_round(rim, sh, neck, slug, tip, y, f):
     """steel case under green lacquer, copper-washed bullet; lies where the magazine offers it, rim at f"""
     c = turn([(rim - .5, f), (rim, f + .4), (rim, f + 1.5), (rim - .9, f + 2.1), (rim - .9, f + 2.9), (rim - .05, f + 3.8), (sh, f + 30.5), (neck, f + 33.8), (neck, f + 38.6), (slug + .1, f + 38.7)], mat='shell', n=16, cy=y); L = tip - 38.7
@@ -45,15 +51,16 @@ def rifle_round(rim, sh, neck, slug, tip, y, f):
 def size(o):
     """x0 x1 y0 y1 f0 f1 of a solid"""
     q = [(v.co.x, v.co.y, -v.co.z) for v in o.data.vertices]; return [g(c) for c in zip(*q) for g in (min, max)]
-def drop(B, *boxes):
-    """leaves out the solids that lie wholly in one of these boxes"""
-    K = []
-    for o in B:
-        s = size(o)
-        if any(all(s[2 * k] >= b[2 * k] - .3 and s[2 * k + 1] <= b[2 * k + 1] + .3 for k in range(3)) for b in boxes): bpy.data.objects.remove(o)
-        else: K.append(o)
-    if len(B) - len(K) != len(boxes): raise SystemExit(f'held.drop: {len(B) - len(K)} of {len(boxes)} found')
-    return K
+def take(B, n, *box):
+    """takes the n solids out of the list that lie wholly in the box; with a seventh number, only those that also fill it to within so many mm"""
+    fill = box[6] if len(box) > 6 else 1e9; T = [o for o in B if all(s[2 * k] <= box[2 * k] + fill and s[2 * k + 1] >= box[2 * k + 1] - fill and s[2 * k] >= box[2 * k] - .3 and s[2 * k + 1] <= box[2 * k + 1] + .3 for s in [size(o)] for k in range(3))]
+    if len(T) != n:
+        print(f'held.take: {len(T)} instead of {n} in {box}:', *[' '.join(f'{q:.1f}' for q in size(o)) for o in B if min(size(o)[1], box[1]) > max(size(o)[0], box[0]) and min(size(o)[3], box[3]) > max(size(o)[2], box[2]) and min(size(o)[5], box[5]) > max(size(o)[4], box[4])], sep='\n   ')
+        if not os.environ.get('LAX'): raise SystemExit(1)
+    for o in T: B.remove(o)
+    return T
+def drop(B, n, *box):
+    for o in take(B, n, *box): bpy.data.objects.remove(o)
 def notch(f0, f1, y0, wide, shoulder, deep, hw):
     """rear sight leaf, its notch where the classic gun aims"""
     n = side([(f0, y0), (f1, y0), (f1, shoulder), (f0, shoulder)], -wide, wide, mat='steel', ease=.25, esteps=1); cut(n, cross([(-hw, shoulder + 9), (-hw, deep, hw * .9), (hw, deep, hw * .9), (hw, shoulder + 9)], f0 - 9, f1 + 9, mat='steel', seg=6)); return n
@@ -66,10 +73,69 @@ def akms():
     for o in guns.akms():
         if o.data.materials[0].name in ('ribmag', 'magcap'): bpy.data.objects.remove(o)
         else: body.append(o)
-    body = drop(body, (-6.4, 6.4, 42, 50, 217, 222.4), (-1.3, 1.3, 20, 42, 584, 588)) + [notch(217.5, 222, 42, 6.4, 47.7, 45, 1.35), post(586, 21, 43)]
+    drop(body, 1, -6.4, 6.4, 42, 50, 217, 222.4); drop(body, 1, -1.3, 1.3, 20, 42, 584, 588); body += [notch(217.5, 222, 42, 6.4, 47.7, 45, 1.35), post(586, 21, 43)]
     for o in body: # the hub of the stock stands clear of the arm that ends in it
         if (q := size(o))[0] * q[1] > 0 and abs(q[4] - 5.6) < .5 and abs(q[5] - 36.4) < .5 or abs(q[5] - 28) < .4 and abs(q[4] - 14) < .4: warp(o, lambda x, y, f: (x + (math.copysign(.9, x) if abs(x) > 18.5 else 0), y, f))
     F = [(204, -26), (206.6, -48), (214, -74), (229, -97), (251, -118), (288, -137)]; K = [(146, -26), (150, -60), (161, -96), (181, -134), (211, -165), (261, -196)]
     return dict(body=body, mag=ak_mag('ribmag', 'magcap', F, K, 11.9, .24, ([(286, -134.5), (292.5, -139.5)], [(257.5, -192), (263.5, -200)]), 13.2), round=rifle_round(5.66, 5.05, 4.32, 3.95, 55.8, -8.4, 149), **PART)
-HELD = dict(akms=akms)
+def mp5():
+    PART.clear(); B = guns.mp5(); D = lambda n, *b: drop(B, n, *b); D(2, -17, 17, -21, 31, 36, 270); D(2, -12.5, 12.5, -222, -38, 196, 285); D(1, -14.3, 14.3, -69, -18, 189, 235); D(2, -34.5, -2, 20, 34.5, 318, 334); D(1, -7.1, 7.1, 33, 56, 54, 88); D(1, -1.3, 1.3, 35, 48.5, 413, 419)
+    trig = take(B, 1, -4, 4, -103, -66, 122, 141); lever = take(B, 2, -18.3, -14, -52, -23, 91, 116) + take(B, 2, 14, 18.3, -52, -23, 91, 116); ct = take(B, 1, -8.7, 8.7, 13.3, 30.7, 257, 411)[0]
+    # the receiver is a tube of sheet: hollow, with the port in its right flank and the slot of the cocking lever along the top left
+    P = [(8, -20.5), (14.8, -14), (16.5, -5), (15.4, 4), (10.6, 11.5), (10.4, 24), (7.2, 28.8), (2.4, 30.4)]; R = soft(P, 4, 4); I = soft([(7.4, -19), (13.3, -13.4), (15, -5), (13.9, 3.4), (9.1, 11), (8.9, 23.4), (6.3, 27.6), (2, 29)], 3.4, 4); rc = run('stamp', [(R, 36), (R, 270)])
+    slot = lambda: cross([(-30, 23.8), (-3, 23.8), (-3, 29.6), (-30, 29.6)], 219, 331, mat='under'); up = lambda: side([(219, 25), (229.5, 25), (229.5, 40), (219, 40)], -30, -5.5, mat='stamp')
+    cut(rc, run('under', [(I, 40), (I, 274)])); cut(rc, side([(164, -5.5, 3.5), (214, -5.5, 3.5), (214, 11.5, 3), (164, 11.5, 3)], 6, 30, mat='stamp', seg=6), slot(), up(), box('under', 198, 229, -24, -12, -11.4, 11.4)); cut(ct, turn([(7.2, 250), (7.2, 409)], mat='under', n=20, cy=22), slot())
+    # barrel block with the chamber, support tube in the cocking tube
+    blk = turn([(12.6, 217), (12.9, 217.8), (12.9, 262)], mat='steel', n=30, cy=-6); cut(blk, turn([(5.2, 212), (5, 240)], mat='under', n=20, cy=-9.5), side([(214, -30), (222, -30), (217, -13)], -7, 7, mat='steel')); B += [rc, ct, blk, rod('steel', 5.2, 232, 404, 22, 14)]
+    # bolt head with extractor, carrier behind it
+    car = cross([(-9.6, -16.6, 3), (9.6, -16.6, 3), (12.6, -8, 3), (11.6, 2.4, 3), (6.4, 9.6, 3), (-6.4, 9.6, 3), (-11.6, 2.4, 3), (-12.6, -8, 3)], 96, 201, mat='carrier', seg=5, ease=.6, esteps=2); cut(car, side([(170, 4.8), (203, 4.8), (203, 12), (174, 12, 3)], -20, 20, mat='carrier', seg=5), *[box('carrier', 106 + 9 * k, 110 + 9 * k, -12, 1, 10.9, 20) for k in range(6)])
+    head = turn([(8.6, 199), (8.9, 199.5), (8.9, 203), (7.8, 203.6), (7.8, 214.6), (7.2, 215.4), (5.2, 215.4), (5.2, 213.6)], mat='carrier', n=24, cy=-9.5); cut(head, box('carrier', 201, 217, -7.8, -4.4, 4, 9.5)); PART['bolt'] = [car, head, side([(201.4, -7.4), (215.8, -7.4, .8), (215.8, -4.8, .8), (201.4, -4.8)], 5.2, 7.9, mat='steel', seg=3)]
+    PART['moving'] = [knob('steel', [V(-3, 26.4, 322), V(-9, 26.6, 322.4), V(-15, 26.8, 323.4), V(-22, 27.1, 325.2)], [2.8, 2.9, 3.2, 3.2]), button(326, 27.2, 6.8, -19, -34.5, mat='poly', n=16, ease=2.6), cross([(-6.4, 24.2), (6, 17), (6, 27), (-6.4, 28.8)], 314, 330, mat='steel', ease=.6, esteps=2)]
+    # magazine well: open from below
+    w = side([(190, -19), (228, -19), (234, -53, 2), (199, -68, 2), (195, -60)], -14.2, 14.2, mat='stamp', seg=5, ease=1.4, esteps=3); cut(w, side([(197.6, -8), (227.8, -8), (235.6, -78), (201.6, -78)], -11.5, 11.5, mat='stamp')); B.append(w)
+    # drum of the rear sight, looked through from a hand's breadth; the pin in the hood
+    d = turn([(4.3, 62), (8.8, 62), (10.2, 63.4), (10.2, 80.6), (8.8, 82), (5.6, 82), (4.3, 80.4), (4.3, 62)], mat='steel', n=36, cy=49); B += [d, side([(54, 33), (88, 33), (86, 42, 2), (58, 42, 2)], -7.5, 7.5, mat='steel', seg=3, ease=1, esteps=2), post(416, 35, 49, .85)]
+    F = [(227, -40), (233, -72), (240, -108), (250, -141), (264, -172), (280, -200)]; K = [(199, -40), (202, -80), (210, -119), (222, -152), (238, -184), (255, -214)]
+    return dict(body=B, mag=smg_mag('smgmag', F, K, 10.8, .2, ([(280, -197.5), (283.5, -204)], [(252.5, -212.5), (257, -220.5)]), 12.2, 24, 1.5), trigger=trig, lever=lever, **PART)
+def aks74u():
+    PART.clear(); guns.ak_receiver, guns.ak_guard, guns.ak_lever = (lambda f1, bot, top, mag, port, end, y0=8: ak_receiver(f1, bot, top, (143, 212), port, end, y0)), ak_guard, ak_lever; B = guns.aks74u()
+    drop(B, 2, -14, 14, -212, -26, 140, 270); drop(B, 1, -5.1, 5.1, 41, 58, 157, 178); drop(B, 1, -1.3, 1.3, 34, 57, 408, 414); B += [notch(160, 176, 41.5, 5, 57, 54, 1.35), post(411, 35, 57)]
+    F = [(212, -28), (216, -56), (223, -86), (234, -115), (248, -143), (266, -171)]; K = [(144, -28), (151, -68), (162, -105), (176, -140), (193, -172), (211, -203)]
+    return dict(body=B, mag=ak_mag('agmag', 'agmag', F, K, 12.2, .27, ([(263.5, -166), (268, -174)], [(207, -197), (212.5, -208)]), 13.4), round=rifle_round(5, 4.7, 3.2, 2.8, 57, -10.4, 147.5), **PART)
+
+def skorpion():
+    PART.clear(); B = guns.skorpion(); drop(B, 2, -14, 14, -13, 15.4, 0, 200); drop(B, 2, -10.4, 10.4, -143, -29, 102, 166); knobs = take(B, 1, -24.6, -12, -8, 12, 168, 186) + take(B, 1, 12, 24.6, -8, 12, 168, 186)
+    drop(B, 1, -5.7, 5.7, 11.5, 22.6, 34, 47); drop(B, 1, -1.1, 1.1, 13.5, 24, 183, 189); trig = take(B, 1, -3.3, 3.3, -72, -41.5, 59, 73.5); lever = take(B, 1, -16.6, -12, -32, -20, 25, 37) + take(B, 1, -18.8, -14, -45, -22, 27, 48); low = take(B, 1, -12.7, 12.7, -45, -11, -9.5, 198)[0]
+    # upper: hollow, port in the roof, a slot in each side for the knobs
+    P = lambda d: [(13.2 - d, -12.6 + d), (13.9 - d, -9), (13.9 - d, 8.4 - d * .4), (11 - d * .7, 13.4 - d), (4.4 - d * .4, 15.2 - d)]; U = soft(P(0), 4, 6); lo = lambda k, w: [(x * w, y if y < 0 else y * k) for x, y in U]; u = run('stamp', [(lo(.86, .985), 1.5), (U, 3), (U, 193), (lo(.55, .94), 199)])
+    cut(u, run('under', [(soft(P(1.4), 3, 5), 6), (soft(P(1.4), 3, 5), 186)])); cut(u, plan([(-6.4, 112, 3), (6.4, 112, 3), (6.4, 158, 3), (-6.4, 158, 3)], 8, 20, mat='stamp', seg=6), side([(120.5, -1.9, 3.8), (181.2, -1.9, 3.8), (181.2, 5.9, 3.8), (120.5, 5.9, 3.8)], -20, 20, mat='stamp', seg=8), box('under', 101.5, 134, -20, -8, -9.5, 9.5))
+    cut(low, side([(101.4, -6), (134, -6), (139.4, -60), (104.6, -60)], -9.5, 9.5, mat='stamp')); brl = turn([(6.8, 158.6), (7.2, 159), (7.2, 214)], mat='steel', n=24, cy=-7.5); cut(brl, turn([(4.4, 150), (4.2, 176)], mat='under', n=18, cy=-7.5)); B += [u, low, brl, box('steel', 168, 186, -12, 12, -12, -7.4), box('steel', 182, 187, -11, 12.4, -12, 12)]
+    # the bolt with its arms along the barrel, in which the knobs sit
+    b = cross([(-11.4, -10.4, 1.5), (11.4, -10.4, 1.5), (11.4, 7.6, 3), (9, 11.4, 2), (-9, 11.4, 2), (-11.4, 7.6, 3)], 74, 157.6, mat='carrier', seg=5, ease=.5, esteps=2); cut(b, box('carrier', 150, 160, -13, 13.5, 2.2, 5.6), side([(76, 9.4), (138, 9.4), (134, 14), (80, 14)], -2.4, 2.4, mat='carrier'), side([(150, -14), (160, -14), (160, -10.6), (152, -9)], -5, 5, mat='carrier'))
+    ext = side([(134, 9.8), (158.6, 9.8), (158.6, 7), (156, 7), (156, 11.6, 1), (136, 12)], 2.5, 5.3, mat='steel', seg=3); PART['moving'] = [b, ext, *both(lambda s: box('carrier', 156, 181, -5, 8.6, *sorted((s * 8.4, s * 11.4)), .6)), *knobs]
+    B += [notch(40.5, 45.5, 12, 5.6, 21.1, 18.7, 1.15), post(186, 14, 21, .8)]
+    F = [(134, -30), (138, -58), (146, -85), (154.4, -107), (162.4, -126)]; K = [(103, -30), (106, -70), (114, -98), (123.6, -120), (134, -138.6)]
+    return dict(body=B, mag=smg_mag('smgmag', F, K, 8.8, .2, ([(160.6, -121.8), (164.6, -127.4)], [(131.6, -135), (135.4, -142)]), 10.2, 15, .6), trigger=trig, lever=lever, **PART)
+
+def uzi():
+    PART.clear(); B = guns.uzi(); drop(B, 1, -21.7, 21.7, -13, 38, -.5, 369, 2); drop(B, 1, -19.1, 18.5, -8.1, 33.1, 117, 201); drop(B, 2, -12.3, 12.3, -185.2, -119, 135, 174); drop(B, 1, -6.1, 6.1, 27.5, 54.2, 13, 35); drop(B, 1, -1.6, 1.6, 28.5, 49, 347, 352)
+    PART['moving'] = take(B, 1, -10.2, 10.2, 32.5, 47.2, 257, 279); trig = take(B, 1, -3.5, 3.5, -61.5, -27.5, 190, 206); grip = take(B, 1, -17.3, 17.3, -132, -27, 117, 178, 3)[0]; low = take(B, 1, -20.8, 20.8, -30.4, -3.8, 104, 232, 2)[0]
+    T = lambda y, d=0: soft([(21.4 - d, -12.4 + d), (21.5 - d, 22), (19.4 - d, y - 1.6 - d * .6), (14 - d * .5, y - d)], 2.4 if d == 0 else 1.6, 4); st = ((30, 0), (30, 44), (34.5, 82), (37.5, 130), (37.5, 200), (34, 292), (30.5, 300), (30.5, 368)); rc = run('park', [(T(y), f) for y, f in st]); cut(rc, run('under', [(T(y, 1.5), f) for y, f in ((30, 2), (30, 44), (34.5, 82), (37.5, 130), (37.5, 200), (34, 292), (30.5, 300), (30.5, 340))]))
+    cut(rc, side([(130, 6, 2), (184, 6, 2), (184, 31, 2), (130, 31, 2)], 12, 30, mat='park', seg=6), plan([(-4, 190, 4), (4, 190, 4), (4, 279, 4), (-4, 279, 4)], 20, 50, mat='park', seg=6), box('under', 137, 173, -20, -4, -11.6, 11.6)); ch = lambda m: side([(136.8, -2), (172.8, -2), (172.8, -190), (136.8, -190)], -11.4, 11.4, mat=m); cut(low, ch('park')); cut(grip, ch('under'))
+    brl = turn([(8, 187), (8.4, 187.6), (8.4, 400)], mat='steel', n=26, cy=-.5); cut(brl, turn([(6.6, 180), (5.1, 189), (5, 214)], mat='under', n=20, cy=-.5)); B += [rc, low, grip, brl, box('steel', 296, 301, -10, 29, -19.5, 19.5)]
+    # the bolt runs over the barrel: a block behind the face, a shell on the left of it
+    b = cross([(-17.4, -9.6, 2), (17.4, -9.6, 2), (17.6, 20, 3), (14, 27.4, 4), (-14, 27.4, 4), (-17.6, 20, 3)], 104, 185.4, mat='carrier', seg=5, ease=.6, esteps=2); cut(b, turn([(5.4, 184), (5.4, 190)], mat='carrier', n=20, cy=-.5), side([(120, -14), (190, -14), (190, -7.6), (124, -7.6)], -7, 7, mat='carrier'), box('carrier', 160, 190, 1.2, 4.4, 9, 20)); sh = cross([(-17.4, -9.6, 2), (-9.4, -9.6), (-9.4, 9.4), (8, 9.4), (10, 27.4, 3), (-14, 27.4, 4), (-17.6, 20, 3)], 184, 288, mat='carrier', seg=5, ease=.6, esteps=2)
+    PART['bolt'] = [b, sh, side([(161, 1.6), (187.2, 1.6), (187.2, 4), (161, 4)], 9.4, 17.9, mat='steel')]; ap = cross([(-6, 28), (6, 28), (6, 54, 5), (-6, 54, 5)], 21.5, 26.5, mat='steel', seg=8, ease=.5, esteps=2); cut(ap, turn([(4.6, 18), (2.5, 23.4), (2.5, 30)], mat='steel', n=22, cy=48.6)); B += [ap, box('steel', 13, 27, 28, 34, -5.6, 5.6, 1.5), post(350, 29, 48.6, .95)]
+    F = [(171, -30), (171, -90), (171, -150), (171, -180)]; K = [(139, -30), (139, -90), (139, -150), (139, -180)]
+    return dict(body=B, mag=smg_mag('smgmag', F, K, 10.7, .16, ([(173.4, -179.4), (173.6, -184.8)], [(136.6, -179.4), (136.4, -184.8)]), 12.2, 18), trigger=trig, **PART)
+
+def p1():
+    PART.clear(); B = guns.p1(); sl = take(B, 1, -14.1, 14.1, -18.2, 10.6, 2.5, 142)[0]; drop(B, 1, -8.4, 8.4, -9, 8, 77, 207); drop(B, 1, -2.5, 2.5, 4.5, 15, 187, 204); drop(B, 1, -5.5, 5.5, 7.5, 14.2, 12.5, 24.5); saf = take(B, 1, -17.8, -13.4, -9.6, 1.6, 25, 37) + take(B, 1, -18.2, -13.8, -9.3, 2.3, 26.5, 51); drop(B, 1, -11.8, 11.8, -123, -112.5, -3.5, 53.5)
+    trig = take(B, 1, -3.3, 3.3, -55.5, -29.5, 76, 97); grip = take(B, 1, -16.9, 16.9, -118, -18, -5.5, 60.5)[0]; low = take(B, 1, -11.8, 11.8, -44.2, -17.4, -9, 56.4)[0]; fr = take(B, 1, -14.2, 14.2, -33.6, -17.4, 47.5, 140.5)[0]
+    ch = lambda m: side([(61.4, -8), (24.2, -8), (-2.4, -128), (38, -128)], -8.2, 8.2, mat=m); cut(grip, ch('under')); cut(low, ch('under')); cut(fr, ch('alloy')); br = turn([(6.8, 83.2), (7, 83.8), (7, 141), (6.9, 186), (7.4, 188.4), (8.3, 189), (8.3, 200.6), (7.6, 202), (7.6, 205), (6.9, 206)], mat='blue', n=26, cy=-.5); cut(br, turn([(5.6, 78), (5.05, 84.6), (5, 106)], mat='under', n=20, cy=-.5)); bored(br, 4.7, 206, -.5)
+    fs = side([(188, 5), (203, 5), (203, 9), (201, 13.4, 2), (195, 14.4, 1), (191, 8)], -1.25, 1.25, mat='blue', seg=5, ease=.2, esteps=1); rs = side([(13, 8), (24, 8.4), (20.4, 14.4, .6), (13.6, 14.4, .6)], -5.4, 5.4, mat='blue', seg=3, ease=.4, esteps=2); cut(rs, cross([(-1.6, 20), (-1.6, 11.4, .8), (1.6, 11.4, .8), (1.6, 20)], 0, 40, mat='blue'))
+    cut(sl, side([(60, -20), (83, -20), (83, -5.6), (60, -8)], -5.4, 5.4, mat='blue')); PART['moving'] = [sl, rs, *saf, side([(60, 6.4), (84, 6.4), (84, 8.8), (60, 8.8)], 1.6, 5, mat='steel')]; B += [br, fs, low, grip, fr]
+    F = [(56.6, -36), (47.6, -76), (38.8, -116)]; K = [(20.4, -36), (11.4, -76), (2.4, -116)]
+    return dict(body=B, mag=smg_mag('smgmag', F, K, 7.5, .2, ([(52.8, -116.6), (52.8, -119.6)], [(-3, -114), (-3, -121)]), 11.5, 10, -2.3), trigger=trig, **PART)
+HELD = dict(akms=akms, mp5=mp5, aks74u=aks74u, skorpion=skorpion, uzi=uzi, p1=p1)
 SHEET = 4096

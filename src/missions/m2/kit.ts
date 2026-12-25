@@ -32,6 +32,11 @@ export function terrain(b: B, xs: number[], zs: number[], h: (x: number, z: numb
     if (hash(i + j * 77.7) > 0.5) p.idx.push(v[0], v[1], v[2], v[0], v[2], v[3]); else p.idx.push(v[0], v[1], v[3], v[1], v[2], v[3]);
   } }, { collide: !!o.solid, sight: o.sight ?? !!o.solid });
 }
+/** A builder that brings its own landscape: the realistic view (src/core/hd/land.ts). */
+export type Lander = B & { hasLand?: (name: string) => boolean };
+/** A piece of landscape with a name. Classic, collision and light always use what `draw` makes; a view that has a better one of that name leaves it out. */
+export function land(b: B, name: string, draw: () => void) { if (!(b as Lander).hasLand?.(name)) draw(); }
+
 /** Dead mountain grass: a handful of bent blades. */
 export function tuft(b: B, x: number, y: number, z: number, h: number, seed: number) { const m = b.noshadow, p = m.part('grass_dead#two'); for (let i = 0; i < 6; i++) { const r = (k: number) => hash(seed * 13.7 + i * 3.1 + k), a = r(1) * 6.28, w = 0.02 + 0.022 * r(2), l = h * (0.55 + 0.6 * r(3)), bx0 = x + (r(4) - 0.5) * 0.22, bz0 = z + (r(5) - 0.5) * 0.22, lean = 0.25 + 0.5 * r(6), c = Math.cos(a), s = Math.sin(a), n: V3 = [c * 0.3, 0.95, s * 0.3], t = 0.75 + 0.5 * r(7); const i0 = m.vert(p, [bx0 - s * w, y - 0.02, bz0 + c * w], n, [0, 0], t * 0.55), i1 = m.vert(p, [bx0 + s * w, y - 0.02, bz0 - c * w], n, [w, 0], t * 0.55), i2 = m.vert(p, [bx0 + c * l * lean, y + l, bz0 + s * l * lean], n, [w / 2, l / 2], t * 1.15); p.idx.push(i0, i1, i2); } }
 /** Planks on battens over the mud. */

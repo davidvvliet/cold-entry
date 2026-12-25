@@ -11,13 +11,18 @@ export class Fx {
   private decals: { m: THREE.Mesh; t: number }[] = []; private di = 0; private puffs: { m: THREE.Mesh; t: number; life: number; v: THREE.Vector3; grow: number; g: number }[] = [];
   private cases: { m: THREE.Object3D; v: THREE.Vector3; w: THREE.Vector3; t: number; n: number; heavy: boolean; kind: string; done: ((p: THREE.Vector3, s: Surface) => void) | null }[] = []; private mats = new Map<string, PsMaterial>(); private plane = new THREE.PlaneGeometry(1, 1);
   onBounce: (p: THREE.Vector3, s: Surface, v: number, first: boolean) => void = () => {}; private weather: { m: THREE.Points; kind: 'snow' | 'rain'; box: number } | null = null;
-  private bleeding: Blood; constructor(private level: Level) { this.bleeding = new Blood(level); }
+  private bleeding: Blood; constructor(private level: Level) { this.bleeding = new Blood(level); level.scene.userData.fx = this; }
   /** A man is hit at `point` by something going along `dir`: what flies, what lands, what soaks into his clothes. `blade`: a stab. `quiet`: nothing in the air. */
   blood(point: THREE.Vector3, dir: THREE.Vector3, part: 'head' | 'torso' | 'limb', model: CharacterModel, opts?: { blade?: boolean; quiet?: boolean }) { this.bleeding.hit(point, dir, part, model, opts); }
   /** The body lying at `p` begins to bleed out on the floor. */
   pool(p: THREE.Vector3) { this.bleeding.pool(p); }
   /** Used pictures and cases wait here for the next: the realistic renderer keeps notes for every mesh it has ever drawn, so a new one per spark would add up. */
   private spare = new Map<string, THREE.Object3D[]>();
+  /** Sparks, puffs and cases for the first burst, made and drawn once before play. */
+  stock(): THREE.Object3D[] {
+    for (const [k, n, add] of [['spark', 16, true], ['smoke_puff', 8, undefined]] as const) { const mt = psMaterial({ tex: k, blend: !add, add, light: 'dynamic', depthWrite: false, glow: add ? 1 : 0 }); for (let i = this.spare.get(k)?.length ?? 0; i < n; i++) this.keep(k, new THREE.Mesh(this.plane, mt)); }
+    for (let i = this.spare.get('case')?.length ?? 0; i < 6; i++) this.keep('case', this.thing('case')); return ['spark', 'smoke_puff', 'case'].flatMap((k) => this.spare.get(k)!);
+  }
   private quad(tex: string, mt: THREE.Material) { const m = (this.spare.get(tex)?.pop() as THREE.Mesh | undefined) ?? new THREE.Mesh(this.plane, mt); m.material = mt; m.quaternion.identity(); m.userData = { tex }; return m; }
   private drop(m: THREE.Mesh) { this.level.scene.remove(m); (m.material as THREE.Material).dispose(); this.keep(m.userData.tex, m); }
   private keep(k: string, m: THREE.Object3D) { const l = this.spare.get(k); if (l) l.push(m); else this.spare.set(k, [m]); }
@@ -37,8 +42,10 @@ export class Fx {
   }
   /** Small thrown or ejected thing that bounces. */
   toss(kind: 'case' | 'live' | 'coin' | 'mag', p: THREE.Vector3, v: THREE.Vector3, done: ((p: THREE.Vector3, s: Surface) => void) | null = null) {
-    const make = (b: MeshBuilder) => { if (kind === 'mag') b.box('gun_steel#spec0.4', [0.022, 0.12, 0.034], [0, 0, 0], { tess: 9 }); else { b.cyl('brass_case#spec0.9', 0.0049, 0.0049, 0.019, [0, 0, 0], { seg: 7 }); if (kind === 'live') b.sphere('copper_bullet#spec0.6', [0.0045, 0.008, 0.0045], [0, 0.011, 0], { seg: 6, rings: 4 }); } }, old = this.spare.get(kind)?.pop(), b = new MeshBuilder(); if (!old) make(b);
-    const m = old ?? toDynamic(b, make); m.rotation.set(0, 0, 0); m.position.copy(p); setProbe(m.userData.mats, this.level.probe(p)); this.level.scene.add(m); this.cases.push({ m, v: v.clone(), w: rnd(24), t: 0, n: 0, heavy: kind === 'mag', done, kind }); if (this.cases.length > 40) { const o = this.cases.shift()!; this.level.scene.remove(o.m); this.keep(o.kind, o.m); }
+    const m = this.spare.get(kind)?.pop() ?? this.thing(kind); m.rotation.set(0, 0, 0); m.position.copy(p); setProbe(m.userData.mats, this.level.probe(p)); this.level.scene.add(m); this.cases.push({ m, v: v.clone(), w: rnd(24), t: 0, n: 0, heavy: kind === 'mag', done, kind }); if (this.cases.length > 40) { const o = this.cases.shift()!; this.level.scene.remove(o.m); this.keep(o.kind, o.m); }
+  }
+  private thing(kind: 'case' | 'live' | 'coin' | 'mag') {
+    const make = (b: MeshBuilder) => { if (kind === 'mag') b.box('gun_steel#spec0.4', [0.022, 0.12, 0.034], [0, 0, 0], { tess: 9 }); else { b.cyl('brass_case#spec0.9', 0.0049, 0.0049, 0.019, [0, 0, 0], { seg: 7 }); if (kind === 'live') b.sphere('copper_bullet#spec0.6', [0.0045, 0.008, 0.0045], [0, 0.011, 0], { seg: 6, rings: 4 }); } }, b = new MeshBuilder(); make(b); return toDynamic(b, make);
   }
   setWeather(kind: 'snow' | 'rain' | null, density = 1) {
     if (this.weather) { this.level.scene.remove(this.weather.m); this.weather = null; } if (!kind) return; const n = Math.round((kind === 'snow' ? 2600 : 2200) * density), box = kind === 'snow' ? 24 : 20, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = Math.random() * box; a[i * 4 + 1] = Math.random() * box; a[i * 4 + 2] = Math.random() * box; a[i * 4 + 3] = Math.random(); }
