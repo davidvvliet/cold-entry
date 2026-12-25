@@ -6,7 +6,7 @@ const [W, H] = (opt.size ?? '1600x900').split('x').map(Number), [id, out, ...vie
 const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--enable-webgpu-developer-features', '--mute-audio'] });
 try {
   const pg = await br.newPage({ viewport: { width: W, height: H } }); const seen = new Map(); pg.on('console', (m) => { const t = m.text(); const n = (seen.get(t.slice(0, 200)) ?? 0) + 1; seen.set(t.slice(0, 200), n); if ((['error', 'warning'].includes(m.type()) || opt.log) && n <= 1) console.log(`[${m.type()}]`, t.slice(0, 2500)); }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message, (e.stack ?? '').slice(0, 600)));
-  if (opt.without === 'rooms') await pg.route('**/core/hd/hdlevel.ts*', async (r) => { const q = await r.fetch(), t = await q.text(), x = 'rooms(level.name, this.b);'; if (!t.includes(x)) throw new Error('not found: ' + x); await r.fulfill({ response: q, body: t.replace(x, '') }); });
+  if (opt.without === 'rooms') await pg.route('**/core/hd/hdlevel.ts*', async (r) => { const q = await r.fetch(), t = await q.text(), x = 'rooms(level.name, this.b, level.b);'; if (!t.includes(x)) throw new Error('not found: ' + x); await r.fulfill({ response: q, body: t.replace(x, '') }); });
   else if (opt.without) await pg.route(opt.without, (r) => r.abort());
   await pg.goto(`http://localhost:${process.env.PORT ?? 5200}/cold-entry/?auto=${id}&manual=1&classic=1${process.env.Q ?? ''}`); await pg.waitForFunction('window.ready', null, { timeout: 120000 });
   const go = async (v, mode, file) => {

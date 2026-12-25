@@ -6,7 +6,9 @@ export const TILE = 8;
 export interface HdLayout { w: number; h: number; /** rows of the atlas used by wall charts */ chartsH: number; grid: { min: V3; n: V3; sx: number; sy: number; perRow: number } }
 
 /** A builder set up for the realistic light atlas: same layout of rooms as the classic one, a one-texel border round each chart. */
-export function hdBuilder(build: (b: LevelBuilder) => void, before?: (b: LevelBuilder) => void): LevelBuilder { const b = new LevelBuilder(); b.pad = 1; before?.(b); build(b); b.finish(); return b; }
+/** A flight of steps as the mission asked for it: foot in the middle, going up along -z turned by dir. */
+export interface Flight { x: number; y: number; z: number; dir: number; w: number; rise: number; run: number; n: number; mat: string }
+export function hdBuilder(build: (b: LevelBuilder) => void, before?: (b: LevelBuilder) => void): LevelBuilder { const b = new LevelBuilder() as LevelBuilder & { flights: Flight[] }; b.pad = 1; b.flights = []; const st = b.stairs.bind(b); b.stairs = (x, y, z, dir, w, rise, run, o = {}) => { b.flights.push({ x, y, z, dir, w, rise, run, n: o.steps ?? Math.max(1, Math.round(rise / 0.175)), mat: o.mat ?? 'concrete_floor' }); return st(x, y, z, dir, w, rise, run, o); }; before?.(b); build(b); b.finish(); return b; }
 
 export function hdLayout(b: LevelBuilder): HdLayout {
   const lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9];

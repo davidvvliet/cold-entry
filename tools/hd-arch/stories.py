@@ -14,7 +14,38 @@ class Story:
         m = (pos[across] - key[across]) / abs((pos - key) @ into); flat = k == 1; tilt = own.get('tilt', (35 if flat else 50) if m >= 0 else (145 if flat else 130))   # blades in a floor lie flatter, so that he sees the room between them as he crawls up
         return dict(key=dict(pos=key.tolist(), size=own.get('size', .025), power=own.get('power', 4.2), color=own.get('color', [1, 1, 1])), blades=dict(run=run, across=across, pitch=own.get('pitch', .06), width=own.get('width', .034 if flat else .05), tilt=tilt, thick=.0015), probe=own.get('probe', (pos - into * 1.1).tolist()), gain=own.get('gain', 1))
     def holes(s, d): pass
-    def dress(s, d): pass
+    def dress(s, d):
+        """what gathers in any duct: fluff where the air slows down behind the joints, webs in the blind corners, the fitter's arrows, grit and needles behind a grille to the open"""
+        r = np.random.default_rng(len(d.segs) * 31 + 5); C = 10
+        for i, S in enumerate(d.segs):
+            ax = S['ax']
+            if not S['run'] or ax == 1: continue
+            o = 2 - ax; lo, hi = S['lo'], S['hi']; y = lo[1]; at = lambda u, v, h: V(*[u if q == ax else v if q == o else h for q in range(3)]); real = lambda k, sg, p: bool(np.asarray(d.real(k, sg, (lo if sg > 0 else hi)[k], p[None, None])).all())
+            firm = lambda u, v, w: all(lo[ax] < u + e < hi[ax] and real(1, 1, at(u + e, v, y)) for e in (-w * .6, 0, w * .6))
+            for j in S['joints']:
+                for side in (0, 1):
+                    if r.random() < .55: continue
+                    w = r.uniform(.05, .16) * r.choice([.5, .8, 1., 1.3]); u = j + r.uniform(.03, .10) * (1 if r.random() < .6 else -1); v = lo[o] + r.uniform(.01, .07) if side else hi[o] - r.uniform(.01, .07); f = r.uniform(0, 6.3)
+                    if firm(u, v, w): d.card(at(u, v, y + w * .10), V(math.cos(f), 0, math.sin(f)), V(math.sin(f), .1, -math.cos(f)), w, w * r.uniform(.32, .95), ((0, 1024, 512, 1536), (512, 1024, 1024, 1536), (512, 1024, 0, 1536), (1024, 1536, 512, 1024))[r.integers(4)], i, cls=C, bend=w * .16, n=6, rand=r.random())
+            for e, sg in ((lo[ax], 1), (hi[ax], -1)):     # a blind end: only where all of it is sheet
+                if not all(real(ax, sg, at(e, lo[o] + a * (hi[o] - lo[o]), y + b * (hi[1] - y))) for a in (.1, .5, .9) for b in (.1, .5, .9)): continue
+                for side in (1, -1):
+                    if r.random() < .25: continue
+                    w = r.uniform(.22, .46); a, b = (X, Z)[ax // 2] * sg, -Y
+                    if r.random() < .5: a = (X, Z)[o // 2] * side
+                    p = at(e + sg * .004, (lo if side > 0 else hi)[o] + side * .004, hi[1]); d.card(p + (a + b) * w / 2, a, -b, w, w, (0, 0, 1024, 1024), i, cls=C, bend=.03 * w, n=8, wave=.006)
+                for _ in range(3): w = r.uniform(.08, .20); v = lo[o] + r.uniform(.08, .92) * (hi[o] - lo[o]); d.card(at(e + sg * (.02 + w * .3), v, y + w * .10), at(0, 1, 0), at(sg, 0, .1), w, w * r.uniform(.4, .9), (0, 1024, 512, 1536), i, cls=C, bend=w * .16, n=6, rand=r.random())
+            J = sorted(S['joints'])                        # which way the air goes, sprayed on before the duct was put up
+            if len(J) > 2:
+                n = int(r.integers(0, len(J) - 1)); sg = 1 if r.random() < .5 else -1
+                try: d.paint(i, o, sg, ((J[n] + J[n + 1]) / 2, y + .60), sg if ax == 2 else -sg, .40, .086, (0, 1536, 1024, 1756))
+                except StopIteration: pass                 # no whole sheet there
+        for g in d.J['grates']:
+            if not (g['room'] and g['room'].get('sky')) or 'seg' not in g or abs(g['into'][1]) > .5: continue
+            S = d.segs[g['seg']]; into = V(*g['into']); c = V(*g['pos'])
+            for _ in range(7):
+                w = r.uniform(.2, .38); p = c + into * r.uniform(.2, 1.5) + np.cross(Y, into) * r.uniform(-.34, .34); p[1] = S['lo'][1] + .0045; f = r.uniform(0, 6.3)
+                if (p > S['lo'] - 1e-6).all() and (p < S['hi'] + 1e-6).all(): d.card(p, V(math.cos(f), 0, math.sin(f)), V(math.sin(f), 0, -math.cos(f)), w, w, (1536, 1024, 2048, 1536), g['seg'], cls=C, wave=.002, n=5)
 def lying(d, i, p, yaw):
     """a bolt that fell on the sheet"""
     a = V(math.cos(yaw), .05, math.sin(yaw)); a /= np.linalg.norm(a); d.turn(p + Y * .0050, a, [[0, -.0068], [.0052, -.0066], [.0058, -.006], [.0058, 0], [.0026, 0], [.0026, .016], [.0020, .0168], [0, .0168]], 10, 4, i, rand=.93)

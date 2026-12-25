@@ -22,7 +22,7 @@ interface Piece { n: number; t: number; lo: V; hi: V; p: number; o: number; a: n
 interface Head { v: number; mission: string; segs: Seg[]; grates: Grille[]; map: [number, number]; alb: number; open: number; parts: Piece[][]; light: number }
 
 /** Missions whose ducts are built; others are not asked for. */
-const HAS = new Set(['m2_thunder']);
+const HAS = new Set(['m1_checkin', 'm2_thunder']);
 const SEG = 12, GRI = 8, WIDE = 512, PICS = ['zinc', 'grime', 'dust', 'trail', 'cards'] as const;
 
 const lib = T.code(/* wgsl */`

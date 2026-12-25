@@ -65,7 +65,7 @@ fn volIrr(v: Vol, n: vec3f) -> vec3f { let l = length(v.d); if (l < 1e-4) { retu
 // ---- sky
 // Colours are mixed after the display curve, as classic does, so that the night is exactly as deep; moon, stars and lightning are added as light.
 fn skyAt(F: texture_2d<f32>, v: vec3f, sharp: f32) -> vec3f {
-  let top = fr(F, SKY); let hor = fr(F, SKY + 1); let gnd = fr(F, SKY + 2); let moon = fr(F, SKY + 3); let glow = fr(F, SKY + 4); let gd = fr(F, SKY + 5); let fl = fr(F, FLASH).rgb; let t = fr(F, CAM).w; if (top.w <= 0.) { return vec3f(0.); }
+  let top = fr(F, SKY); let hor = fr(F, SKY + 1); let gnd = fr(F, SKY + 2); let moon = fr(F, SKY + 3); let glow = fr(F, SKY + 4); let gd = fr(F, SKY + 5); let fl = fr(F, FLASH).rgb * fr(F, FLASH).w; let t = fr(F, CAM).w; if (top.w <= 0.) { return vec3f(0.); }
   var c = mix(hor.rgb, top.rgb, smoothstep(0., .55, v.y)); c = mix(c, gnd.rgb, smoothstep(0., -.08, v.y)); c += glow.rgb * pow(max(dot(normalize(v * vec3f(1., .6, 1.)), gd.xyz), 0.), 6.);
   var light = vec3f(0.); var cl = 0.; let up = step(0., moon.y); let m = dot(v, moon.xyz);
   if (v.y > -.05) {

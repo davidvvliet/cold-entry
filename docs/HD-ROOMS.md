@@ -1,0 +1,59 @@
+# Realistic rooms from a table
+
+`src/core/hd/fitout.ts` builds into every room what the classic picture leaves out: skirting, cornices or ceiling rails, cases round openings, window boards, switches with their conduit, sockets, corner guards, thresholds, cable trays, frames round grilles, and wear at doors, corners and floors.
+It reads walls, pillars, doors, windows, lamps and furniture from the level itself, so **the table has no coordinates**. Only the realistic picture changes: no collision, no change to guards, sound, the classic picture or the light bake.
+
+## How a mission gets it
+
+1. Finish `build()` first. Give every room box a `name` (`b.air(..., { name: 'kitchen' })`); a room without a name takes the mission's style.
+2. Write `src/missions/mN/hdrooms.ts`. One line is enough to begin with:
+   ```ts
+   import type { RoomTable } from '../../core/hd/fitout';
+   export default { style: 'steel' } satisfies RoomTable;
+   ```
+3. Add the mission to `TABLES` in `src/core/hd/roomtables.ts`.
+4. Give rooms that differ their own entry: a style, or a style with single parts changed:
+   `rooms: { mess: 'barracks', chapel: { style: 'stone', switch: 'none' }, shaft: 'none' }`
+5. `npx tsx tools/hd-arch/fitout-list.mts mN_name` prints what went into which room, with triangles.
+6. `PORT=52xx node tools/hd-arch/fitout-sheet.mjs mN_name sheet.png` photographs every room on one sheet. Fix the worst room first.
+7. `npx tsx tools/hd-arch/rooms-check.mts mN_name` must say "unchanged" for the light layout, 0 turned, and "in a doorway: none".
+8. What only this mission has goes into `own(k)` in the same file (below).
+9. Ducts are a step of their own, because their light is calculated once: `npx tsx tools/hd-arch/export.mts mN_name duct.json`, then `node tools/turn.mjs python3 tools/hd-arch/ducts.py duct.json`, then add the mission to `HAS` in `src/core/hd/arch.ts`.
+
+A room name that the level does not have, or a style that does not exist, stops the realistic picture with an error that lists the right names. A mission without a table is named in the console.
+
+## Styles
+
+| Style | Foot of the wall | Top | Openings, windows | Switch, socket | Supply | Wear |
+|---|---|---|---|---|---|---|
+| `barracks` | painted board | – | painted boards | cream rocker 1.5 m, flush | conduit | 0.9 |
+| `office` | black plastic strip | – | steel edge, corner guards | cream rocker 1.1 m, flush | in the wall | 0.45 |
+| `hall` | marble | small cornice | steel edge | – | in the wall | 0.25 |
+| `palace` | high moulded wood | cornice | architrave, moulded sill | brass toggle, round brown | in the wall | 0.3 |
+| `stone` | mortar cove | – | – | cast rotary | conduit | 0.8 |
+| `steel` | riveted angle | angle | steel edge | cast rotary, sealed | cable tray, conduit | 0.8 |
+| `concrete` | mortar cove | – | steel edge | cast rotary, sealed | conduit | 1 |
+| `tile` | cove tile of the wall's own kind | – | – | cream rocker | in the wall | 0.35 |
+| `train` | aluminium kick plate | angle | steel sill | brass toggle | in the wall | 0.4 |
+| `none` | nothing at all | | | | | |
+
+- A ceiling of `ceiling_tile` always gets its rails, whatever the style; only `none` leaves them out.
+- A room that has a skirting in the classic picture keeps that one.
+- Every part and its values: `interface Parts` in `fitout.ts`, checked by tsc.
+
+## Surfaces, bare walls and steps
+
+- `skins: [{ mat, to?, size?, in?, hung? }]` beside `style` changes a surface in the realistic picture only: `size` is the metres its picture covers (when a pattern is too large), `to` another material, `in` only these rooms, `hung` starts it at the ceiling like wallpaper. A material or room that is not there stops with an error.
+- `wall: 'shutter'` puts board joints and tie holes on concrete, `'panels'` puts battens and a rail on panelling.
+- `nosing: 'steel'` gives every flight of `b.stairs` steel edges, and a handrail where it runs along a wall; `'worn'` rounds the edges.
+- A thing that the mission puts through a wall or a batten is moved for the realistic picture in `src/core/hd/nudge.json`.
+
+## Things of your own
+
+`own(k)` runs after the rooms. `k.room('name')` gives the box, `k.runs(room, y)` the free walls at a height, `k.clear(run, x, y, w, h)` says whether furniture is in the way, `k.fit(room, parts)` fits out one more room, `k.m` draws (`MeshBuilder`), `k.r` is the random generator.
+Pieces to draw with are in `rooms.ts` (conduit, junction, clamp, rosette, sheet, fuseBox, mark …) and `joinery.ts` (profiles, architraves, roses, columns).
+
+- Never add or change `faces` or `vols`: the light map's layout comes from them.
+- Stay within 4 cm of the wall below 2.2 m; there is no collision. Handrails on stairs (8 cm) are the one exception.
+- Whatever comes by the hundred must be cheap: a `screw` has 192 triangles, a rivet (`stud`) 12.
+- Use materials that the mission loads already. A new one counts towards its 105 MB.

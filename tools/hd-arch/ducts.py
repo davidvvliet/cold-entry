@@ -157,7 +157,8 @@ class Duct:
     def collar(s, g):
         """the folded rim round the hole of a grille in a wall of the duct"""
         n = np.array(g['into'], float); k = int(np.argmax(abs(n))); sg = int(np.sign(n[k])); c = np.array(g['pos'], float); S = next((x for x in s.segs if x['run'] and (c + n * .3 > x['lo'] - 1e-6).all() and (c + n * .3 < x['hi'] + 1e-6).all()), None)
-        if S is None: return
+        if S is None:   # a recess with a grille and no run behind it
+            S = min(s.segs, key=lambda x: np.linalg.norm(np.maximum(np.maximum(x['lo'] - c - n * .15, c + n * .15 - x['hi']), 0))); g['seg'] = next(q for q, x in enumerate(s.segs) if x is S); g['rim'] = [S['lo'].tolist(), S['hi'].tolist()]; return
         i = next(q for q, x in enumerate(s.segs) if x is S); g['seg'] = i; co = (S['lo'] if sg > 0 else S['hi'])[k]; f = next((x for x in s.segs if not x['run'] and (c > x['lo'] - .03).all() and (c < x['hi'] + .03).all()), None); lo, hi = (f['lo'], f['hi']) if f else (S['lo'], S['hi']); o = [x for x in range(3) if x != k]; rnd = np.random.default_rng(5 + len(g['id'])); g['rim'] = [lo.tolist(), hi.tolist()]
         if not f: return
         for u, v in (o, o[::-1]):
@@ -213,7 +214,7 @@ class Duct:
         N = np.where(Rl[:, None], N, -N)   # an open side takes what comes in from beyond
         key = np.round(P[Rl] * 200).astype(int) * 7 + N[Rl].astype(int); _, first = np.unique(key, axis=0, return_index=True); em = np.flatnonzero(Rl)[first]; boxes = [(S['lo'] - 1e-3, S['hi'] + 1e-3) for S in s.segs]
         # corners that two runs share would count twice where the places do not coincide
-        own = np.array([next(q for q, (l, h) in enumerate(boxes) if (P[e] + N[e] * .02 > l).all() and (P[e] + N[e] * .02 < h).all()) for e in em]); sid = np.concatenate([np.full(sum(t[2] * t[3] for t in S['tiles']), q) for q, S in enumerate(s.segs)]); em = em[own == sid[em]]; print('patches', len(P), 'throwing', len(em), 'map', W, H)
+        own = np.array([next(q for q, (l, h) in enumerate(boxes) if (P[e] + N[e] * .02 > l).all() and (P[e] + N[e] * .02 < h).all()) for e in em]); sid = np.concatenate([np.full(sum(t[2] * t[3] for t in S['tiles']), q) for q, S in enumerate(s.segs)]); em = em[own == sid[em]]; print('patches', len(P), 'throwing', len(em), 'map', W, H, flush=True)
         inside = lambda q: np.any([np.all((q > l) & (q < h), -1) for l, h in boxes], 0)
         def clear(A, B):   # pairs of places: does the straight way stay inside the duct?
             ok = np.zeros(len(A), bool)
@@ -223,22 +224,33 @@ class Duct:
                 if not len(w): break
                 w = w[inside(A[w] + (B[w] - A[w]) * t)]
             ok[w] = True; return ok
-        def matrix(src, nsrc, a):   # how much of what flat sources send arrives at every place
-            K = np.zeros((len(P), len(src)), F); p0 = P + N * .004
-            for c in range(0, len(P), 160):
-                q = p0[c:c + 160, None]; d = src[None] - q; r2 = (d * d).sum(-1); k = np.maximum((d * N[c:c + 160, None]).sum(-1), 0) * np.maximum(-(d * nsrc[None]).sum(-1), 0) / (r2 * (r2 + a[None] * .6) + 1e-6) * a[None] / math.pi; k[k < 1e-7] = 0; i, j = np.nonzero(k)
+        # a piece of duct sees itself, what it touches and what that touches; everything further lies behind two bends. So the table is kept in blocks, and a long system does not need many gigabytes
+        touch = np.array([[((l1 < h2) & (l2 < h1)).all() for l2, h2 in boxes] for l1, h1 in boxes]); near = (touch.astype(int) @ touch.astype(int)) > 0
+        def matrix(src, nsrc, a, at):   # how much of what flat sources send arrives at the places `at`
+            K = np.zeros((len(at), len(src)), F); p0 = P[at] + N[at] * .004; N0 = N[at]
+            for c in range(0, len(at), 160):
+                q = p0[c:c + 160, None]; d = src[None] - q; r2 = (d * d).sum(-1); k = np.maximum((d * N0[c:c + 160, None]).sum(-1), 0) * np.maximum(-(d * nsrc[None]).sum(-1), 0) / (r2 * (r2 + a[None] * .6) + 1e-6) * a[None] / math.pi; k[k < 1e-7] = 0; i, j = np.nonzero(k)
                 if len(i): k[i, j] *= clear(q[i, 0], (src + nsrc * .003)[j])
                 K[c:c + 160] = k
             return K
-        gather = lambda src, nsrc, a, L: matrix(src, nsrc, a) @ L
+        def gather(src, nsrc, a, L):
+            o = np.zeros((len(P), L.shape[1]), F); m = src.mean(0); home = [q for q, (l, h) in enumerate(boxes) if (m > l - .05).all() and (m < h + .05).all()]
+            at = np.flatnonzero(near[home].any(0)[sid]); o[at] = matrix(src, nsrc, a, at) @ L; return o
         n = len(gr); E = np.zeros((len(P), n), F)
         for g, G in enumerate(gr):
             into = np.array(G['into'], F); k = int(np.argmax(abs(into))); u = G['blades']['run']; v = 3 - k - u; q = (np.arange(9) + .5) / 9 - .5; U, V = np.meshgrid(q, q); src = np.repeat(np.array(G['pos'], F)[None], 81, 0); src[:, u] += U.ravel() * (G['size'][0] - .09); src[:, v] += V.ravel() * (G['size'][1] - .09); src += into * .012; ar = np.full(81, (G['size'][0] - .09) * (G['size'][1] - .09) / 81, F); L = np.zeros((81, n), F); L[:, g] = s.OPEN; E += gather(src.astype(F), np.repeat(into[None], 81, 0), ar, L)
             # the light behind it, through the blades on average
             K = np.array(G['key']['pos'], F); d = K - P; r2 = (d * d).sum(-1); c = np.maximum((d * N).sum(-1), 0) / np.sqrt(r2); tt = ((np.array(G['pos']) - P) @ into) / np.where(abs(d @ into) < 1e-6, 1e-6, d @ into); X = P + d * tt[:, None]; hit = (tt > 0) & (tt < 1) & (abs(X[:, u] - G['pos'][u]) < G['size'][0] / 2 - .045) & (abs(X[:, v] - G['pos'][v]) < G['size'][1] / 2 - .045); vis = np.zeros(len(P), bool); w = np.flatnonzero(hit & (c > 0)); A = P[w] + N[w] * .004; B = X[w] + into * .01; ok = np.ones(len(w), bool); [ok.__iand__(inside(A + (B - A) * t)) for t in np.linspace(.02, .98, 20)]; vis[w] = ok; s.keyE = c / r2 * vis * .5 * G['key']['power']; G['_k'] = s.keyE
         Kd = np.stack([G['_k'] for G in gr], 1).astype(F); tot = E.copy(); B = E + Kd
-        K = matrix(P[em], N[em], area[em])
-        for b in range(9): B = K @ (B[em] * s.ALB); tot += B
+        blocks = []; es = sid[em]
+        for q, S in enumerate(s.segs):   # long runs in lengths of 4 m, each with what throws light within 7 m of it: a patch farther along a duct of 1 m gets less than a hundredth from there
+            ax = S['ax']; here = np.flatnonzero(sid == q); n_ = max(1, math.ceil((S['hi'] - S['lo'])[ax] / 4)); part = np.minimum(((P[here, ax] - S['lo'][ax]) / (S['hi'] - S['lo'])[ax] * n_).astype(int), n_ - 1); cand = em[near[q][es]]
+            for c in range(n_): at = here[part == c]; lo, hi = P[at].min(0), P[at].max(0); fr = cand[(np.maximum(np.maximum(lo - P[cand], P[cand] - hi), 0) ** 2).sum(-1) < 49]; blocks.append((at, fr, matrix(P[fr], N[fr], area[fr], at)))
+        print('table', round(sum(k.nbytes for _, _, k in blocks) / 1e6), 'MB', flush=True)
+        for b in range(9):
+            C = np.zeros_like(B)
+            for at, fr, k in blocks: C[at] = k @ (B[fr] * s.ALB)
+            B = C; tot += B
         tot = np.where(Rl[:, None], tot, tot / s.ALB); s.map = np.zeros((H, W, n), F); s.map[T[:, 1], T[:, 0]] = tot; [G.pop('_k') for G in gr]
         s.map4 = np.zeros((H, W, 4), F); s.near4 = np.zeros((H, W, 4), F)   # near4: what falls straight through the blades, on average
         # which grilles matter in a run
@@ -275,5 +287,5 @@ def main():
             use, inv = np.unique(t.reshape(-1), return_inverse=True); lo, hi = p[use].min(0), p[use].max(0); q = np.round((p[use] - lo) / np.maximum(hi - lo, 1e-6) * 65535).astype(np.uint16); m = n[use]; m = m / abs(m).sum(-1, keepdims=True); o = np.where(m[:, 2:] >= 0, m[:, :2], (1 - abs(m[:, 1::-1])) * np.where(m[:, :2] >= 0, 1, -1)); o = np.round(o * 32767).astype(np.int16); dl = lambda z: np.diff(z.astype(np.int64), axis=0, prepend=0).astype(z.dtype); I = dl(inv.astype(np.uint32)[:, None]) if len(inv) else inv
             pieces.append(dict(n=len(use), t=len(t), lo=lo.tolist(), hi=hi.tolist(), p=put(dl(q).T), o=put(dl(o).T), a=put(a[use].T), b=put(b[use].T), u=put(dl(np.round(uv[use] * 65535).clip(0, 65535).astype(np.uint16)).T) if uv.any() else -1, i=put(I)))
         head['parts'].append(pieces)
-    head['light'] = put(d.map4.astype(np.float16)); h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 4) % 4); raw = struct.pack('<I', len(h)) + h + bytes(blob); out = f'{ROOT}/public/hd/arch/{J["id"]}.bin'; open(out, 'wb').write(gzip.compress(raw, 9, mtime=0)); print(out.replace(ROOT + '/', ''), f'{len(raw) / 1e6:.2f} MB, packed {os.path.getsize(out) / 1e6:.2f} MB', 'pieces', [len(x) for x in head['parts']])
+    head['light'] = put(d.map4.astype(np.float16)); h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 4) % 4); raw = struct.pack('<I', len(h)) + h + bytes(blob); out = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else f'{ROOT}/public/hd/arch/{J["id"]}.bin'; assert np.isfinite(d.map4).all(); open(out, 'wb').write(gzip.compress(raw, 9, mtime=0)); print(out.replace(ROOT + '/', ''), f'{len(raw) / 1e6:.2f} MB, packed {os.path.getsize(out) / 1e6:.2f} MB', 'pieces', [len(x) for x in head['parts']])
 if __name__ == '__main__': main()

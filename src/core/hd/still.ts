@@ -20,9 +20,9 @@ export function recordable<M extends THREE.NodeMaterial>(m: M): M { const q = m 
 
 type Bundle = THREE.BundleGroup; interface Room { box: THREE.Box3; group: Bundle; parts: THREE.Box3[] }
 export class Still {
-  private rooms = new WeakMap<HdLevel, { rooms: Room[]; rest: StaticMesh[] }>(); private lods = new WeakMap<object, Bundle | null>(); private stamp: unknown[] = []; private round = 0; private at = new WeakMap<Bundle, number>(); private known = new Set<Bundle>(); readonly frustum = new THREE.Frustum(); on = true; tight = true; sort = true; things = 0; bundles = 0;
+  private rooms = new WeakMap<HdLevel, { rooms: Room[]; rest: StaticMesh[] }>(); private lods = new WeakMap<object, Bundle | null>(); private stamp: unknown[] = []; private round = 0; private at = new WeakMap<Bundle, number>(); readonly frustum = new THREE.Frustum(); on = true; tight = true; sort = true; things = 0; bundles = 0;
   private make(ms: THREE.Mesh[]): Bundle {
-    const g = new THREE.BundleGroup(); g.matrixAutoUpdate = false; g.frustumCulled = false; g.children = ms; g.updateMatrixWorld = () => {}; for (const m of ms) { m.frustumCulled = false; m.updateMatrixWorld(true); } this.known.add(g); return g;
+    const g = new THREE.BundleGroup(); g.matrixAutoUpdate = false; g.frustumCulled = false; g.children = ms; g.updateMatrixWorld = () => {}; for (const m of ms) { m.frustumCulled = false; m.updateMatrixWorld(true); } return g;
   }
   /** `reads`: the shared pictures the recordings point to; when one is exchanged everything is recorded afresh. */
   begin(vp: THREE.Matrix4, reads: unknown[]) { this.things = this.bundles = 0; this.frustum.setFromProjectionMatrix(vp, THREE.WebGPUCoordinateSystem); if (reads.some((x, i) => x !== this.stamp[i])) { this.stamp = reads; this.round++; } }

@@ -7,6 +7,8 @@ import type { LevelBuilder } from '../../world/builder';
 import { FineBuilder } from './fine';
 import { matInfo, type MeshBuilder, type V2, type V3 } from '../mesh';
 import { Rng } from '../rng';
+import { fitout, type Kit } from './fitout';
+import { tableOf } from './roomtables';
 
 const PAINT = 'pipe_b', STEEL = 'galvanised_b', SCREW = 'silver', CREAM = 'plastic_cream', BLACK = 'plastic_black', RAIL = 'enamel_white', D = Math.PI / 180;
 /** A wall, looked at from the room: x runs to the right from its left end, y up, z out of it. */
@@ -78,10 +80,10 @@ export function ceilingFrame(m: MeshBuilder, r: Rng, x0: number, z0: number, x1:
   });
 }
 /** Pressed rails that carry the tiles, laid on the lines that the ceiling's picture has already (every 0.6 m), an angle along the walls. holes: where no rail may run. */
-export function ceilingRails(m: MeshBuilder, x0: number, z0: number, x1: number, z1: number, y: number, holes: [number, number, number, number][], light = 1.15) {
+export function ceilingRails(m: MeshBuilder, x0: number, z0: number, x1: number, z1: number, y: number, holes: [number, number, number, number][], light = 1.15, edges = true) {
   const w = 0.012, h = 0.0045, rail = (ax: 0 | 1, c: number, a: number, b: number, d: number) => { let P: [number, number][] = [[a, b]]; for (const q of holes) { const [lo, hi, k0, k1] = ax ? [q[1], q[3], q[0], q[2]] : [q[0], q[2], q[1], q[3]]; if (c < k0 || c > k1) continue; P = P.flatMap(([s, e]) => (hi <= s || lo >= e ? [[s, e]] : [[s, lo], [hi, e]].filter(([u, v]) => v - u > 0.01)) as [number, number][]); } for (const [s, e] of P) m.box(RAIL, ax ? [w * 2, d, e - s] : [e - s, d, w * 2], ax ? [c, y - d / 2, (s + e) / 2] : [(s + e) / 2, y - d / 2, c], { bevel: 0.0008, tint: light * 1.14, skip: 'py' }); };
   for (let z = Math.ceil(z0 / 0.6 + 0.05) * 0.6; z < z1 - 0.03; z += 0.6) rail(0, z, x0, x1, h); for (let x = Math.ceil(x0 / 0.6 + 0.05) * 0.6; x < x1 - 0.03; x += 0.6) rail(1, x, z0, z1, h - 0.0012);
-  const a = 0.02; m.box(RAIL, [x1 - x0, 0.003, a], [(x0 + x1) / 2, y - 0.0015, z0 + a / 2], { bevel: 0, tint: light }); m.box(RAIL, [x1 - x0, 0.003, a], [(x0 + x1) / 2, y - 0.0015, z1 - a / 2], { bevel: 0, tint: light }); m.box(RAIL, [a, 0.003, z1 - z0], [x0 + a / 2, y - 0.0015, (z0 + z1) / 2], { bevel: 0, tint: light }); m.box(RAIL, [a, 0.003, z1 - z0], [x1 - a / 2, y - 0.0015, (z0 + z1) / 2], { bevel: 0, tint: light });
+  if (!edges) return; const a = 0.02; m.box(RAIL, [x1 - x0, 0.003, a], [(x0 + x1) / 2, y - 0.0015, z0 + a / 2], { bevel: 0, tint: light }); m.box(RAIL, [x1 - x0, 0.003, a], [(x0 + x1) / 2, y - 0.0015, z1 - a / 2], { bevel: 0, tint: light }); m.box(RAIL, [a, 0.003, z1 - z0], [x0 + a / 2, y - 0.0015, (z0 + z1) / 2], { bevel: 0, tint: light }); m.box(RAIL, [a, 0.003, z1 - z0], [x1 - a / 2, y - 0.0015, (z0 + z1) / 2], { bevel: 0, tint: light });
 }
 /** A tile that took water and hangs through between its rails. */
 function saggingTile(m: MeshBuilder, x: number, z: number, y: number, by: number) {
@@ -178,7 +180,7 @@ export function sheet(m: MeshBuilder, mat: string, x: number, y: number, w: numb
 export const strips = (b: LevelBuilder, m: MeshBuilder, ids: string[]) => { for (const d of b.doors) if (ids.includes(d.id)) m.at([0, d.pos[1], 0], [0, 0, 0], () => threshold(m, d.pos[0], d.pos[2], d.w - 0.004, d.axis === 'x' ? 0 : 90)); };
 const DOOR = 0.548;
 const gap = (x: number): [number, number] => [x - DOOR, x + DOOR];
-function thunder(b: LevelBuilder, m: MeshBuilder) {
+export function thunder(b: LevelBuilder, m: MeshBuilder) {
   const r = new Rng(77), x0 = 39.95, x1 = 59.7, z0 = 10.9, z1 = 12.6, H = 2.8;
   // -- corridor. A: the side of store and equipment, B: the side of canteen, clerk and Orlov
   const A: Wall = { at: [x0, 0, z0], yaw: 0, l: x1 - x0 }, B: Wall = { at: [x1, 0, z1], yaw: 180, l: x1 - x0 }, W: Wall = { at: [x0, 0, z1], yaw: 90, l: z1 - z0 }, E: Wall = { at: [x1, 0, z0], yaw: -90, l: z1 - z0 }, a = (x: number) => x - x0, q = (x: number) => x1 - x;
@@ -241,5 +243,5 @@ export function trim(b: LevelBuilder, m: MeshBuilder) {
     p.idx = keep.map((i) => { let j = to.get(i); if (j === undefined) { j = to.size; to.set(i, j); p.pos.push(old.pos[i * 3], old.pos[i * 3 + 1], old.pos[i * 3 + 2]); p.nor.push(old.nor[i * 3], old.nor[i * 3 + 1], old.nor[i * 3 + 2]); p.uv.push(old.uv[i * 2], old.uv[i * 2 + 1]); p.tint.push(old.tint[i]); } return j; });
   }
 }
-/** Called once, when the realistic level has been declared and before it is made. Adds parts only, never faces: the light map's layout comes from these. */
-export function rooms(mission: string, b: LevelBuilder) { const make = mission.startsWith('m2') ? thunder : null; if (!make) return; twoTone(b); const m = new FineBuilder(); make(b, m); trim(b, m); b.noshadow.add(m); }
+/** Called once, when the realistic level has been declared and before it is made. Adds parts only, never faces: the light map's layout comes from these. old: the classic level, for the furniture. */
+export function rooms(mission: string, b: LevelBuilder, old: LevelBuilder = b): Kit | null { const t = tableOf(mission); if (!t) return null; if (mission !== 'm3_embassy') twoTone(b); const m = new FineBuilder(), k = fitout(b, m, t, old); trim(b, m); b.noshadow.add(m); return k; }

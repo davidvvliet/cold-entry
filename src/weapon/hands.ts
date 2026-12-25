@@ -78,6 +78,7 @@ export class HandMesh {
     for (const m of [this.mesh, this.sleeve]) { const g = m.geometry, p = g.getAttribute('position'), n = g.getAttribute('normal'), t = g.getAttribute('tint') as THREE.BufferAttribute, a = new THREE.Vector3(), b = new THREE.Vector3(); for (let i = 0; i < p.count; i++) t.setX(i, Math.max(0.02, fn(a.fromBufferAttribute(p, i), b.fromBufferAttribute(n, i)))); t.needsUpdate = true; }
   }
   /** While the realistic hands are drawn nobody sees these; only their pose is read. `wake` shapes them again. */ static asleep = false; private static missed = new Set<HandMesh>();
+  /** A new mission has new hands; the old ones would keep theirs in memory. */ static forget() { HandMesh.missed.clear(); }
   static wake() { if (!HandMesh.asleep) return; HandMesh.asleep = false; for (const h of HandMesh.missed) h.update(true); HandMesh.missed.clear(); }
   update(force = false) {
     if (HandMesh.asleep && !force) { HandMesh.missed.add(this); return; }
