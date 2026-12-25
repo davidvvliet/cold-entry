@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { totalmem } from 'node:os';
 import { loadLevel, meanColors, prepare } from './bake-common';
-import { slot } from './slot.mjs'; await slot('bake', 1);
+import { slot } from './slot.mjs'; await slot('bake', 1, process.env.CE_FIRST ? { first: true } : undefined);
 import { fingerprint } from '../src/world/soup';
 
 const args = process.argv.slice(2), opt = (k: string, d: number) => { const i = args.indexOf('--' + k); return i < 0 ? d : +args[i + 1]; };

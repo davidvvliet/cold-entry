@@ -13,7 +13,7 @@ import { inTrench } from './kit';
 
 type Cab = 'radar' | 'radio' | 'power';
 export interface Vars { T: number; cut: Partial<Record<Cab, boolean>>; power: boolean; dark: boolean; report: number; runner: null | { id: string; to: Cab; t: number; wreck: boolean }; alarmT: number; runners: number; saved: boolean; sent: number; warned: boolean; missed: number; awake: string[]; rang: number; gaveUp?: boolean }
-export const REPORT_EVERY = 240, FIRST_REPORT = 75, DEADLINE = 1440;
+export const REPORT_EVERY = 240, FIRST_REPORT = 75, DEADLINE = 1800;
 export const CABS: Record<Cab, { dyn: string; pos: V3; yaw: number; hold: V3; obj: string; name: string; check: V3 }> = {
   radar: { dyn: 'cabA', pos: [18.3, 2.2, 9.6], yaw: -90, hold: [18.0, 3.4, 9.6], obj: 'radar', name: 'radar hut', check: [16.6, 2.2, 9.6] },
   radio: { dyn: 'cabB', pos: [59.35, 0, 9.3], yaw: -90, hold: [59.05, 1.2, 9.3], obj: 'radio', name: 'radio house', check: [57.8, 0, 9.8] },
@@ -135,15 +135,23 @@ export class Thunder {
   /** A bare shot that nothing covers is heard by everybody awake. */
   private shot(x: { loud: number; pos: THREE.Vector3 }) { const g = this.g; if (x.loud < 40 || g.masking(x.pos) > 0.9) return; const why = this.storm.warn() > 0 || this.v.T < this.storm.s.roll ? 'The shot came before the thunder.' : 'The shot came after the thunder had died.'; g.after(2.4, () => { const by = g.npcs.find((n) => n.alive && n.hostile && !this.sleepers.some((s) => s.n === n && s.asleep)); if (by) g.alarm(`${why} The whole post heard it.`, x.pos.clone()); }); }
   private onAlarm() {
-    const g = this.g, v = this.v; v.alarmT = v.T; this.siren ??= g.siren(v.power ? 'alarm_siren' : 'alarm_bell', [46, 5, 17], 1, 40, { ref: 14 }); for (const s of this.sleepers) s.wake(0.8 + rng.next() * 2.4, true);
+    const g = this.g, v = this.v; v.alarmT = v.T; this.siren ??= g.siren(v.power ? 'alarm_siren' : 'alarm_bell', [46, 5, 17], 1, 40, { ref: 14 }); for (const s of this.sleepers) s.wake(0.8 + rng.next() * 2.4, true); this.wakeCall(25);
   }
   private call() {
     const g = this.g, v = this.v; if (v.alarmT < 0 || g.over) return; const t = v.T - v.alarmT, o = g.get('orlov')!, w = g.skill.easy ? 60 : ALARM_CALL[g.skill.expert ? 1 : 0]; if (o.dead || v.cut.radio) { v.alarmT = -1; g.after(3, () => this.siren?.stop(3.5)); g.note(o.dead ? 'They are awake, but nobody is left to send a warning. Finish it.' : 'They are awake, but the radio is dead. Finish it.'); return; }
     if (t < 1.2) { if (o.mode === 'alert' && !o.seesPlayer) { o.mode = 'routine'; this.send(o, [{ p: [58.35, 0, 15.5], wait: 9999, yaw: 90, pose: 'radio' }]); g.level.setLight('onair', true); g.level.setLight('onair2', true); } }
     if (t > w && !o.seesPlayer) g.fail(`Major Orlov got a warning out. ${(g.vars.alarmReason as string) ?? ''}`.trim());
   }
+  /** They were called and one does not come: somebody goes to his bunk with a torch. Sleepers are not free. */
+  private wakeCall(after: number) {
+    const g = this.g; g.after(after, () => {
+      const s = this.sleepers.find((q) => q.n.inBed && !q.n.bodyFound); if (!s || g.over) return; const [x, , z] = s.bedside, p = new THREE.Vector3(x, 0, z), n = ['lukin', 'mirov', 'barin', 'kostin', 'zubov', 'gorin', 'dragan'].map((i) => g.get(i)!).filter((q) => q.alive && !q.frozen && q.mode === 'routine').sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p))[0]; if (!n) { this.wakeCall(10); return; }
+      const home = n.d.route, torch = n.d.torch; n.d.torch = true; this.send(n, [{ p: [x, 0, z], wait: 5, yaw: s.look }, ...home.map((q, i): Stop => ({ ...q, on: () => { if (n.d.route !== home) { n.d.route = home; n.stop = i; n.d.torch = torch; } q.on?.(); } }))]); this.wakeCall(40);
+    });
+  }
   /** Everything is wrecked: they come out with torches and search towards the cliff. */
   private hunt() {
+    this.wakeCall(25);
     const g = this.g, R: Record<string, V3[]> = { gorin: [[46, 0, 38.8], [51, 0, 45.4], [48.6, 0, 50.2], [45.4, 0, 40]], tarsky: [[56.4, 0, 41.6], [62.4, 0, 46.6], [59.6, 0, 50], [54.8, 0, 46.2]], dragan: [[40.4, 0, 31.4], [52.4, 0, 36.6], [60, 0, 37], [48, 0, 30]], belov: [[62.6, 0, 33], [57, 0, 37.4], [62, 0, 41.2], [64, 0, 28]], lukin: [[36, 0, 19.6], [46.4, 0, 22.4], [55.2, 0, 21.6], [58, 0, 20]], mirov: [[28, 0, 25], [26, 0, 32.6], [38, 0, 32.8], [33, 0, 28.8]], ilin: [[22, 2.2, 14], [25.6, 0, 16], [20, 0, 23], [16.6, 2.2, 15.4]], rybak: [[25.4, 0, 33.4], [18, 0, 32], [24.6, 0, 36.4]] };
     for (const [id, r] of Object.entries(R)) { const n = g.get(id); if (!n || n.dead) continue; n.d.torch = true; n.wary = Math.max(n.wary, 0.6); if (n.mode === 'routine') this.send(n, r.map((p, i) => ({ p, wait: 3 + (i % 2) * 2.5 }))); }
     const [t1, t2] = g.skill.expert ? [110, 230] : [70, 150]; for (const t of [t1, t1 + 45]) g.after(t, () => this.spread()); for (const t of [t2, t2 + 60, t2 + 120]) g.after(t, () => this.goIn()); // again later, for whoever was busy the first time
@@ -196,8 +204,9 @@ class Sleeper {
   asleep = true; private due = -1; private sum = 0; private rise = -1; private snore = 3 + Math.random() * 6; private alert = false; /** where he stands when he is out of bed; his route may have been changed while he slept */ private side: V3; private from: THREE.Vector3 | null = null;
   constructor(private g: Game, public n: Npc, private bed: V3, private head: number) {
     this.side = [...(n.d.route[0].p as V3)]; n.frozen = true; n.state.pose = 'stand'; g.level.addDyn('blk_' + n.id, 'm2_blanket', [bed[0], 0.5, bed[2]], head < 0 ? 0 : 180, {}, false); const hear = n.hear.bind(n); n.hear = (p, d, r, kind) => { if (!this.asleep) return hear(p, d, r, kind); const k = 1 - d / r; if (k <= 0) return; this.sum += kind === 'shot' || kind === 'shout' || kind === 'alarm' ? 2 : 0.16 + k * 0.42; this.from = p.clone(); if (this.sum > 1) this.wake(0.7 + rng.next() * 0.8, kind === 'shot' || kind === 'shout'); };
-    const die = n.model.die.bind(n.model); n.model.die = (k, a) => { if (!this.asleep) return die(k, a); n.hidden = true; n.model.update = () => {}; n.model.diedInBed(this.head < 0 ? -1 : 1); }; this.lay(1); const sync = n.sync.bind(n); n.sync = (a) => { if (this.asleep || this.rise >= 0) this.lay(this.rise < 0 ? 1 : 1 - this.rise); else sync(a); };
+    const die = n.model.die.bind(n.model); n.model.die = (k, a) => { if (!this.asleep) return die(k, a); n.hidden = n.inBed = true; n.model.update = () => {}; n.model.diedInBed(this.head < 0 ? -1 : 1); }; this.lay(1); const sync = n.sync.bind(n); n.sync = (a) => { if (this.asleep || this.rise >= 0) this.lay(this.rise < 0 ? 1 : 1 - this.rise); else sync(a); };
   }
+  get bedside(): V3 { return this.side; } /** the way to turn, standing there, to look at his head */ get look() { return Math.atan2(-(this.bed[0] - this.side[0]), -(this.bed[2] + this.head * 0.75 - this.side[2])) * 180 / Math.PI; }
   private lay(k: number) { const m = this.n.model.group, e = k * k * (3 - 2 * k), b = this.bed, p = this.side; m.rotation.set(this.head * Math.PI / 2 * e, this.head < 0 ? Math.PI : 0, 0); m.position.set(p[0] + (b[0] - p[0]) * e, b[1] * e, p[2] + (b[2] - this.head * 0.92 - p[2]) * e); const gun = (this.n.model as unknown as { gun: THREE.Object3D | null }).gun; if (gun) gun.visible = k < 0.5; if (this.asleep) { this.n.pos.set(b[0], 0, b[2]); this.n.prev.copy(this.n.pos); } }
   /** Loaded from a checkpoint: he was already on his feet. */
   up() { if (this.n.dead || !this.asleep) return; const n = this.n; this.asleep = false; this.lay(0); this.g.level.removeDyn('blk_' + n.id); n.model.group.rotation.set(0, 0, 0); n.pos.set(...this.side); n.prev.copy(n.pos); n.frozen = false; }

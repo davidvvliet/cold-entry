@@ -25,7 +25,7 @@ export class Npc {
   sus = 0; /** how sure he is of the player, 0..1 */ aware = 0; hp: number; state: CharacterState = { speed: 0, pose: 'stand', lookYaw: 0, lookPitch: 0, alert: 0, aimPitch: 0 };
   stop = 0; private wait = 0; private path: THREE.Vector3[] = []; private pi = 0; private repath = 0; private stuck = 0; private doorWait = 0; private shut: Door | null = null; private shutSide = 0;
   poi = new THREE.Vector3(); /** last known player position */ lastSeen = new THREE.Vector3(); lastSeenT = -99; private t = 0; private modeT = 0; private lookT = 0; private lookYaw = 0; private lookGoal = 0;
-  private react = 0; private shotT = 0; private burst = 0; radioT = -1; seesPlayer = false; private seenBodies = new Set<string>(); private searches = 0; wary = 0; hidden = false; dragged = false; private calmPose = false; private think = 0;
+  private react = 0; private shotT = 0; private burst = 0; radioT = -1; seesPlayer = false; private seenBodies = new Set<string>(); private searches = 0; wary = 0; hidden = false; /** died asleep under his blanket: only somebody close by, with light, sees that he is not sleeping */ inBed = false; dragged = false; private calmPose = false; private think = 0;
   frozen = false; bodyFound = false; spin = 0; deathBy = ''; shove = new THREE.Vector3(); overridePose: Pose | null = null; private fleeing = false; private noticeKind: 'see' | 'hear' | 'odd' = 'see'; aimAt: Npc | null = null;
 
   constructor(public g: Game, public d: NpcDef) {
@@ -130,12 +130,14 @@ export class Npc {
     if (st.speed > 0.2 && this.model.footstep) g.npcStep(this);
   }
   private pitchTo(p: THREE.Vector3) { return Math.atan2(p.y + 1.1 - (this.pos.y + 1.55), Math.max(0.5, Math.hypot(p.x - this.pos.x, p.z - this.pos.z))); }
+  /** His chest is behind the bed's frame or the bunk above: does his face or a hand show? */
+  private limb(o: Npc) { const m = o.model, on = () => this.g.level.physics.clear('sight', eye, v1); m.headPos(v1).y += 0.12; if (on()) return true; m.handPos(v1); if (on()) return true; m.handPosL(v1); return on(); }
   /** Bodies, dead lamps and doors left open. */
   private lookAround() {
     if (this.mode === 'alert' || this.mode === 'flee' || this.d.passive) return; const g = this.g; this.head(eye); this.face(fwd);
     for (const o of g.npcs) {
-      if (!o.dead || o.hidden || this.seenBodies.has(o.id)) continue; o.model.chestPos(v1); const d = v1.distanceTo(eye); const L = Math.max(g.level.brightness(v2.copy(v1).setY(v1.y + 0.4)), this.state.torchOn ? 0.55 : 0); if (d > 3 + 15 * L) continue;
-      v2.subVectors(v1, eye).setY(0).normalize(); if (fwd.dot(v2) < (d < 3 ? 0.1 : 0.42)) continue; v1.y += 0.25; if (!g.level.physics.clear('sight', eye, v1)) continue;
+      if (!o.dead || o.hidden && !o.inBed || this.seenBodies.has(o.id)) continue; o.model.chestPos(v1); const d = v1.distanceTo(eye); const L = Math.max(g.level.brightness(v2.copy(v1).setY(v1.y + 0.4)), this.state.torchOn ? 0.55 : 0); if (o.inBed ? d > 2.3 || L < 0.45 : d > 3 + 15 * L) continue;
+      v2.subVectors(v1, eye).setY(0).normalize(); if (fwd.dot(v2) < (d < 3 ? 0.1 : 0.42)) continue; v1.y += 0.25; if (!g.level.physics.clear('sight', eye, v1) && !(o.inBed && this.limb(o))) continue;
       this.seenBodies.add(o.id); if (o.d.tag === 'ignore') continue; o.bodyFound = true; g.bodySeen(this, o); if (this.d.civilian) { this.panic(o.pos); return; } this.lastSeen.copy(o.pos); this.wary = 1; this.goAlert(false); this.radioT = g.alarmed ? -1 : g.skill.radio * (o.taken ? 1 : 1.45); /* his weapon is gone: that cannot wait */ return;
     }
     // a shadow that should not be there

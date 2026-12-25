@@ -15,6 +15,8 @@ await slot('real', 1);
 for (const m of args[0] === 'all' ? readdirSync('src/missions').filter((f) => /^m\d.*\.ts$/.test(f)).map((f) => f.slice(0, -3)) : args[0].split(',')) await bake(m);
 process.exit(0);
 
+/** Missions whose bounced light is raised afterwards: only where pictures from the whole route show places black that can be read in classic. Thunder does not need it, the castle only gets paler. */
+const LIFT = new Set(['m4_pen']);
 async function bake(mission: string) {
   const t0 = Date.now(), { build } = await import(`../src/missions/${mission}.ts`) as { build(b: LevelBuilder): void }, cb = new LevelBuilder(); build(cb); cb.finish();
   const raw = gunzipSync(readFileSync(`public/bake/${mission}.bin`)), hl = raw.readUInt32LE(0), head = JSON.parse(raw.subarray(4, 4 + hl).toString()) as { hash: string; total: number; layers: { name: string; max: number; bytes: number; mono: boolean }[] };
@@ -82,6 +84,7 @@ async function bake(mission: string) {
   const gz = gzipSync(Buffer.concat([l4, h, Buffer.from(Uint32Array.from(tiles).buffer), Buffer.from(Float32Array.from(scale).buffer), ...[0, 1, 2].map((i) => plane(c0, 4, i)), ...[0, 1, 2].map((i) => plane(c1, 4, i)), Buffer.from(Uint32Array.from(dt).buffer), Buffer.from(Float32Array.from(ds).buffer), plane(dd, 1, 0)]), { level: 9 });
   mkdirSync('public/hd/bake', { recursive: true }); writeFileSync(`public/hd/bake/${mission}.bin`, gz);
   console.log(`  wrote public/hd/bake/${mission}.bin ${(gz.length / 1048576).toFixed(1)} MB, ${tiles.length}+${dt.length} tiles, ${((Date.now() - t0) / 1000) | 0}s`);
+  if (LIFT.has(mission)) await (await import('./hd-lift')).lift(mission);
 }
 /** keep memory down while the workers run */
 function pack(a: Float32Array) { return a; }

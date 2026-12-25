@@ -1,5 +1,5 @@
 // node tools/play.mjs <mission id> [--expert] [--route name] [--every 8] [--out dir] [--max 900]   Bot playthrough with film strip.
-import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2); import { mkdirSync } from 'node:fs'; import { execFileSync } from 'node:child_process';
+import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2, { first: !!process.env.CE_FIRST }); import { mkdirSync } from 'node:fs'; import { execFileSync } from 'node:child_process';
 const a = process.argv.slice(2), has = (k) => a.includes('--' + k), opt = (k, d) => (has(k) ? a[a.indexOf('--' + k) + 1] : d), id = a[0], out = opt('out', 'shots/play-' + id); mkdirSync(out, { recursive: true });
 const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--mute-audio'] });
 try {

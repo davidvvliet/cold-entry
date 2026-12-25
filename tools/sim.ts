@@ -9,7 +9,7 @@
 // here from --seed (default 1). One seed is one evening: before you say that Expert can be won, or that a change broke it, try several.
 import { readFileSync, existsSync } from 'node:fs';
 /* robots read `route` or `plan`, and an unknown name quietly plays the usual one: refuse it here */ import { readdirSync } from 'node:fs'; { const v = process.argv.slice(2), k = v.indexOf('--route'), n = (v[0] ?? '').slice(0, 2); if (k > 0) { const r = v[k + 1], t = ['src/missions', `src/missions/${n}`].filter((d) => existsSync(d)).flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.ts') && (d !== 'src/missions' || f.startsWith(n))).map((f) => readFileSync(`${d}/${f}`, 'utf8'))).join('\n'); if (!new RegExp(`['"]${r}['"]|\\b${r}\\s*[:,(]`).test(t)) { console.log(`${v[0]} has no route "${r}"`); process.exit(2); } } }
-import { slot } from './slot.mjs'; await slot('sim', 3); // three side by side at most; none while a measurement runs (quiet.mjs)
+import { slot } from './slot.mjs'; await slot('sim', 3, { first: !!process.env.CE_FIRST }); // three side by side at most; none while a measurement runs (quiet.mjs)
 const a = process.argv.slice(2), has = (k: string) => a.includes('--' + k), opt = (k: string, d: string) => (has(k) ? a[a.indexOf('--' + k) + 1] : d), id = a[0];
 const nothing: unknown = new Proxy(function () { /* takes anything */ }, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : k === 'width' ? 8 : k === 'data' ? new Uint8ClampedArray(4096) : nothing), apply: () => nothing, set: () => true, construct: () => nothing as object });
 const el = () => ({ width: 32, height: 32, style: {}, getContext: () => nothing, addEventListener() { /* no events */ }, append() { /* no page */ }, setAttribute() { /* no page */ } });

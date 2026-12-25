@@ -40,7 +40,7 @@ import { build as station } from './m2/build';
 import { Thunder } from './m2/script';
 
 export const info: MissionInfo = {
-  id: 'm2_thunder', order: 2, title: 'THUNDER', place: 'Radar station Karsk Ridge, 2,140 m', date: '9 October 1983, 03:36', line: 'Your suppressor is ruined. Wait for the thunder.',
+  id: 'm2_thunder', order: 2, title: 'THUNDER', place: 'Radar station Karsk Ridge, 2,140 m', date: '9 October 1983, 03:30', line: 'Your suppressor is ruined. Wait for the thunder.',
   brief: [
     'Karsk Ridge is a mountain radar station. Three days ago it picked up one of our aircraft, and tonight two more must pass under it. Take it off the air before 04:00. They come over then, whatever you have done.',
     'Three cabinets with a red stripe keep it running: one in the radar hut under the dish, one in the equipment room of the radio house, one on the switchboard in the generator hall. Wreck all three, in any order. By hand it takes six quiet seconds; a bullet is quicker. Then kill Major Orlov, the signals officer. He is the only man who can rebuild it from memory.',

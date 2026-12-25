@@ -1,6 +1,6 @@
 // node tools/shot.mjs <path-or-url> <out.png> [--eval "js"] [--wait ms] [--size 1280x720] [--until "js expr"]
 // Repeat "path out" pairs to take several shots in one browser. The dev server must be running (npm run dev).
-import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2);
+import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2, { first: !!process.env.CE_FIRST });
 const a = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? (opt[a[i].slice(2)] = a[++i]) : pos.push(a[i]);
 const [W, H] = (opt.size ?? '1280x720').split('x').map(Number);

@@ -87,6 +87,7 @@ export class CharacterModel {
   headPos(out = V()) { return this.toWorld(out.copy(this.rig.crown).lerp(this.rig.face, 0.4).sub(this.rig.rest[B.head]).applyQuaternion(this.O[B.head]).add(this.P[B.head])); }
   eyeForward(out = V()) { return out.set(0, 0, -1).applyQuaternion(this.O[B.head]).applyQuaternion(this.group.quaternion); }
   chestPos(out = V()) { return this.toWorld(out.set(0, 0.16, -0.02).applyQuaternion(this.O[B.chest]).add(this.P[B.chest])); }
+  handPosL(out = V()) { return this.toWorld(out.copy(this.P[B.handL])); }
   handPos(out = V()) { return this.toWorld(out.copy(this.rig.handR.fwd).multiplyScalar(0.08).applyQuaternion(this.O[B.handR]).add(this.P[B.handR])); }
   /** his gun once he is dead: on the floor, on his chest or at his belt */ get loose() { return this.dead ? this.gun : null; }
   /** Somebody has taken it. */ takeGun() { this.gun?.removeFromParent(); this.gun = null; }

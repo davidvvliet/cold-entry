@@ -1,6 +1,6 @@
 // node tools/check-level.mjs <mission id> [--shots n] [--no-cp] [--no-tour]
 // 1) a picture from every larger room  2) disturbs the world, saves, reloads from the checkpoint and compares what came back.
-import { chromium } from 'playwright'; import { mkdirSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { slot } from './slot.mjs'; await slot('browser', 2);
+import { chromium } from 'playwright'; import { mkdirSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { slot } from './slot.mjs'; await slot('browser', 2, { first: !!process.env.CE_FIRST });
 const a = process.argv.slice(2), id = a[0], has = (k) => a.includes('--' + k), N = has('shots') ? +a[a.indexOf('--shots') + 1] : 16, out = `shots/tour-${id}`; mkdirSync(out, { recursive: true });
 const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--mute-audio'] }); let bad = 0, N0 = N;
 try {

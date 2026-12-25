@@ -38,7 +38,7 @@ class Player {
   *house(): G { yield* this.line([[44, 0, 28], [44, 0, 9.2], [44, 0, 8.2]]); yield* this.lid([44, 0, 8.15], 'lid_store', [45.3, 0, 8.0]); yield* this.b.go([49, 0, 6.6], { mode: 'crouch' }); }
   *radio(): G { const b = this.b, g = this.g; yield* b.go([58.4, 0, 9.3], { mode: 'crouch' }); yield* this.cabinet('radio', [58.5, 0, 9.3]); void g; }
 *orlov(): G {
-    const b = this.b, g = this.g, d = g.door('orlov'), o = g.get('orlov')!, l = g.get('lukin')!, t = g.get('tarsky')!, c = g.get('sedov')!, hurry = () => Object.keys(this.t.v.cut).length > 0 && this.t.v.report - this.t.v.T < 40, /* he counts to the thunder, not to the flash; a shut door on the way costs him more */ lead = () => (g.door('equip').target > 0.5 ? 4.2 : 5.7), sits = () => o.stop === 0 && o.state.speed < 0.1 && (hurry() || (t.dead || t.stop >= 1 && t.stop <= (g.skill.expert ? 5 : 6) /* from the sixth stop he comes straight past this door */) && (c.dead || c.stop === 0 && c.state.speed < 0.1)); yield* b.go([55, 0, 9.9], { mode: 'crouch' });
+    const b = this.b, g = this.g, d = g.door('orlov'), o = g.get('orlov')!, l = g.get('lukin')!, t = g.get('tarsky')!, c = g.get('sedov')!, hurry = () => Object.keys(this.t.v.cut).length > 0 && this.t.v.report - this.t.v.T < 40, /* he counts to the thunder, not to the flash; six to seven seconds from here to the Major's door, whether the first one is open or not */ lead = () => 6, sits = () => o.stop === 0 && o.state.speed < 0.1 && (hurry() || (t.dead || t.stop >= 1 && t.stop <= (g.skill.expert ? 5 : 6) /* from the sixth stop he comes straight past this door */) && (c.dead || c.stop === 0 && c.state.speed < 0.1)); yield* b.go([55, 0, 9.9], { mode: 'crouch' });
     // at his door before the flash; through it on the thunder, but only while he is at the desk
     yield* b.wait(() => sits() && (l.dead || l.pos.x < 46) && this.storm.s.roll - this.t.v.T < lead() + 1.2 && this.storm.s.roll - this.t.v.T > lead() && !this.watched([57.7, 0, 11.7], [50, 0, 11.7], 13), 600); yield* b.go([57.7, 0, 11.7], { mode: 'crouch' }); let why = ''; yield* b.wait(() => { const left = this.storm.left() > 1.7, sat = o.stop === 0 && o.state.speed < 0.1, seen = this.watched([57.7, 0, 11.7], [57.6, 0, 12.4], 12); if (left) why = `sat ${sat} seen ${seen}`; return left && sat && !seen || this.dark() > 5; }, 200); if (this.storm.left() < 1.5) b.say(`missed it: ${why || 'the roll was too short'}, watched by ${g.npcs.filter((n) => n.alive && n.pos.distanceTo(g.player.pos) < 12).map((n) => n.id + ' ' + n.stop)}`); b.say(`at Orlov's door: left ${this.storm.left().toFixed(1)}, Orlov ${o.stop} ${o.mode}, clerk ${c.stop}, Tarsky ${t.stop}, me ${g.player.pos.toArray().map((q) => q.toFixed(1))}`); if (this.storm.left() < 1.5) { yield* b.go([55, 0, 9.9], { mode: 'crouch' }); return yield* this.orlov(); } yield* b.use([57.6, 1.1, 12.7], () => d.target > 0.5); yield* b.wait(() => d.angle > 0.7); yield* b.shoot('orlov', { part: 'head', when: () => this.storm.left() > 0.3, max: 5 });
     // the corner office is a lit shop window: get him out of it before Tarsky comes round
@@ -56,13 +56,6 @@ class Player {
   }
   /** The man most likely to see him now: near, in line, looking this way. */
   private threat(far = 15) { const g = this.g, f = new THREE.Vector3(), q = new THREE.Vector3(), h = g.player.head(); return g.npcs.filter((n) => n.alive && n.hostile && n.id !== 'vasin' && g.level.physics.clear('sight', n.head(), h) && (q.subVectors(h, n.head()).length() < far) && (n.face(f), q.setY(0).normalize().dot(f) > 0.45)).sort((a, c) => a.pos.distanceTo(h) - c.pos.distanceTo(h))[0]; }
-  /** From shadow to shadow, never into a torch. A man who comes too close is shot on the thunder, or at once if he has seen him. */
-  private *sneak(at: V3, way: V3[]): G {
-    const b = this.b, g = this.g; for (const p of way) for (let n = 0; n < 6; n++) {
-      const t0 = g.time; while (g.time - t0 < 90 && !(this.dark() > 3 && !this.watched(at, p, 19))) { g.input.crouchOn = true; const m = this.threat(), hot = () => !!m && (m.sus > 0.6 || m.mode === 'alert'); if (m && (hot() || m.pos.distanceTo(g.player.pos) < 10 && this.storm.left() > 1.7)) { yield* b.shoot(m.id, { part: 'head', max: hot() ? 5 : 2, when: () => this.storm.left() > 0.4 || hot() }); b.failed = null; } yield; }
-      yield* b.go(p, { mode: g.alarmed ? 'crouch' : 'walk', until: () => !!this.threat(12) }); if (b.failed) return; const q = g.player.pos; at = [q.x, q.y, q.z]; if (Math.hypot(q.x - p[0], q.z - p[2]) < 0.6) break;
-    }
-  }
   /** What it costs to be at a spot: who has a line to it, how near, which way he looks. In a flash everybody counts. */
   private risk(x: number, y: number, z: number, flash: boolean) {
     const f = new THREE.Vector3(), q = new THREE.Vector3(), a = new THREE.Vector3(), ph = this.g.level.physics; let r = 0;
@@ -107,16 +100,15 @@ class Player {
   /** From the switchboard back under the floor, wait in the trench until the search has thinned out, then from shadow to shadow to the rope. */
   *away(): G {
     const b = this.b, g = this.g;
-    yield* b.to([19, 0, 36.6], { mode: 'crouch' }); yield* this.line([[19, 0, 34], [19, 0, 28], [36.4, 0, 28]]); b.say('under the grating, waiting for them to spread out'); yield* this.under(Math.max(20, Math.min(g.skill.expert ? 265 : 185, 1130 - this.t.v.T)), () => true);
+    yield* b.to([19, 0, 36.6], { mode: 'crouch' }); yield* this.line([[19, 0, 34], [19, 0, 28], [36.4, 0, 28]]); b.say('under the grating, waiting for them to spread out'); yield* this.under(Math.max(20, Math.min(g.skill.expert ? 265 : 185, 1490 - this.t.v.T)), () => true);
     const out: V3 = [36.6, 0, 28.9]; yield* this.under(0, () => this.dark() > 5 && Math.abs(g.player.pos.x - 36.4) < 0.5 && !this.watched(out, [40.8, 0, 28.9], 15)); yield* this.lid([36, 0, 28], 'lid_jeep', out);
     b.say('out of the trench'); yield* this.shadow([56.3, 0, 54]); yield* b.go([56.4, 0, 54.1], { mode: 'crouch' }); b.failed = null; yield* b.use([56.7, 0.35, 54.9], () => !!g.over, 2.4);
   }
   *home(from: 'hall' | 'house'): G {
     const b = this.b;
-    // from the hall: out of the truck bay, round the corner and through the open shed. From the trench: four metres in the open, then the tower's own platform hides him.
-    if (from === 'hall' && this.g.skill.expert) { yield* b.go([20.4, 0, 36.6], { mode: 'crouch' }); return yield* this.away(); } // the whole post is in the yard now: under the floor until they have spread out
-    if (from === 'hall') { yield* b.go([14.6, 0, 42.7], { mode: 'crouch' }); /* let the first rush spread out */ yield* b.wait(28); yield* this.sneak([24, 0, 37], [[24.6, 0, 35.2], [28.9, 0, 33.4], [29.4, 0, 37.6]]); if (b.failed) return; yield* this.shadow([56.3, 0, 54]); }
-    else { const out: V3 = [36.6, 0, 28.9]; yield* this.line([[44, 0, 28], [36.4, 0, 28]]); yield* b.wait(3); yield* b.wait(() => this.dark() > 6 && !this.watched(out, [40.8, 0, 28.9], 14), 240); yield* this.lid([36, 0, 28], 'lid_jeep', out); yield* this.shadow([56.3, 0, 54]); }
+    // From the trench: four metres in the open, then the tower's own platform hides him.
+    if (from === 'hall') { yield* b.go([20.4, 0, 36.6], { mode: 'crouch' }); return yield* this.away(); } // the whole post is in the yard now: under the floor until they have spread out
+    const out: V3 = [36.6, 0, 28.9]; yield* this.line([[44, 0, 28], [36.4, 0, 28]]); yield* b.wait(3); yield* b.wait(() => this.dark() > 6 && !this.watched(out, [40.8, 0, 28.9], 14), 240); yield* this.lid([36, 0, 28], 'lid_jeep', out); yield* this.shadow([56.3, 0, 54]);
     if (b.failed) return; yield* b.go([56.4, 0, 54.1], { mode: 'crouch' }); b.failed = null; yield* b.use([56.7, 0.35, 54.9], () => !!this.g.over, 2.4);
   }
   *careful(): G { yield* this.into(); yield* this.radar(); yield* this.backDown(); yield* this.house(); yield* this.orlov(); yield* this.radio(); yield* this.toTrench(); yield* this.power(); yield* this.home('hall'); }

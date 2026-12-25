@@ -15,7 +15,7 @@ It reads walls, pillars, doors, windows, lamps and furniture from the level itse
 4. Give rooms that differ their own entry: a style, or a style with single parts changed:
    `rooms: { mess: 'barracks', chapel: { style: 'stone', switch: 'none' }, shaft: 'none' }`
 5. `npx tsx tools/hd-arch/fitout-list.mts mN_name` prints what went into which room, with triangles.
-6. `PORT=52xx node tools/hd-arch/fitout-sheet.mjs mN_name sheet.png` photographs every room on one sheet. Fix the worst room first.
+6. `PORT=52xx node tools/hd-arch/fitout-sheet.mjs mN_name sheet.png` photographs every room on one sheet. Fix the worst room first. With `--close` it stands 45 cm from a wall and from the foot of a wall in every room, which is the harder test; `--only a,b` takes only these rooms.
 7. `npx tsx tools/hd-arch/rooms-check.mts mN_name` must say "unchanged" for the light layout, 0 turned, and "in a doorway: none".
 8. What only this mission has goes into `own(k)` in the same file (below).
 9. Ducts are a step of their own, because their light is calculated once: `npx tsx tools/hd-arch/export.mts mN_name duct.json`, then `node tools/turn.mjs python3 tools/hd-arch/ducts.py duct.json`, then add the mission to `HAS` in `src/core/hd/arch.ts`.
@@ -43,7 +43,8 @@ A room name that the level does not have, or a style that does not exist, stops 
 
 ## Surfaces, bare walls and steps
 
-- `skins: [{ mat, to?, size?, in?, hung? }]` beside `style` changes a surface in the realistic picture only: `size` is the metres its picture covers (when a pattern is too large), `to` another material, `in` only these rooms, `hung` starts it at the ceiling like wallpaper. A material or room that is not there stops with an error.
+- `skins: [{ mat, to?, size?, in?, hung? }]` beside `style` changes a surface in the realistic picture only: `size` is the metres its picture covers (when a pattern is too large), `to` another material, `in` only these rooms, `hung` starts it at the ceiling like wallpaper, `top` starts it at a height of the level and takes pillars and other fixed pieces along (walls with a painted stripe). A material or room that is not there stops with an error.
+- Smooth painted walls (partitions, two colours) get notices, old tape and drawing pins by themselves where `wear` is over 0.15.
 - `wall: 'shutter'` puts board joints and tie holes on concrete, `'panels'` puts battens and a rail on panelling.
 - `nosing: 'steel'` gives every flight of `b.stairs` steel edges, and a handrail where it runs along a wall; `'worn'` rounds the edges.
 - `litter: 0..1` drops sheets of paper round desks and leads a cable from sockets to what stands beside them (`office` has 0.5).
