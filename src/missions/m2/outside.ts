@@ -1,6 +1,7 @@
 /** Thunder's houses from outside. The post grew in four layers: a mine's machine house, a signals station, a wing for the guard, the radar. */
 import { Pen, outside, part, top, type House } from '../../world/outside';
 import type { V3 } from '../../core/mesh';
+import { surf, rod, torus } from '../../props/kit';
 import type { B } from './kit';
 
 const HOUSES: Record<string, House> = {
@@ -104,4 +105,21 @@ function sheds(P: Pen) {
   P.tube('hull_black', [[X, H + 2.9, Z], [X, H + 4.3, Z]], 0.012); P.tube('hull_black', [[X + 0.02, H + 2.95, Z + 0.05], [X + 1.5, H + 2.4, Z + 1.95], [X + 1.62, H + 1.9, Z + 1.66], [X + 1.86, 0.1, Z + 1.9]], 0.006);
   for (const k of [0, 1]) for (const a of [-1, 1]) for (const c of [-1, 1]) { const y = 2.9 + k * 2.8, q = 1.75 - y * 0.035; P.box('rust_metal', [0.2, 0.16, 0.014], [X + a * q, y, Z + c * (q + 0.075)], { tint: 0.7 }); if (P.fine) for (const e of [-0.05, 0.05]) P.at([X + a * q + e, y, Z + c * (q + 0.082)], [0, c > 0 ? 0 : Math.PI, 0], () => { P.knob('rust_metal', [[0.018, 0], [0.018, 0.012], [0, 0.014]], 0, 0, 0, { seg: 6 }); }); }
 }
-export function outsides(b: B) { outside(b, HOUSES); sheds(new Pen(b.outer, b.outerFlat)); }
+/** Rain capes on their hangers in the drying room: shoulders, folds that open towards the hem, a hem that sags. */
+function capes(b: B) {
+  if ((b as B & { hasLand?: (name: string) => boolean }).hasLand?.('rain_cape')) return; // the realistic picture has models of them
+  const m = b.outer, fine = m.fine, at = (t: number, l: [number, number][]) => { let i = 1; while (i < l.length - 1 && t > l[i][0]) i++; const [a, p] = l[i - 1], [c, q] = l[i], k = (t - a) / (c - a); return p + (q - p) * k; };
+  for (let i = 0; i < 6; i++) {
+    const x = 33.6 + i * 0.78, rope = 2.05 - 0.05 * (x - 32.35) / 6.55, ph = i * 2.17, len = 1.3 + 0.05 * Math.sin(i * 4.1), mat = i % 3 === 1 ? 'tarpaulin' : 'canvas_olive', turn = 0.16 * Math.sin(i * 5.3 + 1);
+    m.push([x, rope - 0.12, 15.2], [0, turn, 0]);
+    surf(m, mat + '#two', fine ? 72 : 18, fine ? 28 : 7, (u, v) => {
+      const a = u * Math.PI * 2, open = Math.max(0, (v - 0.13) / 0.87), W = at(v, [[0, 0.075], [0.05, 0.085], [0.14, 0.215], [0.3, 0.235], [1, 0.285]]), D = at(v, [[0, 0.05], [0.05, 0.055], [0.14, 0.06], [1, 0.1]]), A = 0.006 + 0.042 * open ** 0.8;
+      const f = Math.cos(7 * a + ph + 0.5 * Math.sin(v * 3 + ph)) + 0.45 * Math.cos(11 * a - ph * 1.7 + v * 1.2), y = -at(v, [[0, 0], [0.05, 0.055], [0.14, 0.15], [1, len]]) - open ** 3 * (0.035 * Math.cos(2 * a + ph) + 0.018 * Math.cos(7 * a + ph));
+      return [Math.cos(a) * (W + A * 0.35 * f) + 0.02 * Math.sin(v * 2.6 + ph) * open, y, Math.sin(a) * (D + A * f)] as V3;
+    }, { crease: 80 });
+    // the hood hangs down behind, the hanger holds it all
+    surf(m, mat + '#two', fine ? 26 : 8, fine ? 10 : 4, (u, v) => { const a = (u - 0.5) * 2, k = Math.sin(Math.PI * v) * 0.055 + 0.012; return [a * (0.105 - 0.05 * v * v), -0.02 - v * 0.25 - 0.02 * Math.cos(a * 5 + ph), -0.055 - k * (1 - a * a * 0.7)] as V3; }, { crease: 80 });
+    for (const s of [-1, 1]) rod(m, 'castle_wood_c', [0, 0.0, 0], [s * 0.2, -0.13, 0], 0.011, { seg: fine ? 8 : 4 }); rod(m, 'galvanised', [0, 0, 0], [0, 0.07, 0], 0.003, { seg: 4 }); torus(m, 'galvanised', 0.026, 0.003, [0, 0.095, 0], { seg: fine ? 14 : 7, tube: 4 }); m.pop();
+  }
+}
+export function outsides(b: B) { outside(b, HOUSES); sheds(new Pen(b.outer, b.outerFlat)); capes(b); }

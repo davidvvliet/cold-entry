@@ -259,6 +259,7 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | [Poly Haven: hessian_380](https://polyhaven.com/a/hessian_380) | colour and normal, regraded | canvas, webbing and rope (`ph_canvas`) |
 | own scripts in `tools/hd-props` (`textures.py`, `marks.py`, `radar.py`, `plates.py`, `words.py`) | `tex/props_*.ktx2`: dirt, grain, labels, marks of use, radar and oscilloscope pictures, drawn by the scripts | all |
 | the game's own picture `crt_cam_b` (see Textures) | `tex/photo_b*.ktx2`: the same in grey with a white border | cork_board |
+| [Cleveland Museum of Art 168322: Icon of the Mother of God and Infant Christ (Virgin Eleousa), c. 1425-50](https://openaccess-api.clevelandart.org/api/artworks/168322), CC0; the worn upper corners filled with gold from the same picture | `tex/icon_mary.ktx2` | m4_icon |
 <!-- end props -->
 ## Landscape of the castle (tools/hd-land)
 

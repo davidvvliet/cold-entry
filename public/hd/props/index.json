@@ -52,6 +52,14 @@
    "class": "glow",
    "emissive": "tint, only when the prop is on; off: the tint as a pale matt surface"
   },
+  "icon_mary": {
+   "class": "print",
+   "map": "tex/icon_mary.ktx2",
+   "metal": 0,
+   "amt": 0.1,
+   "k": 0.12,
+   "grain": 0.02
+  },
   "lacquer": {
    "class": "paint",
    "metal": 0,
@@ -1445,7 +1453,7 @@
     {
      "opts": {},
      "file": "bookcase_glass.0.glbz",
-     "bytes": 82819,
+     "bytes": 112552,
      "node": "bookcase_glass.0",
      "lo": [
       -0.66,
@@ -1458,14 +1466,19 @@
       0.24
      ],
      "tris": [
-      8311,
-      6520,
-      4000
+      11757,
+      10463,
+      6362
      ],
      "mats": [
       "ph_vintage_cabinet_01_a",
       "ph_vintage_cabinet_01_b",
-      "glass"
+      "glass",
+      "plain",
+      "paper_stack",
+      "metal",
+      "leather_brown",
+      "leather_black"
      ]
     }
    ]
@@ -3584,7 +3597,7 @@
     {
      "opts": {},
      "file": "cleaning_cart.0.glbz",
-     "bytes": 78507,
+     "bytes": 94252,
      "node": "cleaning_cart.0",
      "lo": [
       -0.4815,
@@ -3597,9 +3610,9 @@
       0.2454
      ],
      "tris": [
-      7672,
-      5411,
-      2340
+      8515,
+      6747,
+      3181
      ],
      "mats": [
       "metal",
@@ -3607,7 +3620,13 @@
       "paint",
       "bed_linen",
       "lacquer",
+      "marks",
       "ph_metal_toolbox",
+      "ph_cross_pein_hammer",
+      "ph_screwdriver",
+      "ph_combination_wrench",
+      "ph_pliers",
+      "ph_canvas",
       "desk_wood_b"
      ]
     }
@@ -3884,6 +3903,73 @@
       "poster_d",
       "poster_a",
       "poster_c"
+     ]
+    }
+   ]
+  },
+  "computer_desktop": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "computer_desktop.0.glbz",
+     "bytes": 47457,
+     "node": "computer_desktop.0",
+     "lo": [
+      -0.276,
+      0,
+      -0.2691
+     ],
+     "hi": [
+      0.296,
+      0.4524,
+      0.3714
+     ],
+     "tris": [
+      4520,
+      2417,
+      979
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "glow",
+      "metal",
+      "crt_text",
+      "glass",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "on": false
+     },
+     "file": "computer_desktop.0.glbz",
+     "bytes": 47457,
+     "node": "computer_desktop.0",
+     "lo": [
+      -0.276,
+      0,
+      -0.2691
+     ],
+     "hi": [
+      0.296,
+      0.4524,
+      0.3714
+     ],
+     "tris": [
+      4520,
+      2417,
+      979
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "glow",
+      "metal",
+      "crt_text",
+      "glass",
+      "marks"
      ]
     }
    ]
@@ -6691,26 +6777,27 @@
       "contents": true
      },
      "file": "floor_safe.0.glbz",
-     "bytes": 46458,
+     "bytes": 47992,
      "node": "floor_safe.0",
      "lo": [
-      -0.3,
+      -0.3022,
       0,
       -0.28
      ],
      "hi": [
-      0.3,
-      0.85,
+      0.314,
+      0.8521,
       0.28
      ],
      "tris": [
-      5833,
-      2477,
-      1134
+      5688,
+      2482,
+      1162
      ],
      "mats": [
       "paint",
       "metal",
+      "marks",
       "plain",
       "decal"
      ]
@@ -6721,7 +6808,7 @@
       "contents": true
      },
      "file": "floor_safe.1.glbz",
-     "bytes": 56850,
+     "bytes": 60123,
      "node": "floor_safe.1",
      "lo": [
       -0.4947,
@@ -6729,18 +6816,19 @@
       -0.28
      ],
      "hi": [
-      0.3,
-      0.85,
+      0.314,
+      0.8521,
       0.7966
      ],
      "tris": [
-      5332,
-      2548,
-      1362
+      5479,
+      2632,
+      1476
      ],
      "mats": [
       "paint",
       "metal",
+      "marks",
       "plain",
       "decal"
      ]
@@ -11741,7 +11829,7 @@
     {
      "opts": {},
      "file": "m1_airunit.0.glbz",
-     "bytes": 76153,
+     "bytes": 79169,
      "node": "m1_airunit.0",
      "lo": [
       -1.298,
@@ -11754,15 +11842,16 @@
       0.752
      ],
      "tris": [
-      7364,
-      4228,
-      1912
+      7100,
+      3588,
+      1312
      ],
      "mats": [
       "plain",
       "paint",
       "metal",
       "lacquer",
+      "marks",
       "decal",
       "glass",
       "glow",
@@ -11875,7 +11964,7 @@
       "part": "shelf"
      },
      "file": "m1_compact.0.glbz",
-     "bytes": 89660,
+     "bytes": 89141,
      "node": "m1_compact.0",
      "lo": [
       -0.31,
@@ -11888,16 +11977,17 @@
       0.054
      ],
      "tris": [
-      10240,
-      8804,
-      3562
+      10156,
+      8814,
+      3554
      ],
      "mats": [
       "paint",
       "plain",
       "metal",
       "cardboard",
-      "decal"
+      "decal",
+      "marks"
      ]
     },
     {
@@ -11907,7 +11997,7 @@
       "seed": 2
      },
      "file": "m1_compact.1.glbz",
-     "bytes": 85085,
+     "bytes": 84985,
      "node": "m1_compact.1",
      "lo": [
       -0.31,
@@ -11920,7 +12010,7 @@
       0.054
      ],
      "tris": [
-      9726,
+      9716,
       8250,
       3824
      ],
@@ -13644,7 +13734,7 @@
     {
      "opts": {},
      "file": "m4_icon.0.glbz",
-     "bytes": 48452,
+     "bytes": 48453,
      "node": "m4_icon.0",
      "lo": [
       -0.65,
@@ -13664,7 +13754,7 @@
      "mats": [
       "metal",
       "castle_wood_b",
-      "painting_e",
+      "icon_mary",
       "banquet_cloth",
       "plain",
       "glow"
@@ -14307,7 +14397,7 @@
       "rows": 3
      },
      "file": "monitor_wall.0.glbz",
-     "bytes": 88921,
+     "bytes": 97648,
      "node": "monitor_wall.0",
      "lo": [
       -1.16,
@@ -14315,14 +14405,14 @@
       -0.215
      ],
      "hi": [
-      1.16,
+      1.1672,
       2.06,
       0.2021
      ],
      "tris": [
-      7678,
-      4515,
-      1995
+      8291,
+      5340,
+      2350
      ],
      "mats": [
       "lacquer",
@@ -14335,7 +14425,8 @@
       "paint",
       "crt_cam_b",
       "crt_cam_c",
-      "crt_static"
+      "crt_static",
+      "marks"
      ]
     }
    ]
@@ -16974,7 +17065,7 @@
     {
      "opts": {},
      "file": "photocopier.0.glbz",
-     "bytes": 49310,
+     "bytes": 50150,
      "node": "photocopier.0",
      "lo": [
       -0.7582,
@@ -16984,16 +17075,17 @@
      "hi": [
       0.7824,
       0.969,
-      0.32
+      0.3202
      ],
      "tris": [
-      6016,
-      2524,
-      860
+      6040,
+      2554,
+      892
      ],
      "mats": [
       "plain",
       "lacquer",
+      "marks",
       "glow",
       "decal"
      ]
@@ -17377,22 +17469,22 @@
       "kind": "fern"
      },
      "file": "potted_plant.2.glbz",
-     "bytes": 65377,
+     "bytes": 74894,
      "node": "potted_plant.2",
      "lo": [
-      -0.3219,
+      -0.4182,
       0.001,
-      -0.3638
+      -0.4216
      ],
      "hi": [
-      0.3518,
-      0.4417,
-      0.3683
+      0.4294,
+      0.4957,
+      0.4564
      ],
      "tris": [
-      8628,
-      7692,
-      1534
+      9998,
+      8885,
+      1705
      ],
      "mats": [
       "terracotta",
@@ -17567,6 +17659,38 @@
       "glow",
       "leather_black",
       "ph_wool"
+     ]
+    }
+   ]
+  },
+  "radar_head": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "radar_head.0.glbz",
+     "bytes": 119348,
+     "node": "radar_head.0",
+     "lo": [
+      -3.531,
+      0,
+      -1.01
+     ],
+     "hi": [
+      3.531,
+      2.8809,
+      2.4498
+     ],
+     "tris": [
+      13878,
+      7044,
+      3959
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "chain_link",
+      "plain"
      ]
     }
    ]
@@ -17997,7 +18121,7 @@
       "dressed": true
      },
      "file": "reception_desk.0.glbz",
-     "bytes": 106622,
+     "bytes": 104793,
      "node": "reception_desk.0",
      "lo": [
       -1.4315,
@@ -18010,9 +18134,9 @@
       0.4539
      ],
      "tris": [
-      9317,
-      4441,
-      2129
+      8752,
+      4291,
+      2122
      ],
      "mats": [
       "desk_wood_b",
@@ -18026,7 +18150,8 @@
       "glass",
       "terracotta",
       "mud",
-      "ph_wool"
+      "ph_wool",
+      "marks"
      ]
     },
     {
@@ -18035,7 +18160,7 @@
       "w": 2.6
      },
      "file": "reception_desk.1.glbz",
-     "bytes": 124987,
+     "bytes": 115126,
      "node": "reception_desk.1",
      "lo": [
       -1.2613,
@@ -18048,9 +18173,9 @@
       0.375
      ],
      "tris": [
-      10292,
-      5153,
-      2295
+      9392,
+      4858,
+      2268
      ],
      "mats": [
       "desk_wood_b",
@@ -18062,6 +18187,46 @@
       "glow",
       "crt_text",
       "glass",
+      "terracotta",
+      "mud",
+      "ph_wool",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "dressed": true,
+      "on": false,
+      "w": 2.6
+     },
+     "file": "reception_desk.2.glbz",
+     "bytes": 140772,
+     "node": "reception_desk.2",
+     "lo": [
+      -1.2613,
+      0,
+      -0.6916
+     ],
+     "hi": [
+      1.3365,
+      1.59,
+      0.375
+     ],
+     "tris": [
+      14786,
+      5539,
+      2577
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "marble_wall_b",
+      "metal",
+      "decal",
+      "paint",
+      "glow",
+      "lacquer",
+      "marks",
       "terracotta",
       "mud",
       "ph_wool"
@@ -18301,7 +18466,7 @@
       "w": 3.2
      },
      "file": "security_console.0.glbz",
-     "bytes": 87094,
+     "bytes": 93099,
      "node": "security_console.0",
      "lo": [
       -1.599,
@@ -18310,13 +18475,13 @@
      ],
      "hi": [
       1.599,
-      1.3365,
+      1.3367,
       0.42
      ],
      "tris": [
-      7654,
-      3634,
-      1366
+      8047,
+      3602,
+      1431
      ],
      "mats": [
       "paint",
@@ -19174,6 +19339,36 @@
       "cardboard",
       "paint",
       "paper_stack"
+     ]
+    }
+   ]
+  },
+  "stone_wall": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "stone_wall.0.glbz",
+     "bytes": 343984,
+     "node": "stone_wall.0",
+     "lo": [
+      -1.5156,
+      0,
+      -0.281
+     ],
+     "hi": [
+      1.5337,
+      1.2524,
+      0.2887
+     ],
+     "tris": [
+      28690,
+      12915,
+      4472
+     ],
+     "mats": [
+      "plain",
+      "castle_stone"
      ]
     }
    ]
@@ -20055,7 +20250,7 @@
     {
      "opts": {},
      "file": "ticket_machine.0.glbz",
-     "bytes": 35224,
+     "bytes": 37587,
      "node": "ticket_machine.0",
      "lo": [
       -0.21,
@@ -20068,15 +20263,16 @@
       0.1895
      ],
      "tris": [
-      5296,
-      2211,
-      747
+      5300,
+      2231,
+      790
      ],
      "mats": [
       "plain",
       "paint",
       "metal",
       "glow",
+      "marks",
       "lacquer",
       "glass"
      ]

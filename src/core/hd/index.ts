@@ -8,6 +8,7 @@ import type { Level } from '../../world/level';
 import { HdLevel } from './hdlevel';
 import { loadLand } from './land';
 import { Arch } from './arch';
+import { ownTwins } from './gale';
 import { SlatLight, slatLib } from './slats';
 import { Still } from './still';
 import { Cull } from './cull';
@@ -164,7 +165,7 @@ class Real implements RealView {
     const E = this.cam.position, put = (g: PropGroup, d: number) => { for (const q of this.lod(g, d)) (q.way === 'solid' ? S.solid : q.way === 'decal' ? S.decal : S.clear).children.push(q.mesh); }; if (hl) for (const g of hl.props) if (C.sees(g.box)) { const d = g.c.distanceTo(E), l = this.lod(g, d); if (!Q.prop(l, g.box, S.solid.children, all)) put(g, d); else for (const q of l) if (q.way !== 'solid') (q.way === 'decal' ? S.decal : S.clear).children.push(q.mesh); }
     if (this.lampsOf !== hl) { this.lampsOf = hl; this.lampOf.clear(); if (hl) for (const l of hl.level.lamps) for (const o of [l.onObj, l.offObj]) if (o) this.lampOf.set(o, l); } const lampOf = this.lampOf;
     let bearer: THREE.Object3D | undefined, /** he is behind a wall: he and his gun only cast shadows */ gone = false; const walk = (o: THREE.Object3D, solid: THREE.Scene, decal: THREE.Scene | null, clear: THREE.Scene, lamp: unknown) => {
-      if (o.userData.gleams) gleams(o.userData.gleams); if (!o.visible || o.userData.classicOnly) return; if (o.userData.hdRing) { const q = this.rings.of(o as THREE.Mesh); if (q) clear.children.push(q); return; } if ((o as THREE.Points).isPoints && ((o as THREE.Points).material as THREE.ShaderMaterial).uniforms?.hm) { this.sky0 = o; return; } lamp ??= lampOf.get(o); const pr = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined;
+      if (o.userData.gleams) gleams(o.userData.gleams); if (!o.visible || o.userData.classicOnly) return; if (o.userData.hdRing) { const q = this.rings.of(o as THREE.Mesh); if (q) clear.children.push(q); return; } if ((o as THREE.Points).isPoints && ((o as THREE.Points).material as THREE.ShaderMaterial).uniforms?.hm) { this.sky0 = o; return; } if (o.userData.hdOwn) { S.clear.children.push(...ownTwins(o, this.sh)); return; } /* a sea, a flare: gale.ts */ lamp ??= lampOf.get(o); const pr = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined;
       const man = o.userData.person as CharacterModel | undefined, dressed: HdPerson | null = man ? this.people.dress(man) : null;
       if (dressed) {
         const d = o.matrixWorld.elements; const seen = this.manSeen(man!, o); dressed.pick(this.size < 0 ? Math.hypot(d[12] - E.x, d[13] + 1 - E.y, d[14] - E.z) : this.size * 10, seen); for (const l of [dressed.solid, dressed.clear]) for (const m of l) shiftWhole(m, o.matrixWorld); if (all) for (const l of [dressed.solid, dressed.clear, dressed.shade]) for (const m of l) wide(m.geometry); const old = o.children.find((k) => (k as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh | undefined; if (old) for (const m of [...dressed.solid, ...dressed.clear]) m.userData.hdPs = old.material; /* the light the game gives him */ if (seen) { solid.children.push(...dressed.solid); clear.children.push(...dressed.clear); } else gone = true;

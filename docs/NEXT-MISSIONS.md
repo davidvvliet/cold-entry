@@ -17,15 +17,17 @@ A sleeper train over the Alps, February 1985, 01:40. A courier in coach 7 carrie
 **Engine:** the train stands still, the world moves past it; tunnel, bridge and station pieces on a loop; light from outside as moving lamps.
 
 ## 7. FLASHPOINT
-Gas platform Tern Alpha, North Sea, November 1982, a full gale. Eight men have wired it and want it seen from three countries.
+Drilling rig Harrow Deep, North Sea, November 1982, a full gale. Eight men have wired it and want it seen from three countries.
 
-**The idea: gas.** One module leaks, and the wind and the ventilation carry it. A shot, theirs or yours, sets off whatever hangs in the room. You read it from ribbons at the vents, flame lamps that burn blue, detectors that click faster, and a haze over the floor. Valves and fans move it: clear your own path, or fill the room they stand in so that they dare not fire either.
+**The idea: gas.** The well leaks. Gas comes up with the mud, and the wind and the ventilation carry it. A shot, theirs or yours, sets off whatever hangs in the room. You read it from ribbons at the vents, flame lamps that burn blue, detectors that click faster, and a haze over the floor. Valves and fans move it: clear your own path, or fill the room they stand in so that they dare not fire and do not stay.
 - The knife, hands and machinery count here; the gun is for clean air.
-- The flare stack burns high over everything and lights the decks in gusts.
-**Places:** boat landing awash with every wave, the legs and ladders below, drill floor, mud room, mess with a film still running, helideck, control room, the gantry out to the flare.
-**Goal:** four charges, their leader at the detonator, the crew locked in the cinema.
+- The flare burns at the end of its boom and lights the decks in gusts. Shut its line and the decks go dark, but twice as much gas goes into the rig.
+**The height: 53 metres.** From the boat landing under the waves to the crown of the derrick; the climb is the signature of the map. The way in by rubber boat shows the whole lit derrick in the first minute.
+**Places:** landing and spider deck awash, moon pool with the blowout preventer, shale shakers, mud pits, pump room, generators, fan room, pipe deck and crane, drill floor, racking platform high in the derrick, quarters with mess and cinema, control room, helideck.
+**Goal:** four charges (preventer, mud pump, fuel tank, racking platform), the detonator in the control room, the crew locked in the cinema.
+**Ways:** below, through the air trunk, fan room and duct, with the gas sent ahead; or above, over the west ladder, the derrick and the derrickman's escape line down to the helideck.
 **Exit:** the freefall lifeboat.
-**Expert:** the wind turns during the night.
+**Expert:** the wind turns during the night, and with it the side that is safe.
 
 ## 8. THE THIRD ACT
 An opera house in Venice, carnival, February 1986. In box 14 sits General Sarkany, who sells what he stole from three armies. The curtain falls at 23:10.
