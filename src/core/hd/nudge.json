@@ -1,0 +1,75 @@
+{
+ "$about": "Things that hang in the air or cut through a shelf where the mission puts them: moved in the realistic picture only, [x, y, z] in metres. Collision, sight and the classic picture stay as they are. Key: name x y z of the call. Found by tools/hd-props/stands.mjs.",
+ "m2": {
+  "desk_fan 13.55 3.5 6.75": [
+   0,
+   0.69,
+   -0.12
+  ],
+  "radio_transistor 24.7 1.12 43.9": [
+   0,
+   -0.15,
+   0
+  ],
+  "mug 25.9 1.12 43.9": [
+   0,
+   -0.217,
+   0
+  ],
+  "newspaper 26.8 0.55 45.8": [
+   0,
+   -0.035,
+   0
+  ],
+  "helmet 33.3 1.75 5.7": [
+   0,
+   -0.293,
+   0
+  ],
+  "binders 48 1 14.6": [
+   0,
+   0.99,
+   0
+  ],
+  "paper_pile 52.6 1 15.7": [
+   0,
+   -0.999,
+   0
+  ],
+  "cardboard_box 40.3 0.9 6.6": [
+   0,
+   1.09,
+   0
+  ],
+  "cardboard_box 45.3 1.4 5.55": [
+   -0.2,
+   0.59,
+   0
+  ],
+  "ammo_box 46.4 0.95 5.55": [
+   0,
+   1.04,
+   0
+  ],
+  "toolbox 40.3 0.45 7.7": [
+   0,
+   1.54,
+   0
+  ],
+  "holdall 45.3 0.45 5.55": [
+   0.28,
+   1.54,
+   0
+  ],
+  "helmet 46.6 1.2 9.6": [
+   0,
+   -0.138,
+   0
+  ],
+  "gas_mask 46.7 1.2 10.1": [
+   0,
+   -0.128,
+   0
+  ]
+ }
+}

@@ -144,6 +144,8 @@ export class LevelBuilder {
     fn(t, { seed: this.seed++, ...(o ?? {}) });
     t.pop(); return this;
   }
+  /** A prop that is gone, its number still taken: every prop after it looks as it did. */
+  skip() { this.seed++; return this; }
   /** Prop that the mission can move, hide or break: `level.dyn[id]`. */
   dynProp(id: string, prop: string, x: number, y: number, z: number, yaw = 0, o?: Record<string, unknown>, collide = true) { this.dyn.push({ id, prop, pos: [x, y, z], yaw, o, collide }); return this; }
 

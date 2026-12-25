@@ -66,5 +66,15 @@
  "$about": [
   "Realistic guns for other people, built by tools/hd-guns. Metres, in the hand frame of src/weapon/guns.ts: a gun here sits exactly where the classic one does.",
   "<gun>.glb: nodes lod0..2. Maps per set: map = sRGB colour, normal = normalXY (X in red, Y in ALPHA, +Y up), orm = R occlusion, G roughness, B metalness. v up, bottom row first. ppm: texels per metre."
- ]
+ ],
+ "held": {
+  "akms": {
+   "ppm": 6107,
+   "tris": 27757
+  },
+  "mp5": {
+   "ppm": 6626,
+   "tris": 32071
+  }
+ }
 }

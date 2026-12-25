@@ -20,7 +20,7 @@ export type ViewAction = 'takedown' | 'throw' | 'interact' | 'interactEnd' | 'ho
 /** `long`: a gun taken from a guard, whichever it is */
 export type WeaponName = 'pistol' | 'knife' | 'long';
 /** dur: seconds in all (climb; interact: the hand stays out and works until `interactEnd` or until then). over: through an opening and down the other side. rise: metres the body goes up. edge: where the edge is in the world, in front of the chest. */
-export interface ActionOptions { dur?: number; over?: boolean; rise?: number; edge?: THREE.Vector3; /** inspecting the knife: the throw or not; left out, chance decides */ trick?: boolean }
+export interface ActionOptions { dur?: number; over?: boolean; rise?: number; edge?: THREE.Vector3; /** inspecting: the rare movement, or which of them by name; false: the ordinary look; left out, chance decides */ trick?: boolean | string }
 export { KNIFE };
 export type ViewContext = PistolContext & { /** m/s, right positive; worked out from `sync` when missing */ strafe?: number };
 
@@ -44,8 +44,8 @@ const R_TRIGGER = [-9.1, 3, 88.9, 14.3].map((a) => a * D), R_PULL = [-9.3, 2.3, 
 /** left hand wrapped round it (gun frame) */
 const LEFT = axes(new V(-0.052, -0.094, 0.046), [0.02, -0.03, -0.99], [-0.99, -0.06, -0.02]);
 const L_START = pose([0, 14, 20, 10], [0, 14, 20, 10], [0, 14, 20, 10], [2, 14, 20, 10], [24, 8, 8, 4]);
-/** palm over the back of the slide (gun frame, slides with it) */
-const OVER = axes(new V(-0.078, 0.021, 0.066), [0.84, 0.06, -0.55], [0.0, 0.93, 0.36]);
+/** Palm over the back of the slide, behind the port, four fingers down its far side and the thumb down the near one (gun frame, slides with it). Solved like the grip, tools/solve-show.ts. */
+const OVER: Fr = { p: new V(-0.07297, 0.02644, 0.01881), q: new Q(0.05592, -0.55205, -0.09295, 0.82672) }, OVERPOSE = pose([12.2, 73, 20, 10], [-7, 71, 20, 10], [-9.2, 53, 45, 10], [-12.1, 25, 63, 10], [39.3, 20, 51, 5]);
 /** cupped under the nose of the slide, for easing it back a little (gun frame) */
 const NOSE = axes(new V(-0.082, -0.05, -0.148), [0.93, 0.3, -0.12], [0.3, -0.93, 0.12]);
 /** Magazine held as it is drawn from the pouch and as it is looked at (magazine frame), solved like the grip: base in the palm, first and middle finger
@@ -92,9 +92,8 @@ export class ViewModel {
     const rc = handCapsules(grip, false).map((c) => ({ a: c.a.applyQuaternion(R.q).add(R.p), b: c.b.applyQuaternion(R.q).add(R.p), r: c.r }));
     const held = (x: number, y: number, z: number) => Math.min(gunSdf(x, y, z), capSdf(rc, x, y, z));
     const support = wrapOn(L_START, at(L, held), true, [0, 1, 2, 3, 4], 0.002);
-    const over = closeOn(pose([2, 20, 10, 5], [0, 20, 10, 5], [0, 20, 10, 5], [0, 20, 10, 5], [38, 30, 4, 4]), at(OVER, gunSdf), true);
     const nose = closeOn(pose([0, 24, 12, 6], [0, 24, 12, 6], [0, 24, 12, 6], [0, 24, 12, 6], [44, 24, 4, 4]), at(NOSE, gunSdf), true);
-    this.poses = { grip, support, over, nose, mag: MAG, slap: pose([-4, 6, 8, 5], [0, 5, 9, 6], [4, 6, 11, 7], [10, 7, 14, 8], [58, 6, 8, 6]), reach: pose([-5, 14, 20, 12], [0, 20, 26, 14], [3, 26, 32, 16], [8, 32, 38, 18], [44, 16, 10, 8]), book: pose([-3, -4, 6, 4], [0, -4, 6, 4], [3, -4, 7, 4], [8, -2, 8, 4], [44, 34, 26, 14]), push: pose([-8, 6, 12, 8], [0, 6, 12, 8], [6, 8, 14, 8], [14, 12, 18, 10], [54, 14, 6, 6]) };
+    this.poses = { grip, support, over: OVERPOSE, nose, mag: MAG, slap: pose([-4, 6, 8, 5], [0, 5, 9, 6], [4, 6, 11, 7], [10, 7, 14, 8], [58, 6, 8, 6]), reach: pose([-5, 14, 20, 12], [0, 20, 26, 14], [3, 26, 32, 16], [8, 32, 38, 18], [44, 16, 10, 8]), book: pose([-3, -4, 6, 4], [0, -4, 6, 4], [3, -4, 7, 4], [8, -2, 8, 4], [44, 34, 26, 14]), push: pose([-8, 6, 12, 8], [0, 6, 12, 8], [6, 8, 14, 8], [14, 12, 18, 10], [54, 14, 6, 6]) };
     this.right.group.position.copy(R.p); this.right.group.quaternion.copy(R.q); this.right.pose = grip.slice();
     // contact shade, worked out in the held position
     const lc = handCapsules(support, true).map((c) => ({ a: c.a.applyQuaternion(L.q).add(L.p), b: c.b.applyQuaternion(L.q).add(L.p), r: c.r }));
@@ -353,7 +352,8 @@ export class ViewModel {
         case 'reload': return { t, k: [[0, ...S], [0.13, wait, P.push], [0.25, hold, held], [T.tac.magIn + 0.04, hold, held], [1.6, wait, P.push], [T.tac.dur, ...S]] };
         case 'magcheck': { const b = a.backAt + T.chk.back; return { t, k: a.backAt < Infinity ? [[0, ...S], [0.13, wait, P.push], [0.25, hold, held], [b + 0.04, hold, held], [b + 0.15, wait, P.push], [a.dur, ...S]] : [[0, ...S], [0.13, wait, P.push], [0.25, hold, held], [1e6, hold, held]] }; }
         case 'reloadEmpty': return { t, k: [[0, ...S], [0.2, axes(new V(-0.14, -0.24, -0.26), [0.1, 0.2, -0.95], [-0.7, 0.6, 0.1]), POSES.relaxed], [0.44, hold, P.reach], [T.emp.fresh + 0.02, hold, held], [T.emp.magIn + 0.05, hold, held], [1.14, wait, P.push], [1.34, ...S]] };
-        case 'rack': { const past = mul(base, mul(fr(0, 0.012, 0.075), OVER)); return { t, k: [[0, ...S], [0.07, mul(base, mul(fr(-0.03, 0.02, 0.01), OVER)), P.reach], [T.rack.grab, over, P.over], [T.rack.rel, over, P.over], [T.rack.rel + 0.06, past, P.reach], [T.rack.dur, ...S]] }; }
+        case 'rack': { const past = mul(base, mul(fr(-0.004, 0.02, 0.062), OVER)), eased = mixPose(P.over, P.reach, 0.55), by: [Fr, HandPose] = [mul(base, mul(fr(-0.008, 0.016, p.slide * DIM.slideTravel + 0.006), OVER)), eased]; // a round hung up on the ramp: after the first pull the hand comes back to the slide, not to the grip
+          return { t, k: [...(a.pull === 2 ? [[0, ...by]] : [[0, ...S], [0.075, mul(base, mul(fr(-0.024, 0.024, 0.012), OVER)), eased]]) as Key[], [T.rack.grab, over, P.over], [T.rack.rel, over, P.over], [T.rack.rel + 0.06, past, eased], ...(a.pull === 1 ? [[T.rack.dur, ...by]] : [[T.rack.dur, ...S]]) as Key[]] }; }
         case 'presscheck': { const n = mul(base, mul(fr(0, 0, p.slide * DIM.slideTravel), NOSE)); return { t, k: [[0, ...S], [0.12, mul(base, mul(fr(-0.02, -0.03, 0.02), NOSE)), P.reach], [T.press.grab, n, P.nose], [T.press.close + 0.06, n, P.nose], [T.press.dur, ...S]] }; }
         case 'slidelock': case 'release': return null;
       }
@@ -429,7 +429,7 @@ function gunTrack(p: Pistol): number[] {
     case 'reload': return lift(curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.24, -3, 3.4, 1.5, 17, 12, -26], [0.34, -3.2, 3.9, 1.5, 19, 13, -29], [0.8, -2.6, 2.6, 2.2, 15, 11, -25], [1.3, -3.4, 3.2, 1.6, 19, 14, -30], [1.4, -3.4, 2.7, 1.8, 17, 14, -30], [1.46, -3.2, 4.3, 1.6, 23, 13, -27], [1.62, -0.8, 0.9, 0.5, 5, 4, -7], [1.86, 0, 0, 0, 0, 0, 0]]));
     case 'magcheck': { const k = [[0, 0, 0, 0, 0, 0, 0], [0.24, -3, 3.4, 1.5, 17, 12, -26], [0.34, -3.2, 3.9, 1.5, 19, 13, -29], [0.75, 0.8, -1.2, 2.5, 6, 16, -16]]; if (a.backAt < Infinity) { const b = Math.max(0.76, a.backAt); k.push([b, 0.8, -1.2, 2.5, 6, 16, -16], [b + 0.3, -3.2, 3, 1.6, 18, 14, -29], [b + 0.45, -3.1, 4.2, 1.6, 22, 13, -27], [b + 0.72, 0, 0, 0, 0, 0, 0]); } return lift(curve(t, k)); }
     case 'reloadEmpty': return lift(curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.13, -2, 2.8, 1.2, 14, 8, -14], [0.45, -3, 3, 1.5, 15, 12, -26], [0.88, -3.4, 2.8, 1.7, 18, 14, -30], [0.96, -3.4, 2.6, 1.8, 17, 14, -30], [1.02, -3.2, 4.2, 1.6, 23, 13, -27], [1.24, -1.6, 2, 0.8, 9, 6, -10], [1.29, -1.4, 1.5, 0.2, 5, 5, -9], [1.45, -0.4, 0.4, 0.2, 2, 1, -2], [1.68, 0, 0, 0, 0, 0, 0]]));
-    case 'rack': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.14, -3.4, 2.6, -3, 5, 17, 24], [0.24, -3.4, 2.8, -1.8, 8, 18, 27], [0.31, -3.4, 2.8, -2, 7, 18, 26], [0.37, -2.8, 2.2, -4, 0, 14, 19], [0.6, 0, 0, 0, 0, 0, 0]]);
+    case 'rack': { const two = [-3.2, 2.7, -2.6, 5, 17, 25]; /* two pulls: the gun stays up in between */ return curve(t, [[0, ...(a.pull === 2 ? two : STILL)], [0.14, -3.4, 2.6, -3, 5, 17, 24], [0.24, -3.4, 2.8, -1.8, 8, 18, 27], [0.31, -3.4, 2.8, -2, 7, 18, 26], [0.37, -2.8, 2.2, -4, 0, 14, 19], [0.6, ...(a.pull === 1 ? two : STILL)]]); }
     case 'release': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.12, -0.8, 1.2, 0.8, 4, 2, -6], [0.19, -0.6, 0.6, -0.2, -2, 2, -4], [0.42, 0, 0, 0, 0, 0, 0]]);
     case 'slidelock': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.12, -1, 2, 0.5, 5, -9, -20], [0.2, -1, 1.8, 0.5, 4, -9, -21], [0.36, 0, 0, 0, 0, 0, 0]]);
     case 'presscheck': return curve(t, [[0, 0, 0, 0, 0, 0, 0], [0.24, -5.4, 4.6, 0, -6, 26, 32], [0.36, -6, 5.6, 0.8, -9, 30, 38], [0.84, -6, 5.6, 1, -9, 31, 39], [0.92, -4.4, 4, 0.4, -6, 20, 25], [1.16, 0, 0, 0, 0, 0, 0]]);

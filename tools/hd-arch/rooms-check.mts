@@ -1,0 +1,20 @@
+// npx tsx tools/hd-arch/rooms-check.mts <mission>   Pieces of src/core/hd/rooms.ts without a browser: weight, faces turned the wrong way, how far they stand into the room, whether one hangs into a doorway, a grille or loose in the air.
+import { hdBuilder } from '../../src/core/hd/layout'; import { FineBuilder } from '../../src/core/hd/fine'; import { LevelBuilder } from '../../src/world/builder'; import { rooms } from '../../src/core/hd/rooms';
+const id = process.argv[2] ?? 'm2_thunder', mod = await import(`../../src/missions/${id}.ts`) as { build(b: LevelBuilder): void }, b = hdBuilder(mod.build); const m = (b as unknown as { noshadow: FineBuilder }).noshadow = new FineBuilder(); rooms(id, b);
+// The light map: everything BakedLight reads of the level must be the same with these pieces as without.
+{ const { hdLayout } = await import('../../src/core/hd/layout'), q = hdBuilder(mod.build), sum = (x: LevelBuilder) => JSON.stringify([hdLayout(x), x.faces.map((f) => [f.mat, f.a, f.b, f.c, f.d, f.n, f.chart, f.l]), x.charts, x.vols.map((v) => [v.min, v.max, v.o]), x.lights]); const same = sum(q) === sum(b); const uv = q.faces.filter((f, i) => JSON.stringify(f.uv) !== JSON.stringify(b.faces[i].uv)); console.log(`light layout, faces, rooms and lamps ${same ? 'unchanged' : 'CHANGED'} (${b.faces.length} faces); picture moved on ${uv.length} faces: ${[...new Set(uv.map((f) => f.mat))].join(', ') || 'none'}`); if (!same) process.exitCode = 1; }
+// Where a vertex reads its light: 0.12 m along its normal. In a wall there is no room, and the grid could give the light from behind it.
+{ let lost = 0, all = 0; const by = new Map<string, number>(); for (const [mat, p] of m.parts) for (let i = 0; i < p.pos.length; i += 3) { all++; if (!b.volAt([0, 1, 2].map((k) => p.pos[i + k] + p.nor[i + k] * 0.12) as [number, number, number])) { lost++; by.set(mat, (by.get(mat) ?? 0) + 1); } } console.log(`light point in no room: ${lost} of ${all} vertices ${[...by].map(([k, n]) => `${k} ${n}`).join(', ')}`); }
+let tris = 0, bad = 0, flat = 0; const deep: string[] = [], hit = new Set<string>(), outside = new Set<string>();
+for (const [mat, p] of m.parts) {
+  let turned = 0; const n = p.idx.length / 3; tris += n;
+  for (let t = 0; t < p.idx.length; t += 3) {
+    const [i, j, k] = [p.idx[t], p.idx[t + 1], p.idx[t + 2]], P = (q: number) => [p.pos[q * 3], p.pos[q * 3 + 1], p.pos[q * 3 + 2]], a = P(i), c = P(j), e = P(k), u = c.map((x, q) => x - a[q]), v = e.map((x, q) => x - a[q]), N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], L = Math.hypot(...N); if (L < 1e-12) { flat++; continue; }
+    if ([0, 1, 2].reduce((s, q) => s + N[q] / L * (p.nor[i * 3 + q] + p.nor[j * 3 + q] + p.nor[k * 3 + q]), 0) < 0) { turned++; bad++; }
+    const c0 = [0, 1, 2].map((q) => (a[q] + c[q] + e[q]) / 3 + p.nor[i * 3 + q] * 0.005) as [number, number, number], vol = b.volAt([c0[0], c0[1], c0[2]]); if (!vol) { outside.add(`${mat} ${c0.map((x) => x.toFixed(2))}`); continue; }
+    const d = Math.min(c0[0] - vol.min[0], vol.max[0] - c0[0], c0[1] - vol.min[1], vol.max[1] - c0[1], c0[2] - vol.min[2], vol.max[2] - c0[2]); if (d > 0.04) deep.push(`${mat} ${c0.map((x) => x.toFixed(2))} ${(d * 100).toFixed(0)} cm`);
+    for (const D of b.doors) { const ax = D.axis === 'x' ? 0 : 2, o = ax ? 0 : 2; if (Math.abs(c0[o] - D.pos[o]) < 0.35 && Math.abs(c0[ax] - D.pos[ax]) < D.w / 2 - 0.005 && c0[1] > 0.012 && c0[1] < D.h) hit.add(`${D.id}: ${mat} ${c0.map((x) => x.toFixed(2))}`); }
+  }
+  console.log(`${mat.padEnd(20)} ${n} triangles${turned ? `, ${turned} TURNED` : ''}`);
+}
+console.log(`${m.parts.size} materials, ${tris} triangles, ${bad} turned, ${flat} without area; in a doorway: ${[...hit].slice(0, 5).join('; ') || 'none'}\noutside every room: ${outside.size} ${[...outside].slice(0, 5).join('; ')}\nfurther than 4 cm from every surface: ${deep.length} ${[...new Set(deep.map((x) => x.split(' ')[0] + ' ' + x.split(' ').slice(-2).join('')))].slice(0, 12).join('; ')}`);

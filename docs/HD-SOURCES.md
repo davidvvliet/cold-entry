@@ -264,3 +264,6 @@ All of these are CC0 ([licence](https://polyhaven.com/license)).
 | own scripts in `tools/hd-props` (`textures.py`, `marks.py`, `radar.py`, `plates.py`, `words.py`) | `tex/props_*.ktx2`: dirt, grain, labels, marks of use, radar and oscilloscope pictures, drawn by the scripts | all |
 | the game's own picture `crt_cam_b` (see Textures) | `tex/photo_b*.ktx2`: the same in grey with a white border | cork_board |
 <!-- end props -->
+
+## Built into the rooms (`src/core/hd/rooms.ts`)
+No outside pictures or models: skirting, clamps, conduit, switches, ceiling rails and frames are built in code while loading, the marks people leave (`public/hd/tex/room_marks.ktx2`) are drawn in code (`tools/hd-arch/marks.py`).

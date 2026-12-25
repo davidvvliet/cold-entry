@@ -45,6 +45,11 @@ RULES.barricade = (_, l) => { const box = { w: 0.45, h: 0.32, d: 0.35 }, put = (
   return [put('desk', {}, -0.35, 0, 0.02, [0, Math.PI + 0.05, 0]), put('cardboard_box', box, -0.82, 0.742, 0.06, [0, 0.12, 0]), put('cardboard_box', box, -0.32, 0.742, 0.0, [0, -0.1, 0]), put('cardboard_box', box, 0.16, 0.742, 0.05, [0, 0.2, 0]), { name: 'filing_cabinet', o: { part: 'cabinet', drawers: 4, n: 1, open: 2, out: 0.22 }, m: l.spots[1] }, { name: 'mattress', o: { part: 'mattress' }, m: l.spots[2] },
     put('m3_chair', { down: true }, 0.3, 1.062, 0.0, [0, 0.35, 0]), put('m3_chair', { down: true }, 0.55, 0, 0.62, [0, -0.3, 0]), ...l.kids.filter((k) => k.name === 'binders'), pile(-0.5, 0.72, 0.7), pile(0.85, 0.95, 2.4)]; };
 RULES.banquet_set = (o, l) => [{ name: 'banquet_table', o: (o.l ?? 6) === 6 ? {} : { l: o.l }, m: new Matrix4() }, ...l.kids.filter((k) => k.name === 'banquet_chair')];      // the chairs as they were pushed back or knocked over
+/** Shelves are packed differently, chosen by the number the mission gives them; its own number (seed) does not name a file. */
+RULES.steel_shelving = (o) => { const { seed, ...q } = o as Opts & { seed?: number }, w = (q.w as number) ?? 1, n = w === 1 ? 4 : w === 1.2 ? 2 : 1, look = Math.abs(seed ?? 0) % n; return [{ name: 'steel_shelving', o: { ...q, ...(look ? { look } : {}) }, m: new Matrix4() }]; };
+/** What stands on the guard's console comes from the classic function, but not its keyboard's place for a monitor: those belong to the console. */
+RULES.security_console = (o, l) => [{ name: 'security_console', o: { part: 'console', w: o.w ?? 2.4, on: o.on !== false }, m: new Matrix4() }, ...l.kids.filter((k) => k.name !== 'crt')];
+RULES.m1_compact = (o) => [{ name: 'm1_compact', o: { part: 'shelf', l: o.l ?? 4.6, ...(((o.seed as number) ?? 1) % 2 ? {} : { seed: 2 }) }, m: new Matrix4() }, { name: 'm1_compact', o: { part: 'wheel' }, m: new Matrix4().makeRotationZ((o.turn as number) ?? 0.3).setPosition(0, 1.05, 0.055) }];
 RULES.vase = (_, l) => [{ name: 'vase', o: [...l.parts.keys()].some((k) => /leaf/.test(k)) ? { flowers: true } : {}, m: new Matrix4() }];
 /** Slats of one length, stretched along; as many as the height needs, turned as asked, the drawn-up ones flat on each other above the bottom rail. */
 RULES.venetian_blind = (o) => {

@@ -10,9 +10,10 @@ import { common } from './wgsl';
 import { smp, T, tex, type N } from './gpu';
 import { recordable } from './still';
 import { best, choose, type Piece } from './pieces';
+import { burning, flames, type Fire } from './fire';
 import { bumpOf, FLAT, guessLook, KIND, type TextureLibrary } from './textures';
 
-interface Variant { opts: Record<string, unknown>; /** versions that look the same share a file */ file: string; bytes: number; node: string; lo: number[]; hi: number[]; tris: number[]; /** body colour of a shape that several colours share */ paint?: string; /** moves the writing to another field of its sheet */ shift?: [number, number]; /** metres from which the middle and the coarse size are enough, instead of the rule by size */ far?: [number, number] }
+interface Variant { opts: Record<string, unknown>; /** versions that look the same share a file */ file: string; bytes: number; node: string; lo: number[]; hi: number[]; tris: number[]; /** body colour of a shape that several colours share */ paint?: string; /** moves the writing to another field of its sheet */ shift?: [number, number]; /** metres from which the middle and the coarse size are enough, instead of the rule by size */ far?: [number, number]; /** places where it burns while it is on */ fires?: Fire[] }
 interface Entry { on: string; variants: Variant[] }
 interface Cls { class: string; map?: string; /** other pictures for single missions: writing in the language of the place */ by?: Record<string, string>; /** soft shine of cloth */ sheen?: number; /** no dirt or scratches from the grunge picture */ even?: boolean; normal?: string; /** two channels, as in materials.json */ normalXY?: boolean; orm?: string; metal?: number; amt?: number; k?: number; grain?: number; /** on top of the prop's own tint, sRGB: a scan brought to the brightness of the classic thing */ tint?: number[]; wear?: { mix?: number; color: number[]; metal: number; rough: number } }
 interface Prim { mat: string; geo: THREE.BufferGeometry }
@@ -20,6 +21,7 @@ interface Prim { mat: string; geo: THREE.BufferGeometry }
 export interface Placed { name: string; variant: Variant; on: boolean; m: THREE.Matrix4; lo: number[]; hi: number[]; shadow: boolean; /** number of the car it belongs to: a whole car goes together */ one?: number; /** a point in the room whose light it takes, if that is not the one round its middle */ from?: THREE.Vector3 }
 export interface PropGroup { lods: { mesh: THREE.InstancedMesh; way: Way }[][]; c: THREE.Vector3; r: number; size: number; box: THREE.Box3; /** see Variant.far */ far?: [number, number] }
 
+const emberLib = T.wgsl(/* wgsl */`fn surfNoise(p: vec3f) -> f32 { let c = floor(p); var f = p - c; f = f * f * (3. - 2. * f); return mix(mix(mix(hash13(c), hash13(c + vec3f(1., 0., 0.)), f.x), mix(hash13(c + vec3f(0., 1., 0.)), hash13(c + vec3f(1., 1., 0.)), f.x), f.y), mix(mix(hash13(c + vec3f(0., 0., 1.)), hash13(c + vec3f(1., 0., 1.)), f.x), mix(hash13(c + vec3f(0., 1., 1.)), hash13(c + vec3f(1., 1., 1.)), f.x), f.y), f.z); }`);
 const propFn = T.wgslFn(/* wgsl */`fn prop(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mG: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec3f, mask: vec4f, tint: vec4f, front: f32, a: vec4f, b: vec4f, c: vec4f, d: vec4f, e: vec4f, cur: vec4f, prv: vec4f) -> vec4f {
   // a: metal, dirt in tone, dirt in gloss, grain   b: worn colour, how far to it   c: worn metal, worn rough, has normal map, has ORM   d: metres per uv, sheen, coat, kind   e: glow, grunge repeats per metre, wears at all, bump strength
   let bias = fr(F, MISC).x; let dx = dpdx(uv) * bias; let dy = dpdy(uv) * bias; let A = textureSampleGrad(mA, s, uv, dx, dy); let tc = gammaIn(tint.rgb); var base = A.rgb * tc; var rough = tint.a; var metal = a.x; var ao = mask.r;
@@ -36,13 +38,17 @@ const propFn = T.wgslFn(/* wgsl */`fn prop(F: texture_2d<f32>, mA: texture_2d<f3
   let q = rained(R, F, P, n0, n, rough, metal, 0.); base *= q.alb; rough = q.rough;
   let nx = dpdx(n); let ny = dpdy(n); rough = clamp(sqrt(rough * rough + min((dot(nx, nx) + dot(ny, ny)) * .35, .12)), .045, 1.);
   gN = vec4f(n, select(d.z, -q.film, q.film > .01)); gM = vec4f(rough, metal, d.w / 8., d.y); let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.);
-  if (e.x > 99.) { // radar tube: the picture holds echoes (r), rings and scale (g) and the dust of the phosphor (b); the turning beam lights them and they fade behind it. b.x: where the beam points
-    let r = uv - .5; let old = fract((atan2(r.y, r.x) - b.x) / 6.2831853); let q = length(r) * 2.; let after = .42 * exp(-old * 2.4) + .58 * exp(-old * 13.); let beam = exp(-old * 240.) * (1. - smoothstep(.93, .96, q));
-    let v = A.r * (after * 2.6 + .07) + A.g * (.34 + .5 * after) + A.b * (.016 + .19 * after) * (1. - smoothstep(.94, .97, q)) + beam * 1.1;
+  if (e.x > 199.) { // embers: the tint says how hot a place is on the whole; the draught runs over them, ash dulls them. b.x: time, b.y: how strong the fire burns
+    let k1 = surfNoise(vec3f(P.xz * 9., b.x * .33)); let k2 = surfNoise(vec3f(P.xz * 34., b.x * .9 + 5.)); let h = clamp(tc.r * (.30 + 1.05 * k1) * (.55 + .8 * k2) * (1.15 - .8 * g.r) * b.y * 1.5, 0., 1.35);
+    gL = vec4f(vec3f(1., .10 + .34 * h, .008 + .11 * h * h) * h * h * (e.x - 200.), -1.); base = vec3f(.035, .031, .028); rough = .95; }
+  else if (e.x > 99.) { // radar tube: the picture holds echoes (r), rings and scale (g) and the dust of the phosphor (b); the turning beam lights them and they fade behind it. b.x: where the beam points
+    let r = uv - .5; let old = fract((atan2(r.y, r.x) - b.x) / 6.2831853); let q = length(r) * 2.; let px = max(fwidth(r.x) + fwidth(r.y), 1e-5) / max(length(r), .004) / 6.2831853; let lead = saturate((1. - old) / px - .5); /* the beam's front edge is one screen pixel soft */
+    let after = mix(1., .38 * exp(-old * 2.4) + .34 * exp(-old * 11.) + .28 * exp(-old * 34.), lead); let beam = max(exp(-old * 240.), 1. - lead) * (1. - smoothstep(.90, .955, q));
+    let v = A.r * (after * 2.6 + .07) + A.g * (.34 + .5 * after) + A.b * (.016 + .24 * after) * (1. - smoothstep(.89, .965, q)) + beam * 1.1;
     gL = vec4f((vec3f(.07, 1., .30) * v + vec3f(.55, .5, .45) * max(v - .9, 0.)) * (e.x - 100.), -1.); base = vec3f(.012, .022, .015); rough = .07; }
   else if (e.x > .5) { gL = vec4f(A.rgb * tc * e.x, -1.); } else { gL = vec4f(volIrr(volume(F, C, D, Ls, lit), n), 1.); }
   return vec4f(sqrt(clamp(base, vec3f(0.), vec3f(.92))), ao);
-}`, [common, surface]);
+}`, [common, surface, emberLib]);
 const labelFn = T.wgslFn(/* wgsl */`fn label(mA: texture_2d<f32>, mG: texture_2d<f32>, s: sampler, uv: vec2f, Ng: vec3f, front: f32, tint: vec4f) -> vec4f {
   let A = textureSample(mA, s, uv); let g = textureSample(mG, s, uv * 3.); let k = A.a; if (k < .004) { discard; } gN = vec4f(normalize(Ng) * select(-1., 1., front > .5), k * .6); gM = vec4f(clamp(tint.a + .08 * (g.b - .5), .05, 1.), 0., 0., k); gL = vec4f(0.); gV = vec4f(0.);
   return vec4f(sqrt(A.rgb * gammaIn(tint.rgb) * (.95 + .1 * g.r)), k);
@@ -62,6 +68,7 @@ export class HdProps {
   has(name: string) { return name in this.props; }
   /** The pieces that stand for a prop, or null: then the classic one is drawn, because there is no realistic one or because it does not fill the classic outline. */
   place(name: string, o: Record<string, unknown> | undefined): Piece<Variant>[] | null {
+    if (name === 'fireplace_marble' && this.mission.startsWith('m5') && o?.on === undefined) o = { ...o, on: true }; // the castle's one burns: a fire lamp stands in it
     const c = choose(name, o ?? {}, (n) => this.props[n]?.variants); if (!c) return null;
     if (c.off.length) { const { seed, ...r } = o ?? {}, k = `${name} ${JSON.stringify(r)}`; if (!this.told.has(k)) { this.told.add(k); console.info(`drawn as in classic, the realistic one does not fit: ${k}: ${c.off.join(', ')}`); } return null; }
     for (const p of c.pieces) if (p.name === 'number_plate') { // no two cars of a mission with the same plate
@@ -111,15 +118,16 @@ export class HdProps {
     }); this.ready.set(key, out); return out;
   }
   /** Triangles that block light, in world space. */
-  block(p: Placed, out: number[]) { const l = this.lods(p), v = new THREE.Vector3(); for (const q of l[Math.min(1, l.length - 1)] ?? []) { if (/^(glass|car_glass|glow|decal|chain_link)$/.test(q.mat)) continue; const a = q.geo.attributes.position, ix = q.geo.index!; for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(a, ix.getX(i)).applyMatrix4(p.m); out.push(v.x, v.y, v.z); } } }
+  block(p: Placed, out: number[]) { const l = this.lods(p), v = new THREE.Vector3(); for (const q of l[Math.min(1, l.length - 1)] ?? []) { if (/^(glass|car_glass|glow|ember|decal|chain_link)$/.test(q.mat)) continue; const a = q.geo.attributes.position, ix = q.geo.index!; for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(a, ix.getX(i)).applyMatrix4(p.m); out.push(v.x, v.y, v.z); } } }
   /** Props of one kind standing near each other, drawn together. */
   group(ps: Placed[]): PropGroup {
     const n = ps.length, a = ps[0], box = new THREE.Box3(), one = new THREE.Box3(), lo = new Float32Array(n * 3), hi = new Float32Array(n * 3); ps.forEach((p, i) => { one.min.fromArray(p.variant.lo); one.max.fromArray(p.variant.hi); box.union(one.applyMatrix4(p.m)); lo.set(p.lo, i * 3); hi.set(p.hi, i * 3); });
     const s = box.getBoundingSphere(new THREE.Sphere()), size = Math.hypot(...a.variant.hi.map((x, i) => x - a.variant.lo[i])), La = new THREE.InstancedBufferAttribute(lo, 3), Ha = new THREE.InstancedBufferAttribute(hi, 3);
-    return { c: s.center.clone(), r: s.radius, size, box, far: a.variant.far, lods: this.lods(a).map((L) => L.map((q) => {
+    const fire = a.variant.fires && a.on ? flames(ps.map((p) => ({ m: p.m, fires: p.variant.fires! })), this.sh, this.mission, a.name) : null;
+    return { c: s.center.clone(), r: s.radius, size, box, far: a.variant.far, lods: this.lods(a).map((L) => [...L.map((q) => {
       const g = new THREE.BufferGeometry(); for (const [k, x] of Object.entries(q.geo.attributes)) g.setAttribute(k, x); g.setIndex(q.geo.index); g.setAttribute('roomLo', La); g.setAttribute('roomHi', Ha); g.boundingSphere = q.geo.boundingSphere; g.boundingBox = q.geo.boundingBox;
       const t = this.twin(q.mat, a.on), m = new THREE.InstancedMesh(g, t.mat, n); ps.forEach((p, i) => m.setMatrixAt(i, p.m)); m.boundingSphere = s.clone(); m.matrixAutoUpdate = false; m.name = `${a.name} ${q.mat}`; m.userData.hdWay = t.way; return { mesh: m, way: t.way };
-    })) };
+    }), ...(fire ? [fire] : [])]) };
   }
   /** Something the mission can move or switch: the same shapes, one instance, following the classic object. */
   loose(name: string, o: Record<string, unknown> | undefined): PropGroup | null {
@@ -130,15 +138,16 @@ export class HdProps {
     const box = gs.reduce((b, g) => b.union(g.box), new THREE.Box3()), s = box.getBoundingSphere(new THREE.Sphere()), n = Math.max(...gs.map((g) => g.lods.length)); return { box, c: s.center, r: s.radius, size: Math.max(...gs.map((g) => g.size)), far: gs.find((g) => g.far)?.far, lods: Array.from({ length: n }, (_, i) => gs.flatMap((g) => g.lods[Math.min(i, g.lods.length - 1)])) };
   }
   private twin(mat: string, on: boolean): Twin {
-    const c = this.mats[mat] as Cls | undefined, lamp = c?.class === 'glow', radar = lamp && on && mat === 'radar', map = lamp && !on ? undefined : c?.by?.[this.mission] ?? c?.map, id = mat + (lamp ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)); let t = this.twins.get(id); if (t) return t;
+    const c = this.mats[mat] as Cls | undefined, lamp = c?.class === 'glow', radar = lamp && on && mat === 'radar', ember = lamp && on && mat === 'ember', map = lamp && !on ? undefined : c?.by?.[this.mission] ?? c?.map, id = mat + (lamp ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)); let t = this.twins.get(id); if (t) return t;
     if (mat === 'glass' || c?.class === 'glass' && c.map) { // panes with a picture of their own (tint, dust, wiper arcs) are glass under another name; its alpha says how much the film covers
       const own = mat !== 'glass' && c?.map, tex = own ? 'glass_' + mat : 'glass'; if (own) (this.lib.table as Record<string, unknown>)[tex] ??= { map: '../props/' + c!.map };
       t = this.base.get({ tex, blend: true, opacity: own ? 1 : 0.22, double: true, key: tex + '#blend', cut: false }, false); if (own) for (const q of t.sets) this.waiting.push(q.ready); this.twins.set(id, t); return t; }
-    const cls = c?.class ?? 'tex', scan = cls === 'scan', set = c ? null : this.lib.get(mat), look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = radar ? new THREE.NodeMaterial() /* its beam turns, so its numbers change all the time */ : recordable(new THREE.NodeMaterial()); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
+    const cls = c?.class ?? 'tex', scan = cls === 'scan', set = c ? null : this.lib.get(mat), look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = radar || ember ? new THREE.NodeMaterial() /* the beam turns and the embers breathe, so their numbers change all the time */ : recordable(new THREE.NodeMaterial()); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
     const mA = tex(FLAT.white), mN = tex(FLAT.normal), mO = tex(FLAT.orm), s = smp(set || map ? mA : this.grunge) /* the stand-in picture does not repeat, and dirt and wear would be one flat value */, Ls = smp(this.sh.lit), u = (...x: number[]) => T.uniform(new THREE.Vector4(...x)), F = tex(this.sh.F), uv = T.uv(), W = T.positionWorld, Ng = T.normalWorldGeometry ?? T.normalWorld, front = T.select(T.frontFacing, T.float(1), T.float(0)), mask = T.attribute('mask', 'vec4').toVarying(), ptint = T.attribute('ptint', 'vec4'), tint = (c?.tint ? ptint.mul(T.vec4(c.tint[0], c.tint[1], c.tint[2], 1)) : ptint).toVarying();
     const wear = c?.wear ?? (metalSet ? { color: [0.32, 0.31, 0.3], metal: 1, rough: 0.4 } : { mix: 0.32, color: [0.55, 0.5, 0.43], metal: 0, rough: 0.55 });
-    const A = u(c?.metal ?? 0, c?.amt ?? (scan ? 0 : 0.16), c?.k ?? 0.08, scan ? 0 : c?.grain ?? 0.08), B = u(wear.color[0], wear.color[1], wear.color[2], wear.mix ?? 1), Cc = u(wear.metal, wear.rough, 0, 0), D = u(set ? set.size : 1, c?.sheen ?? look?.sheen ?? 0, /^(desk_wood|parquet|bone_china|enamel_white)/.test(mat) ? 0.35 : 0, look?.kind ?? KIND.plain), E = u(radar ? 102.2 : cls === 'glow' && on ? 6 : /^crt_/.test(mat) ? 2 /* a lit tube; one that is off is made of another material */ : 0, scan ? 2 : c?.even ? 0 /* one value all over: smooth paint */ : 1 / 0.45, scan ? 0 : 1, 1), sets = set ? [set] : [];
+    const A = u(c?.metal ?? 0, c?.amt ?? (scan ? 0 : 0.16), c?.k ?? 0.08, scan ? 0 : c?.grain ?? 0.08), B = u(wear.color[0], wear.color[1], wear.color[2], wear.mix ?? 1), Cc = u(wear.metal, wear.rough, 0, 0), D = u(set ? set.size : 1, c?.sheen ?? look?.sheen ?? 0, /^(desk_wood|parquet|bone_china|enamel_white)/.test(mat) ? 0.35 : 0, look?.kind ?? KIND.plain), E = u(radar ? 102.2 : ember ? 245 : cls === 'glow' && on ? 6 : /^crt_/.test(mat) ? 2 /* a lit tube; one that is off is made of another material */ : 0, scan ? 2 : c?.even ? 0 /* one value all over: smooth paint */ : 1 / 0.45, scan ? 0 : 1, 1), sets = set ? [set] : [];
     if (radar) B.onObjectUpdate((_: unknown, self: N) => { self.value.x = -((G.uTime.value * 0.72) % (Math.PI * 2)); });
+    if (ember) { const id5 = this.mission; B.onObjectUpdate((_: unknown, self: N) => { self.value.x = G.uTime.value; self.value.y = burning(id5); }); }
     if (set) { const put = () => { mA.value = set.map; if (set.normal) { mN.value = set.normal; Cc.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; Cc.value.w = 1; } E.value.w = set.hd ? bumpOf(set) : look!.bump; }; put(); this.waiting.push(set.ready.then(put)); }
     if (map) this.wait(map, !radar, (x) => { mA.value = x; }); if (c?.normal) this.wait(c.normal, false, (x) => { mN.value = x; Cc.value.z = c.normalXY ? 2 : 1; }); if (c?.orm) this.wait(c.orm, false, (x) => { mO.value = x; Cc.value.w = 1; });
     const out = ['gN', 'gM', 'gL', 'gV'].map((k) => T.expression(k, 'vec4'));

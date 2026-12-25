@@ -143,4 +143,5 @@ def cards():
     # a cigarette end pressed flat on the sheet is a thing; its ash is a stain
     w = 256; y, x = np.mgrid[0:w, 0:w] / w - .5; r = np.hypot(x, y) + noise(w, w, .1, 99) * .03; a = step(.42, .05, r) * sat(.6 + noise(w, w, .03, 100) * .3); put(1536, 1536, Image.fromarray((sat(np.dstack([np.full((w, w), .08)] * 3 + [a])) * 255).astype(np.uint8)))
     im = [col[..., k] for k in range(3)] + [al]; save('cards', im, True)
-for k in sys.argv[1:] or ['zinc', 'grime', 'dust', 'trail', 'cards']: globals()[k]()
+if __name__ == '__main__':
+    for k in sys.argv[1:] or ['zinc', 'grime', 'dust', 'trail', 'cards']: globals()[k]()

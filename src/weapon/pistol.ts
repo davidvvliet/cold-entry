@@ -25,6 +25,7 @@ export type PistolState = 'ready' | 'empty' | 'dry' | 'spent' | Jam | ActionKind
 export interface Action {
   kind: ActionKind; /** seconds since it began */ t: number; dur: number; /** from here on the trigger works again */ readyAt: number;
   /** magcheck: moment the magazine starts back up; Infinity while it is held out */ backAt: number; done: number;
+  /** a round hung up on the ramp: the first pull or the second; the hand stays at the slide in between */ pull?: 1 | 2;
 }
 
 const D = Math.PI / 180;
@@ -256,11 +257,14 @@ export class Pistol {
 
   protected start(kind: ActionKind, readyAt: number, dur: number) { this.action = { kind, t: 0, dur, readyAt, backAt: Infinity, done: 0 }; }
 
+  /** the hands want to know which of two pulls this is */
+  protected pulls() { if (this.action?.kind === 'rack' && this.jam === 'ftf') this.action.pull = this.ftfStage ? 2 : 1; }
+
   protected bestSpare() { let b = -1; this.pouch.forEach((n, k) => { if (n > 0 && (b < 0 || n > this.pouch[b])) b = k; }); return b; }
 
   protected begin(k: 'reload' | 'rack' | 'check' | 'lock') {
     if (k === 'lock') { if (this.locked || this.jam) { this.snd('gun_dry', 0.2); return; } this.start('slidelock', T.lock.ready, T.lock.dur); return; }
-    if (k === 'rack') { this.locked ? this.start('release', T.rel.ready, T.rel.dur) : this.start('rack', T.rack.ready, T.rack.dur); this.snd('cloth', 0.35); return; }
+    if (k === 'rack') { this.locked ? this.start('release', T.rel.ready, T.rel.dur) : this.start('rack', T.rack.ready, T.rack.dur); this.pulls(); this.snd('cloth', 0.35); return; }
     if (k === 'check') { this.start('presscheck', T.press.ready, T.press.dur); this.snd('cloth', 0.3); return; }
     const spare = this.bestSpare();
     if (this.magIn === null && spare < 0) return;

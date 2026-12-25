@@ -13,19 +13,19 @@ const BIG = 22, SMALL = 90, POOLS = 7, AIR = 14, DROPS = 56;
 interface Slot { on: boolean; /** the wall it lies on, see Level.shellAt */ chart: number; box: DynBox | null; was: THREE.Matrix4; at: THREE.Vector3; n: THREE.Vector3 }
 /** `slots` pictures of cells x cells little squares lying on walls and floors, drawn at once. Each corner has its own place, so a mark ends where the wall ends. */
 class Sheet {
-  mesh: THREE.Mesh; slot: Slot[]; private a: Record<'position' | 'normal' | 'uv' | 'light' | 'kdir' | 'kcol', THREE.BufferAttribute>; readonly per: number; private next = 0; private turn = 0;
+  mesh: THREE.Mesh; slot: Slot[]; private a: Record<'position' | 'normal' | 'uv' | 'light' | 'kdir' | 'kcol' | 'tint', THREE.BufferAttribute>; readonly per: number; private next = 0; private turn = 0;
   constructor(private level: Level, tex: string, slots: number, readonly cells: number) {
     const per = (this.per = cells * cells * 4), n = slots * per, g = new THREE.BufferGeometry(), at = (k: string, s: number) => { const b = new THREE.BufferAttribute(new Float32Array(n * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; };
-    this.a = { position: at('position', 3), normal: at('normal', 3), uv: at('uv', 2), light: at('light', 4), kdir: at('kdir', 3), kcol: at('kcol', 3) }; const ix = new Uint16Array(slots * cells * cells * 6); for (let i = 0; i < ix.length / 6; i++) ix.set([0, 1, 2, 0, 2, 3].map((q) => q + i * 4), i * 6); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    this.a = { position: at('position', 3), normal: at('normal', 3), uv: at('uv', 2), light: at('light', 4), kdir: at('kdir', 3), kcol: at('kcol', 3), tint: at('tint', 1) /* how pale or dark it is there, in both pictures; 0 counts as 1 */ }; const ix = new Uint16Array(slots * cells * cells * 6); for (let i = 0; i < ix.length / 6; i++) ix.set([0, 1, 2, 0, 2, 3].map((q) => q + i * 4), i * 6); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     const m = psMaterial({ tex, light: 'vertex', blend: true, depthWrite: false, wet: 1 }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.matrixAutoUpdate = false; this.mesh.userData.hdFine = 0; this.mesh.name = tex; level.scene.add(this.mesh);
     this.slot = Array.from({ length: slots }, () => ({ on: false, chart: -1, box: null, was: new THREE.Matrix4(), at: new THREE.Vector3(), n: new THREE.Vector3() }));
   }
   /** The place that has been in use longest. */
   take(p: THREE.Vector3, n: THREE.Vector3, box: DynBox | null, chart = -1) { const i = this.next, s = this.slot[i]; this.next = (i + 1) % this.slot.length; s.on = true; s.box = box; if (box) s.was.copy(box.m); s.at.copy(p); s.n.copy(n); s.chart = chart; return i; }
-  corner(i: number, cell: number, c: number, p: THREE.Vector3, u: number, v: number) { const k = i * this.per + cell * 4 + c, n = this.slot[i].n; this.a.position.setXYZ(k, p.x + n.x * 0.004, p.y + n.y * 0.004, p.z + n.z * 0.004); this.a.uv.setXY(k, u, v); this.a.normal.setXYZ(k, n.x, n.y, n.z); }
+  corner(i: number, cell: number, c: number, p: THREE.Vector3, u: number, v: number, tint = 0) { const k = i * this.per + cell * 4 + c, n = this.slot[i].n; this.a.position.setXYZ(k, p.x + n.x * 0.004, p.y + n.y * 0.004, p.z + n.z * 0.004); this.a.uv.setXY(k, u, v); this.a.tint.setX(k, tint); this.a.normal.setXYZ(k, n.x, n.y, n.z); }
   drop(i: number, cell: number) { const k = i * this.per + cell * 4; for (let c = 0; c < 4; c++) this.a.position.setXYZ(k + c, 0, -999, 0); }
   /** Slot `i` has its corners: send them. */
-  sent(i: number) { this.light(i); this.a.position.needsUpdate = this.a.uv.needsUpdate = this.a.normal.needsUpdate = true; }
+  sent(i: number) { this.light(i); this.a.position.needsUpdate = this.a.uv.needsUpdate = this.a.normal.needsUpdate = this.a.tint.needsUpdate = true; }
   /** The classic picture has no lamps to ask: each corner is given the light that lies on the wall there, or by a thing's place in the room. The realistic one takes no notice. */
   light(i: number) {
     const s = this.slot[i], q = this.level.probe(P3.copy(s.at).addScaledVector(s.n, 0.22), PR), k = s.n.dot(q.dir), a = 0.72 + 0.28 * s.n.y, b = Math.pow(k * 0.5 + 0.5, 1.8), L = this.a.light, D = this.a.kdir, K = this.a.kcol, f = q.key.g / Math.max(0.01, q.key.g + q.amb.g) * 1.6; let far = Math.abs(D.getX(i * this.per) - q.dir.x) + Math.abs(D.getZ(i * this.per) - q.dir.z) > 0.01; V4.set((q.amb.r * a + q.key.r * b) / 2, (q.amb.g * a + q.key.g * b) / 2, (q.amb.b * a + q.key.b * b) / 2, q.flash * (0.6 + 0.4 * s.n.y) / 2);
@@ -43,8 +43,8 @@ class Sheet {
 interface Drop { on: boolean; p: THREE.Vector3; v: THREE.Vector3; r: number; t: number; gone: number; mass: number; kind: number; leaves: boolean }
 interface Cloud { m: THREE.Mesh; t: number; life: number; v: THREE.Vector3; size: number; grow: number; op: number; turn: number }
 interface Run { i: number; t: number; top: THREE.Vector3; side: THREE.Vector3; w: number; len: number; cell: number; flip: number; life: number }
-interface Pool { i: number; t: number; at: THREE.Vector3; r: number; turn: number; flat: number; reach: Float32Array; asked: number; soak: number; stop: boolean }
-interface Bleeder { man: CharacterModel; wounds: Wound[]; t: number; drip: number; pooled: boolean; at: THREE.Vector3; last: THREE.Vector3; left: number }
+interface Pool { i: number; t: number; at: THREE.Vector3; r: number; turn: number; flat: number; reach: Float32Array; asked: number; soak: number; stop: boolean; /** pale and fresh or dark and thick */ tone: number; /** cloth drinks it: slower, wider, and it dries darker at the rim */ cloth: boolean }
+interface Bleeder { man: CharacterModel; wounds: Wound[]; t: number; drip: number; pooled: boolean; /** the last thing that hurt him was a knife: it closes behind the blade */ blade: boolean; at: THREE.Vector3; last: THREE.Vector3; left: number }
 const WAYS = 24;
 
 export class Blood {
@@ -62,9 +62,9 @@ export class Blood {
   /** A man is hit. `point` is where his raycast says, `dir` the way the bullet or blade goes.
    *  blade: it does not come out again: little mist, drops along the cut and off the steel, more on the clothes and the floor. quiet: only what soaks into the clothes and runs down, nothing in the air. */
   hit(point: THREE.Vector3, dir: THREE.Vector3, part: 'head' | 'torso' | 'limb', man: CharacterModel, o: { blade?: boolean; quiet?: boolean } = {}) {
-    const d = D0.copy(dir).normalize(), hole = pierce(man, point, d), a = P1.copy(hole.in.p), b = P2.copy(hole.out?.p ?? point).addScaledVector(d, 0.02), head = part === 'head', limb = part === 'limb'; let w = this.wet.find((q) => q.man === man); if (!w) { this.wet.push((w = { man, wounds: [], t: 0, drip: 0, pooled: false, at: new THREE.Vector3(), last: new THREE.Vector3(1e6, 0, 0), left: 16 })); if (this.wet.length > 24) this.wet.shift(); }
+    const d = D0.copy(dir).normalize(), hole = pierce(man, point, d), a = P1.copy(hole.in.p), b = P2.copy(hole.out?.p ?? point).addScaledVector(d, 0.02), head = part === 'head', limb = part === 'limb'; let w = this.wet.find((q) => q.man === man); if (!w) { this.wet.push((w = { man, wounds: [], t: 0, drip: 0, pooled: false, blade: false, at: new THREE.Vector3(), last: new THREE.Vector3(1e6, 0, 0), left: 16 })); if (this.wet.length > 24) this.wet.shift(); }
     // on his clothes
-    this.wound(w, hole.in, o.blade ? 0.02 : head ? 0.010 : 0.013, o.blade ? 0.105 : head ? 0.040 : limb ? 0.05 : 0.080); if (hole.out && !o.blade) this.wound(w, hole.out, head ? 0.024 : 0.020, head ? 0.070 : limb ? 0.055 : 0.108); w.t = 0; w.drip = o.quiet ? 0.5 : o.blade ? 2.4 : 1.3;
+    this.wound(w, hole.in, o.blade ? 0.02 : head ? 0.010 : 0.013, o.blade ? 0.105 : head ? 0.040 : limb ? 0.05 : 0.080); if (hole.out && !o.blade) this.wound(w, hole.out, head ? 0.024 : 0.020, head ? 0.070 : limb ? 0.055 : 0.108); w.blade = !!o.blade; w.t = 0; w.drip = o.quiet ? 0.5 : o.blade ? 2.4 : 1.3;
     if (o.quiet) return; this.level.probe(P0.copy(a).addScaledVector(d, -0.25), this.light); setProbe([this.rain.material as PsMaterial], this.light);
     if (o.blade) {
       this.mist(P0.copy(a).addScaledVector(d, -0.04), V0.copy(d).multiplyScalar(-0.4).add(rnd(0.5)), 0.11, 0.26, 2.2, 0.8);
@@ -127,10 +127,10 @@ export class Blood {
   // ---- pools and what a dragged body leaves -------------------------------------------------------
   /** The body near `p` has come to rest: it bleeds out from its lowest wound. */
   pool(p: THREE.Vector3) {
-    let w: Bleeder | null = null; for (const q of this.wet) if (q.man.dead && !q.pooled && q.man.chestPos(P0).distanceToSquared(p) < 1) w = q; const at = P1.copy(p); let much = 0.3; if (w) { w.pooled = true; const low = this.lowest(w, at); if (low) much = 0.17 + low.r1 * 2.6; w.last.copy(w.man.group.position); }
+    let w: Bleeder | null = null; for (const q of this.wet) if (q.man.dead && !q.pooled && q.man.chestPos(P0).distanceToSquared(p) < 1) w = q; const at = P1.copy(p); let much = 0.3; if (w) { w.pooled = true; const low = this.lowest(w, at); if (low) much = (0.17 + low.r1 * 2.6) * (w.blade ? 0.45 : 1); w.last.copy(w.man.group.position); }
     const f = floorUnder(this.level.physics, at, 1.3); if (!f) return; at.y = f.y; /* right at an edge: a hand's breadth inwards */ T1.set(0, 0, 0); for (let i = 0; i < 8; i++) { T0.set(Math.cos(i * 0.785), 0, Math.sin(i * 0.785)); if (!this.level.physics.ray('bullet', P0.copy(at).addScaledVector(T0, 0.13).setY(at.y + 0.05), DOWN, 0.07)) T1.sub(T0); } if (T1.lengthSq() > 0.1) { P0.copy(at).addScaledVector(T1.normalize(), 0.13).y += 0.05; if (this.level.physics.ray('bullet', P0, DOWN, 0.07)) at.set(P0.x, at.y, P0.z); }
-    const chart = f.box ? -1 : this.level.shellAt(at, UP); if (chart === -2) return; const soak = f.surface === 'snow' || f.surface === 'carpet' || f.surface === 'dirt' || f.surface === 'grass' || f.surface === 'gravel' ? 0.72 : 1; if (this.pools.length >= POOLS) this.pools.shift();
-    const q: Pool = { i: this.pond.take(at, UP, f.box, chart), t: 0, at: at.clone(), r: much * soak * (0.85 + Math.random() * 0.3), turn: Math.random() * 6.28, flat: 0.72 + Math.random() * 0.25, reach: new Float32Array(WAYS).fill(0.03), asked: 0, soak, stop: false }; this.pools.push(q); for (let i = 0; i < 6; i++) this.ask(q);
+    const chart = f.box ? -1 : this.level.shellAt(at, UP); if (chart === -2) return; const soak = f.surface === 'snow' || f.surface === 'carpet' || f.surface === 'dirt' || f.surface === 'grass' || f.surface === 'gravel' ? 0.72 : 1, cloth = f.surface === 'fabric' || f.surface === 'carpet'; if (this.pools.length >= POOLS) this.pools.shift();
+    const q: Pool = { i: this.pond.take(at, UP, f.box, chart), t: 0, at: at.clone(), r: much * soak * (0.55 + Math.random() * 0.75) /* no two men lie alike */, tone: 0.62 + Math.random() * 0.5, cloth, turn: Math.random() * 6.28, flat: 0.72 + Math.random() * 0.25, reach: new Float32Array(WAYS).fill(0.03), asked: 0, soak, stop: false }; this.pools.push(q); for (let i = 0; i < 6; i++) this.ask(q);
   }
   /** How far it may spread that way: to the wall, or to where the floor ends. */
   private ask(q: Pool) {
@@ -138,8 +138,8 @@ export class Blood {
     for (let r = 0.08; r < R; r += 0.08) { P0.copy(q.at).addScaledVector(T0, r).y += 0.05; const f = this.level.physics.ray('bullet', P0, DOWN, 0.07); if (!f || f.normal.y < 0.8) { R = r - 0.08; break; } } q.reach[k] = Math.max(0.02, R);
   }
   private spread(q: Pool) {
-    const S = this.pond, N = S.cells, r = q.r * (0.16 + 0.84 * (1 - Math.exp(-q.t * 0.105))), c = Math.cos(q.turn), s = Math.sin(q.turn);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (let k = 0; k < 4; k++) { const u = (x + (k === 1 || k === 2 ? 1 : 0)) / N, v = (y + (k > 1 ? 1 : 0)) / N; let a = (u - 0.5) * 2 * r * 1.45, b = (v - 0.5) * 2 * r * 1.45 * q.flat; [a, b] = [a * c - b * s, a * s + b * c]; const L = Math.hypot(a, b); if (L > 1e-4) { let w = Math.atan2(b, a) / (Math.PI * 2) * WAYS; if (w < 0) w += WAYS; const i = Math.floor(w) % WAYS, f = w - Math.floor(w), z = Math.min(1, (q.reach[i] * (1 - f) + q.reach[(i + 1) % WAYS] * f) / (r * 1.25)); /* the picture's runners reach 1.25 r */ a *= z; b *= z; } S.corner(q.i, y * N + x, 3 - k, P0.set(q.at.x + a, q.at.y, q.at.z + b), u, v); } S.sent(q.i);
+    const S = this.pond, N = S.cells, r = q.r * (0.16 + 0.84 * (1 - Math.exp(-q.t * (q.cloth ? 0.06 : 0.105)))), c = Math.cos(q.turn), s = Math.sin(q.turn);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (let k = 0; k < 4; k++) { const u = (x + (k === 1 || k === 2 ? 1 : 0)) / N, v = (y + (k > 1 ? 1 : 0)) / N; let a = (u - 0.5) * 2 * r * 1.45, b = (v - 0.5) * 2 * r * 1.45 * q.flat; [a, b] = [a * c - b * s, a * s + b * c]; const L = Math.hypot(a, b); if (L > 1e-4) { let w = Math.atan2(b, a) / (Math.PI * 2) * WAYS; if (w < 0) w += WAYS; const i = Math.floor(w) % WAYS, f = w - Math.floor(w), z = Math.min(1, (q.reach[i] * (1 - f) + q.reach[(i + 1) % WAYS] * f) / (r * 1.25)); /* the picture's runners reach 1.25 r */ a *= z; b *= z; } S.corner(q.i, y * N + x, 3 - k, P0.set(q.at.x + a, q.at.y, q.at.z + b), u, v, q.tone * (q.cloth ? 1.25 - 0.8 * Math.min(1, Math.max(0, Math.hypot(u - 0.5, v - 0.5) * 2 - 0.33) / 0.34) * Math.min(1, 0.25 + q.t / 14) : 1)); } S.sent(q.i);
   }
   private lowest(w: Bleeder, out: THREE.Vector3): Wound | null { let best: Wound | null = null, y = 1e9; for (const q of w.wounds) { woundAt(w.man, q, P0); const h = P0.y - q.r1 * 0.8; if (h < y) { y = h; best = q; out.copy(P0); } } return best; }
   private dragged(w: Bleeder) {
@@ -155,7 +155,7 @@ export class Blood {
     if (this.flying) this.fly(dt, cam);
     for (const w of this.wet) { w.t += dt; let i = 0; for (const q of w.wounds) { q.t += dt; const r = q.r0 + (q.r1 - q.r0) * (1 - Math.exp(-q.t / 5)) * (1 + 0.25 * Math.min(1, q.t / 40)); w.man.wounds[i++].set(q.rest.x, q.rest.y, q.rest.z, q.code + r); } if (w.drip > 0) { const was = Math.floor(w.drip * 9); w.drip -= dt; if (Math.floor(w.drip * 9) !== was && w.wounds.length) { woundAt(w.man, w.wounds[Math.random() * w.wounds.length | 0], P1); this.drop(P1, V0.copy(rnd(0.5)), 0.003 + Math.random() * 0.003); } } if (w.pooled) this.dragged(w); }
     if (this.tick % 3 === 0) for (let i = this.runs.length - 1; i >= 0; i--) { const r = this.runs[i]; r.t += dt * 3; this.flow(r, r.t); if (r.t > r.life) this.runs.splice(i, 1); }
-    for (let i = this.pools.length - 1; i >= 0; i--) { const q = this.pools[i]; if (q.stop || q.t > 45) { this.pools.splice(i, 1); continue; } q.t += dt; this.ask(q); if (this.tick % 3 === 0 || q.t < 0.2) this.spread(q); }
+    for (let i = this.pools.length - 1; i >= 0; i--) { const q = this.pools[i]; if (q.stop || q.t > (q.cloth ? 70 : 45)) { this.pools.splice(i, 1); continue; } q.t += dt; this.ask(q); if (this.tick % 3 === 0 || q.t < 0.2) this.spread(q); }
   }
   private fly(dt: number, cam: THREE.Camera) {
     let n = 0; const e = P1.setFromMatrixPosition(cam.matrixWorld), a = this.rp; for (let i = 0; i < DROPS; i++) {

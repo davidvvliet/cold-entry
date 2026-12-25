@@ -11,7 +11,9 @@ import { partGeometry } from '../toMesh';
 import type { Land } from './land';
 import type { Arch } from './arch';
 import type { HdProps, Placed, PropGroup } from './props';
-import later from './later.json'; /* props that a mission puts there while playing: fetched with the rest, or they would come late */
+import { rooms } from './rooms';
+import later from './later.json';
+import nudge from './nudge.json'; /* props that a mission puts there while playing: fetched with the rest, or they would come late */
 
 export interface StaticMesh { key: string; /** the room or piece of ground it belongs to */ at: string; mesh: THREE.Mesh }
 /** `fn` with every new builder replaced by the fine one. */
@@ -21,10 +23,11 @@ const CELL = 14;
 export class HdLevel {
   b: LevelBuilder; light: BakedLight; meshes: StaticMesh[] = []; /** things that block light, positions only */ casters: THREE.Mesh[] = []; cutCasters: StaticMesh[] = []; tris = 0; props: PropGroup[] = []; private placed: Placed[] = []; private wants: string[] = []; private ones = 0; private fineCache = new WeakMap<object, Map<string, THREE.BufferGeometry> | null>();
   constructor(public level: Level, private lib: HdProps, private land: Land | null = null, readonly arch: Arch | null = null) {
+    const moved = (nudge as unknown as Record<string, Record<string, number[]>>)[lib.mission.split('_')[0]] ?? {};
     this.b = withFine(() => hdBuilder(level.source!, (b) => {
       if (land) (b as LevelBuilder & { hasLand?: (n: string) => boolean }).hasLand = (n) => land.leaves.has(n); // the classic mountains stay away where there are better ones
       const plain = b.prop.bind(b); b.prop = (name, x, y, z, yaw = 0, o) => {
-        const c = b as unknown as { seed: number }, ps = lib.place(name, { seed: c.seed, ...o }); if (!ps) return plain(name, x, y, z, yaw, o); const t = o?.noshadow ? b.noshadow : b.detail; t.push([x, y, z], [0, yaw * Math.PI / 180, 0]); const m = t.m.clone() as unknown as THREE.Matrix4; t.pop(); c.seed++;
+        const c = b as unknown as { seed: number }, ps = lib.place(name, { seed: c.seed, ...o }); if (!ps) return plain(name, x, y, z, yaw, o); const t = o?.noshadow ? b.noshadow : b.detail, d = moved[[name, ...[x, y, z].map((q) => +q.toFixed(2))].join(' ')] ?? [0, 0, 0]; t.push([x + d[0], y + d[1], z + d[2]], [0, yaw * Math.PI / 180, 0]); const m = t.m.clone() as unknown as THREE.Matrix4; t.pop(); c.seed++;
         const one = ps.some((p) => p.variant.far) ? ++this.ones : 0; for (const p of ps) this.placed.push({ one, name: p.name, variant: p.variant, on: (p.o.on ?? o?.on) !== false, m: m.clone().multiply(p.m), lo: [], hi: [], shadow: !o?.noshadow }); return b;
       };
       const door = b.door.bind(b); b.door = (id, x, y, z, axis, o = {}) => { // a built frame, one half for each room, instead of the three boxes round the opening
@@ -33,7 +36,7 @@ export class HdLevel {
         const lo = d.hinge === 'lo', e = lo ? -d.w / 2 : d.w / 2, m = new THREE.Matrix4().makeRotationY(axis === 'x' ? (lo ? 0 : Math.PI) : lo ? -Math.PI / 2 : Math.PI / 2).setPosition(axis === 'x' ? x + e : x, y, axis === 'x' ? z : z + e);
         two.forEach((q, k) => this.placed.push({ ...q!, on: true, m, lo: [], hi: [], shadow: true, from: new THREE.Vector3(d.w / 2, 1.05, (k ? -1 : 1) * (wall / 2 + 0.18)).applyMatrix4(m) })); return d;
       };
-    })); this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined; if (q) this.wants.push(...(lib.place(q.name, q.o) ?? []).map((p) => p.name)); }); this.wants.push(...((later as Record<string, string[]>)[level.name.slice(0, 2)] ?? [])); this.light = new BakedLight(level, this.b); arch?.seat(this.light.layout, this.light.scene);
+    })); rooms(level.name, this.b); this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined; if (q) this.wants.push(...(lib.place(q.name, q.o) ?? []).map((p) => p.name)); }); this.wants.push(...((later as Record<string, string[]>)[level.name.slice(0, 2)] ?? [])); this.light = new BakedLight(level, this.b); arch?.seat(this.light.layout, this.light.scene);
   }
   /** False if a prop could not be loaded: start again, it will then be left to classic. */
   async build(breath: () => Promise<unknown>): Promise<boolean> {

@@ -129,7 +129,7 @@ export class LongGun extends Pistol {
   protected override begin(k: 'reload' | 'rack' | 'check' | 'lock') {
     const T = this.w.t; this.pulling = false; this.fireBuf = 0;
     if (k === 'lock') { if (this.w.modes.length > 1) this.start('slidelock', 0.16, 0.34); return; }
-    if (k === 'rack') { this.start(this.locked ? 'release' : 'rack', T.cock.ready, T.cock.dur); this.snd('cloth', 0.4); return; }
+    if (k === 'rack') { this.start(this.locked ? 'release' : 'rack', T.cock.ready, T.cock.dur); this.pulls(); this.snd('cloth', 0.4); return; }
     if (k === 'check') { this.start('presscheck', T.press.ready, T.press.dur); this.snd('cloth', 0.35); return; }
     const spare = this.bestSpare(); if (this.magIn === null && spare < 0) return; this.snd('cloth', 0.7);
     if (!this.magIn && !this.charged && spare >= 0 && this.magIn !== null) this.start('reloadEmpty', T.emp.ready, T.emp.dur); else this.start('reload', T.tac.ready, T.tac.dur);

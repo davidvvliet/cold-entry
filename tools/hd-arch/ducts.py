@@ -22,7 +22,9 @@ class Mesh:
         if mask is not None:
             use = np.unique(t); m = np.zeros(h * w, int); m[use] = np.arange(len(use)); t = m[t]; P, N = P.reshape(-1, 3)[use], N.reshape(-1, 3)[use]; kw = {k: (np.asarray(v)[use] if np.ndim(v) > 0 else v) for k, v in kw.items()}
         s.add(P, N, t, cls, seg, **kw)
-    def all(s): return tuple(np.concatenate(x) for x in (s.p, s.n, s.i, s.a, s.b, s.uv))
+    def all(s):
+        if not s.p: return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0, int), np.zeros((0, 4), np.uint8), np.zeros((0, 4), np.uint8), np.zeros((0, 2))   # a mission without webs and paper
+        return tuple(np.concatenate(x) for x in (s.p, s.n, s.i, s.a, s.b, s.uv))
 
 class Duct:
     def __init__(s, J):
@@ -266,6 +268,7 @@ def main():
     head = dict(v=1, mission=J['id'], segs=[dict(lo=S['lo'].tolist(), hi=S['hi'].tolist(), ax=S['ax'], tiles=S['tiles'], four=S['four'], run=S['run'], joints=[float(x) for x in sorted(S['joints'])], kinds=[k for _, k in sorted(zip(S['joints'], S.get('kinds', [])))]) for S in d.segs], grates=[{k: g[k] for k in ('id', 'pos', 'n', 'into', 'size', 'key', 'blades', 'probe', 'gain', 'seg')} for g in J['grates']], map=[d.map4.shape[1], d.map4.shape[0]], alb=d.ALB, open=d.OPEN, parts=[]); blob = bytearray()
     def put(a): o = len(blob); blob.extend(a.tobytes()); blob.extend(b'\0' * (-len(blob) % 4)); return o
     for p, n, i, a, b, uv in parts:
+        if not len(i): head['parts'].append([]); continue
         # pieces along the run, so that what lies behind is not drawn; points in the order they are first used
         tri = i.reshape(-1, 3); c = p[tri].mean(1); key = np.floor((c - p.min(0)) / 3.0).astype(int); key = key @ [1, 1000, 1000000]; order = np.argsort(key, kind='stable'); tri = tri[order]; key = key[order]; cuts = np.flatnonzero(np.diff(key)) + 1; pieces = []
         for t in np.split(tri, cuts):

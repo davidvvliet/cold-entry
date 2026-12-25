@@ -106,3 +106,10 @@ export const chandelier: PropFn = (b, o = {}) => {
   b.pop();
 };
 void exZ; void shell; void rrect; void rngOf;
+/** What light from a room below draws on the ceiling of a duct, through the slats of a floor grille: `o.n` soft stripes along x, `o.h` above the origin. Only seen, never counted: the real (faint) light is the level's. */
+export const slat_light: PropFn = (b, o = {}) => {
+  if (o.on === false) return; const n = o.n ?? 8, w = o.w ?? 0.98, d = o.d ?? 0.96, h = o.h ?? 0.915, k = o.k ?? 0.36, p = b.part('vent_metal#glow#add'), N = 6, prof = [0, 1, 1, 0], at = [0.12, 0.34, 0.62, 0.88];
+  for (let i = 0; i < n; i++) { const z0 = (i / n - 0.5) * d, e = 1 - ((i + 0.5) / n * 2 - 1) ** 2 * 0.75, id: number[] = []; // brightest over the middle
+    for (let j = 0; j <= N; j++) for (let q = 0; q < 4; q++) { const u = j / N * 2 - 1, x = u * w / 2, z = z0 + at[q] * d / n; id.push(b.vert(p, [x, h, z], [0, -1, 0], [x, z], k * e * prof[q] * (1 - u * u * 0.55) * (Math.abs(u) > 0.99 ? 0.5 : 1))); }
+    for (let j = 0; j < N; j++) for (let q = 0; q < 3; q++) { const a = id[j * 4 + q], c = id[j * 4 + q + 1], e2 = id[j * 4 + q + 4], f = id[j * 4 + q + 5]; p.idx.push(a, e2, f, a, f, c); } }
+};

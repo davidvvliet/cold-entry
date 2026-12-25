@@ -65,7 +65,7 @@ function* cableCar(g: Game, b: Bot): Gen {
 /** The one vial in the one bottle, then back the way he came while the house is still at table. */
 function* wine(g: Game, b: Bot): Gen {
   yield* drain(g, b); const bin = m5(g).bins.find((q) => q.year === '1961')!, north = bin.pos[2] < -5; yield* b.wait(() => clear(g, 'steward', [6, Y0, -5], 7), 90);
-  yield* b.go([bin.pos[0], Y0, north ? -7.7 : -2.5]); yield* b.use(bin.pos, () => !!g.vars.dosed, 2.6, 12); yield* b.to([2.2, Y0, -2.4]); yield* b.to([2.2, Y0, -0.4], { mode: 'crouch' });
+  yield* b.go([bin.pos[0], Y0, north ? -7.7 : -2.5]); yield* b.use(bin.pos, () => !!g.vars.dosed, 2.6, 12); yield* b.go([2.2, Y0, -2.4]) /* round the barrels */; yield* b.to([2.2, Y0, -0.4], { mode: 'crouch' });
   yield* b.wait(() => !!g.vars.deadReal, 640); yield* b.wait(3); yield* backOverIce(g, b);
 }
 /** Pins out of the balustrade, up the chimney, and a coin on the floor behind him. */

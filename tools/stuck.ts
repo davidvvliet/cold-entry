@@ -1,0 +1,15 @@
+// Can a player get stuck near a place? No browser. He goes there from every side the way people do (walking, crouching, jumping, leaning), and from wherever he ends up he tries every way out.
+//   npx tsx tools/sim.ts m5_castle --plan "import('$PWD/tools/stuck.ts').then((m) => m.default(ce.game, [3.33, 3.5, -6.55], 2))"
+import * as THREE from 'three'; import type { Game } from '../src/game';
+export default function (g: Game, at: [number, number, number], R = 2): string {
+  const p = g.player, V = THREE.Vector3, DT = 1 / 60, L = g.level, out: string[] = [], c = new V(...at), P = p as unknown as { crouchT: number; lean: number }; type Cmd = Parameters<typeof p.step>[1];
+  const set = (q: THREE.Vector3, crouch: boolean) => { p.place({ x: q.x, y: q.y - 0.02, z: q.z }, 0); P.crouchT = crouch ? 1 : 0; P.lean = 0; };
+  const run = (yaw: number, sec: number, o: { crouch?: boolean; jump?: boolean; lean?: number }, far = Infinity) => { p.yaw = yaw; const a = p.pos.clone(); for (let t = 0, i = 0; t < sec; t += DT, i++) { p.step(DT, { f: 1, s: 0, walk: false, crouch: !!o.crouch, jump: !!o.jump && i % 45 === 0, lean: o.lean ?? 0, ads: false, slow: 1 } as unknown as Cmd); p.events.length = 0; if (Math.hypot(p.pos.x - a.x, p.pos.z - a.z) > far) return true; } return false; };
+  const ways = [{}, { crouch: true }, { jump: true }, { lean: 1 }, { lean: -1 }, { crouch: true, jump: true }, { crouch: true, lean: 1 }, { crouch: true, lean: -1 }], names = ['walking', 'crouching', 'jumping', 'leaning right', 'leaning left', 'crouch jump', 'crouch lean right', 'crouch lean left'];
+  /** ways in which he gets 1.2 m away */ const free = (e: THREE.Vector3, crouch: boolean) => ways.map((w, k) => { let n = 0; for (let b = 0; b < 16; b++) { set(e, crouch); if (run(b * Math.PI / 8, 1.6, w, 1.2)) n++; } return `${names[k]} ${n}/16`; });
+  out.push(`from exactly ${at}: ${free(c, false).join(', ')}`);
+  const ends = new Map<string, [THREE.Vector3, boolean, string]>(); let came = 0;
+  for (let a = 0; a < 16; a++) for (const r of [R, R * 0.55]) { const w = new V(c.x + Math.sin(a * Math.PI / 8) * r, c.y + 0.02, c.z + Math.cos(a * Math.PI / 8) * r), n = L.nav.near(w, 0.4, () => 0.5); if (!n || Math.abs(n.y - c.y) > 0.5) continue; ways.forEach((o, k) => { for (const off of [0, 0.4, -0.4]) { set(n, !!o.crouch); run(Math.atan2(-(c.x - n.x), -(c.z - n.z)) + off, 2.5, o); came++; const e = p.pos.clone(); if (e.distanceTo(c) > R + 1) continue; ends.set(`${e.x.toFixed(1)},${e.y.toFixed(1)},${e.z.toFixed(1)},${P.crouchT > 0.5}`, [e, P.crouchT > 0.5, `${names[k]} from ${n.x.toFixed(1)},${n.z.toFixed(1)}`]); } }); }
+  let stuck = 0, tight = 0; for (const [k, [e, cr, how]] of ends) { const f = free(e, cr), n = f.map((s) => +s.match(/(\d+)\/16/)![1]), plain = Math.max(n[0], n[1]); if (!Math.max(...n)) { stuck++; out.push(`  STUCK at ${k}, came ${how}`); } else if (plain < 3) { tight++; out.push(`  only ${plain} of 16 directions lead out on foot at ${k}, came ${how}`); } }
+  out.splice(1, 0, `${came} arrivals, ${ends.size} different end points within ${R + 1} m: stuck at ${stuck}, narrow at ${tight}`); return out.slice(0, 24).join('\n');
+}

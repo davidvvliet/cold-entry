@@ -121,6 +121,12 @@ export class CharacterModel {
     this.pre = seated ? 0 : kind === 'chest' ? (this.hitDir = this.left ? -dirLocal : dirLocal, this.hit.v += 17, 0.09 + Math.random() * 0.1) : kind === 'choke' ? 0.42 : 0; if (this.lens) this.lens.visible = false; this.footstep = false;
     this.lastG.copy(this.group.position); this.lastGY = this.group.rotation.y; if (this.pre === 0) this.goLimp();
   }
+  /** He died in his bed, flat on his back and under a blanket. `side`: which way (+x or -x of his own) the bed is open. His head has rolled off the pillow and an arm hangs out: asleep nobody lies like that. */
+  diedInBed(side: number) {
+    this.dead = true; this.deathTime = 9; const { P, O, rig } = this, R = P[B.uarmR].x * side > P[B.uarmL].x * side, l = R ? rig.armR : rig.armL, way = (i: number, to: number, x: number, y: number, z: number) => { a1.copy(P[to]).sub(P[i]).normalize(); q1.setFromUnitVectors(a1, a2.set(x, y, z).normalize()); return q1; };
+    q1.setFromAxisAngle(a1.set(0, 1, 0), -side * 1.15); O[B.head].premultiply(q1); q1.setFromAxisAngle(a1.set(0, 0, 1), -side * 0.42); O[B.head].premultiply(q1);
+    const fore = P[l.c].clone().sub(P[l.b]), hand = P[l.c + 1].clone().sub(P[l.c]), up = P[l.b].clone().sub(P[l.a]); const u = way(l.a, l.b, side, -0.35, 0.12).clone(); O[l.a].premultiply(u); P[l.b].copy(P[l.a]).add(up.applyQuaternion(u)); const f = q1.setFromUnitVectors(a1.copy(fore).normalize(), a2.set(side * 0.16, -0.1, 1).normalize()).clone(); O[l.b].premultiply(f); P[l.c].copy(P[l.b]).add(fore.applyQuaternion(f)); O[l.c].premultiply(f); O[l.c + 1].premultiply(f); P[l.c + 1].copy(P[l.c]).add(hand.applyQuaternion(f)); this.write();
+  }
   /** He died on a chair: he goes over the table in front of him, or, where there is none, off the chair to the side. */ private sat = false; private posed: Pose = 'stand';
   /** Height of whatever stands in front of a seated man between his lap and his chin, or 0. */
   private table(fx: number, fz: number): number {
@@ -428,8 +434,8 @@ export class CharacterModel {
     for (const [hp, kn, an, to, l, okn, ohp] of [[R.hipL, R.knL, R.anL, R.toeL, rig.legL, R.knR, R.hipR], [R.hipR, R.knR, R.anR, R.toeR, rig.legR, R.knL, R.hipL]] as const) { d.dist(hp, kn, l.l1, l.l1); d.dist(kn, an, l.l2, l.l2); { const L = d.dist(hp, an, 0.36, (l.l1 + l.l2) * 0.99, 1, 0.5 + Math.random() * 0.3); L.push(L[3]); if (this.sat) L[5] = 0.38; d.legs.push(L); } d.dist(kn, okn, 0.13, 0.62, 0.5); d.dist(kn, ohp, 0.3, 9, 0.6); D(an, to); d.dist(kn, to, l.l2 * 0.98, l.l2 * 1.13, 0.7); const sh = hp === R.hipL ? R.shL : R.shR; d.dist(sh, kn, this.sat ? 0.26 : 0.45, 9, 0.6, this.sat ? 0.3 : 0.7 + Math.random() * 0.13); }
     { const to = k === 'choke' ? a + rnd() * 1.4 : a + rnd() * 0.5; d.topple = [-Math.sin(to), -Math.cos(to)];
       if (this.sat) { // a chair holds the hips: only the trunk goes, and it goes where there is something to lie on, or nothing at all
-        const free = (side: number) => { a7.set(g.position.x - fwz * side * 0.5, g.position.y + 0.3, g.position.z + fwx * side * 0.5); const x = a7.x, z = a7.z; this.collide?.(a7, 0.15); return Math.hypot(a7.x - x, a7.z - z) < 0.02; }, side = free(lead ? 1 : -1) ? (lead ? 1 : -1) : lead ? -1 : 1, desk = this.table(fwx, fwz) > 0; d.seat = desk;
-        d.topple = desk ? [fwx - fwz * side * 0.25, fwz + fwx * side * 0.25] : [fwx * 0.35 - fwz * side, fwz * 0.35 + fwx * side]; } }
+        const free = (side: number) => { a7.set(g.position.x - fwz * side * 0.5, g.position.y + 0.3, g.position.z + fwx * side * 0.5); const x = a7.x, z = a7.z; this.collide?.(a7, 0.15); return Math.hypot(a7.x - x, a7.z - z) < 0.02; }, side = free(lead ? 1 : -1) ? (lead ? 1 : -1) : lead ? -1 : 1, high = this.table(fwx, fwz), desk = high > 0, bar = high > 0.92 /* a counter as high as his chest only catches his chin: he goes over sideways and hangs there, where one still sees him from outside */; d.seat = desk;
+        d.topple = bar ? [fwx * 0.45 - fwz * side, fwz * 0.45 + fwx * side] : desk ? [fwx - fwz * side * 0.5, fwz + fwx * side * 0.5] /* a little askew: nobody sits like that, from behind either */ : [fwx * 0.35 - fwz * side, fwz * 0.35 + fwx * side]; } }
     d.dist(R.anL, R.anR, 0.12, 9, 0.6); if (k === 'choke') d.damp = 2.2;
     this.blendQ = O.map((q) => g.quaternion.clone().multiply(q)); this.rootOff.copy(P[0]); this.toWorld(this.rootOff); d.get(R.hipL, a1); d.get(R.hipR, a2); this.rootOff.sub(a1.add(a2).multiplyScalar(0.5)); this.deathTime = Math.max(this.deathTime, 1e-4); this.limpT = 0; d.pin = this.anchor;
     // hinge axes as posed, in the world

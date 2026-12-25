@@ -48,6 +48,6 @@ export function lamps(b: LevelBuilder) {
   const red = (id: string, x: number, y: number, z: number, yaw: number, p = 3) => b.lamp('emergency', x, y, z, { id, yaw, power: p, on: false, group: 'red' });
   red('r_hall', 12.02, 3.1, 16.8, 90, 4.5); red('r_land', 17.2, F + 2.1, 9.02, 0, 3.6); red('r_gal', 18.98, F + 1.9, 15.2, -90, 2.8); red('r_chan', 20.42, 2.2, 11.4, 90, 2.4); red('r_visa', 26.18, 2.2, 8.6, -90, 2.4);
   red('r_telex', 27.18, 2.1, 15.7, -90, 3.4); red('r_ball', 0.02, 3.6, 12.6, 90, 6.5); red('r_ballg', 11.58, F + 2.0, 11.0, -90, 3); red('r_study', 20.42, F + 2.15, 19.6, 90, 3.6); red('r_corr', 23.2, F + 2.1, 9.02, 0, 2.6);
-  red('r_dine', 2.02, 2.3, 4.6, 90, 3); red('r_pant', 18.38, 2.1, 5.0, -90, 2); red('r_stair', 29.58, 1.4, 8.0, -90, 2.4); red('r_stairb', 29.58, B + 2.3, 9.9, -90, 2); red('r_stairt', 29.58, F + 2, 9.9, -90, 2.2); red('r_kit', 13.02, B + 2.2, 7.4, 90, 3.6); red('r_below', 21, B + 2.1, 10.48, 180, 2); red('r_boil', 20.02, B + 2.2, 6.6, 90, 2.8); red('r_bed', 14.38, F + 2.1, 3.0, -90, 2.4);
+  red('r_dine', 2.02, 2.3, 5.5, 90, 3); /* beside the portrait over the fireplace */ red('r_pant', 18.38, 2.1, 5.0, -90, 2); red('r_stair', 29.58, 1.4, 8.0, -90, 2.4); red('r_stairb', 29.58, B + 2.3, 9.9, -90, 2); red('r_stairt', 29.58, F + 2, 9.9, -90, 2.2); red('r_kit', 13.02, B + 2.2, 7.4, 90, 3.6); red('r_below', 21, B + 2.1, 10.48, 180, 2); red('r_boil', 20.02, B + 2.2, 6.6, 90, 2.8); red('r_bed', 14.38, F + 2.1, 3.0, -90, 2.4);
 }
 const DUCT_Y = 3.7;

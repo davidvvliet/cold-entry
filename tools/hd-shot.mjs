@@ -1,4 +1,4 @@
-// node tools/hd-shot.mjs <mission> <outPrefix> "x,y,z,yaw,pitch[,1 gun | 2 aiming]" ... [--size 1600x900] [--frames 40] [--classic] [--eval js] [--time] [--debug 1,2] [--without '**/hd/arch/*.bin': as if these files were not there]
+// node tools/hd-shot.mjs <mission> <outPrefix> "x,y,z,yaw,pitch[,1 gun | 2 aiming]" ... [--size 1600x900] [--frames 40] [--classic] [--eval js] [--time] [--debug 1,2] [--without '**/hd/arch/*.bin': as if these files were not there; --without rooms: without the pieces of rooms.ts]
 // Looks at a mission from fixed places in the realistic picture (and in classic with --classic). Angles in degrees, y is the eye height.
 import { chromium } from 'playwright'; import { slot } from './slot.mjs'; await slot('browser', 2);
 const a = process.argv.slice(2), opt = {}, pos = []; for (let i = 0; i < a.length; i++) a[i].startsWith('--') ? (['--classic', '--time', '--log'].includes(a[i]) ? (opt[a[i].slice(2)] = 1) : (opt[a[i].slice(2)] = a[++i])) : pos.push(a[i]);
@@ -6,7 +6,8 @@ const [W, H] = (opt.size ?? '1600x900').split('x').map(Number), [id, out, ...vie
 const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--enable-webgpu-developer-features', '--mute-audio'] });
 try {
   const pg = await br.newPage({ viewport: { width: W, height: H } }); const seen = new Map(); pg.on('console', (m) => { const t = m.text(); const n = (seen.get(t.slice(0, 200)) ?? 0) + 1; seen.set(t.slice(0, 200), n); if ((['error', 'warning'].includes(m.type()) || opt.log) && n <= 1) console.log(`[${m.type()}]`, t.slice(0, 2500)); }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message, (e.stack ?? '').slice(0, 600)));
-  if (opt.without) await pg.route(opt.without, (r) => r.abort());
+  if (opt.without === 'rooms') await pg.route('**/core/hd/hdlevel.ts*', async (r) => { const q = await r.fetch(), t = await q.text(), x = 'rooms(level.name, this.b);'; if (!t.includes(x)) throw new Error('not found: ' + x); await r.fulfill({ response: q, body: t.replace(x, '') }); });
+  else if (opt.without) await pg.route(opt.without, (r) => r.abort());
   await pg.goto(`http://localhost:${process.env.PORT ?? 5200}/cold-entry/?auto=${id}&manual=1&classic=1${process.env.Q ?? ''}`); await pg.waitForFunction('window.ready', null, { timeout: 120000 });
   const go = async (v, mode, file) => {
     const s = await pg.evaluate(async ({ v, frames, ev, tm }) => {
