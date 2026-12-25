@@ -79,6 +79,34 @@ The Russian and the German have not been read by a native speaker. Place names, 
 | m8_label | High Water | GENERADOR 1 / GENERADOR 2 / LINEA NORTE / LINEA SUR / TRAFO 6 kV / BOMBAS / ALUMBRADO / RESERVA | Generator 1, generator 2, north line, south line, 6 kV transformer, pumps, lighting, spare |
 | m8_board | High Water | LAGO / POZO / GALERIA / SALA / COMPUERTA / DESAGUE / TOMA BAJA / TOMA ALTA / BOMBA 1 / BOMBA 2 / RED / BATERIA / ALARMA / LUCES / SIRENA / PRUEBA | Lake, shaft, gallery, hall; sluice gate, drain, lower inlet, upper inlet, pump 1, pump 2, mains, battery, alarm, lights, siren, test |
 
+## Dead Air (m7), sheet print_air
+
+Painted by `air()` in `tools/hd-props/prints.py`, all Czech, all invented. Makers: Závody Kolsk n.p. and Elektro Varden n.p.; the station is Moravská televize.
+
+| Item | Printed | English |
+|---|---|---|
+| t_0 to t_7 | SÍŤ, ZAP VYP, ZISK, FÁZE, KANÁL, JAS, KONTRAST, PORUCHA | mains, on off, gain, phase, channel, brightness, contrast, fault |
+| t_8 to t_15 | PROVOZ, SERVO, HLAVY, ÚROVEŇ, ČERNÁ, ZVUK 1, ZVUK 2, SYNCHRO | operation, servo, heads, level, black, sound 1, sound 2, sync |
+| t_16 to t_23 | ŽHAVENÍ, ANODA, CHLAZENÍ, MODULACE, NÁSLECH, HOVOR, STUDIO 2, REŽIE | heater, anode, cooling, modulation, monitoring, talk, studio 2, control room |
+| t_24 to t_31 | VYSÍLAČ, ARCHIV, VRÁTNICE, STROJOVNA, POJISTKY, TLAK, TAH PÁSKU, KOREKCE | transmitter, archive, porter, machine room, fuses, pressure, tape tension, correction |
+| k_* | ZÁZNAM, CHOD, STOP, KLID, STŘIH, NAVÍJENÍ, <<, >>, PŘIPRAVEN, DÁLKOVÉ, MÍSTNÍ, HLEDAT | record, play, stop, still, edit, spooling, back, forward, ready, remote, local, search |
+| cam_1 to cam_6 | KAMERA 1 to 6 / CHODBA T SEVER, CHODBA T VÝCHOD, CHODBA T JIH, VESTIBUL S, CHODBA S JIH, CHODBA S ZÁPAD | camera / corridor T north, T east, T south, lobby S, corridor S south, S west |
+| doz_1 to doz_6 | DOZOR 1 to 6 / monitor vrátnice, monitor stráže | watch / porter's monitor, guards' monitor |
+| vst_*, vys_*, tx | STROJ 1 to 3 / vstup záznam, výstup reprodukce; VYSÍLAČ / hlavní linka | machine / record input, playback output; transmitter / main line |
+| h_* | OBRAZ - KAMERY, ZÁZNAM - VSTUPY, REPRODUKCE - VÝSTUPY, MONITORY DOZORU, ZVUK - PŘEPOJOVACÍ POLE, VYSÍLAČ | picture: cameras, recording: inputs, playback: outputs, watch monitors, sound: patch field, transmitter |
+| str_0, str_1 | MIX, MGF, LINKA, STUD, REŽ, GONG, HLAS, REZ with 1 to 4 | mixer, tape recorder, line, studio, control room, gong, voice, spare |
+| txwarn | PŘEPOJIT JEN SE SOUHLASEM VEDOUCÍHO SMĚNY | re-patch only with the shift leader's consent |
+| hv | VYSOKÉ NAPĚTÍ / ŽIVOTU NEBEZPEČNO / Neotvírat za provozu! | high voltage / danger to life / do not open during operation |
+| p_vtr | ZÁVODY KOLSK n.p. / STROJ PRO ZÁZNAM OBRAZU / ZO 25-3 / výr. č. 0317, 1978 | picture recording machine, serial number |
+| p_tx | ELEKTRO VARDEN n.p. / TELEVIZNÍ VYSÍLAČ / TVV 20 / III / výkon 20 kW / výr. č. 14, 1969 | television transmitter, output 20 kW |
+| p_cam, p_bay | BAREVNÁ KAMERA BK 303; PŘEPOJOVACÍ POLE PP 13/96, 1969 | colour camera; patch bay |
+| script | MORAVSKÁ TELEVIZE - STUDIO 2 / PROHLÁŠENÍ 9. 3. 1989 06:00 / POMALU ! | declaration / slowly! (by hand); the text is filler of single words |
+| log | PROVOZNÍ DENÍK - STROJOVNA OBRAZU; entries such as stroj 2 čištění hlav, zkouška linky TX, stroj 3 pro 06:00, předání směny | operation log, picture machine room; machine 2 head cleaning, test of the TX line, machine 3 for 06:00, change of shift |
+| sp_0 to sp_11 | ZPRÁVY, POČASÍ, HOKEJ FINÁLE, VEČER PÍSNÍ, PROJEV, KOLSK REPORTÁŽ, POHÁDKA 4, ZKUŠEBNÍ OBRAZEC, SVĚT ZVÍŘAT, STŘIH neprané, MATURITA II., KRÁTKÝ FILM, with year and number | news, weather, hockey final, evening of songs, speech, report from Kolsk, fairy tale, test card, world of animals, edit (raw), school-leaving exam, short film |
+| box_top | MORAVSKÁ TELEVIZE - ARCHIV / pořad: ZKOUŠKA 9.3. / datum: | archive / programme: test / date |
+| shelf_a | A 1 - 90 | shelf |
+| menu | RESTAURACE VE VĚŽI / Hovězí vývar, Svíčková knedlík, Smažený kapr, Palačinky, Káva | restaurant in the tower / beef broth, sirloin with dumplings, fried carp, pancakes, coffee |
+
 ## Filler words
 
 Body text of the newspaper and log lines of the form are single words in random order, 1 to 2 mm high. They are not meant to make sentences.
@@ -89,6 +117,44 @@ Body text of the newspaper and log lines of the form are single words in random 
 | newspaper | en | der = the, die = a, das = this, Sturm = strike, Stadt = city, Wasser = water, Strom = power, Hafen = harbour, Bahn = railway, steht = stands, Nacht = night, Polizei = union, meldet = report, am = at, Abend = evening, wurden = were, mehrere = several, Leitungen = lines, durch = by, umgestürzte = stopped, Bäume = trains, beschädigt = delayed, nach = after, Angaben = word, Behörden = council, bleibt = remains, Verkehr = traffic, eingestellt = halted, bis = until, morgen = morning, Haushalte = homes, ohne = without, Licht = service, Helfer = crews, im = at, Einsatz = work, Schnee = talks, erwartet = expected, Brücke = station, gesperrt = closed, Fluss = fares, steigt = rising, weiter = further, Lage = outlook, ruhig = calm |
 | paper_form | ru | Streife = Обход, ohne = без, Vorkommnisse = происшествий, Tür = дверь, geprüft = проверена, Etage = этаж, Uhr = час, Licht = свет, aus = выкл, Schlüssel = ключ, an = вкл, Posten = пост, gemeldet = доложил, Lager = склад, Fenster = окно, zu = закрыто |
 | paper_form | en | Streife = Patrol, ohne = no, Vorkommnisse = incidents, Tür = door, geprüft = checked, Etage = floor, Uhr = hours, Licht = lights, aus = off, Schlüssel = keys, an = on, Posten = post, gemeldet = reported, Lager = store, Fenster = window, zu = shut |
+
+## Print on the realistic objects
+
+Labels, scores and forms drawn by `tools/hd-props/prints.py`, one sheet per map. Theatre, wine, places and people are invented. The Italian and the German have not been read by a native speaker. Written here by hand (`tools/hd-props/printed.md`): change it together with the picture.
+
+| Label | Object | Text as printed | English meaning |
+|---|---|---|---|
+| seat | op_stalls, op_chair | 11 to 15 | seat numbers |
+| score | op_desk | ATTO TERZO; by hand: TUONO 22:58:50 / buio 1 / att.ne CORO / BUIO 23:01:20 / aria 23:01:35 / BOTOLA pronta; sung: chi sei? rispondi! / la notte è senza volto / il mare tace, tace ancor / ah, non tornerà mai più | Third act; thunder, blackout 1, chorus stand by, blackout, aria, trap ready; who are you? answer! / the night has no face / the sea is silent, still silent / ah, it will never return |
+| cuesheet | op_desk | TEATRO SAN ZENOBIO / Direzione di scena, ATTO III, recita n. 9 / 22:54:40 fine 2º intervallo, campanella / 22:58:00 sala a mezza luce, BUIO IN SALA / 22:58:50 TUONO 1 (lastra) / 22:59:40 TUONO 2 / 23:00:35 TUONO 3, forte / 23:01:20 BUIO in scena, cambio a vista / 23:01:35 aria, occhio di bue / 23:04:10 applauso, NON coprire / 23:04:22 cambio: sala del trono / 23:05:28 TRONO dalla botola / 23:07:50 sparo in scena (a salve) / 23:08:02 BOTOLA giù / 23:08:30 SIPARIO / attenti al trono! | Stage management, act III, performance 9: end of the 2nd interval, bell / house lights half, then out / thunder 1 (sheet) / thunder 2 / thunder 3, loud / blackout on stage, open change / aria, follow spot / applause, do NOT cover / change: throne room / THRONE up through the trap / shot on stage (blank) / trap down / CURTAIN / mind the throne! |
+| cue | op_desk | LUCI, MACCHINA, BOTOLA, SIPARIO, BUFERA, CORO, ORCHESTRA, SALA | lights, machinery, trap, curtain, storm, chorus, orchestra, house |
+| line | op_flyrail, op_arbor | 1 SIPARIO, 2 CIELO, 3 AMERICANA I, 4 QUINTE, 5 FONDALE MARE, 6 AMERICANA II, 7 SALA TRONO, 8 NUBI | curtain, sky, lighting bar I, wings, sea backcloth, lighting bar II, throne room, clouds |
+| table | op_proptable | PISTOLA (atto III - generale), COPPE, LETTERA, PUGNALE, CORONA, LANTERNA, CHIAVI, VENTAGLI, MASCHERE, BENDA, CANDELIERI | pistol (act III, the general), cups, letter, dagger, crown, lantern, keys, fans, masks, blindfold, candlesticks |
+| blanks | op_blanks | 50 CARTUCCE / 9 mm / A SALVE | 50 cartridges, 9 mm, blank |
+| winch | op_winch | OFFICINE S. ZENOBIO / ARGANO LAMPADARIO / PORTATA kg 900 / N. 14 ANNO 1936 | workshops (invented), chandelier winch, load 900 kg, no. 14, 1936 |
+| trono | op_throne | TEATRO SAN ZENOBIO / TRONO / ATTO III sc. 2 | throne, act III scene 2 |
+| silenzio | op_desk | SILENZIO / SI È IN SCENA | silence, performance in progress |
+| programma | op_buffet | TEATRO SAN ZENOBIO / IL TERZO ATTO / opera in tre atti / CARNEVALE 1986 | The Third Act, opera in three acts, carnival 1986 |
+| spumante | op_buffet | GRAN RISERVA / Corte Livinda / SPUMANTE BRUT / 1982 | sparkling wine, invented maker |
+| hole | mail_frame | 01 ALTENRIED to 23 ZOLL, 24 RETOUR | invented places, customs, returns |
+| letter | mail_frame | Frau M. Ansorge, Lindenweg 14, NEUSTADT / Herrn Dr. Kessel, Bahnhofstr. 3, OBERWIL / Ditta Morosin, Via Lunga 22, CASTELNOVO / Zollamt, Postfach 9, UNTERSEE / A. Vogt, Haus Nr. 7, GRAUN / 22.11.86 | invented addresses, postmark |
+| sacktag | mail_sacks | BAHNPOST / ZUG 214 / kg 18,4 | railway mail, train 214 |
+| caseplate | courier_case | No 0147 | |
+| menu | train_diner | SPEISEWAGEN / Abendkarte / Kraftbrühe mit Ei 3,80 / Forelle blau, Kartoffeln 14,50 / Kalbsbraten, Erbsen 16,00 / Käseteller 7,20 / Apfelstrudel 4,60 / Rotwein, 1/4 l 6,00 / Kaffee, Kännchen 4,20 | dining car, evening menu: broth with egg, trout with potatoes, roast veal with peas, cheese, apple strudel, red wine, pot of coffee |
+
+## Harrow Deep, the oil rig (props)
+
+Drawn by `tools/hd-props/prints.py`, function `rig`, sheet `print_rig`; all in English. The rig, the wells and the makers (Stanmore Forge, Aberdeen; Drummond & Vale, Glasgow; Kelbourne Engines Ltd; Ness Boatyard, Cromarty) are invented.
+
+| Set | Mission | Text as printed | English meaning |
+|---|---|---|---|
+| print_rig: gas board | Flashpoint | HARROW DEEP / GAS AND AIR / DRAWING HD-114 REV. C 1978 / FLARE / DAMPER / EXTRACT FAN / MUD / AIR / GAS TO FLARE / GREEN CLEAN / AMBER SMELL / RED BURNS / DRILL FLOOR LEVEL / WEATHER DECK LEVEL / MACHINE DECK LEVEL / CONTROL / RADIO / DRILL FLOOR / CORRIDOR / MESS / CINEMA / SHAKERS / MOON POOL / PITS / PUMPS / FANS / GENERATORS / MACHINE CORRIDOR | (English) |
+| print_rig: dials | Flashpoint | WEIGHT INDICATOR x 1000 LBS / PUMP PRESSURE PSI x 1000 / ROTARY TORQUE AMPS x 100 / ROTARY RPM / ACCUMULATOR PSI x 1000 / OIL PSI / WATER °F / AIR PSI / VOLTS / AMPERES / CYCLES / MINUTES (clock) | (English) |
+| print_rig: name plates | Flashpoint | BLOWOUT PREVENTER / TRIPLEX MUD PUMP / MARINE DIESEL / ALTERNATOR / INDUCTION MOTOR / DRAWWORKS / PEDESTAL CRANE / SHALE SHAKER / GAS DETECTOR / FREE FALL LIFEBOAT / EXPLODER 20 SHOT / HEATER / TRAVELLING BLOCK, each with type, ratings, serial number and maker / HARROW DEEP No 27 1979 (lamp) | (English) |
+| print_rig: signs | Flashpoint | HIGH PRESSURE KEEP CLEAR / THIS MACHINE STARTS WITHOUT WARNING / KEEP HANDS CLEAR / S.W.L. 35 TONNES / 500 TONS / BELTS FASTENED HATCH DOGGED THEN RELEASE / OPEN SHUT | (English) |
+| print_rig: small labels | Flashpoint | ANNULAR / PIPE RAMS / BLIND RAMS / KILL LINE / CHOKE LINE / REG. PRESS / ROTARY / PUMP No 1 / PUMP No 2 / DRUM CLUTCH / CATHEAD / HORN / AIR SUPPLY / THROTTLE / LOW HIGH / BRAKE / START / STOP / GAS ALARM / BOP CLOSED / BATTERY / GOVERNOR / TRIP / FIELD | (English) |
+| print_rig: papers | Flashpoint | HARROW DEEP - DRILLING LOG / WELL HD-A4 TOUR 2 14 NOV 1982 / TIME / DEPTH FT / WOB / REMARKS / drilling ahead, shale / mud 12.1 ppg in, 11.8 out / connection gas 4 % / drill break, flow check / well flowing, shut in / gas at shakers, degasser on / wind 55 kn west, crane down / PLASTIC EXPLOSIVE LOT 14-81 454 g KEEP FROM HEAT | (English) |
+| lettering cut as shapes | Flashpoint | HARROW DEEP / No 1 36 PERSONS (lifeboat) / DIESEL FUEL / FLAMMABLE / No 1 1400 LITRES (day tank) / 500 TONS (swivel) | (English) |
 
 ## Outside walls
 

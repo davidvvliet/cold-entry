@@ -132,7 +132,7 @@ def crowd():
     """4 x 4 fields for the seated figures (crowd.ts has the same numbers): black cloth, shirt, skin, dark hair | red, green, blue, cream silk | grey hair, blond hair, gold, white mask | seat velvet, grey suit, lips and eyes, black"""
     n = 512; q = n // 4; im = flat('#141416', n); cols = ['#17171b', '#c9c5b8', '#c39a78', '#2a1c12', '#6f1a20', '#2c4a3a', '#263a5c', '#c7b48c', '#8d8a84', '#9a7a42', '#b48a3c', '#ddd8ca', '#5a0f16', '#4a4a4d', '#a4604c', '#0a0a0b']
     for i, c in enumerate(cols): x, y = (i % 4) * q, (i // 4) * q; im[y:y + q, x:x + q] = C(c)
-    im = mul(im, 1 + .12 * noise(n, 6, 60, .6, 'cw') + .1 * noise(n, 60, 250, .2, 'cx')); save('opera_people', im, 'fabric', 1, 128, tile=False, colors=64)
+    im = mul(im, 1 + .13 * noise(n, 6, 30, .8, 'cw') + .03 * noise(n, 60, 250, .2, 'cx')); save('opera_people', im, 'fabric', 1, 128, tile=False, colors=96, dither=.12)
 
 def venice():
     # plaster of the houses on the canal: colour washed out from below by salt, brick showing where it fell
@@ -152,4 +152,9 @@ def venice():
         im = rect(im, 0, 0, 16, h, '#2f2418'); im = rect(im, w - 16, 0, w, h, '#2f2418'); im = rect(im, w / 2 - 9, 0, w / 2 + 9, h, '#2f2418'); im = rect(im, 0, h * .36, w, h * .36 + 14, '#2f2418'); im = rect(im, 0, 0, w, 14, '#2f2418'); im = rect(im, 0, h - 18, w, h, '#2f2418'); save(name, im, 'glass', 1.1, 64, 128, fit=(1.1, 2.2), tile=False, colors=32)
     w, h = 256, 768; X, Y = grid(h, w); im = flat('#2f4a3a', h, w); im = mul(im, .8 + .4 * ((Y * 44) % 1)); f = (np.abs(X - .5) > .42) | (np.abs(Y - .5) > .475) | (np.abs(Y - .5) < .016); im = lerp(im, C('#35533f'), f * 1.); im = lerp(im, C('#8a8470'), ss(1.0, 1.9, noise(h, 8, 120, .6, 'sh', w)) * .6); save('canal_shutter', im, 'wood', .55, 32, 96, fit=(.55, 2.2), tile=False, colors=24)
 
-def build(): venice(); stucco(); gilt(); cloths(); ceiling(); floors(); canal(); flats(); scenery(); crowd()
+def water():
+    """a canal on a still night: long low swell, hardly any crests; the light on it comes from shine.ts"""
+    n = 512; a = noise(n, 1, 4, 1.0, 'cw1', ax=.6, ay=2.0); b = noise(n, 3, 26, 1.1, 'cw2', ax=.6, ay=2.2); s = .75 * a + .45 * b
+    im = lerp(flat('#0c1517', n), C('#1a2a2b'), ss(-1.2, 1.4, s)); im = lerp(im, C('#33474a'), ss(1.0, 2.1, s) * .55); im = lerp(im, C('#070c0e'), ss(.6, 2.0, -s) * .6); save('canal_water', im, 'water', 7, 256, colors=32)
+
+def build(): water(); venice(); stucco(); gilt(); cloths(); ceiling(); floors(); canal(); flats(); scenery(); crowd()

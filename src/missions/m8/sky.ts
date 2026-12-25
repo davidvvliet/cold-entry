@@ -17,7 +17,7 @@ export function sky(g: Game, w: Water) {
   const lake = { value: w.planes[1].y }, river = { value: -0.14 }; g.every(0.5, () => { lake.value = w.planes[1].y; });
   const card = (x: number, y: number, z: number, wd: number, h: number, yaw: number, k: number, uBase = lake) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(wd, h).translate(0, h / 2, 0), new THREE.ShaderMaterial({ uniforms: { ...u, uK: { value: k }, uBase }, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = yaw; m.renderOrder = 6; g.level.scene.add(m); cards.push(m); };
   // on the river, one behind the other, and over the far shore of the lake
-  for (const [z, k] of [[36, 0.14], [47, 0.26], [62, 0.42], [84, 0.6]]) card(19, -0.9, z, 26 + (z - 30) * 1.5, 4.5 + (z - 30) * 0.12, 0.08, k, river); for (const [z, k] of [[-24, 0.3], [-33, 0.5], [-37.6, 0.75]]) card(-2, 8.8, z, 56, 5 + -z * 0.05, 0, k); card(-29.6, 8.8, -22, 32, 6, Math.PI / 2, 0.6);
+  for (const [z, k] of [[52, 0.2], [84, 0.6]]) card(19, -0.9, z, 26 + (z - 30) * 1.5, 4.5 + (z - 30) * 0.12, 0.08, k, river); for (const [z, k] of [[-29, 0.3], [-37.6, 0.75]]) card(-2, 8.8, z, 56, 5 + -z * 0.05, 0, k); card(-29.6, 8.8, -22, 32, 6, Math.PI / 2, 0.6);
   if (g.silent) return;
   // ---- lightning: a stroke in several beats, the thunder some seconds later
   let next = 9, beats: { t: number; a: number }[] = [], t = 0; const f = g.mission.info.fog, base = new THREE.Color(f.color);

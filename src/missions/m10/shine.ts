@@ -28,7 +28,7 @@ export function shine(g: Game) {
       for (let k = 0; k < DASH; k++, q += 12) {
         if (L > FAR || L < 1.2) { pos.fill(0, q, q + 12); continue; }
         // from a good way before the mirror point to a little behind it, thinning out at both ends
-        const f = (k + 0.5) / DASH, s = mid + (f - 0.62) * Math.min(0.5, 0.2 + h * 0.035), d = Math.min(0.97, Math.max(0.06, s)) * L, fade = Math.sin(Math.PI * (0.12 + f * 0.8)), roll = Math.sin(t * (1.1 + (k % 3) * 0.37) + k * 2.4 + i * 1.7), w = (l.w * 0.75 + d * 0.022) * fade * (0.85 + 0.25 * roll) * l.k, a = (0.1 + d * 0.034) * (0.75 + 0.35 * Math.sin(t * 1.9 + k * 1.3 + i)), o = roll * (0.05 + d * 0.008), cx = p.x + ux * d - uz * o, cz = p.z + uz * d + ux * o, y = WL + 0.025;
+        const f = (k + 0.5) / DASH, s = mid + (f - 0.62) * Math.min(0.5, 0.2 + h * 0.035), d = Math.min(0.97, Math.max(0.06, s)) * L, fade = Math.sin(Math.PI * (0.12 + f * 0.8)), roll = Math.sin(t * (1.1 + (k % 3) * 0.37) + k * 2.4 + i * 1.7), w = (l.w * 0.42 + d * 0.012) * fade * (0.85 + 0.25 * roll) * l.k, a = (0.16 + d * 0.06) * (0.75 + 0.35 * Math.sin(t * 1.9 + k * 1.3 + i)), o = roll * (0.05 + d * 0.008), cx = p.x + ux * d - uz * o, cz = p.z + uz * d + ux * o, y = WL + 0.025;
         pos[q] = cx + uz * w - ux * a; pos[q + 1] = y; pos[q + 2] = cz - ux * w - uz * a; pos[q + 3] = cx - uz * w - ux * a; pos[q + 4] = y; pos[q + 5] = cz + ux * w - uz * a;
         pos[q + 6] = cx - uz * w + ux * a; pos[q + 7] = y; pos[q + 8] = cz + ux * w + uz * a; pos[q + 9] = cx + uz * w + ux * a; pos[q + 10] = y; pos[q + 11] = cz - ux * w + uz * a;
       }

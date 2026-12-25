@@ -1,5 +1,6 @@
 /** Three stations of a mountain line, about 1890 to 1910, behind a platform 0.25 high whose edge lies at z -2.36. Their fronts stand at z -8.1. Built with the kit for the outsides of houses (src/world/outside).
  *  timber: stone below, larch above, a wide roof with its gable to the track and a gallery. stone: granite, two storeys, a cross gable with the clock. plaster: rendered, quoins, a hipped slate roof, the office bay that sees both ways. */
+import type { V3 } from '../core/mesh';
 import { bx, rod, drumZ, pic, soft, type MeshBuilder } from './kit';
 import { freestanding } from '../world/outside/prop';
 import { part, top, stone, Pen, RAIL, RAIL_SIGNS, type Field, type House, type Wall } from '../world/outside/index';
@@ -39,7 +40,14 @@ function clock(b: MeshBuilder, x: number, y: number, z: number, wall: number) { 
 function post(b: MeshBuilder, x: number, name: number) { const P = new Pen(b, b); for (const q of [-1.15, 1.15]) { rod(b, 'galvanised', [x + q, Y, -6.6], [x + q, Y + 2.55, -6.6], 0.035, { seg: 7 }); soft(b, 'snow', [0.1, 0.06, 0.1], [x + q, Y + 2.58, -6.6], { e: 0.8 }); } P.at([x, Y + 2.15, -6.55], [0, 0, 0], () => { P.box('enamel_white', [2.7, 0.37, 0.03], [0, 0, 0]); P.decal(RAIL_SIGNS, RAIL.name(name), 0, 0, 2.7, 0.37, { z: 0.027 }); }); soft(b, 'snow', [2.7, 0.07, 0.07], [x, Y + 2.35, -6.55], { e: 0.6 }); }
 const bench = (b: MeshBuilder, x: number, z: number) => { for (let i = 0; i < 4; i++) bx(b, T, 1.7, 0.03, 0.09, x, Y + 0.45, z + 0.05 + i * 0.105); for (const q of [0.62, 0.78]) bx(b, T, 1.7, 0.1, 0.025, x, Y + q, z - 0.02); for (const q of [-0.7, 0.7]) b.tube(F, [[x + q, Y, z + 0.42], [x + q, Y + 0.44, z + 0.4], [x + q, Y + 0.44, z], [x + q, Y + 0.9, z - 0.05]], 0.02, { seg: 5 }); };
 function barrow(b: MeshBuilder, x: number, z: number) { b.push([x, Y, z], [0, 0.35, 0]); bx(b, T, 1.5, 0.05, 0.75, 0, 0.42, 0); for (const q of [-0.45, 0.45]) for (const w of [-0.4, 0.4]) drumZ(b, F, 0.2, 0.05, q, 0.2, w, { seg: 12 }); b.tube(F, [[-0.75, 0.44, -0.3], [-1.0, 1.0, -0.3], [-1.0, 1.0, 0.3], [-0.75, 0.44, 0.3]], 0.018, { seg: 5 }); for (const [u, w, r] of [[-0.35, 0.05, 0.2], [0.2, -0.1, 0.9], [0.1, 0.12, 2.2]] as const) soft(b, 'canvas_olive', [0.7, 0.32, 0.4], [u, 0.62 + r * 0.06, w], { e: 0.7, rot: [0, r, 0] }); b.pop(); }
-const drift = (b: MeshBuilder, x: number, z: number, w: number, h = 0.8) => soft(b, 'snow', [w, h, 1.4], [x, Y + h * 0.2, z], { e: 0.8 });
+/** Snow swept into a corner: a low bank with its long side to the wall, more than half of it below the ground. */
+const drift = (b: MeshBuilder, x: number, z: number, w: number, h = 0.8, yaw = 0) => { b.push([x, 0, z], [0, yaw, 0]); for (const [u, v, s, t] of [[0, 0, 1, 1], [-0.36, 0.25, 0.62, 0.7], [0.4, 0.16, 0.55, 0.55]]) soft(b, 'snow', [w * s, h * t, 1.7 * s], [u * w, Y - 0.06, v], { e: 0.95, seg: 10, rings: 5, noise: (q) => 0.05 * Math.sin(q[0] * 3.1 + w) }); b.pop(); };
+/** The made ground the station stands on, level with the platform: flat behind it, then a bank down to the field (`lie` in train.ts: about a metre lower). */
+function yard(b: MeshBuilder) {
+  const y = 0.262, z0 = -7.8, x = 12.2, zb = -16.2, f = 2.6, low = -1.9, t = { tess: 3 };
+  b.quad('snow', [-x, y, z0], [x, y, z0], [x, y, zb], [-x, y, zb], t); b.quad('snow', [-x, y, zb], [x, y, zb], [x + f, low, zb - f], [-x - f, low, zb - f], t);
+  for (const s of [-1, 1]) { const q = [[s * x, y, z0], [s * x, y, zb], [s * (x + f), low, zb - f], [s * (x + f), low, z0]] as V3[]; b.quad('snow', ...((s > 0 ? q : [q[1], q[0], q[3], q[2]]) as [V3, V3, V3, V3]), t); }
+}
 const lying = { snow: true, lies: 0.95 };
 /** Goods shed of larch with a sliding door on a rail, its floor at the height of a waggon. */
 const shed = (x0: number, x1: number): House => ({
@@ -72,7 +80,7 @@ const timber: Build = (b, n) => {
     },
     shed: shed(6.6, 11.8),
   });
-  shelter(b, -5.4, 5.4, n, { y: 3.4, front: -4.7 }); rod(b, BEAM, [-8.1, Y, -7.4], [-8.1, Y + 3.7, -7.4], 0.09, { seg: 8 }); clock(b, -8.1, Y + 2.9, -6.2, -7.4); post(b, 9.6, n); post(b, -10.6, n); bench(b, -2.6, ZF + 0.3); barrow(b, 6.6, -6.9); drift(b, -7.6, -9.6, 3); drift(b, 11.8, -8.0, 1.4, 0.5);
+  shelter(b, -5.4, 5.4, n, { y: 3.4, front: -4.7 }); rod(b, BEAM, [-8.1, Y, -7.4], [-8.1, Y + 3.7, -7.4], 0.09, { seg: 8 }); clock(b, -8.1, Y + 2.9, -6.2, -7.4); post(b, 9.6, n); post(b, -10.6, n); bench(b, -2.6, ZF + 0.3); barrow(b, 6.6, -6.9); drift(b, -5.9, -11.2, 4.6, 0.9, -Math.PI / 2); drift(b, 11.0, -8.75, 1.6, 0.6);
 };
 const granite: Build = (b, n) => {
   const S = 'castle_stone', D = 'castle_stone_b', H = 6.7, x0 = -6.6, x1 = 6.6, look = { stuff: { wall: S, trim: D, stone: D, brick: D, bt: 1 }, wear: 0.25, moss: false, splash: false, plinth: { h: 0.6, out: 0.1, mat: D } } satisfies Partial<House>; freestanding(b, {
@@ -88,7 +96,7 @@ const granite: Build = (b, n) => {
     },
     shed: shed(7.4, 11.9),
   });
-  shelter(b, -6.4, 6.4, n, { y: 3.55 }); post(b, -10, n); rod(b, F, [7.0, Y, -7.3], [7.0, Y + 3.5, -7.3], 0.06, { seg: 8 }); clock(b, 7.0, Y + 2.8, -6.2, -7.3); bench(b, -4.9, ZF + 0.3); bench(b, 4.6, ZF + 0.3); barrow(b, 8.6, -6.7); drift(b, -8.3, -9.4, 3.2, 1); drift(b, 11.8, -8.0, 1.4, 0.5);
+  shelter(b, -6.4, 6.4, n, { y: 3.55 }); post(b, -10, n); rod(b, F, [7.0, Y, -7.3], [7.0, Y + 3.5, -7.3], 0.06, { seg: 8 }); clock(b, 7.0, Y + 2.8, -6.2, -7.3); bench(b, -4.9, ZF + 0.3); bench(b, 4.6, ZF + 0.3); barrow(b, 8.6, -6.7); drift(b, -6.9, -11.0, 5, 1, -Math.PI / 2); drift(b, 11.0, -8.75, 1.6, 0.6);
 };
 const plaster: Build = (b, n) => {
   const W = 'plaster_cracked', D = 'castle_stone_b', H = 6.9, x0 = -5.4, x1 = 5.4, up: Win[] = [[1.5, 4.55, 1.0, 1.5, 2], [4.0, 4.55, 1.0, 1.5], [6.8, 4.55, 1.0, 1.5], [9.3, 4.55, 1.0, 1.5, 2]], look = { stuff: { wall: W, trim: D, stone: 'castle_stone', wood: BEAM }, wear: 0.4, moss: false, plinth: { h: 0.75, out: 0.07, mat: 'castle_stone' } } satisfies Partial<House>; freestanding(b, {
@@ -104,8 +112,8 @@ const plaster: Build = (b, n) => {
     // waiting hall of timber and glass on the other side
     hall: { box: [-11.4, Y, -12.4, x0, Y + 3.2, -8.6], sides: 'nsw', stuff: { wall: LARCH, trim: BEAM, stone: 'castle_stone', wood: BEAM }, wear: 0.1, splash: false, moss: false, plinth: { h: 0.75, out: 0.06, mat: 'castle_stone' }, corner: { kind: 'pier', w: 0.16, out: 0.04, mat: BEAM }, bays: { every: 1.5, w: 0.14, out: 0.04, mat: BEAM }, top: { kind: 'board', h: 0.2, out: 0.04, mat: BEAM }, window: { sill: 'board' }, fake: wins([[0.78, 1.0, 1.05, 1.75, 2], [2.25, 1.0, 1.05, 1.75, 2], [3.75, 1.0, 1.05, 1.75, 2], [5.22, 1.0, 1.05, 1.75, 2]]), on: { w: { fake: wins([[1.1, 1.0, 1.0, 1.75, 2], [2.7, 1.0, 1.0, 1.75, 2]]) }, n: { fake: [] } }, roof: { kind: 'gable', ridge: 'x', rise: 1.3, over: 0.55, verge: 0.4, ends: ['gable', 'wall'], cover: 'seam', mat: 'galvanised_b', gable: LARCH, rafters: BEAM, gutter: false, ...lying } },
   });
-  shelter(b, -5.3, 5.3, n, { y: 3.75 }); rod(b, F, [6.7, Y, -7.3], [6.7, Y + 3.5, -7.3], 0.06, { seg: 8 }); clock(b, 6.7, Y + 2.8, -6.2, -7.3); post(b, 9.6, n); bench(b, -8.4, -8.3); barrow(b, -3.9, -6.9); drift(b, 7.2, -9.2, 3, 1); drift(b, -11.6, -8.2, 1.4, 0.5);
+  shelter(b, -5.3, 5.3, n, { y: 3.75 }); rod(b, F, [6.7, Y, -7.3], [6.7, Y + 3.5, -7.3], 0.06, { seg: 8 }); clock(b, 6.7, Y + 2.8, -6.2, -7.3); post(b, 9.6, n); bench(b, -8.4, -8.3); barrow(b, -3.9, -6.9); drift(b, 5.7, -11.4, 4.4, 1, Math.PI / 2); drift(b, -10.6, -8.45, 1.8, 0.6);
 };
 export const STATION_KINDS = { timber, stone: granite, plaster };
 /** o.style 'timber' | 'stone' | 'plaster'; o.name: number of the place in PLACES (src/world/outside/fields.ts) */
-export function station_house(b: MeshBuilder, o: { style?: keyof typeof STATION_KINDS; name?: number } = {}) { STATION_KINDS[o.style ?? 'stone'](b, o.name ?? 0); }
+export function station_house(b: MeshBuilder, o: { style?: keyof typeof STATION_KINDS; name?: number } = {}) { yard(b); STATION_KINDS[o.style ?? 'stone'](b, o.name ?? 0); }

@@ -26,9 +26,9 @@ export function lamps(b: LevelBuilder) {
   // stairs
   for (const [i, y] of [U, S, 4.8, 8.9].entries()) b.lamp('cage', -13.3, y + 2.35, -7.05, { id: 'bs' + i, yaw: 180, power: 2.8, group: 'stair' }); for (const [i, y] of [C, B, F, G_].entries()) b.lamp('cage', -14.35, y + 2.0, -12.4, { id: 'bn' + i, yaw: 90, power: 2, group: 'stair' }); b.lamp('cage', 13.55, B + 1.9, -1.2, { id: 'ps', yaw: -90, power: 2.6, group: 'stair' });
   // water gate, canal, wardrobe
-  b.lamp('lantern', -9.7, C, -20.0, { id: 'gate1', power: 3.6, group: 'gate' }); b.lamp('cage', -4.9, C + 2.7, -13.25, { id: 'gate2', yaw: 180, power: 4.6, group: 'gate' }); b.light({ id: 'moon', type: 'spot', pos: [14, 30, -66], dir: [-0.42, -0.5, 0.8], angle: 40, color: moon, power: 620, radius: 0.5, group: 'canal', ...fix });
-  for (const x of [-11.1, -1.9]) b.light({ id: 'gl' + x, pos: [x, 0.5, -25.7], color: warm, power: 5, radius: 0.12, group: 'canal', ...fix }); b.light({ id: 'gin', pos: [-6.5, 1.0, -26.2], color: warm, power: 3, radius: 0.2, group: 'canal', ...fix });
-  for (const [i, [x, z]] of ([[-24.6, -39.0], [-9.0, -39.0], [2.5, -39.2], [-23.8, -26.0]] as const).entries()) b.light({ id: 'cl' + i, pos: [x, 2.2, z], color: candle, power: 6, radius: 0.15, group: 'canal', ...fix });
+  b.lamp('lantern', -9.7, C, -20.0, { id: 'gate1', power: 3.6, group: 'gate' }); b.lamp('cage', -4.9, C + 2.7, -13.25, { id: 'gate2', yaw: 180, power: 4.6, group: 'gate' }); b.light({ id: 'moon', type: 'spot', pos: [14, 30, -66], dir: [-0.42, -0.5, 0.8], angle: 40, color: moon, power: 620, radius: 0.5, group: 'canal', ...fix, range: 110 });
+  for (const x of [-11.1, -1.9]) b.light({ id: 'gl' + x, pos: [x, 0.5, -25.7], color: warm, power: 1.9, radius: 0.12, group: 'canal', ...fix }); b.light({ id: 'gin', pos: [-6.5, 0.7, -26.2], color: warm, power: 1.7, radius: 0.2, group: 'canal', ...fix });
+  for (const [i, [x, z]] of ([[-24.6, -39.0], [-9.0, -39.0], [2.5, -39.2], [-23.8, -26.0], [-38.4, -33.4]] as const).entries()) b.light({ id: 'cl' + i, pos: [x, 2.2, z], color: candle, power: 6, radius: 0.15, group: 'canal', ...fix });
   b.lamp('batten', -9.4, 5.3, -17.6, { id: 'ward1', power: 4.6, color: work, group: 'ward' }); b.lamp('batten', -9.4, 5.3, -21.6, { id: 'ward2', power: 3.2, color: work, group: 'ward' });
   // front of house
   for (const [i, x] of [-5, 5].entries()) { b.lamp('chandelier', x, 2.3, 25.2, { id: 'foy' + i, power: 6.5, group: 'front' }); b.lamp('chandelier', x, 6.6, 25.6, { id: 'sal' + i, power: 10, group: 'front' }); }

@@ -10,13 +10,13 @@ HEADS = {
     'm0': dict(sex='male', age=0.15, skin=SK + 'young_caucasian_male', hair='short01', col=(1.0, .8, .62), gam=.8),
     'm1': dict(sex='male', age=0.45, skin=SK + 'middleage_caucasian_male', hair='short02', col=(.6, .5, .42), weight=.6),
     'm2': dict(sex='male', age=0.85, skin=SK + 'old_caucasian_male', hair='short01', col=(1.0, 1.0, 1.0), gam=.42, sat=0.12, weight=.6),
-    'm3': dict(sex='male', age=0.4, skin='packs/skins02/skins/jartur69_middleage_slavic_male_with_genitals_and_beard', hair='short04', col=(.7, .6, .5), weight=.55),
-    'm4': dict(sex='male', age=0.2, skin='packs/skins02/skins/mindfront_aksel_skin', hair='short04', col=(1.05, .86, .58), gam=.55),
+    'm3': dict(sex='male', age=0.4, skin=SK + 'middleage_caucasian_male', hair='short04', col=(.7, .6, .5), weight=.55, beard=(.42, .11, .085, .070)),
+    'm4': dict(sex='male', age=0.2, skin=SK + 'young_caucasian_male', hair='short04', col=(1.05, .86, .58), gam=.55),
     'm5': dict(sex='male', age=0.35, race='african', skin=SK + 'middleage_african_male', hair='short01', col=(.35, .32, .3)),
-    'm6': dict(sex='male', age=0.75, skin='packs/skins02/skins/jartur69_old_slavic_male_with_genitals_and_beard', hair='short02', col=(1.7, 1.7, 1.7), sat=0.1, weight=.65),
+    'm6': dict(sex='male', age=0.75, skin=SK + 'old_caucasian_male', hair='short02', col=(1.7, 1.7, 1.7), sat=0.1, weight=.65, beard=(.62, .30, .28, .26)),
     'm7': dict(sex='male', age=0.5, skin=SK + 'middleage_caucasian_male', hair=None, stubble=.8, weight=.7),
     'm8': dict(sex='male', age=0.3, skin=SK + 'young_caucasian_male', hair=None, mask='balaclava'),
-    'm9': dict(sex='male', age=0.3, skin='packs/skins02/skins/jartur69_middleage_slavic_male_with_genitals_and_beard', hair=None, mask='balaclava'),
+    'm9': dict(sex='male', age=0.3, skin=SK + 'middleage_caucasian_male', hair=None, mask='balaclava'),
     'f0': dict(sex='female', age=0.1, skin=SK + 'young_caucasian_female', hair='packs/hair01/hair/toigo_curled_under_bob', col=(.6, .45, .35), fall=True),
     'f1': dict(sex='female', age=0.5, skin=SK + 'middleage_caucasian_female', hair='ponytail01', col=(.62, .50, .42), fall=True),
     'f2': dict(sex='female', age=0.2, skin=SK + 'young_caucasian_female2', hair='packs/hair01/hair/toigo_curled_under_bob', col=(1.12, 1.0, .80), sat=.35, gam=.85, fall=True),
@@ -164,6 +164,11 @@ def build(name, out, tris=420):
             sm = lambda e0, e1, v: (lambda t: t * t * (3 - 2 * t))(max(0, min(1, (v - e0) / (e1 - e0)))); no = math.sin(p.x * 900) * math.sin(p.z * 830 + p.y * 700) * .006
             horse = sm(mid.y - .05, mid.y - .02, p.y + no) * sm(zh - .02, zh + .005, p.z + no) * (1 - sm(zh + .095, zh + .125, p.z + no)); beard = sm(mid.y - .02, mid.y - .05, p.y) * (1 - sm(zh + .015, zh + .035, p.z)) * sm(zh - .075, zh - .05, p.z)
             col[y, x] = col[y, x] * (1 - .42 * h['stubble'] * horse) * (1 - np.array([.16, .12, .08]) * beard)
+    if h.get('beard'): # short, trimmed, in the colour of his hair; the lips stay free
+        k, *bc = h['beard']; ez = J['eye.L____head'][2]; sm = lambda e0, e1, v: (lambda t: t * t * (3 - 2 * t))(max(0, min(1, (v - e0) / (e1 - e0))))
+        for (x, y), (p, nn, q, tg) in pos.items():
+            no = math.sin(x * 127.1 + y * 311.7) * 43758.5; no = 2 * (no - math.floor(no)) - 1; mouth = max(0, 1 - ((p.x - mid.x) / .026) ** 2 - ((p.z - ez + .071) / .0075) ** 2); d = ez - p.z; ax = abs(p.x - mid.x)
+            low = sm(.054 - .22 * max(0, ax - .02), .078 - .22 * max(0, ax - .02), d + no * .004) * (1 - sm(.108, .130, d + no * .003)) * sm(mid.y + .008, mid.y - .035, p.y); w = k * low * (1 - min(1, mouth * 2.2)); col[y, x] = col[y, x] * (1 - w) + np.array(bc) * (1 + .30 * no) * w
     if h.get('stubble'): # a bald crown is paler than a cheek
         for (x, y), (p, nn, q, tg) in pos.items():
             k = max(0, min(1, (p.z - zh - .06) / .05)); L = float(col[y, x] @ np.array([.3, .59, .11])); col[y, x] = col[y, x] * (1 - .45 * k) + L * np.array([1.12, 1.0, .9]) * .45 * k

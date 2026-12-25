@@ -1,13 +1,15 @@
-# Painting the surfaces of the five new maps on another machine
+# Painting the surfaces of the new maps on another machine
+
+The coaches of Night Express are painted by the script on that map's own branch (`express`), not here.
 
 | Map | File | Run | Surfaces |
 |---|---|---|---|
 | The Third Act | `venice_hd.py` | `build.py venice` | 27 |
-| Night Express | `train_hd.py` | `build.py train` | 23 |
 | Dead Air | `tv_hd.py` | `build.py tv` | 24 |
-| Flashpoint | `rig_hd.py`, `rig_more_hd.py` | `build.py rig rig_more` | 15 and 5 |
-| High Water | `dam_hd.py` | `build.py dam` | 15 |
+| Flashpoint | `rig_hd.py`, `rig_more_hd.py` (enamels, gelcoat, stainless, doors) | `build.py rig rig_more` | 15 and 15 |
+| High Water | `dam_hd.py`, `dam_more_hd.py` (second part: villa, church, works hall) | `build.py dam dam_more` | 15 and 9 |
 | The buildings' outsides | `outside_hd.py` | `build.py outside` | 10 |
+| Falls of plaster, laid as single marks on any wall | `falls_hd.py` | `build.py falls` | 1 |
 
 All in `tools/hd-textures`. `kit_hd.py` holds what they share; `dam_hd.py` also uses rust and welds from `rig_hd.py`.
 
@@ -29,19 +31,17 @@ python3 check.py ; python3 docs.py        # at the end
 ```
 | Group | `fetch.py` | `build.py` |
 |---|---|---|
-| train 1 | `fir_twig poly_wool_herringbone rosewood_veneer1 rust_coarse_01 rusty_metal_sheet teak_veneer weathered_planks white_maple_veneer` (all three groups) | `coach_painted coach_boards coach_boards_b coach_laminate coach_mahogany coach_roof` |
-| train 2 | | `coach_maple coach_walnut coach_tiles frost_pane fir_snow plush_blue wool_navy carpet_blue` |
-| train 3 | | `coach_door coach_door_b coach_door_c coach_skin_green coach_skin_ochre coach_skin_blue coach_skin_red coach_plates coach_notices` |
 | tower 1 | `rosewood_veneer1 rough_linen teak_veneer` (all three groups) | `m7_enamel m7_laminate m7_leatherette m7_door_t m7_terrazzo m7_veneer m7_slats m7_acoustic` |
 | tower 2 | | `m7_rounds m7_louvre m7_carpet m7_hammer m7_alu m7_door m7_cyc m7_signs` |
 | tower 3 | | `m7_bay m7_vtr m7_spines m7_label m7_emblem m7_card m7_poster m7_rota` |
-| opera 1 | `Marble012 Marble016 Paper001 97141 143770 plastered_wall rough_linen rust_coarse_01 teak_veneer velour_velvet weathered_planks worn_brick_wall worn_plaster_wall` (all four groups) | `opera_stucco opera_stucco_low opera_gilt stage_boards canal_brick canal_steps canal_steps_low` |
+| opera 1 | `Marble012 Marble016 Paper001 97141 143770 plastered_wall red_bricks_04 red_plaster_weathered rough_linen rust_coarse_01 teak_veneer velour_velvet weathered_planks worn_brick_wall worn_plaster_wall` (all four groups) | `opera_stucco opera_stucco_low opera_gilt stage_boards canal_brick canal_steps canal_steps_low` |
 | opera 2 | | `scene_canvas water_gate opera_ceiling backdrop_ball house_curtain gridiron opera_people` |
 | opera 3 | | `canal_red canal_ochre canal_rose istria canal_window canal_window_lit canal_shutter` |
 | opera 4 | | `box_door score_page` |
 | rig | `brown_mud rust_coarse_01 rusty_metal_sheet` | `rig rig_more` |
-| dam | the three of the rig and `dirty_concrete leaves_forest_ground mossy_rock mossy_stone_wall mud_forest river_small_rocks worn_brick_wall worn_plaster_wall yellow_plaster` | `dam` |
+| dam | the three of the rig and `dirty_concrete leaves_forest_ground mossy_rock mossy_stone_wall mud_forest plastered_wall river_small_rocks worn_brick_wall worn_plaster_wall yellow_plaster` | `dam dam_more` |
 | outsides | `yellow_brick red_bricks_04 plastered_wall rust_coarse_01` | `outside`, with `HD_CLASSIC=1` also the six small pictures for the classic picture |
+| falls | `red_bricks_04` | `falls` |
 
 - Nothing exists only on the Mac: the originals are fetched (CC0, no account: Poly Haven, ambientCG, Cleveland Museum of Art; `hdsources.py` lists them), the classic drawings of the new maps lie in `new-classic/`. That folder is a copy; it goes when the builders' branches are merged. A newer checkout of a builder can be put before it with `HD_TREES=<checkout>[:<more>]`.
 - On the Mac every build goes through the queue: `KIND=paint node ~/Developer/cold-entry/tools/turn.mjs python3 -I build.py ...`.
@@ -49,6 +49,23 @@ python3 check.py ; python3 docs.py        # at the end
 - `reflect` in `save()` is the share of light a surface gives back; without it the renderer takes the brightness of the classic picture. A new or changed number means the light of that mission must be baked again, so ask first. Thunder ignores it (`src/core/hd/reflect.ts`). The Third Act has it only for `opera_terrazzo`.
 - After every new classic picture (`public/tex/*.png`): `npx tsx tools/hd-means.ts`, and commit `src/core/hd/means.json` with it. Without it the picture is shown as drawn while the light bake uses the classic tone. A name with no classic picture is baked as a middle grey of about 0.17.
 - Each line of the output gives the time for drawing and for encoding. `HD_SLOW=1` encodes with the old, slower settings.
+
+## The PC's list, 25 December
+In this order, from this branch. Make the lit pictures first (`HD_SKETCH=1`) and look at them, then the game files.
+
+| Order | Surface | What matters |
+|---|---|---|
+| 1 | canal_red, canal_ochre, canal_rose | Drawn anew and not run yet. Large calm walls: few falls (they come on top as `wall_falls`), nothing bound to a height (the wet foot is a layer of its own), no patch that comes back every few metres. 1024 px |
+| 2 | canal_steps, canal_steps_low | under the player's nose; dark wet edge at the waterline; 2048 px |
+| 3 | stage_boards | grazing light: joints and screw heads; 2048 px |
+| 4 | gridiron | one walks on it; the gaps are painted dark, there is no alpha |
+| 5 | opera_ceiling | seen from 9 to 12 m; 15 m across, now 2048 px |
+| 6 | opera_gilt | gold with a metalness of about 0.4, or it goes black in the dark house (now so in `gild()`) |
+| 7 | canal_shutter, water_gate | |
+| 8 | m7_cyc | first of Dead Air, today it shows as blue fur; should be smooth painted cloth |
+| 9 | m7_carpet, m7_alu, m7_acoustic, m7_veneer, m7_laminate, m7_floorgrid | by area; the holes of the floorgrid must stay as open as in the classic picture |
+
+m7_enamel and m7_terrazzo wait. No `reflect` numbers for The Third Act. istria, opera_stucco, opera_stucco_low, opera_plaster, canal_brick, the rig and `wall_falls` are painted on the Mac.
 
 ## Sizes
 - The canvas is always square, `at(name, 2048)`. `SIZES` at the top of each file gives metres: one number for a repeating tile, a pair (width, height) for one picture that is not repeated. They must equal `size` and `fit` in the builder's `src/core/materials.json`.

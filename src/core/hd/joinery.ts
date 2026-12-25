@@ -61,10 +61,10 @@ export function along(d: MeshBuilder, mat: Mat, prof: V2[], L: number, a: number
 /** Boards or plaster lying on a face: x right, y up on the face, towards the viewer. Sections have their height negative there: -0.02 stands out 2 cm. */
 const flat = (d: MeshBuilder, x: number, y: number, turn: number, fn: () => void) => d.at([x, y, 0], [0, 0, turn * Math.PI / 180], () => d.at([0, 0, 0], [-Math.PI / 2, 0, 0], fn));
 /** Along the inside of a rectangle w by h on a face, mitred: the section's z points inwards. ok: which places (0..w, 0..h) have a face behind them; where one is missing the moulding stops. */
-export function around(d: MeshBuilder, mat: Mat, prof: V2[], w: number, h: number, ok?: (x: number, y: number) => boolean) {
+export function around(d: MeshBuilder, mat: Mat, prof: V2[], w: number, h: number, ok?: (x: number, y: number) => boolean, tint = 1) {
   for (const [x, y, r, l] of [[0, 0, 0, w], [w, 0, 90, h], [w, h, 180, w], [0, h, 270, h]] as const) {
     const c = Math.cos(r * Math.PI / 180), s = Math.sin(r * Math.PI / 180), n = Math.max(1, Math.round(l / 0.25)); let from: number | null = null;
-    for (let i = 0; i <= n; i++) { const t = (i + 0.5) / n * l, good = i < n && (!ok || ok(x + c * t, y + s * t)); if (good && from === null) from = i; if (!good && from !== null) { const a = from / n * l, b = i / n * l; flat(d, x + c * a, y + s * a, r, () => along(d, mat, prof, b - a, a < 0.01 ? 1 : null, b > l - 0.01 ? 1 : null, { seed: r * 0.003 + a })); from = null; } }
+    for (let i = 0; i <= n; i++) { const t = (i + 0.5) / n * l, good = i < n && (!ok || ok(x + c * t, y + s * t)); if (good && from === null) from = i; if (!good && from !== null) { const a = from / n * l, b = i / n * l; flat(d, x + c * a, y + s * a, r, () => along(d, mat, prof, b - a, a < 0.01 ? 1 : null, b > l - 0.01 ? 1 : null, { seed: r * 0.003 + a, tint })); from = null; } }
   }
 }
 /** Section of an architrave w wide and t thick, from the edge of the opening outwards: bead, two steps, ogee. */

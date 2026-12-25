@@ -1,0 +1,9 @@
+// npx tsx tools/sim.ts <mission> --route <first> --plan "import('./checks/resume.mts').then((m) => m.default(g, '<second>'))"   The robot plays up to the checkpoint, the mission is loaded anew from it, and another route of the robot wins from there.
+import type { Game as Play } from '../../src/game';
+export default async function (g: Play, second: string, max = 1100) {
+  const { Game } = await import('../../src/game'), { playthrough } = await import('../../src/bot'), out: string[] = [], at = (q: Play) => `${q.time.toFixed(1)} s at ${q.player.pos.toArray().map((x) => x.toFixed(1))}, hp ${q.player.hp.toFixed(2)}, ${q.npcs.filter((n) => n.dead).map((n) => n.d.id).join(' ') || 'nobody'} dead, ${q.objectives.map((o) => (o.done ? 'x' : '-')).join('')}`;
+  let snap: typeof g.checkpoint = null; const save = g.saveCheckpoint.bind(g); g.saveCheckpoint = () => { save(); if (g.checkpoint && !snap) { snap = structuredClone(g.checkpoint); out.push('saved   ' + at(g)); g.win('checkpoint'); } };
+  const a = await playthrough(g, { max }); if (!snap) return out.concat(...a.log.slice(-4), 'BAD no checkpoint: ' + a.reason).join('\n'); g.dispose();
+  const q = new Game(g.pipe, g.input, g.mission, g.skill); await q.load(() => { /* no bar */ }); Object.assign(globalThis, { ce: { game: q } }); g.input.held.clear(); g.input.crouchOn = false; const u = location.search.replace(/route=\w+/, 'route=' + second); Object.defineProperty(globalThis, 'location', { value: { ...location, search: u }, configurable: true, writable: true });
+  q.begin(snap); out.push('resumed ' + at(q)); performance.now = () => q.time * 1000; const r = await playthrough(q, { max }); return out.concat(r.log.map((l) => '  ' + l), `${r.won ? 'won' : 'LOST'}: ${r.reason} ${r.time.toFixed(0)} s, ${JSON.stringify(r.objectives)}`).join('\n');
+}

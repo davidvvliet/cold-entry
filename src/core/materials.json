@@ -50,6 +50,7 @@
   "canal_rose": {"size": 3.2, "surface": "stone", "alpha": false},
   "canal_shutter": {"size": 0.55, "surface": "wood", "alpha": false, "fit": [0.55, 2.2]},
   "canal_steps": {"size": 2, "surface": "stone", "alpha": false},
+  "canal_water": {"size": 7, "surface": "water", "alpha": false},
   "canal_window": {"size": 1.1, "surface": "glass", "alpha": false, "fit": [1.1, 2.2]},
   "canal_window_lit": {"size": 1.1, "surface": "glass", "alpha": false, "fit": [1.1, 2.2]},
   "candle_wax": {"size": 0.2, "surface": "fabric", "alpha": false},

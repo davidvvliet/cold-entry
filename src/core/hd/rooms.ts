@@ -5,7 +5,7 @@
  */
 import type { LevelBuilder } from '../../world/builder';
 import { FineBuilder } from './fine';
-import { matInfo, type MeshBuilder, type V2, type V3 } from '../mesh';
+import { matInfo, MeshBuilder, type V2, type V3 } from '../mesh';
 import { Rng } from '../rng';
 import { fitout, type Kit } from './fitout';
 import { tableOf } from './roomtables';
@@ -28,7 +28,7 @@ export function moulding(m: MeshBuilder, mat: string, prof: V2[], x0: number, x1
 }
 /** Head of a slotted screw on a surface at z, looking along +z. */
 export function screw(m: MeshBuilder, x: number, y: number, z: number, r: number, turn: number, tint = 0.8) {
-  m.at([x, y, z], [Math.PI / 2, 0, 0], () => m.lathe(SCREW, [[r, 0], [r * 0.92, r * 0.28], [r * 0.55, r * 0.5], [0.0002, r * 0.56]], [0, 0, 0], { seg: 8, tint }));
+  m.at([x, y, z], [Math.PI / 2, 0, 0], () => MeshBuilder.prototype.lathe.call(m, SCREW, [[r, 0], [r * 0.92, r * 0.28], [r * 0.55, r * 0.5], [0.0002, r * 0.56]], [0, 0, 0], { seg: 10, tint, tess: 99 })); // not refined any further: there are hundreds of them
   m.box(BLACK, [r * 1.7, r * 0.26, r * 0.1], [x, y, z + r * 0.55], { rot: [0, 0, turn], bevel: 0 });
 }
 const SKIRT: V2[] = [[0.0145, 0], [0.0145, 0.074], [0.0128, 0.081], [0.0092, 0.0865], [0.0062, 0.0895], [0.005, 0.095], [0, 0.0965]];

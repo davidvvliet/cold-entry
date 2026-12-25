@@ -1,62 +1,324 @@
 {
  "$about": "Where a realistic prop may differ from the classic outline by more than 5 cm, in cm per side, and why that does no harm. Everything else is drawn as in classic, and `npx tsx tools/hd-props/classic.ts sizes` fails.",
- "armchair": { "y+": 8, "why": "higher back; nobody hides behind it" },
- "basin": { "y+": 8, "why": "tap lower" },
- "bearskin": { "z-": 6, "why": "fur stands over the edge of the hide" },
- "binders": { "x+": 10, "why": "the classic row varies by chance" },
- "bookcase_old": { "z-": 9, "why": "the cornice stops at the wall instead of going into it" },
- "boots": { "y+": 8, "why": "higher shafts" },
- "bulb_bare": { "x-": 12, "x+": 12, "z-": 12, "z+": 12, "why": "the mission asks for a shade that classic does not draw" },
- "candle": { "x+": 6, "why": "handle" },
- "chandelier": { "y-": 12, "why": "lowest drop of glass, far above every head" },
- "coat_stand": { "x+": 16, "why": "how far the coats hang out varies by chance" },
- "desk_set": { "z-": 8, "z+": 10, "why": "place of the chair" },
- "fire_logs": { "x+": 7, "y+": 10, "z-": 8, "z+": 6, "why": "a lower fire, inside the fireplace: nobody can walk or hide there" },
- "fireplace_stone": { "x-": 6, "x+": 9, "why": "hearth stone" },
- "flag_stand": { "x+": 25, "why": "the cloth hangs in folds instead of standing out" },
- "folder": { "x-": 14, "x+": 16, "y+": 6, "z-": 6, "z+": 12, "why": "loose papers on a floor or desk, nothing one hides behind" },
- "four_poster_bed": { "z-": 6, "z+": 6, "why": "fall of the cover" },
- "gas_cylinders": { "y+": 13, "why": "valve and cap" },
- "holdall": { "y+": 6, "why": "the straps lie flat" },
- "jeep": { "x-": 18, "x+": 18, "z-": 27, "why": "no mirrors standing out, spare wheel and can closer to the tail; the body and what stops a player agree" },
- "kitchen_table_set": { "z+": 11, "why": "stools drawn up to the table" },
- "lamp_desk": { "z+": 8, "why": "angle of the shade" },
- "lamp_green_banker": { "z-": 10, "why": "the foot reaches further back" },
- "lockers": { "z+": 19, "why": "classic folds the open door into the next locker; nothing collides with a locker door in either" },
- "log_pile": { "y+": 8, "why": "top row" },
- "m3_bedroll": { "x-": 8, "x+": 7, "why": "soft roll on the floor" },
- "m3_sheet": { "x-": 15, "x+": 16, "y+": 7, "z-": 9, "z+": 17, "why": "the hem of the sheet lies on the floor around the block; the block itself keeps to the classic one" },
- "m3_shelf": { "x+": 12, "why": "classic linen hangs over the end" },
- "m3_wreck": { "x-": 38, "x+": 38, "y+": 19, "z-": 29, "z+": 8, "why": "bits of ceiling strewn by chance, none of them higher than a hand; the chandelier lies on the floor instead of standing on its arms; no collision, hides nobody" },
- "m4_bell": { "y+": 16, "why": "the bracket it hangs from goes up the wall" },
- "m4_suit": { "y+": 12, "z-": 6, "why": "without its helmet the collar ring with its studs stands up" },
- "m4_cart": { "z+": 16, "why": "the rope of the chock lies on the floor in front of it" },
- "m4_screw": { "x-": 8, "why": "blades are curved, not flat plates" },
- "m4_set": { "z-": 8, "why": "shoulder straps hang behind the bottles" },
- "map_table": { "y+": 7, "why": "lamp and cup on top" },
- "mooring_rope": { "x-": 22, "x+": 17, "z-": 9, "z+": 9, "why": "the loose end lies another way on the floor" },
- "office_chair": { "y-": 6, "z+": 7, "why": "how the fallen one lies" },
- "paper_pile": { "x+": 12, "z+": 8, "why": "loose sheets lie by chance" },
- "pendant_industrial": { "x-": 10, "x+": 10, "z-": 10, "z+": 10, "why": "a slimmer shade" },
- "persian_rug": { "z-": 7, "z+": 7, "why": "fringe" },
- "dead_tree": { "x-": 320, "x+": 320, "y-": 20, "y+": 70, "z-": 320, "z+": 320, "why": "a bare tree of the same height; its trunk stands where the classic one does, its thin limbs stop neither men nor bullets" },
-  "snow_drift": { "y-": 16, "why": "the boulder in it goes further into the ice" },
-  "pine_tree": { "x-": 110, "x+": 110, "y-": 110, "y+": 25, "z-": 110, "z+": 110, "why": "a tree of the same kind and height; its trunk stands where the classic one does, boughs stop neither men nor bullets" },
- "pipe_valve": { "z+": 9, "why": "the hand wheel stands closer" },
- "potted_plant": { "x-": 19, "x+": 19, "z-": 27, "z+": 27, "y+": 22, "why": "leaves, which vary by chance; pot and what stops a player agree" },
- "reception_desk": { "z-": 8, "x+": 7, "why": "leaves of the fern hang over the counter" },
- "server_rack": { "x-": 11, "why": "how far its door is open" },
- "signpost": { "x-": 9, "z-": 27, "z+": 17, "why": "the arms point the same way but do not stick out as far" },
- "sofa": { "y+": 8, "why": "higher back; nobody hides behind it" },
- "tape_drive_cabinet": { "z+": 13, "why": "classic has the glass standing out further" },
- "telex_machine": { "x-": 15, "x+": 10, "y+": 7, "z-": 32, "z+": 6, "why": "paper behind it and waste bin beside it" },
- "trash_bags": { "x-": 14, "x+": 14, "z-": 17, "z+": 17, "y+": 12, "why": "soft bags, their size varies by chance" },
- "trophy_head": { "x-": 6, "x+": 7, "y+": 10, "z+": 20, "why": "shape of the antlers, above head height" },
- "vase": { "x-": 8, "x+": 7, "y+": 10, "z-": 11, "z+": 6, "why": "flowers, which vary by chance; the vase agrees" },
- "truck_military": { "x-": 8, "x+": 8, "z-": 7, "z+": 11, "why": "mirrors closer to the cab, bumper and tow hook short enough that a crouching player cannot get his eye into them (tools/hd-props/walk.ts)" },
- "wardrobe": { "x-": 6, "x+": 6, "z-": 8, "why": "the cornice stops at the wall instead of going into it" },
- "weapon_display": { "x-": 12, "x+": 12, "why": "classic points of the blades, above head height" },
- "welding_set": { "x-": 30, "z+": 38, "why": "hoses on the floor" },
- "wine_barrel": { "z+": 7, "why": "tap" },
- "work_lamp": { "x+": 13, "why": "its cable on the floor" }
+ "armchair": {
+  "y+": 8,
+  "why": "higher back; nobody hides behind it"
+ },
+ "basin": {
+  "y+": 8,
+  "why": "tap lower"
+ },
+ "bearskin": {
+  "z-": 6,
+  "why": "fur stands over the edge of the hide"
+ },
+ "binders": {
+  "x+": 10,
+  "why": "the classic row varies by chance"
+ },
+ "bookcase_old": {
+  "z-": 9,
+  "why": "the cornice stops at the wall instead of going into it"
+ },
+ "boots": {
+  "y+": 8,
+  "why": "higher shafts"
+ },
+ "bulb_bare": {
+  "x-": 12,
+  "x+": 12,
+  "z-": 12,
+  "z+": 12,
+  "why": "the mission asks for a shade that classic does not draw"
+ },
+ "candle": {
+  "x+": 6,
+  "why": "handle"
+ },
+ "chandelier": {
+  "y-": 12,
+  "why": "lowest drop of glass, far above every head"
+ },
+ "coat_stand": {
+  "x+": 16,
+  "why": "how far the coats hang out varies by chance"
+ },
+ "desk_set": {
+  "z-": 8,
+  "z+": 10,
+  "why": "place of the chair"
+ },
+ "fire_logs": {
+  "x+": 7,
+  "y+": 10,
+  "z-": 8,
+  "z+": 6,
+  "why": "a lower fire, inside the fireplace: nobody can walk or hide there"
+ },
+ "fireplace_stone": {
+  "x-": 6,
+  "x+": 9,
+  "why": "hearth stone"
+ },
+ "flag_stand": {
+  "x+": 25,
+  "why": "the cloth hangs in folds instead of standing out"
+ },
+ "folder": {
+  "x-": 14,
+  "x+": 16,
+  "y+": 6,
+  "z-": 6,
+  "z+": 12,
+  "why": "loose papers on a floor or desk, nothing one hides behind"
+ },
+ "four_poster_bed": {
+  "z-": 6,
+  "z+": 6,
+  "why": "fall of the cover"
+ },
+ "gas_cylinders": {
+  "y+": 13,
+  "why": "valve and cap"
+ },
+ "holdall": {
+  "y+": 6,
+  "why": "the straps lie flat"
+ },
+ "jeep": {
+  "x-": 18,
+  "x+": 18,
+  "z-": 27,
+  "why": "no mirrors standing out, spare wheel and can closer to the tail; the body and what stops a player agree"
+ },
+ "kitchen_table_set": {
+  "z+": 11,
+  "why": "stools drawn up to the table"
+ },
+ "lamp_desk": {
+  "z+": 8,
+  "why": "angle of the shade"
+ },
+ "lamp_green_banker": {
+  "z-": 10,
+  "why": "the foot reaches further back"
+ },
+ "lockers": {
+  "z+": 19,
+  "why": "classic folds the open door into the next locker; nothing collides with a locker door in either"
+ },
+ "log_pile": {
+  "y+": 8,
+  "why": "top row"
+ },
+ "m3_bedroll": {
+  "x-": 8,
+  "x+": 7,
+  "why": "soft roll on the floor"
+ },
+ "m3_sheet": {
+  "x-": 15,
+  "x+": 16,
+  "y+": 7,
+  "z-": 9,
+  "z+": 17,
+  "why": "the hem of the sheet lies on the floor around the block; the block itself keeps to the classic one"
+ },
+ "m3_shelf": {
+  "x+": 12,
+  "why": "classic linen hangs over the end"
+ },
+ "m3_wreck": {
+  "x-": 38,
+  "x+": 38,
+  "y+": 19,
+  "z-": 29,
+  "z+": 8,
+  "why": "bits of ceiling strewn by chance, none of them higher than a hand; the chandelier lies on the floor instead of standing on its arms; no collision, hides nobody"
+ },
+ "m4_bell": {
+  "y+": 16,
+  "why": "the bracket it hangs from goes up the wall"
+ },
+ "m4_cart": {
+  "z+": 16,
+  "why": "the rope of the chock lies on the floor in front of it"
+ },
+ "m4_screw": {
+  "x-": 8,
+  "why": "blades are curved, not flat plates"
+ },
+ "m4_set": {
+  "z-": 8,
+  "why": "shoulder straps hang behind the bottles"
+ },
+ "map_table": {
+  "y+": 7,
+  "why": "lamp and cup on top"
+ },
+ "mooring_rope": {
+  "x-": 22,
+  "x+": 17,
+  "z-": 9,
+  "z+": 9,
+  "why": "the loose end lies another way on the floor"
+ },
+ "office_chair": {
+  "y-": 6,
+  "z+": 7,
+  "why": "how the fallen one lies"
+ },
+ "op_lantern": {
+  "y-": 9,
+  "z-": 6,
+  "z+": 6,
+  "why": "real barn doors are shorter and folded more openly; hangs high above the stage"
+ },
+ "op_pros_top": {
+  "y-": 190,
+  "y+": 160,
+  "z+": 14,
+  "why": "rounded corners, pelmet and arms, all above 3.7 m and before the curtain; nobody gets there"
+ },
+ "paper_pile": {
+  "x+": 12,
+  "z+": 8,
+  "why": "loose sheets lie by chance"
+ },
+ "pendant_industrial": {
+  "x-": 10,
+  "x+": 10,
+  "z-": 10,
+  "z+": 10,
+  "why": "a slimmer shade"
+ },
+ "persian_rug": {
+  "z-": 7,
+  "z+": 7,
+  "why": "fringe"
+ },
+ "dead_tree": {
+  "x-": 320,
+  "x+": 320,
+  "y-": 20,
+  "y+": 70,
+  "z-": 320,
+  "z+": 320,
+  "why": "a bare tree of the same height; its trunk stands where the classic one does, its thin limbs stop neither men nor bullets"
+ },
+ "snow_drift": {
+  "y-": 16,
+  "why": "the boulder in it goes further into the ice"
+ },
+ "pine_tree": {
+  "x-": 110,
+  "x+": 110,
+  "y-": 110,
+  "y+": 25,
+  "z-": 110,
+  "z+": 110,
+  "why": "a tree of the same kind and height; its trunk stands where the classic one does, boughs stop neither men nor bullets"
+ },
+ "pipe_valve": {
+  "z+": 9,
+  "why": "the hand wheel stands closer"
+ },
+ "potted_plant": {
+  "x-": 19,
+  "x+": 19,
+  "z-": 27,
+  "z+": 27,
+  "y+": 22,
+  "why": "leaves, which vary by chance; pot and what stops a player agree"
+ },
+ "reception_desk": {
+  "z-": 8,
+  "x+": 7,
+  "why": "leaves of the fern hang over the counter"
+ },
+ "server_rack": {
+  "x-": 11,
+  "why": "how far its door is open"
+ },
+ "signpost": {
+  "x-": 9,
+  "z-": 27,
+  "z+": 17,
+  "why": "the arms point the same way but do not stick out as far"
+ },
+ "sofa": {
+  "y+": 8,
+  "why": "higher back; nobody hides behind it"
+ },
+ "tape_drive_cabinet": {
+  "z+": 13,
+  "why": "classic has the glass standing out further"
+ },
+ "telex_machine": {
+  "x-": 15,
+  "x+": 10,
+  "y+": 7,
+  "z-": 32,
+  "z+": 6,
+  "why": "paper behind it and waste bin beside it"
+ },
+ "trash_bags": {
+  "x-": 14,
+  "x+": 14,
+  "z-": 17,
+  "z+": 17,
+  "y+": 12,
+  "why": "soft bags, their size varies by chance"
+ },
+ "trophy_head": {
+  "x-": 6,
+  "x+": 7,
+  "y+": 10,
+  "z+": 20,
+  "why": "shape of the antlers, above head height"
+ },
+ "vase": {
+  "x-": 8,
+  "x+": 7,
+  "y+": 10,
+  "z-": 11,
+  "z+": 6,
+  "why": "flowers, which vary by chance; the vase agrees"
+ },
+ "truck_military": {
+  "x-": 8,
+  "x+": 8,
+  "z-": 7,
+  "z+": 11,
+  "why": "mirrors closer to the cab, bumper and tow hook short enough that a crouching player cannot get his eye into them (tools/hd-props/walk.ts)"
+ },
+ "wardrobe": {
+  "x-": 6,
+  "x+": 6,
+  "z-": 8,
+  "why": "the cornice stops at the wall instead of going into it"
+ },
+ "weapon_display": {
+  "x-": 12,
+  "x+": 12,
+  "why": "classic points of the blades, above head height"
+ },
+ "welding_set": {
+  "x-": 30,
+  "z+": 38,
+  "why": "hoses on the floor"
+ },
+ "wine_barrel": {
+  "z+": 7,
+  "why": "tap"
+ },
+ "work_lamp": {
+  "x+": 13,
+  "why": "its cable on the floor"
+ },
+ "m4_suit": {
+  "y+": 12,
+  "z-": 6,
+  "why": "without its helmet the collar ring with its studs stands up"
+ }
 }

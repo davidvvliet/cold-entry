@@ -8,7 +8,7 @@ export const T = (...n: string[]) => n.find((k) => k in (materials as object)) ?
 export const X = {
   stucco: T('opera_stucco', 'wallpaper_cream'), gilt: T('opera_gilt', 'plaster_moulding'), velvet: T('opera_velvet', 'velvet_red'), damask: T('opera_damask', 'wallpaper_red'), ceiling: T('opera_ceiling', 'plaster_moulding'), terrazzo: T('opera_terrazzo', 'marble_floor_b') + '#spec0.3',
   boards: T('stage_boards', 'floorboards'), black: T('stage_black', 'brick_painted_b'), canal: T('canal_brick', 'brick_c'), quay: T('canal_steps', 'castle_floor_c'), canvas: T('scene_canvas', 'canvas_olive'), gate: T('water_gate', 'castle_door'), grid: T('gridiron', 'castle_wood_b'),
-  boxdoor: T('box_door', 'painted_door'), drop: T('backdrop_ball', 'tapestry_d'), gold: 'gold_frame', plaster: 'plaster_cracked', plain: 'office_wall_c', marble: 'marble_floor', drape: 'suit_black', water: 'water_dark',
+  boxdoor: T('box_door', 'painted_door'), drop: T('backdrop_ball', 'tapestry_d'), gold: 'gold_frame', plaster: 'plaster_cracked', plain: 'office_wall_c', marble: 'marble_floor', drape: 'suit_black', water: T('canal_water', 'water_dark'),
 };
 /** Rail with posts along a line of points (feet height). */
 export function handrail(b: LevelBuilder, pts: V3[], mat: Mat, o: { h?: number; post?: number; sight?: boolean } = {}) {

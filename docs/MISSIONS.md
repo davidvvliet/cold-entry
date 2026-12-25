@@ -99,3 +99,21 @@ The dam of Agua Honda, republic of Valcora (invented), August 1983, 22:40, the r
 **Ways to the colonel:** on his veranda, from the lake; or let the lake down with the lever in the gatehouse: the drowned church stands dry, he goes to see it, and the lever lets the lake back in.
 **Exit:** both gates open, the launch floats on the apron, down the spillway. **Expert:** the rain closes the low levels one after another (4, 7 and 11 minutes).
 **For whoever builds on it:** `water.ts` owns every surface (`planes`) and the shape of the vessel at any height is cut from the volumes, so a new room below y 12 inside the dam floods by itself. `pour.ts` draws moving water, the wet edge and the light on the bottom. `people.ts` holds one round for each level per man. The robot `levels` proves that no level is a dead end.
+
+## 8. THE THIRD ACT  `m10_thirdact`
+Teatro San Zenobio, Venice, carnival, 11 February 1986, 22:59. General Sarkany sold the lists of the network in Moravan. He sits in box 14 with six guards; at ten past eleven his boat leaves.
+
+**The idea: to be seen is not the trouble, to be out of place is.** Clothes, place and behaviour have to fit (`m10/belong.ts`). If they do, nobody reacts, however close. If not, a guard asks first, then he comes for the man in these clothes, then he shoots. Changing out of sight makes them lose him.
+
+| Clothes | Lie in | Belong in | Known by |
+|---|---|---|---|
+| overall | water gate | behind the scenes, from the trap room to the gridiron | Bassan, foreman with a hat |
+| tails | band room | orchestra rooms and pit; the bar in the interval | Corti, inspector of the orchestra |
+| waiter's jacket | pantry | pantry, foyer, cloakroom, salon, box corridor; a box with a tray | Orsini, the maitre |
+| cloak and mask | cloakroom, wardrobe | front of house; everywhere during the masked ball | the Contessa |
+
+**The clock** (`CUE` in `m10/plan.ts`): interval, storm, blackout, aria, change of scene, masked ball, the tenor's shot, trap, curtain, bows. The orchestra plays what the act is at, a loudspeaker behind the scenes counts down to the shot, and the stage manager's book says when everything happens. Nobody waits idle: a seat moves the evening on to the next cue, or to the ball once the pistol is loaded.
+**Ways:** live rounds among the tenor's blanks, or straight into his pistol; the gilded sun over the throne; drops in the champagne; one shot from above the chandelier in the thunder or the applause; bare hands, with his shadow called to the telephone. On the side: the second list in his overcoat, and what is said in box 14.
+**Exit:** the gondola at the water gate, or a bow with the chorus.
+**Expert:** every costume works once.
+**Robots:** `pistol`, `bow`, `list`, `sun`, `shot`, `drink`, `hands`.

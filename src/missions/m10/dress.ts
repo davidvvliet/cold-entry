@@ -1,7 +1,7 @@
 /** Furniture and everything that has to stand where the player looks for it. First the things he uses, then the rest. */
 import type { LevelBuilder } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
-import { B, BLANKS, C, CLOAKS, CLOAKS2, DESK, GONDOLA, JACKETS, LINE, LOCKER, S, TABLE, TAILS, TRAY, U, box } from './plan';
+import { F, B, BLANKS, C, CLOAKS, CLOAKS2, DESK, GONDOLA, JACKETS, LINE, LOCKER, S, TABLE, TAILS, TRAY, U, box } from './plan';
 import { X } from './kit';
 import { STALLS } from './plan';
 
@@ -21,6 +21,8 @@ export function dress(b: LevelBuilder) {
   put('crate', -4.8, U, -10.6, 12); put('crate', 4.9, U, -1.9, 40); put('crate', -4.9, U, -2.2, 80); put('stool', 5.0, U, -11.2); put('winch', 3.2, U, -7.4, 90); put('gun_rack', 11.7, U, -5.4, -90); put('steel_shelving', 7.4, U, -7.75); put('steel_shelving', 11.75, U, -3.2, -90); put('crate', -11.5, U, -10, 7); put('crate', -10.6, U, -12.4, 4); put('crate', -7, U, -12.2, 7);
   for (const z of [-4.6, -3.0]) put('kitchen_table_set', -9.3, U, z); put('lockers', -11.72, U, -5.6, 90); put('mirror', -6.45, U + 1.1, -2.6, -90); for (const [i, x] of [-4.8, -3.2, -1.4, 0.6, 2.4, 4.2, 5.6].entries()) put('stool', x, U, i % 2 ? 1.2 : 2.0);
   put('kitchen_table_set', -9.0, B, -18.9); put('wardrobe', -5.4, B, -20.0, -90); put('wardrobe', -5.4, B, -17.4, -90); put('lockers', -14.1, B, -16.2, 90); put('mirror_ornate', -11.0, B + 1.2, -23.95); for (const [n, yaw] of [[14, 228], [15, 240]] as const) { const e = box(n, 0.36); put('op_chair', e[0], B, e[1], yaw); }
+  put('coat_stand', 13.4, C, 26.7, -90);
+  put('stool', -10.75, F, -7.9);
   // seats for whoever waits for his cue (RESTS in rules.ts)
   put('dining_chair', -13.9, C, -15.4, 90); put('dining_chair', -11.4, U, -4.6, 90); put('dining_chair', -13.9, B, -17.9, 90); { const e = box(4, 0.5); put('dining_chair', e[0], B, e[1], -90); }
   // the pit, the winch over the chandelier, the thunder sheet, flats leaning in the dock
@@ -32,7 +34,10 @@ export function dress(b: LevelBuilder) {
   // the seats of the parterre
   for (const [x, z] of STALLS) put('m10_stalls', x, C, z, 180);
   // front of house
-  put('kitchenette', -11.4, C, 29.7, 180); put('kitchen_table_set', -11.0, C, 26.8, 90); put('drinks_trolley', -9.9, B, 22.2); put('console_table', 7.6, B, 22.6); put('drinks_trolley', 8.5, B, 24.4, -90); put('grand_piano', -6.4, B, 27.8, 40);
+  put('kitchenette', -11.4, C, 29.7, 180);
+  // between it and the foot of the waiters' stair a man has 52 cm and needs 56: its body stops 30 cm short of its end. The cupboard itself moves over with the next change of the building
+  for (const c of d.colliders.slice(-2)) { c.half[0] -= 0.15; c.m.elements[12] += 0.15; }
+  put('kitchen_table_set', -11.0, C, 26.8, 90); put('drinks_trolley', -9.9, B, 22.2); put('console_table', 7.6, B, 22.6); put('drinks_trolley', 8.5, B, 24.4, -90); put('grand_piano', -6.4, B, 27.8, 40);
   for (const s of [-1, 1]) { put('column_classical', s * 3.4, C, 23.6); put('column_classical', s * 6.6, C, 26.8); put('potted_plant', s * 8.3, B, 21.95); put('mirror_ornate', s * 3.2, B + 1.3, 21.45); put('bust', s * 8.4, C, 22.0); } put('persian_rug', 0, B, 24.8); put('chaise', -11.4, B, 10.6, 90); put('chaise', -3.4, B, 20.95, 180);
   // cornices and pilasters of the gala rooms, mirrors and lights on the silk
   const cornice = (x0: number, z0: number, x1: number, z1: number, y: number) => { for (const [cx, cz, w, l] of [[(x0 + x1) / 2, z0 + 0.09, x1 - x0, 0.18], [(x0 + x1) / 2, z1 - 0.09, x1 - x0, 0.18], [x0 + 0.09, (z0 + z1) / 2, 0.18, z1 - z0], [x1 - 0.09, (z0 + z1) / 2, 0.18, z1 - z0]]) { d.box(X.stucco, [w, 0.2, l], [cx, y - 0.1, cz], { tess: 2, skip: 'py' }); d.box(X.gold, [w - (w > l ? 0.1 : 0.08), 0.07, l - (l > w ? 0.1 : 0.08)], [cx, y - 0.24, cz], { tess: 2 }); } };

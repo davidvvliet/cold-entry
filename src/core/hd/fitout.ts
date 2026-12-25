@@ -4,9 +4,10 @@
  * No collision, no shadow, nothing of it in the light bake or the classic picture.
  */
 import type { LevelBuilder, LmFace, Vol } from '../../world/builder';
-import { matInfo, type MeshBuilder, type V2, type V3 } from '../mesh';
+import { matInfo, MeshBuilder, type V2, type V3 } from '../mesh';
 import { Rng } from '../rng';
 import { along, architrave, PROFILE, SILL, skirting as board } from './joinery';
+import { bead } from './gala';
 import type { Flight } from './layout';
 import { ceilingFrame, ceilingRails, conduit, junction, lightSwitch, lying, mark, on, screw, threshold, type Room, type Wall } from './rooms';
 
@@ -25,6 +26,7 @@ export interface Parts {
   /** the walls themselves, where they are bare: joints and tie holes of the shuttering on concrete; battens and a rail on panelling */ wall: 'shutter' | 'panels' | 'none';
   /** edges of steps; steel ones bring a handrail wherever the flight runs along a wall and has none */ nosing: 'steel' | 'worn' | 'none';
   /** 0 looked after, 1 never cleaned */ wear: number;
+  /** joinery painted in this material instead of dark wood */ paint?: string; /** a gilt bead on the skirting and under the cornice */ gild?: boolean;
 }
 export type RoomEntry = Style | (Partial<Parts> & { style?: Style });
 /** Another surface, or the same at its true size, on walls, floors and ceilings. size: metres that its picture covers, across and up. in: only these rooms. */
@@ -48,6 +50,8 @@ export const STYLES: Record<Style, Parts> = {
 type End = /** an inner corner */ 'in' | /** round an outer one */ 'out' | /** an opening or a door case */ 'gap';
 /** A stretch of wall, whole at the height asked for. x runs to the right, z out of it, y = 0 is the floor. */
 export interface Run extends Wall { a: End; b: End; plane: number; ax: 0 | 2; n: 1 | -1; mat: string; /** along the wall, of a place in the level */ u: (p: V3) => number }
+/** What a mission's leaves look like in the realistic picture only: door id to the function that draws one, from the hinge along +x, middle of its thickness at z = 0. */
+export type Leaves = Record<string, (m: MeshBuilder) => void>;
 export interface Fitted { room: string; style: string; size: string; got: Record<string, number>; tris: number }
 
 const STEEL = 'galvanised_b', BLACK = 'plastic_black', CREAM = 'plastic_cream', WHITE = 'enamel_white', GREY = 'painted_metal_grey', WOOD = 'desk_wood_b', D = Math.PI / 180;
@@ -134,7 +138,7 @@ export class Kit {
         if (P.wear > 0.3 && i < f.n - 1) m.at([0, y + 0.0012, z - 0.02 - t + 0.07], [-Math.PI / 2, 0, 0], () => mark(m, 'edge', 0, 0, L, 0.14, false, L / 1.7, r.next(), 0)); } });
       const got: Record<string, number> = {}, W = (x: number, y: number, z: number): V3 => [f.x + x * Math.cos(a) + z * Math.sin(a), f.y + y, f.z - x * Math.sin(a) + z * Math.cos(a)];
       if (P.nosing === 'steel' && f.n > 4) for (const s of [-1, 1]) { const up = (z: number) => 0.92 + h - z / t * h; let e0 = -1, e1 = -1; const N = f.n * 2, X = s * (f.w / 2 - 0.065); // where there is wall beside it, and nothing in the way
-        for (let i = 0; i <= N; i++) { const z = -f.run * i / N, wall = this.b.volAt(W(s * (f.w / 2 + 0.05), up(z), z)), here = this.b.volAt(W(X, up(z), z)), lo = W(X - 0.05, up(z) - 0.1, z - 0.05), hi = W(X + 0.05, up(z) + 0.06, z + 0.05), min = lo.map((q, k) => Math.min(q, hi[k])) as V3, max = lo.map((q, k) => Math.max(q, hi[k])) as V3, ok = !wall?.air && !!here?.air && !this.busy.hit(min, max); if (ok) { if (e0 < 0) e0 = i; e1 = i; } else if (e0 >= 0) break; }
+        for (let i = 0; i <= N; i++) { const z = -f.run * i / N, wall = this.b.volAt(W(s * (f.w / 2 + 0.05), up(z), z)), here = this.b.volAt(W(X, up(z), z)), lo = W(X - 0.05, up(z) - 0.1, z - 0.05), hi = W(X + 0.05, up(z) + 0.06, z + 0.05), min = lo.map((q, k) => Math.min(q, hi[k])) as V3, max = lo.map((q, k) => Math.max(q, hi[k])) as V3, P1 = W(X, up(z), z), door = this.b.doors.some((d) => { const k = d.axis === 'x' ? 0 : 2; return Math.abs(P1[k] - d.pos[k]) < d.w / 2 + 0.16 && Math.abs(P1[2 - k] - d.pos[2 - k]) < 0.45 && P1[1] > d.pos[1] - 0.1 && P1[1] < d.pos[1] + d.h + 0.1; }), ok = !wall?.air && !!here?.air && !door && !this.busy.hit(min, max); if (ok) { if (e0 < 0) e0 = i; e1 = i; } else if (e0 >= 0) break; }
         if (e1 - e0 < 6) continue; const z0 = -f.run * e0 / N - 0.04, z1 = -f.run * e1 / N + 0.04, L = z0 - z1, k = Math.max(2, Math.round(L / 1.3) + 1);
         m.at([f.x, f.y, f.z], [0, a, 0], () => { m.tube(GREY, [[X, up(z0), z0], [X, up(z1), z1]], 0.0212, { seg: 12, tint: 0.95, caps: true });
           for (let i = 0; i < k; i++) { const z = z0 - 0.12 - (L - 0.24) * i / (k - 1), y = up(z); m.tube(GREY, [[s * (f.w / 2 - 0.004), y - 0.085, z], [X + s * 0.026, y - 0.083, z], [X + s * 0.007, y - 0.072, z], [X, y - 0.05, z], [X, y - 0.018, z]], 0.006, { seg: 6, tint: 0.9 }); m.at([s * (f.w / 2), y - 0.085, z], [0, s > 0 ? -Math.PI / 2 : Math.PI / 2, 0], () => { m.lathe(GREY, [[0.032, 0], [0.032, 0.004], [0.028, 0.006], [0, 0.006]], [0, 0, 0], { rot: [Math.PI / 2, 0, 0], seg: 12, tint: 0.9 }); for (let q = 0; q < 3; q++) { const w = q / 3 * Math.PI * 2 + 0.5; stud(m, Math.cos(w) * 0.021, Math.sin(w) * 0.021, 0.006, 0.0042, 0.75); } }); } });
@@ -154,7 +158,7 @@ export class Kit {
       const has = this.shod(w) > 0.5, [s, e] = short(w), l = e - s, z = P.foot === 'cove' ? 0.02 : 0.012; if (l < 0.04) continue; const a = s > 0 ? null : mitre(w.a), c = e < w.l ? null : mitre(w.b);
       const lay = (mat: string, prof: V2[], tint: number) => on(m, w, () => m.at([s, 0.0002, 0], [0, 0, 0], () => along(m, mat, prof, l, a, c, { tint, seed: r.next() })));
       if (!has && P.foot !== 'none') { count('foot'); switch (P.foot) {
-        case 'strip': lay(BLACK, STRIP, 1.5); break; case 'marble': lay('marble_wall_b', MARBLE, 0.85); break; case 'high': lay(WOOD, board(0.16, 0.02), 0.8); break;
+        case 'strip': lay(BLACK, STRIP, 1.5); break; case 'marble': lay('marble_wall_b', MARBLE, 0.85); break; case 'high': lay(P.paint ?? WOOD, board(0.16, 0.02), P.paint ? 1 : 0.8); break;
         case 'tile': { const T = /tile/.test(w.mat) ? w.mat : WHITE, q = m.part(T), n = q.uv.length; lay(T, TILE, 0.92); const u = this.phase(v, w, s); if (u !== null && T === w.mat && q.uv.length > n) { const du = u - q.uv[n], dv = 0.006 - q.uv[n + 1]; for (let i = n; i < q.uv.length; i += 2) { q.uv[i] += du; q.uv[i + 1] += dv; } } break; } case 'angle': lay(STEEL, ANGLE, 0.6); on(m, w, () => { for (let x = s + 0.15; x < e - 0.05; x += 0.6) screw(m, x, 0.027, 0.0052, 0.0075, r.range(0, 3), 0.6); }); break;
         case 'kick': lay(STEEL, KICK, 1.05); on(m, w, () => { for (let x = s + 0.06; x < e - 0.02; x += 0.45) for (const y of [0.02, 0.23]) stud(m, x, y, 0.0022, 0.0045, r.range(0.8, 1)); }); break;
         case 'board': { let x = s; on(m, w, () => { while (x < e - 0.001) { let q = Math.min(e, x + r.range(2.4, 3)); if (e - q < 0.35) q = e; m.at([x, 0.0002, 0], [0, 0, 0], () => along(m, 'pipe_b', board(0.096, 0.0145), q - x - (q < e ? 0.0012 : 0), x === s ? a : null, q === e ? c : null, { tint: r.range(0.86, 1.02), seed: r.next() })); x = q; } }); break; }
@@ -176,11 +180,12 @@ export class Kit {
       for (const l of b.lights) { const f = (l as { fixture?: { prop: string; pos: V3; yaw: number } }).fixture; if (f?.prop === 'fluoro_ceiling' && Math.abs(f.pos[1] - Y) < 0.1) { const t = Math.abs(Math.sin(f.yaw * D)) > 0.7, w = t ? 0.16 : 0.61, d = t ? 0.61 : 0.16; holes.push([f.pos[0] - w, f.pos[2] - d, f.pos[0] + w, f.pos[2] + d]); } }
       ceilingRails(m, v.min[0], v.min[2], v.max[0], v.max[2], Y, holes, 1.05, false); for (const w of this.runs(v, H - 0.015)) on(m, w, () => m.at([0, H, 0], [0, 0, 0], () => along(m, WHITE, WALLANGLE, w.l, mitre(w.a), mitre(w.b), { tint: 1.05 }))); count('rails');
     } else if (P.top !== 'none') for (const w of this.runs(v, H - 0.02)) { if (w.l < 0.15 || !this.clear(w, w.l / 2, H - 0.05, Math.min(0.4, w.l), 0.05, 0.03)) continue; on(m, w, () => m.at([0, H - 0.0003, 0], [0, 0, 0], () => along(m, P.top === 'angle' ? STEEL : plaster, P.top === 'cornice' ? PROFILE.cornice : P.top === 'cove' ? PROFILE.cove : TOPANGLE, w.l, mitre(w.a), mitre(w.b), { tint: P.top === 'angle' ? 0.6 : 0.95, seed: r.next() }))); count('top'); }
+    if (P.gild) { if (P.foot === 'high') bead(this, v, 0.121, 0.021, 0.006); if (P.top !== 'none') bead(this, v, H - (P.top === 'cornice' ? 0.212 : 0.128), P.top === 'cornice' ? 0.018 : 0.012, 0.011); }
     // ---- openings and windows
     for (const q of open) {
       const low = q.y < 0.05, [x0, x1, y1] = [q.x - q.wide / 2, q.x + q.wide / 2, q.y + q.high];
       if (low) { if (!cased.includes(q)) continue; const c = P.case; on(m, q.w, () => {
-        if (c === 'moulded' && !q.full) m.at([x0, 0, 0], [0, 0, 0], () => architrave(m, WOOD, q.wide, y1, 0.1, 0.028, 0.85)); else { const [mat, t, o] = c === 'angle' ? [GREY, 0.004, { bevel: 0.0012, tint: 1.05 }] : [c === 'moulded' ? WOOD : 'pipe_b', 0.015, { bevel: 0.003, tint: 0.9 }], h = q.full ? y1 : y1 + wide; for (const s of [-1, 1]) m.box(mat, [wide, h, t], [q.x + s * (q.wide / 2 + wide / 2), h / 2, t / 2], o); if (!q.full) m.box(mat, [q.wide, wide, t], [q.x, y1 + wide / 2, t / 2], o); } }); count('case'); continue; }
+        if (c === 'moulded' && !q.full) m.at([x0, 0, 0], [0, 0, 0], () => architrave(m, P.paint ?? WOOD, q.wide, y1, 0.1, 0.028, P.paint ? 1 : 0.85)); else { const [mat, t, o] = c === 'angle' ? [GREY, 0.004, { bevel: 0.0012, tint: 1.05 }] : [c === 'moulded' ? P.paint ?? WOOD : 'pipe_b', 0.015, { bevel: 0.003, tint: 0.9 }], h = q.full ? y1 : y1 + wide; for (const s of [-1, 1]) m.box(mat, [wide, h, t], [q.x + s * (q.wide / 2 + wide / 2), h / 2, t / 2], o); if (!q.full) m.box(mat, [q.wide, wide, t], [q.x, y1 + wide / 2, t / 2], o); } }); count('case'); continue; }
       if (P.sill === 'none') continue; if (!this.clear(q.w, q.x, q.y - 0.02, q.wide * 0.8, 0.02, 0.05)) { // the classic picture has a frame of its own there: a board under it
         const y = q.y - 0.066; if (y > 0.2 && this.clear(q.w, q.x, y, q.wide * 0.9, 0.024, 0.06)) { const wood = P.sill !== 'steel'; on(m, q.w, () => { m.box(wood ? WOOD : GREY, [q.wide + 0.14, wood ? 0.026 : 0.018, 0.062], [q.x, y, 0.031], { bevel: wood ? 0.008 : 0.003, tint: wood ? 0.8 : 1 }); }); count('window'); } continue; }
       const deep = Math.max(0.02, q.deep / 2 - 0.035), [mat, t, w, tint] = P.sill === 'steel' ? [GREY, 0.004, 0.03, 1] : P.sill === 'moulded' ? [WHITE, 0.02, 0.08, 0.9] : [WHITE, 0.015, CASE, 0.82], o = { bevel: P.sill === 'steel' ? 0.001 : 0.003, tint };
@@ -255,7 +260,7 @@ function tie(m: MeshBuilder, mat: string, x: number, y: number) { const n = 14, 
 function tray(m: MeshBuilder, r: Rng, s: number, e: number, y: number) {
   const z0 = 0.035, z1 = 0.215, l = e - s, c = (s + e) / 2; for (const z of [z0, z1]) m.box(STEEL, [l, 0.045, 0.004], [c, y, z], { bevel: 0.001, tint: 0.7 }); for (let x = s + 0.1; x < e; x += 0.3) m.box(STEEL, [0.022, 0.006, z1 - z0], [x, y - 0.014, (z0 + z1) / 2], { bevel: 0.0015, tint: 0.62 });
   for (let x = s + 0.25; x < e; x += 1.2) { m.box(STEEL, [0.032, 0.17, 0.005], [x, y - 0.08, 0.0025], { bevel: 0.001, tint: 0.7 }); m.box(STEEL, [0.03, 0.006, 0.225], [x, y - 0.0265, 0.1125], { bevel: 0.001, tint: 0.7 }); m.box(STEEL, [0.004, 0.012, 0.24], [x, y - 0.09, 0.09], { bevel: 0.001, tint: 0.6, rot: [-0.62, 0, 0] }); for (const q of [0.02, -0.14]) screw(m, x, y + q - 0.01, 0.005, 0.006, r.range(0, 3)); }
-  for (const [z, R, t] of [[0.062, 0.013, 0.8], [0.09, 0.009, 1.1], [0.115, 0.016, 0.9], [0.148, 0.0075, 1.3], [0.166, 0.0075, 1.0], [0.19, 0.0115, 0.8]]) { const P: V3[] = []; for (let x = s; x < e + 0.29; x += 0.3) P.push([Math.min(x, e), y - 0.011 + R + 0.002 * Math.sin(x * 5 + z * 90), z + 0.004 * Math.sin(x * 2.1 + z * 60)]); m.tube(BLACK, P, R, { seg: 8, tint: t }); }
+  for (const [z, R, t] of [[0.062, 0.013, 0.8], [0.09, 0.009, 1.1], [0.115, 0.016, 0.9], [0.148, 0.0075, 1.3], [0.166, 0.0075, 1.0], [0.19, 0.0115, 0.8]]) { const P: V3[] = []; for (let x = s; x < e + 0.59; x += 0.6) P.push([Math.min(x, e), y - 0.011 + R + 0.002 * Math.sin(x * 5 + z * 90), z + 0.004 * Math.sin(x * 2.1 + z * 60)]); MeshBuilder.prototype.tube.call(m, BLACK, P, R, { seg: 9, tint: t }); }
 }
 /** Mortar drawn into the corner of floor and wall with a trowel, from x0 to x1, k and g times as thick at its ends. */
 function fillet(m: MeshBuilder, mat: string, x0: number, x1: number, A: number, B: number, k: number, g: number, seed: number) {

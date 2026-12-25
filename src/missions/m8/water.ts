@@ -28,7 +28,7 @@ export function slice(b: LevelBuilder, y: number) {
 }
 
 const vert = `uniform mat4 textureMatrix; varying vec4 vR; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vR = textureMatrix * vec4(position, 1.); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const frag = `uniform sampler2D tDiffuse, uFoam; uniform vec3 color, uLit; uniform vec4 uBox; uniform float uTime, uChop, uMirror, uFoamy, uRain; uniform vec3 uFogColor, uFog; uniform vec4 uRing[6]; varying vec4 vR; varying vec3 vW;
+const frag = `uniform sampler2D tDiffuse, uFoam; uniform vec3 color, uLit; uniform vec4 uBox; uniform float uTime, uChop, uMirror, uFoamy, uRain, uMoon; uniform vec3 uFogColor, uFog; uniform vec4 uRing[6]; varying vec4 vR; varying vec3 vW;
 float h(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 float drops(vec2 p){ float a = 0.; for (int k = 0; k < 2; k++) { vec2 q = p * (1.7 + float(k)) + float(k) * 7.3, c = floor(q); float s = h(c + 3.1), t = fract(uTime * (.9 + s * .5) + s * 9.); vec2 o = c + .25 + .5 * vec2(h(c + floor(uTime * (.9 + s * .5) + s * 9.)), h(c.yx + floor(uTime * (.9 + s * .5) + s * 9.))); float d = distance(q, o); a += sin((d - t * .5) * 38.) * smoothstep(.09, .0, abs(d - t * .5)) * (1. - t); } return a * .02; }
@@ -43,6 +43,9 @@ void main(){
   float fr = .05 + .82 * pow(1. - clamp(dot(N, V), 0., 1.), 3.2); vec2 u = vR.xy / vR.w + g * .16 / (1. + D * .06);
   vec3 r = uMirror > 0. ? texture2D(tDiffuse, clamp(u, .002, .998)).rgb : uLit * .5; r += max(r - .32, 0.) * 1.2;
   vec3 c = color + r * fr; float al = .9 + .08 * fr;
+  if (uMoon > 0.) { // the moon behind thin cloud, from downstream (lamps.ts): its path lies broken on the waves between it and the eye
+    vec3 M = normalize(vec3(-.52, .62, .6)), Q = normalize(V + normalize(vec3(M.x, .3, M.z))), W = normalize(vec3(-g.x * 1.5, 1., -g.y * 1.5)); float s = pow(max(dot(W, Q), 0.), 110.), b = .55 + .45 * n(p * .05 + uTime * .03);
+    c += vec3(.5, .62, .72) * uMoon * b * smoothstep(4., 16., D) * (s + .35 * smoothstep(.55, .85, s)); al = max(al, min(1., s * 2. * smoothstep(4., 16., D))); }
   if (uFoamy > 0.) { float d = texture2D(uFoam, (p - uBox.xy) / uBox.zw).r, m = n(p * 5. + g * 4. + uTime * .15) * .6 + n(p * 13. - uTime * vec2(.2, .1)) * .5, f = smoothstep(.34 + .5 * uFoamy, .0, d) * smoothstep(.42 - .25 * uFoamy, .95, m + (1. - d) * .35 * uFoamy); f = max(f, smoothstep(.045, .01, d) * .5) * (.35 + .65 * uFoamy); c = mix(c, uLit * vec3(.8, .84, .78), clamp(f, 0., .85)); al = max(al, f); }
   gl_FragColor = vec4(mix(c, uFogColor, fog), al);
 }`;
@@ -56,7 +59,7 @@ export function water(g: Game) {
   const rings = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)); let ri = 0;
   const shared = { uTime: G.uTime, uFogColor: G.uFogColor, uFog: G.uFog, uRing: { value: rings }, uLit: { value: new THREE.Color(0.05, 0.06, 0.055) }, uFoam: { value: null as THREE.Texture | null }, uBox: { value: new THREE.Vector4(X0, Z0, X1 - X0, Z1 - Z0) } };
   const plane = (name: Plane['name'], geo: THREE.BufferGeometry, y: number, base: [number, number, number], chop: number, mirror: boolean, rain: number, see: (c: THREE.Vector3) => boolean): Plane => {
-    const own = { color: { value: new THREE.Color(...base) }, uChop: { value: chop }, uFoamy: { value: 0 }, uRain: { value: rain }, uMirror: { value: mirror ? 1 : 0 } }; let mesh: THREE.Mesh;
+    const own = { color: { value: new THREE.Color(...base) }, uChop: { value: chop }, uFoamy: { value: 0 }, uRain: { value: rain }, uMirror: { value: mirror ? 1 : 0 }, uMoon: { value: name === 'works' ? 0 : 1 } }; let mesh: THREE.Mesh;
     if (mirror) { const w = new Reflector(geo, { textureWidth: 640, textureHeight: 360, clipBias: 0.002, multisample: 0, shader: { name: 'DamWater', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: vert, fragmentShader: frag } }); const m = w.material as THREE.ShaderMaterial; Object.assign(m.uniforms, shared, own); const draw = w.onBeforeRender; let n = 0; w.onBeforeRender = function (this: unknown, ...a: Parameters<typeof draw>) { if (a[1].overrideMaterial || a[2] !== g.cam || (n++ > 2 && !see(g.cam.position))) return; draw.apply(this as never, a); }; mesh = w; }
     else mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() }, ...shared, ...own }, vertexShader: vert, fragmentShader: frag }));
     const m = mesh.material as THREE.ShaderMaterial; m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; mesh.renderOrder = 2; mesh.rotation.x = -Math.PI / 2; mesh.position.y = y; mesh.frustumCulled = name !== 'works'; mesh.userData.classicOnly = true; mesh.userData.water = name; L.scene.add(mesh); return { name, mesh, y, on: true, u: m.uniforms };

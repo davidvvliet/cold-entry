@@ -25,8 +25,8 @@ import type { V3 } from '../../core/mesh';
 export const U = -3.6, C = -1.2, S = 0, B = 2.6, T3 = 5.4, T4 = 8.0, F = 7.0, G_ = 10.8;
 /** What happens when. The stage manager's score says the same. */
 export const CUE = {
-  toBar: 30, fromBar: 126, dark: 150, thunder: [180, 216, 252], black: 272, aria: 285, leave: 350, applause: 360, change: 368, check: 380, throne: 410, ball: 422, zen: 426, zenBack: 474,
-  take: 486, shot: 516, trap: 527, curtain: 548, calls: 596, boat: 660,
+  toBar: 30, fromBar: 126, dark: 150, thunder: [180, 216, 252], black: 272, fetch: 184, /** the stage manager is back at her desk */ fetched: 236, aria: 285, leave: 298, applause: 308, change: 316, check: 328, throne: 358, ball: 370, zen: 374, zenBack: 422,
+  take: 434, shot: 464, trap: 475, curtain: 496, calls: 544, boat: 608,
 };
 export const T0 = 22 * 3600 + 59 * 60;
 export const clock = (t: number) => { const s = Math.floor(T0 + t), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
@@ -49,6 +49,10 @@ export const START: V3 = [-13.4, C, -23.0];
 export const TRAP: V3 = [0, S, -6.0];
 /** Things the player works with. */
 export const LOCKER: V3 = [-14.1, C, -18.2], TAILS: V3 = [-9.5, U, -1.35], JACKETS: V3 = [-13.6, C, 21.7], CLOAKS: V3 = [13.6, C, 23.4], CLOAKS2: V3 = [-14.0, B, -21.6];
+/** His overcoat, and the microphone on the stage manager's desk. */
+export const COAT: V3 = [13.3, C + 1.3, 26.7], MIC: V3 = [-7.05, S + 1.12, -1.75];
+/** A stool at the rail of the west gallery. */
+export const STOOL: V3 = [-10.75, F, -7.9];
 export const TABLE: V3 = [8.6, S, -2.4], LINE: V3 = [-10.05, F, -6.0], DESK: V3 = [-7.6, S, -1.7], TRAY: V3 = [-10.9, B, 29.4], ROSE: V3 = [0, G_, 9.6], GONDOLA: V3 = [-6.6, -1.75, -22.3], BLANKS: V3 = [9.2, U, -1.5];
 
 /** Middles of the seat rows of the parterre, five seats each, two blocks and an aisle between them. */

@@ -9,8 +9,8 @@ export function marks(b: LevelBuilder) {
   const k = (n: string, x: number, y: number, z: number, yaw = 0) => b.mark(n, x, y, z, yaw), bx = (n: string, i: number, t: number, yaw: number) => { const [x, z] = box(i, t); k(n, x, B, z, yaw); };
   k('start', ...START, 180);
   // the general and his shadow
-  bx('g_seat', 14, 0.36, 48); k('g_bar', 5.6, B, 24.0, -90); k('g_wing', 8.6, S, -7.0, 90); k('g_throne', 0, S, -6.0, 180); k('g_after', -3.4, U, -8.6, 90); k('g_exit', -7.6, C, -17.6, 0);
-  k('r_door', 11.3, B, 13.2, 90); k('r_bar', 7.4, B, 25.6, 60); k('r_wing', 9.4, S, -8.6, 90); k('r_wait', -4.6, U, -4.4, -60);
+  bx('g_seat', 14, 0.36, 48); k('g_bar', 5.6, B, 24.0, -90); k('g_wing', 8.6, S, -7.0, 90); k('g_throne', 0, S, -6.3, 180); k('g_after', -3.4, U, -8.6, 90); k('g_exit', -7.6, C, -17.6, 0);
+  k('r_door', 11.3, B, 13.2, 90); k('r_bar', 7.4, B, 25.6, 60); k('r_wing', 9.4, S, -8.6, 90); k('r_wait', -4.6, U, -4.4, -60); k('r_phone', 9.9, S, -15.2, -90);
   // guards
   k('i_door', 9.95, B, 15.3, -90); k('i_se', 10.8, B, 20.2, 0); k('i_s', 2.6, B, 20.2, 180); k('i_sw', -10.8, B, 20.2, 0); k('i_w', -10.8, B, 4.0, 180); k('d_1', -6.4, B, 23.4, 200); k('d_2', -0.4, B, 26.4, 0); k('d_3', 7.8, B, 28.6, 60);
   k('k_canal', -5.4, C, -19.9, -10); k('k_east', -1.2, C, -19.0, 90); k('k_stair', -8.6, C, -14.2, 180); k('v_pass', 11.4, S, -5.6, 90); k('v_table', 10.4, S, -8.2, 45); k('h_doors', 2.4, C, 26.6, 0); k('h_house', 2.6, C, 22.2, 180); k('h_cloak', 7.6, C, 24.6, -90);
@@ -33,10 +33,11 @@ export function people(g: Game, rule: Belong) {
   const man = (id: string, name: string, outfit: NpcDef['look']['outfit'], weapon: NonNullable<NpcDef['look']['weapon']>, face: number, hair: number, plan: Phase[], o: Partial<NpcDef> & { knows?: Wear } = {}, look: Partial<NpcDef['look']> = {}): Npc => {
     const at = () => { const i = plan.findIndex(([t]) => g.time < t); return i < 0 ? plan.length - 1 : i; }; let now = at(); const { knows, ...def } = o;
     const n = g.npc({ id, name, look: { outfit, weapon, face, hair, seed: face * 13 + hair + id.length * 3, ...look }, route: plan[now][1], ...(weapon === 'none' ? { armed: false, civilian: true } : {}), ...def }); rule.install(n, knows);
+    rule.skips.push(() => { now = at(); if (!n.alive || n.frozen || n.mode !== 'routine' || rule.busy(n)) return; const e = n as unknown as { calmPose: boolean; path: unknown[] }, m = plan[now][1][0]; n.d.route = plan[now][1]; n.stop = 0; e.calmPose = false; e.path = []; n.state.pose = 'stand'; n.sus = 0; n.pos.copy(g.where(m.p)); n.prev.copy(n.pos); if (typeof m.p === 'string') n.yaw = n.prevYaw = g.level.b.marks[m.p]?.yaw ?? n.yaw; });
     g.every(0.3, () => { const i = at(); if (i === now || !n.alive || n.frozen || n.mode !== 'routine' || rule.busy(n)) return; now = i; const e = n as unknown as { calmPose: boolean; path: unknown[] }; n.d.route = plan[i][1]; n.stop = 0; e.calmPose = false; e.path = []; n.state.pose = 'stand'; }); return n;
   };
   const c = CUE;
-  man('sarkany', 'General Sarkany', 'officer', 'none', 2, 2, [[c.toBar, [s('g_seat', E, 'sit', { near: 0.95 })]], [c.fromBar, [s('g_bar', E, 'drink')]], [c.leave, [s('g_seat', E, 'sit', { near: 0.95 })]], [c.throne, [s('g_wing')]], [c.curtain + 16, [s('g_throne', E, 'sit')]], [E, [s('g_after', 14), s('g_exit')]]], { sight: 0.7, speed: 1.35, hp: 2 }, { hat: true });
+  man('sarkany', 'General Sarkany', 'officer', 'none', 2, 2, [[c.toBar, [s('g_seat', E, 'sit', { near: 0.95 })]], [c.fromBar, [s('g_bar', E, 'drink')]], [c.leave, [s('g_seat', E, 'sit', { near: 0.95 })]], [c.throne, [s('g_wing')]], [c.curtain + 16, [s('g_throne', E, 'sit', { near: 1.2 })]], [E, [s('g_after', 14), s('g_exit')]]], { sight: 0.7, speed: 1.35, hp: 2 }, { hat: true });
   man('racz', 'Racz, his shadow', 'suit', 'skorpion', 1, 3, [[c.toBar, [s('r_door')]], [c.fromBar, [s('r_bar')]], [c.leave, [s('r_door')]], [c.trap, [s('r_wing')]], [E, [s('r_wait', 12), s('g_exit')]]], { speed: 1.42, tough: true });
   man('imre', 'Imre', 'suit', 'p1', 3, 1, [[c.dark, [s('i_door', 40), s('i_se', 6), s('i_door', 30)]], [c.leave, [s('i_se', 7), s('i_s', 9), s('i_sw', 6), s('i_w', 8), s('i_sw', 3), s('i_s', 5), s('i_door', 16)]], [E, [s('i_door', 24), s('i_s', 12)]]]);
   man('dobos', 'Dobos', 'suit_grey', 'p1', 4, 0, [[c.dark, [s('d_1', 16), s('d_2', 11), s('d_3', 14)]], [E, [s('d_3', 18, 'smoke'), s('h_house', 12), s('d_1', 14)]]]);
@@ -44,7 +45,7 @@ export function people(g: Game, rule: Belong) {
   man('vidor', 'Vidor', 'suit', 'p1', 2, 0, [[E, [s('v_pass', 46), s('v_table', 14)]]]);
   man('halmi', 'Halmi', 'suit_grey', 'p1', 1, 1, [[E, [s('h_doors', 26), s('h_house', 9), s('h_doors', 18), s('h_cloak', 8)]]]);
   // ---- behind the scenes
-  man('livia', 'Livia, the stage manager', 'hostage_f', 'none', 1, 1, [[36, [s('l_desk')]], [100, [s('l_star', E, 'clipboard')]], [c.change, [s('l_desk')]], [c.throne, [s('l_wing', E, 'clipboard')]], [E, [s('l_desk')]]], { sight: 0.8 });
+  man('livia', 'Livia, the stage manager', 'hostage_f', 'none', 1, 1, [[36, [s('l_desk')]], [100, [s('l_star', E, 'clipboard')]], [c.fetch, [s('l_desk')]], [c.fetched, [s('l_star', E, 'clipboard')]], [c.change, [s('l_desk')]], [c.throne, [s('l_wing', E, 'clipboard')]], [E, [s('l_desk')]]], { sight: 0.8 });
   man('toni', 'Toni, the flyman', 'engineer', 'none', 3, 3, [[c.dark, [s('t_line', 22, 'operate'), s('t_seat', 30, 'lean')]], [c.change, [s('t_line', 26, 'operate'), s('t_mid', 14), s('t_line', 18), s('t_seat', 26, 'lean')]], [c.ball + 12, [s('t_line', E, 'operate')]], [c.shot + 6, [s('t_east', E, 'operate')]], [E, [s('t_line', E, 'operate')]]]);
   man('bassan', 'Bassan, the foreman', 'engineer', 'none', 4, 2, [[c.dark, [s('f_mid', 30, 'clipboard'), s('f_dock', 16), s('f_dock2', 14, 'clipboard'), s('f_mid', 20)]], [c.change, [s('f_dock2', 30, 'clipboard'), s('f_dock', 16), s('f_west', 22)]], [c.throne, [s('f_mid', E, 'clipboard')]], [E, [s('f_west', 40), s('f_dock2', 40, 'clipboard')]]], { knows: 'stagehand' }, { hat: true });
   man('zen', 'Zen, the prop master', 'engineer', 'none', 0, 2, [[c.change - 6, [s('z_table', 40, 'operate'), s('z_table', 20)]], [c.check + 12, [s('z_arms', E, 'operate')]], [c.zen, [s('z_table', E, 'operate')]], [c.zenBack - 14, [s('z_smoke', E, 'smoke')]], [E, [s('z_table')]]]);

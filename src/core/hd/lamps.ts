@@ -65,10 +65,10 @@ export class Lamps {
     act.sort(this.brighter); if (act.length > MAX_LAMPS) act.length = MAX_LAMPS; this.dropped = 0;
     this.best.clear(); for (const m of movers) if (m.man && !this.best.has(m.man)) { let k = 0; for (const i of act) { const s = this.slots[i]; if (this.meets(s.lamp!, m.man, m.c)) k = Math.max(k, this.onto(s.lamp!, m.c) * s.w); } this.best.set(m.man, k); }
     for (let n = 0; n < act.length; n++) {
-      const i = act[n], s = this.slots[i], l = s.lamp!, d = l.d, o = (FR.LAMPS + n * FR.LAMP_STRIDE) * 4, dir = facing(l, g_), type = d.type === 'spot' ? 1 : d.type === 'area' ? 2 : 0, far = Math.min(d.range ?? 40, 40), k = d.power * (d.real ?? 1) * ex * L.light.power(layerOf(d)) * s.w, B = bulb(l), C = d.color;
+      const i = act[n], s = this.slots[i], l = s.lamp!, d = l.d, o = (FR.LAMPS + n * FR.LAMP_STRIDE) * 4, dir = facing(l, g_), type = d.type === 'spot' ? 1 : d.type === 'area' ? 2 : 0, far = Math.min(d.range ?? 40, 120), k = d.power * (d.real ?? 1) * ex * L.light.power(layerOf(d)) * s.w, B = bulb(l), C = d.color;
       four(data, o, B[0], B[1], B[2], type); four(data, o + 4, (d.flash ? flashPow(fl.r) : C[0]) * k, (d.flash ? flashPow(fl.g) : C[1]) * k, (d.flash ? flashPow(fl.b) : C[2]) * k, d.range ?? 40); four(data, o + 8, dir.x, dir.y, dir.z, Math.cos((d.angle ?? 45) * Math.PI / 180));
       const t = t_, b = b_; if (Math.abs(dir.y) > 0.9) t.copy(RIGHT); else t.copy(UP).cross(dir).normalize(); b.crossVectors(dir, t).normalize(); t.multiplyScalar((d.size ? d.size[0] : 0) / 2); b.multiplyScalar((d.size ? d.size[1] : 0) / 2); if (type === 2) { data[o] += dir.x * 0.04; data[o + 1] += dir.y * 0.04; data[o + 2] += dir.z * 0.04; }
-      four(data, o + 12, t.x, t.y, t.z, Math.cos((d.angle ?? 45) * 0.6 * Math.PI / 180)); four(data, o + 16, b.x, b.y, b.z, Math.max(d.radius ?? 0.05, glow.get(l) ?? 0, SHADED.test(d.fixture?.prop ?? '') ? 0.17 : 0)); const lay = this.lay; lay.fill(-1); this.moving(r, spot(l), far, s, movers, lay); four(data, o + 20, i * 6, far, s.mask, type === 0 && FIRE.test(d.group === 'fire' ? 'fire' : d.id ?? '') ? 1 : type === 0 && SHADED.test(d.fixture?.prop ?? '') ? 0.4 : type === 0 && WALL.test(d.fixture?.prop ?? '') ? 0.35 : d.group === 'glow' && !d.fixture ? 0.2 : 0); for (let f = 0; f < 8; f++) data[o + 24 + f] = lay[f];
+      four(data, o + 12, t.x, t.y, t.z, Math.cos((d.angle ?? 45) * 0.6 * Math.PI / 180)); four(data, o + 16, b.x, b.y, b.z, Math.max(d.radius ?? 0.05, glow.get(l) ?? 0, SHADED.test(d.fixture?.prop ?? '') || WALL.test(d.fixture?.prop ?? '') /* two shades or two flames side by side: one small bulb in their middle would cut out every baluster */ ? 0.17 : 0)); const lay = this.lay; lay.fill(-1); this.moving(r, spot(l), far, s, movers, lay); four(data, o + 20, i * 6, far, s.mask, type === 0 && FIRE.test(d.group === 'fire' ? 'fire' : d.id ?? '') ? 1 : type === 0 && SHADED.test(d.fixture?.prop ?? '') ? 0.4 : type === 0 && WALL.test(d.fixture?.prop ?? '') ? 0.35 : type === 0 && RING.test(d.fixture?.prop ?? '') ? 0.45 : d.group === 'glow' && !d.fixture ? 0.2 : 0); for (let f = 0; f < 8; f++) data[o + 24 + f] = lay[f];
     }
     data[FR.COUNTS * 4] = act.length; this.doSun(r, data, E, movers, flash);
   }
@@ -80,7 +80,7 @@ export class Lamps {
     for (const o of was) o.frustumCulled = true; this.views.clear(); this.moons.clear(); this.job = this.shown = null; this.sunSig.length = 0;
   }
   private still_(r: THREE.WebGPURenderer, s: Slot, i: number, faces: number) {
-    const d = s.lamp!.d, p = spot(s.lamp!), far = Math.min(d.range ?? 40, 40), dir = new THREE.Vector3(...(d.dir ?? [0, -1, 0])).normalize(); s.mask = 0; if (s.rest.size) this.scene.children = [...this.level!.casters, ...[...s.rest.keys()].flatMap((o) => this.things.get(o)?.ms.map((m) => m.mesh) ?? [])];
+    const d = s.lamp!.d, p = spot(s.lamp!), far = Math.min(d.range ?? 40, 120), dir = new THREE.Vector3(...(d.dir ?? [0, -1, 0])).normalize(); s.mask = 0; if (s.rest.size) this.scene.children = [...this.level!.casters, ...[...s.rest.keys()].flatMap((o) => this.things.get(o)?.ms.map((m) => m.mesh) ?? [])];
     for (let f = 0; f < 6; f++) { const a = AXES[f][0].dot(dir); if ((d.type === 'area' && a < -0.9) || (d.type === 'spot' && a < Math.cos(Math.min(Math.PI, (d.angle ?? 45) * Math.PI / 180 + 0.96)))) continue; s.mask |= 1 << f; if ((faces >> f) & 1) this.draw(r, this.still, i * 6 + f, this.scene, this.face(p, f, far)); } this.scene.children = this.level!.casters;
   }
   /**
@@ -105,7 +105,7 @@ export class Lamps {
   private touches(p: THREE.Vector3, c: THREE.Vector3, r: number, far: number) { let k = 0; const q = v.copy(c).sub(p); if (q.lengthSq() >= 220) return 0; for (let f = 0; f < 6; f++) { const [d, u] = AXES[f], z = q.dot(d); if (z < -r || z > far) continue; const w = r * 1.49 + z * TAN; if (Math.abs(q.dot(side[f])) < w && Math.abs(q.dot(u)) < w) k |= 1 << f; } return k; }
   /** Keeps a lamp's still picture true. `all`: a lamp that was just chosen. */
   private rested(r: THREE.WebGPURenderer, s: Slot, i: number, all: boolean, spare: boolean): boolean {
-    const l = s.lamp!, p = spot(l), far = Math.min(l.d.range ?? 40, 40); let faces = all ? 63 : 0, more = false; if (all) s.rest.clear();
+    const l = s.lamp!, p = spot(l), far = Math.min(l.d.range ?? 40, 120); let faces = all ? 63 : 0, more = false; if (all) s.rest.clear();
     for (const q of s.rest.values()) { const o = q.o, t = this.here(o); if (!t || !t.rest || t.sig !== q.sig) { faces |= this.touches(p, q.c, q.r, far); s.rest.delete(o); } }
     if (all || spare) for (const t of this.calm) if (!s.rest.has(t.o) && t.ms[0].mesh.userData.hdLampOf !== l) { const k = this.touches(p, t.c, t.r, far); if (!k) continue; s.rest.set(t.o, { o: t.o, sig: t.sig, c: t.c.clone(), r: t.r }); faces |= k; more = true; }
     if (faces) this.still_(r, s, i, faces); return more && !all;
@@ -162,10 +162,10 @@ export class Lamps {
   private shines(lv: Level, l: Lamp, E: THREE.Vector3, cut: boolean) {
     let q = this.lit.get(l); if (!q) {
       const from = before(l, new THREE.Vector3()).clone(), d = new THREE.Vector3(), at: THREE.Vector3[] = [], down = l.d.type === 'point' ? null : facing(l, new THREE.Vector3()).clone(), co = l.d.type === 'spot' ? Math.cos((l.d.angle ?? 45) * Math.PI / 180) : 0.1;
-      for (let i = 0; i < 96 && at.length < 8; i++) { const y = 1 - 2 * ((i * 0.618034 + 0.31) % 1), a = i * 2.39996, r = Math.sqrt(1 - y * y); d.set(Math.cos(a) * r, y, Math.sin(a) * r); if (down && d.dot(down) < co) continue; const h = lv.physics.ray('sight', from, d, Math.min(l.d.range ?? 20, 20)); if (h && h.t > 0.25) at.push(from.clone().addScaledVector(d, h.t - 0.12)); }
+      for (let i = 0; i < 96 && at.length < 8; i++) { const y = 1 - 2 * ((i * 0.618034 + 0.31) % 1), a = i * 2.39996, r = Math.sqrt(1 - y * y); d.set(Math.cos(a) * r, y, Math.sin(a) * r); if (down && d.dot(down) < co) continue; const h = lv.physics.ray('sight', from, d, (l.d.range ?? 0) > 40 ? l.d.range! : Math.min(l.d.range ?? 20, 20)); if (h && h.t > 0.25) at.push(from.clone().addScaledVector(d, h.t - 0.12)); }
       this.lit.set(l, (q = { at, seen: -1e9, next: 0 }));
     }
-    if (!q.at.length) return false;
+    if (!q.at.length) return (l.d.range ?? 0) > 40; /* a moon high over the houses may miss everything that can be touched */
     for (let n = cut ? q.at.length : 1; n > 0; n--) { q.next = (q.next + 1) % q.at.length; if (lv.physics.clear('sight', E, q.at[q.next])) { q.seen = this.tick; break; } }
     return this.tick - q.seen < 40;
   }
@@ -196,7 +196,7 @@ export class Lamps {
 void quat;
 /** Where a lamp shines from: panels a little below the ceiling they are set in, so that they wash it. */
 /** Where a bulb really burns: the middle of its glowing glass. The game places some wall lamps against the wall itself, which lights it at a grazing angle and leaves a dark spot. */
-/** lamps with a shade of cloth: the whole shade gives light, so shadows are soft and mirror images broad */ const SHADED = /table_lamp/; /** the same on brackets, close to a wall */ const WALL = /sconce/;
+/** lamps with a shade of cloth: the whole shade gives light, so shadows are soft and mirror images broad */ const SHADED = /table_lamp/; /** the same on brackets, close to a wall */ const WALL = /sconce/; /** a ring of flames: `beam` in shade.ts */ const RING = /chandelier/;
 /** open fires: they stand on embers, grate and logs, and throw next to nothing straight down */ const FIRE = /^(fire|brazier|rangefire)/;
 const bulbs = new WeakMap<Lamp, [number, number, number]>(), glow = new WeakMap<Lamp, number>();
 const bulb = (l: Lamp): [number, number, number] => {

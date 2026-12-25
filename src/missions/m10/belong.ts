@@ -14,18 +14,18 @@ export type Why = 'place' | 'known' | 'wanted' | 'run' | 'crouch' | 'gun' | 'dra
 export const SAY: Record<Wear, string> = { kit: 'your own black kit', stagehand: 'a stagehand\'s overall', tails: 'tails', waiter: 'a waiter\'s jacket', domino: 'cloak and mask' };
 const K: Record<Why, number> = { place: 0.42, known: 0.6, wanted: 0.7, run: 0.45, crouch: 0.45, gun: 1.6, drag: 1.7, tamper: 0.8 };
 const SOFT: Why[] = ['place', 'known', 'run', 'crouch', 'tamper', 'wanted'];
-interface Look { why?: Why; wear?: Wear; at: number; ask: number; asked: number; told: number }
+interface Look { why?: Why; wear?: Wear; at: number; ask: number; asked: number; told: number; /** when he shouted */ halt: number }
 type Inner = { sight(): number; lookAround(): void; hear(p: THREE.Vector3, d: number, r: number, k: string): void; goAlert(saw: boolean): void; calmPose: boolean; path: unknown[] };
 
 export class Belong {
-  s: { on: Wear; wanted: Partial<Record<Wear, number>>; spent: Wear[]; left: Record<string, Wear> };
-  /** who knows whom */ knows = new Map<string, Wear>(); private looks = new Map<string, Look>(); private away = new Set<string>(); private last = 'water gate'; /** set by the rules */ curtainUp = () => false; tray = () => false; tampering = () => false;
+  s: { on: Wear; wanted: Partial<Record<Wear, number>>; spent: Wear[]; left: Record<string, Wear>; /** seen by the whole house once already */ stage?: boolean };
+  /** who knows whom */ knows = new Map<string, Wear>(); private looks = new Map<string, Look>(); private away = new Set<string>(); private last = 'water gate'; /** set by the rules */ skips: (() => void)[] = []; curtainUp = () => false; tray = () => false; tampering = () => false;
   constructor(public g: Game) {
     this.s = (g.vars.wear ??= { on: 'kit', wanted: {}, spent: [], left: {} }) as Belong['s']; this.dress(); let on = 0;
     // in this house doors stand open all evening: nobody wonders at one
     g.every(0.1, () => { if (g.odd.length) g.odd = g.odd.filter((o) => !(o.ignore as { d?: unknown } | undefined)?.d); }, 0);
     // two thousand witnesses: whoever stands in the light without a part is seen by all of them
-    g.every(0.25, () => { if (g.over || g.alarmed) return; on = this.area() === 'stage' && this.curtainUp() && !this.black && this.fits() ? on + 0.25 : 0; if (on === 0.75) g.note('You are on the open stage. Off, now.'); if (on > (g.skill.easy ? 5 : 2.5)) g.alarm('Two thousand people saw you on the stage.', g.player.pos, true); });
+    g.every(0.25, () => { if (g.over || g.alarmed) return; on = this.area() === 'stage' && this.curtainUp() && !this.black && this.fits() ? on + 0.25 : 0; if (on === 0.75) g.note('You are on the open stage. Off, now.'); if (on <= (g.skill.easy ? 7.5 : 5)) return; on = 0; if (this.s.stage || g.skill.expert) { g.alarm('Two thousand people saw you on the stage.', g.player.pos, true); return; } this.s.stage = true; this.hunt(); });
   }
   get t() { return this.g.time; }
   get black() { return this.t >= CUE.black && this.t < CUE.aria; }
@@ -43,9 +43,9 @@ export class Belong {
   private box(p: THREE.Vector3) { if (p.z < HZ) return 0; return Math.floor(Math.atan2(p.z - HZ, -p.x) / (Math.PI / 10)) + 6; }
   allowed(w: Wear, a: string): boolean {
     switch (w) {
-      case 'stagehand': return ['water gate', 'dock', 'wings', 'back stair', 'flies', 'gridiron', 'winch room', 'understage', 'trap room', 'arms store', 'instruments', 'wardrobe'].includes(a) || (a === 'stage' && (!this.curtainUp() || this.black));
+      case 'stagehand': return ['water gate', 'dock', 'wings', 'back stair', 'flies', 'gridiron', 'winch room', 'understage', 'trap room', 'arms store', 'instruments', 'band room', 'pit corridor', 'wardrobe'].includes(a) || (a === 'stage' && (!this.curtainUp() || this.black));
       case 'tails': return ['band room', 'instruments', 'understage', 'pit corridor', 'pit', 'back stair', 'wings', 'pass stair'].includes(a) || (this.interval && ['foyer', 'salon', 'box corridor'].includes(a));
-      case 'waiter': return ['pantry', 'serving', 'salon', 'foyer', 'box corridor'].includes(a) || ((a === 'box 14' || a === 'box') && this.tray());
+      case 'waiter': return ['pantry', 'serving', 'salon', 'foyer', 'cloakroom', 'box corridor'].includes(a) || ((a === 'box 14' || a === 'box') && this.tray());
       case 'domino': return ['foyer', 'salon', 'box corridor', 'parterre', 'box'].includes(a) || (this.ball && ['stage', 'wings', 'pass stair', 'dock', 'back stair', 'wardrobe', 'water gate'].includes(a)) || (this.t >= CUE.curtain && a === 'water gate');
       default: return false;
     }
@@ -64,11 +64,11 @@ export class Belong {
 
   // ---- how the people of the house take it -------------------------------------------------------------------------
   install(n: Npc, knows?: Wear) {
-    if (knows) this.knows.set(n.id, knows); const g = this.g, e = n as unknown as Inner, see = e.sight.bind(n), look = e.lookAround.bind(n), hear = e.hear.bind(n), alert = e.goAlert.bind(n), q: Look = { at: -99, ask: 0, asked: -99, told: -99 }; this.looks.set(n.id, q);
+    if (knows) this.knows.set(n.id, knows); const g = this.g, e = n as unknown as Inner, see = e.sight.bind(n), look = e.lookAround.bind(n), hear = e.hear.bind(n), alert = e.goAlert.bind(n), q: Look = { at: -99, ask: 0, asked: -99, told: -99, halt: -99 }; this.looks.set(n.id, q);
     e.sight = () => {
       const base = see(); if (base <= 0) return 0; const hunting = n.mode === 'alert' || n.mode === 'search', why = this.judge(n);
       if (hunting && (q.wear === this.s.on || why)) { q.wear = this.s.on; q.at = g.time; return base; } if (!why) { n.seesPlayer = false; return 0; }
-      q.why = why; q.wear = this.s.on; q.at = g.time; if (SOFT.includes(why) && g.time < q.ask) return n.sus > 0.8 ? 0 : base * 0.3; this.tell(n, why); return base * K[why] * (n.d.civilian ? 0.8 : 1);
+      q.why = why; q.wear = this.s.on; q.at = g.time; if (SOFT.includes(why) && g.time < q.ask) return n.sus > 0.8 ? 0 : base * 0.3; this.tell(n, why); return base * K[why] * (n.d.civilian ? 0.8 : 1) * (this.s.on === 'domino' && why !== 'gun' && why !== 'drag' ? 0.7 : 1) /* a face behind a mask takes longer */ * (why === 'place' && this.s.on === 'kit' ? 2.4 : 1);
     };
     e.lookAround = () => { const s = g.shadowSpots; if (!this.fits()) g.shadowSpots = []; look(); g.shadowSpots = s; };
     e.hear = (p, d, r, k) => { if ((k === 'step' || k === 'door' || k === 'clink') && !this.fits()) return; hear(p, d, r, k); };
@@ -78,9 +78,17 @@ export class Belong {
         // first a question. Who answers it by going where he belongs, or by standing up straight, has heard the last of it
         if (g.time - q.asked > 25) { q.asked = g.time; q.ask = g.time + (g.skill.easy ? 7 : g.skill.expert ? 2.6 : 4); n.sus = 0.75; n.mode = 'routine'; n.investigate(g.player.pos.clone(), 'see', true); g.say(n, 'guard_notice', 1); g.stats.noticed++; this.explain(n, q.why, true); return; }
         this.s.wanted[this.s.on] = g.time + (g.skill.expert ? 1e6 : 120);
+        // then he comes for him. Not a shot yet: out of his sight, into other clothes, and he has lost him
+        if (!g.skill.expert && g.time - q.halt > 60) { q.halt = g.time; q.ask = g.time + (g.skill.easy ? 7 : 4.5); n.sus = 0.75; n.mode = 'routine'; n.investigate(g.player.pos.clone(), 'see', true); g.say(n, 'guard_notice', 1); g.lastNote = { text: `"Stop!" He is coming for the man in ${SAY[this.s.on]}. Get out of his sight and change.`, at: g.time }; return; }
       }
       alert(saw);
     };
+  }
+  /** The whole house has seen him: the two nearest guards come for a man in these clothes, and for nobody else. */
+  private hunt() {
+    const g = this.g, w = this.s.on, p = g.player.pos.clone(); this.s.wanted[w] = g.time + 180; g.sound('crowd_gasp', [0, 2, 8], 0.8, { ref: 10 }); g.stats.noticed++;
+    for (const n of g.npcs.filter((n) => n.alive && n.hostile && n.mode === 'routine').sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)).slice(0, 2)) n.investigate(p, 'see', true);
+    g.note(`Two thousand people have seen you. They are coming for a man in ${SAY[w]}. Away from the stage, and into other clothes. There is no second time.`);
   }
   /** One of the staff is sure: he goes and tells the next guard. */
   private report(n: Npc, q: Look) {
@@ -107,7 +115,7 @@ export class Belong {
   seen() { const p = this.g.player, c = p.chest(new THREE.Vector3()); return this.g.npcs.some((n) => n.alive && n.pos.distanceTo(p.pos) < 14 && Math.cos(Math.atan2(-(p.pos.x - n.pos.x), -(p.pos.z - n.pos.z)) - n.yaw) > 0.1 && this.g.level.physics.clear('sight', n.head(new THREE.Vector3()), c)); }
   change(to: Wear, place: string) {
     const g = this.g, was = this.s.on; this.s.left[place] = was; this.s.on = to; if (g.skill.expert && was !== 'kit') this.s.spent.push(was); this.dress(); g.sound('cloth', undefined, 1);
-    g.lastNote = { text: { kit: 'Your own kit. Nobody here wears anything like it.', stagehand: 'A stagehand\'s overall. You belong behind the scenes: dock, wings, stairs, flies, under the stage. The foreman knows his men.', tails: 'Tails. You belong with the orchestra, and in the interval at the bar. The inspector counts his musicians.', waiter: 'A waiter\'s jacket. You belong in pantry, salon and box corridor, and in a box only with a tray. The maitre knows his waiters.', domino: 'Cloak and mask. You are a guest: foyer, salon, boxes. In the masked ball you may even walk on the stage. The Contessa has greeted every guest.' }[to], at: g.time };
+    g.lastNote = { text: { kit: 'Your own kit. Nobody here wears anything like it.', stagehand: 'A stagehand\'s overall. You belong behind the scenes: dock, wings, stairs, flies, under the stage. The foreman knows his men.', tails: 'Tails. You belong with the orchestra, and in the interval at the bar. The inspector counts his musicians.', waiter: 'A waiter\'s jacket. You belong in pantry, foyer, salon and box corridor, nobody minds you fetching a coat, and into a box you go only with a tray. The maitre knows his waiters.', domino: 'Cloak and mask. You are a guest: foyer, salon, boxes. In the masked ball you may even walk on the stage. Behind a mask it takes people longer to be sure of you. The Contessa has greeted every guest.' }[to], at: g.time };
     if (g.skill.easy) g.notebook.addNote(g.lastNote.text);
   }
   /** Sleeves and gloves. */

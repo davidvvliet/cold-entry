@@ -5,7 +5,7 @@ Everything here is CC0 or made for this game.
 <!-- materials: written by tools/hd-textures/docs.py -->
 ## Materials (`public/hd/tex`, `public/hd/materials.json`)
 
-394 materials, masks, decals and skies for the realistic mode. 263 are built on the sources below, 131 are made entirely in code.
+441 materials, masks, decals and skies for the realistic mode. 310 are built on the sources below, 131 are made entirely in code.
 
 Every source is **CC0 1.0 (public domain dedication)**: free to use, change and redistribute, no attribution required.
 - Poly Haven licence: https://polyhaven.com/license

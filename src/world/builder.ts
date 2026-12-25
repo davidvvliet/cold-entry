@@ -163,6 +163,10 @@ export class LevelBuilder {
     fn(t, { seed: this.seed++, ...(o ?? {}) });
     t.pop(); return this;
   }
+  /** The same, stretched along its own axes to fit a gap. It takes no number, so everything after it looks as it did. */
+  propFit(name: string, x: number, y: number, z: number, yaw: number, size: [number, number, number], o: Record<string, unknown> = {}) {
+    this.detail.push([x, y, z], [0, rad(yaw), 0], size); props[name](this.detail, o); this.detail.pop(); return this;
+  }
   /** A prop that is gone, its number still taken: every prop after it looks as it did. */
   skip() { this.seed++; return this; }
   /** Prop that the mission can move, hide or break: `level.dyn[id]`. */

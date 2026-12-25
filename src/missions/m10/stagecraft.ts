@@ -28,7 +28,7 @@ export class Stagecraft {
   drop() { this.fallT = this.g.time; }
   private place() {
     const y = this.up * 5.75, d = this.low * (S - U - 0.16); this.cloth.position.y = y; this.cloth.visible = this.up < 0.99; this.cbox.on = this.up < 0.99; this.put(this.cbox, [0, 2.95 + y, -0.36]);
-    this.table.position.y = S - d; this.put(this.tbox, [TRAP[0], S - 0.1 - d, TRAP[2]]); this.throne.visible = this.g.time > CUE.check; this.throne.position.y = S - d;
+    this.table.position.y = S - d; this.put(this.tbox, [TRAP[0], S - 0.1 - d, TRAP[2]]); this.throne.visible = this.g.time > CUE.check; this.throne.position.y = S - d - 0.09; /* its step sinks into the trap: so a man sits on the cushion and not in it */
   }
   private tick(dt: number) {
     const g = this.g, to = this.wantUp() ? 1 : 0; if (this.up !== to) { if (this.up === 0 || this.up === 1) g.sound('chain_hoist', [6, 5, -0.6], 0.35); this.up += Math.sign(to - this.up) * Math.min(Math.abs(to - this.up), dt / 3.6); }
@@ -51,6 +51,7 @@ export class Stagecraft {
   private cues() {
     const g = this.g, at = (t: number, fn: () => void) => { if (t > g.time) g.after(t - g.time, fn); }; g.every(0.25, () => this.lights(), 0);
     for (const t of CUE.thunder) { at(t - 1.1, () => g.sound('thunder_far', [8, 6, -8], 0.7)); at(t, () => { this.thunder = g.time; g.sound('thunder_near', [6, 5, -7], 1, { ref: 9, occlude: false }); }); }
+    for (const t of [CUE.applause, CUE.shot + 1.2, CUE.curtain + 8, CUE.curtain + 16, CUE.curtain + 25, CUE.curtain + 34]) at(t, () => { if (!g.alarmed) g.sound('crowd_applause', [0, 3, 9], 1, { ref: 10 }); });
     for (const [t, n] of [[88, 1], [118, 2], [138, 3]] as const) at(t, () => { for (let i = 0; i < n; i++) g.after(i * 0.9, () => g.sound('bell_church', [0, 4.6, 24], 0.25, { ref: 8 })); });
     g.masking = (p) => { const t = g.time, near = p.z < 20 && p.x > -12.2 && p.x < 12.2; if (near && t >= this.thunder - 0.2 && t - this.thunder < 2.3) return 1; if (near && t > CUE.applause && t < CUE.change) return 0.7; if (near && t > CUE.dark && t < CUE.calls && !(t > CUE.black && t < CUE.aria)) return 0.45; return p.y > F - 1 ? 0.3 : 0.2; };
   }

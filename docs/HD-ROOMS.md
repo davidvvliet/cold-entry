@@ -56,6 +56,21 @@ A room name that the level does not have, or a style that does not exist, stops 
 `own(k)` runs after the rooms. `k.room('name')` gives the box, `k.runs(room, y)` the free walls at a height, `k.clear(run, x, y, w, h)` says whether furniture is in the way, `k.fit(room, parts)` fits out one more room, `k.m` draws (`MeshBuilder`), `k.r` is the random generator.
 Pieces to draw with are in `rooms.ts` (conduit, junction, clamp, rosette, sheet, fuseBox, mark …) and `joinery.ts` (profiles, architraves, roses, columns).
 
+For grand houses and what lies behind them there is `gala.ts`:
+
+| Piece | What it makes |
+|---|---|
+| `fields(k, room, { foot, head, wide })` | gilt frames on silk; no joint runs behind a mirror or a picture |
+| `doorcase(k, door)` | architrave with frieze and hood round a door |
+| `stairCarpet(m, flight, mat, width)` | runner with brass rods and eyes |
+| `closedStrings(k, flight, { string, riser, under })` | strings, painted risers and a plastered slab for a flight that is not solid below |
+| `brassRail(m, points)` | rail on little posts along a parapet |
+| `switchboard`, `buckets`, `ring`, `stencil` | stage switchboard, fire buckets on a board, mooring ring, stencilled words |
+| `place(k, room, y, w, h, d, { near, guarded, not })` | a free place on a wall; `guarded` = only over furniture, for things deeper than 4 cm |
+
+`paint: 'enamel_white'` in a room's entry paints skirting and cases, `gild: true` puts a gilt bead on them.
+Small parts that come in hundreds go through `MeshBuilder.prototype.lathe.call(m, ...)` and the like: `k.m` refines round shapes, which made this mission three times as heavy.
+
 - Never add or change `faces` or `vols`: the light map's layout comes from them.
 - Stay within 4 cm of the wall below 2.2 m; there is no collision. Handrails on stairs (8 cm) are the one exception.
 - Whatever comes by the hundred must be cheap: a `screw` has 192 triangles, a rivet (`stud`) 12.

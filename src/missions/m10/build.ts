@@ -2,13 +2,13 @@
 import type { LevelBuilder, VolMats } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
 import { AX, AZ, B, C, DOORS, F, G_, HX, HZ, S, T3, T4, U, edge } from './plan';
-import { props } from '../../props/index';
 import { DOOR, canal } from './canal';
+import { trim } from './trim';
 import { X, handrail, sheet } from './kit';
 
 export function build(b: LevelBuilder) {
   b.ambient = [0.003, 0.004, 0.006]; b.sky = [0.05, 0.062, 0.095]; b.density = 3;
-  auditorium(b); front(b); stage(b); under(b); north(b); stairs(b); canal(b);
+  auditorium(b); front(b); stage(b); under(b); north(b); stairs(b); canal(b); trim(b);
 }
 
 const wood: VolMats = { wall: X.black, floor: X.boards, ceil: X.black };
@@ -38,7 +38,7 @@ function auditorium(b: LevelBuilder) {
     const a = edge(i), c = edge(i + 1), k = corner(i), mid = k.length ? [[k[0][0], y, k[0][2]] as V3] : [], lo = y - 0.28;
     const top = mid.length ? [[P(a.f, y), P(c.f, y), P(c.q, y), mid[0]], [P(a.f, y), mid[0], P(a.q, y), P(a.q, y)]] : [[P(a.f, y), P(c.f, y), P(c.q, y), P(a.q, y)]];
     for (const q of top as V3[][]) { b.face('carpet_exec', q[0], q[1], q[2], q[3], { density: 2 }); const u = q.map((p) => [p[0], lo, p[2]] as V3); b.face(X.stucco, u[3], u[2], u[1], u[0], { density: 2, collide: false }); }
-    parapet(b, a.f, c.f, y, lo); { const L = Math.hypot(c.f[0] - a.f[0], c.f[1] - a.f[1]); b.detail.push([(a.f[0] + c.f[0]) / 2, y, (a.f[1] + c.f[1]) / 2], [0, inward(a.f, c.f) * Math.PI / 180, 0], [L / (L > 2 ? 2.4 : 1.7) * 0.975, 1, 1]); props['op_boxfront'](b.detail, { bend: L > 2 }); b.detail.pop(); }
+    parapet(b, a.f, c.f, y, lo); { const L = Math.hypot(c.f[0] - a.f[0], c.f[1] - a.f[1]); b.propFit('op_boxfront', (a.f[0] + c.f[0]) / 2, y, (a.f[1] + c.f[1]) / 2, inward(a.f, c.f), [L / (L > 2 ? 2.4 : 1.7) * 0.975, 1, 1], { bend: L > 2 }); }
   }
   // partitions between the boxes, and the thin columns in front of them
   for (const y of [B, T3]) for (let i = 1; i < 20; i++) {
@@ -74,10 +74,10 @@ function front(b: LevelBuilder) {
   // pantry below, serving room above, the waiters' stair between
   b.air(-14, C, 21.4, -9.2, 2.3, 30, { ...plain, wall: 'bathroom_tile' }, { space: 'smallroom', name: 'pantry' }); b.door('pantry', -9.1, C, 25.4, 'z', { w: 1.0, mat: 'painted_door_b', floor: 'linoleum' });
   b.air(-12.6, B, 21.6, -9.2, 5.2, 30, plain, { space: 'smallroom', name: 'serving' }); b.air(-14, C, 21.6, -12.8, 5.2, 29.7, { ...plain, wall: X.plain }, { space: 'stairwell', name: 'pantry' });
-  b.solid(-14, B - 0.25, 21.6, -12.8, B, 23.5, plain); b.stairs(-13.4, C, 29.5, 0, 1.15, B - C, 6.0, { mat: 'linoleum', side: X.plain, surface: 'tile', solid: false, steps: 21 });
-  b.door('serveW', -12.7, B, 22.7, 'z', { mat: 'painted_door_b', floor: 'linoleum' }); b.door('serve', -9.1, B, 25.2, 'z', { w: 1.0, mat: 'painted_door_b', floor: 'linoleum' }); handrail(b, [[-12.86, B, 23.5], [-13.95, B, 23.5]], 'galvanised', { h: 0 + 1 });
+  b.solid(-14, B - 0.25, 21.6, -12.8, B, 23.5, plain); b.stairs(-13.4, C, 29.5, 0, 1.15, B - C, 6.0, { mat: 'linoleum', riser: 'enamel_white', side: X.plain, surface: 'tile', solid: false, steps: 21 }); joinery(b, -13.4, C, 29.5, 0, 1.15, B - C, 6.0, 21, X.plain, 'enamel_white');
+  b.door('serveW', -12.7, B, 22.7, 'z', { mat: 'painted_door_b', floor: 'linoleum' }); b.door('serve', -9.1, B, 25.2, 'z', { w: 1.0, mat: 'painted_door_b', floor: 'linoleum' });
   // the drain from the pit corridor
-  b.duct([[-8.6, -2.35, 3.3], [-8.6, -2.35, 22.4], [-11, -2.35, 22.4]], { size: 0.92, mat: 'concrete_stained', name: 'drain' }); b.air(-11.45, -2.35, 21.95, -10.55, C + 0.01, 22.85, { wall: 'concrete_stained' }, { space: 'vent', name: 'drain' }); b.grate('drain', [-11, C - 0.02, 22.4], [0, 1, 0], [0.88, 0.88]);
+  b.duct([[-8.6, -2.5, 3.3], [-8.6, -2.5, 22.4], [-11, -2.5, 22.4]], { size: 1.04, mat: 'brick_c', name: 'drain' }); b.air(-11.45, -2.5, 21.95, -10.55, C + 0.01, 22.85, { wall: 'brick_c' }, { space: 'vent', name: 'drain' }); b.grate('drain', [-11, C - 0.02, 22.4], [0, 1, 0], [0.88, 0.88]);
 }
 
 // ---- stage house ---------------------------------------------------------------------------------------------------
@@ -118,12 +118,24 @@ function north(b: LevelBuilder) {
   b.air(-14.4, B, -24, -5, 5.4, -13.2, { wall: 'wallpaper_green', floor: 'floorboards', ceil: X.plain }, { space: 'smallroom', name: 'wardrobe' });
 }
 
+/** What closes a flight without a wall below it: a smooth plastered slab under the steps, a board on each side from the slab to above the treads, and a nosing on every step. */
+function joinery(b: LevelBuilder, x: number, y: number, z: number, dir: number, w: number, rise: number, run: number, n: number, under: string, string?: string) {
+  const d = b.detail, r = rise / n, g = rise / run, K = 12, low = (q: number) => Math.max(0, q * g - 2.2 * r - 0.015), top = (q: number) => Math.min(q * g + r + 0.05, rise + 0.04), q0 = (2.2 * r + 0.015) / g;
+  d.at([x, y, z], [0, dir * Math.PI / 180, 0], () => {
+    for (let i = 0; i < K; i++) { const a = q0 + (run - q0) * i / K, c = q0 + (run - q0) * (i + 1) / K; d.quad(under, [-w / 2, low(c), -c], [w / 2, low(c), -c], [w / 2, low(a), -a], [-w / 2, low(a), -a]); }
+    if (!string) return; for (let i = 0; i < n; i++) d.box('linoleum', [w, 0.03, 0.022], [0, (i + 1) * r - 0.014, -i * run / n + 0.011], { tess: 9 });
+    for (const s of [-1, 1]) { const x0 = s * w / 2, x1 = s * (w / 2 + 0.024), Q = [-0.05, ...Array.from({ length: K + 1 }, (_, i) => q0 * Math.min(1, i / 2) + (i > 2 ? (run - q0) * (i - 2) / (K - 2) : 0))];
+      const face = (X: number, out: number) => { for (let i = 1; i < Q.length; i++) { const [a, c] = out > 0 ? [Q[i - 1], Q[i]] : [Q[i], Q[i - 1]]; d.quad(string, [X, low(a), -a], [X, low(c), -c], [X, top(c), -c], [X, top(a), -a]); } }; face(x1, s); face(x0, -s);
+      for (let i = 1; i < Q.length; i++) { const a = Q[i - 1], c = Q[i], [l, e] = s > 0 ? [x0, x1] : [x1, x0]; d.quad(string, [l, top(a), -a], [e, top(a), -a], [e, top(c), -c], [l, top(c), -c]); if (low(c) > 0) d.quad(string, [l, low(c), -c], [e, low(c), -c], [e, low(a), -a], [l, low(a), -a]); }
+      d.quad(string, [s > 0 ? x0 : x1, 0, 0.05], [s > 0 ? x1 : x0, 0, 0.05], [s > 0 ? x1 : x0, top(-0.05), 0.05], [s > 0 ? x0 : x1, top(-0.05), 0.05]); }
+  });
+}
 // ---- the two back stairs ---------------------------------------------------------------------------------------------
 function stairs(b: LevelBuilder) {
   const m: VolMats = { wall: X.plaster, floor: 'concrete_floor_c', ceil: X.plaster }, A = -13.85, L = -12.65, z0 = -11.99, z1 = -8.3;
   b.air(-14.4, U, -13, -12.2, 13.4, -7, m, { space: 'stairwell', name: 'back stair' }); b.solid(-13.3, U, z0, -13.1, 12, z1, m);
   b.solid(-13.1, U, -13, -12.2, C - 0.2, z1, m); for (const y of [C, B, F, G_]) b.solid(-14.4, y - 0.22, -13, -12.2, y, z0, m); for (const y of [S, 4.8, 8.9]) b.solid(-14.4, y - 0.22, z1, -12.2, y, -7, m);
-  const fl = (x: number, y: number, up: number, north: boolean) => b.stairs(x, y, north ? z1 : z0, north ? 0 : 180, x === A ? 1.1 : 0.9, up - y, z1 - z0, { mat: 'concrete_floor_c', solid: false, surface: 'concrete' });
+  const fl = (x: number, y: number, up: number, north: boolean) => { b.stairs(x, y, north ? z1 : z0, north ? 0 : 180, x === A ? 1.1 : 0.9, up - y, z1 - z0, { mat: 'concrete_floor_c', solid: false, surface: 'concrete' }); joinery(b, x, y, north ? z1 : z0, north ? 0 : 180, x === A ? 1.1 : 0.9, up - y, z1 - z0, Math.max(1, Math.round((up - y) / 0.175)), X.plaster); };
   fl(A, U, C, true); fl(L, C, S, false); fl(A, S, B, true); fl(L, B, 4.8, false); fl(A, 4.8, F, true); fl(L, F, 8.9, false); fl(A, 8.9, G_, true);
   b.door('st_u', -12.1, U, -7.6, 'z', { mat: 'painted_door_c' }); b.door('st_c', -13.3, C, -13.1, 'x', { mat: 'painted_door_c', floor: X.quay }); b.door('st_s', -12.1, S, -7.6, 'z', { mat: 'painted_door_c', floor: X.boards }); b.door('st_b', -13.3, B, -13.1, 'x', { mat: 'painted_door_c', floor: 'floorboards' });
   b.door('st_f', -12.1, F, -12.45, 'z', { mat: 'painted_door_c', floor: 'castle_wood_b' }); b.door('st_g', -12.1, G_, -12.45, 'z', { mat: 'painted_door_c', floor: 'castle_wood_b' });

@@ -43,7 +43,7 @@ export function start(g: Game) {
   g.interact({ id: 'crane_down', word: 'climb down', pos: [8.75, 11.7, 13.8], r: 0.7, once: false, los: false, when: () => !p.mantle && p.pos.y > 11, use: () => { p.mantle = { from: p.pos.clone(), to: g.where([8.75, 8.03, 14.45]), t: 0, dur: 2.0 }; } });
   g.interact({ id: 'ladder_down', word: 'climb down', pos: [22.3, 4.3, 18.3], r: 0.7, once: false, los: false, when: () => !p.mantle && p.pos.y > 3.5 && !inBasin(p.pos.x, p.pos.y, p.pos.z), use: () => { p.mantle = { from: p.pos.clone(), to: g.where([22.3, -0.85, 18.95]), t: 0, dur: 2.2 }; } });
   // the one checkpoint: the quiet crawlway, with the hard half behind him
-  g.every(1, () => { if (v.saved || !v.out || g.alarmed) return; const q = p.pos; if (q.y > 3.2 && q.y < 5 && q.x > 4.2 && q.x < 10.4 && q.z > -0.3 && q.z < 4.6) { v.saved = true; g.saveCheckpoint(); } });
+  g.every(1, () => { if (v.saved || !v.out || g.alarmed) return; const q = p.pos; if (q.y > 3.2 && q.y < 5 && q.x > 4.2 && q.x < 10.4 && q.z > -0.3 && q.z < 4.6 || /* or on the stairs, for who walks */ q.y > 5 && q.y < 11 && q.x > -12.4 && q.x < -9.2 && q.z > 1.6 && q.z < 8.4) { v.saved = true; g.saveCheckpoint(); } });
   // the leak over the bucket in the middle gallery
   g.every(0.8, () => { if (p.pos.distanceTo(g.where([7.6, 8, -0.3])) > 14 || (v.level as number) > 8) return; g.fx.puff('raindrop', g.where([7.6, 10.3, -0.3]), g.where([0, -0.5, 0]), 0.02, 0.6, { op: 0.6, g: 9.8, grow: 0 }); g.after(0.62, () => g.sound('water_drip', [7.6, 8.3, -0.3], 0.8, { ref: 3 })); });
   // rain swallows a third of every noise in the open; moving water and open gates more, close by

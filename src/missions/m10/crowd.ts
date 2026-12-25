@@ -42,8 +42,15 @@ export const boatman: Shape = (b, k) => {
   b.tube(k(F.shirt), [[0.21, 1.39, 0], [0.36, 1.2, -0.12], [0.44, 1.12, -0.34]], [0.056, 0.047, 0.036], { seg: 5 }); b.tube(k(F.shirt), [[-0.21, 1.39, 0], [-0.1, 1.2, -0.24], [0.26, 1.24, -0.42]], [0.056, 0.047, 0.036], { seg: 5 }); for (const p of [[0.46, 1.11, -0.38], [0.31, 1.25, -0.45]] as const) b.sphere(k(F.skin), [0.042, 0.042, 0.042], [...p], { seg: 6, rings: 4 });
   head(b, k, 1.63, 0, F.dark, false); b.lathe(k(F.cream), [[0.165, 1.69], [0.165, 1.7], [0.092, 1.702], [0.088, 1.77], [0.001, 1.772]], [0, 0, 0.01], { seg: 10 }); b.lathe(k(F.red), [[0.095, 1.703], [0.093, 1.732]], [0, 0, 0.01], { seg: 10 });
 };
-/** Black cloak, hood, white mask. */
-const domino = (lining: number): Shape => (b, k) => { b.lathe(k(F.night), [[0.37, 0.03], [0.31, 0.5], [0.27, 1.0], [0.25, 1.32], [0.1, 1.5]], [0, 0, 0.01], { seg: 10 }); b.box(k(lining), [0.14, 1.2, 0.02], [0, 0.72, -0.305], { rot: [0.075, 0, 0], skip: 'pz' }); b.sphere(k(F.night), [0.15, 0.185, 0.16], [0, 1.64, 0.03], { seg: 8, rings: 5 }); b.sphere(k(F.mask), [0.085, 0.12, 0.08], [0, 1.62, -0.072], { seg: 6, rings: 4 }); for (const s of [-1, 1]) b.box(k(F.night), [0.035, 0.018, 0.01], [s * 0.036, 1.645, -0.15], { skip: 'pz' }); };
+/** Black cloak in folds, a hood that falls on the shoulders, a white mask with a black tricorne over it; the lining shows where the cloak opens. */
+const domino = (lining: number): Shape => (b, k) => {
+  const N = 20, P: [number, number, number][] = [/* radius, height, depth of the folds */ [0.40, 0.025, 0.15], [0.335, 0.45, 0.13], [0.275, 0.95, 0.09], [0.235, 1.28, 0.045], [0.17, 1.43, 0.02], [0.075, 1.52, 0]], at = (i: number, [r, y, f]: [number, number, number]): V3 => { const a = i / N * Math.PI * 2, q = r * (1 + f * Math.cos(a * 7 + y * 0.9)) * (1 - 0.14 * Math.abs(Math.cos(a))); return [Math.sin(a) * q, y, -Math.cos(a) * q + 0.01]; };
+  for (let j = 1; j < P.length; j++) for (let i = 0; i < N; i++) { const front = (i === 0 || i === N - 1) && j < 3; b.quad(k(front ? lining : F.night), at(i + 1, P[j - 1]), at(i, P[j - 1]), at(i, P[j]), at(i + 1, P[j])); }
+  b.sphere(k(F.night), [0.135, 0.17, 0.145], [0, 1.625, 0.045], { seg: 9, rings: 6 }); b.sphere(k(F.mask), [0.08, 0.118, 0.075], [0, 1.615, -0.062], { seg: 8, rings: 5 }); b.box(k(F.mask), [0.034, 0.05, 0.05], [0, 1.6, -0.142], { skip: 'pz' }); b.box(k(F.mask), [0.1, 0.05, 0.05], [0, 1.545, -0.108], { rot: [0.3, 0, 0], skip: 'pz' }); for (const s of [-1, 1]) b.box(k(F.night), [0.034, 0.016, 0.012], [s * 0.034, 1.642, -0.134], { rot: [0, -s * 0.35, 0], skip: 'pz' });
+  // the hat: three corners, one of them in front
+  b.sphere(k(F.night), [0.095, 0.075, 0.1], [0, 1.755, 0.015], { seg: 8, rings: 4 }); const C3 = (i: number, r: number, y: number): V3 => { const a = i / 12 * Math.PI * 2, c = (Math.cos(a * 3) + 1) / 2; return [Math.sin(a) * (r + 0.075 * c * c), y - 0.03 * c, -Math.cos(a) * (r + 0.075 * c * c) + 0.015]; };
+  for (let i = 0; i < 12; i++) { b.quad(k(F.night), C3(i + 1, 0.088, 1.735), C3(i, 0.088, 1.735), C3(i, 0.135, 1.80), C3(i + 1, 0.135, 1.80)); b.quad(k(F.night), C3(i, 0.088, 1.737), C3(i + 1, 0.088, 1.737), C3(i + 1, 0.13, 1.80), C3(i, 0.13, 1.80)); }
+};
 
 interface Sheet { mesh: THREE.InstancedMesh; group: THREE.Group }
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), SC = new THREE.Vector3();
@@ -55,9 +62,9 @@ class Walker { x: number; z: number; yaw: number; speed = 0; gone = false; phase
 export class Crowd {
   private seats: { sheet: Sheet; n: number }[] = []; private masks: Walker[] = []; private guests: { w: Walker; way: [number, number][]; at: number; i: number }[] = []; private kinds: { sheet: Sheet; list: Walker[]; step: number }[] = [];
   constructor(public g: Game) { const r = new Rng(77); this.seated(r); this.chorus(r); this.interval(r); g.every(1 / 60, () => this.tick(1 / 60), 0); g.every(0.5, () => this.fill(), 0); }
-  private sheet(geo: THREE.BufferGeometry, n: number, light: V3, r: Rng): Sheet {
+  private sheet(geo: THREE.BufferGeometry, n: number, light: V3, r: Rng, /** who they are in the realistic picture, by turns: see HdCrowd in actors/hdPeople.ts */ crowd: string[]): Sheet {
     const m = materialFromKey('opera_people', 'dynamic'), q = geo.clone(), t = new Float32Array(n); for (let i = 0; i < n; i++) t[i] = 0.75 + r.next() * 0.5; q.setAttribute('tint', new THREE.InstancedBufferAttribute(t, 1));
-    const mesh = new THREE.InstancedMesh(q, m, n), group = new THREE.Group(); mesh.frustumCulled = false; group.add(mesh); group.userData.mats = [m]; this.g.level.scene.add(group); this.g.level.lightObj(group, new THREE.Vector3(...light)); return { mesh, group };
+    const mesh = new THREE.InstancedMesh(q, m, n), group = new THREE.Group(); mesh.frustumCulled = false; mesh.userData.crowd = crowd; group.add(mesh); group.userData.mats = [m]; this.g.level.scene.add(group); this.g.level.lightObj(group, new THREE.Vector3(...light)); return { mesh, group };
   }
   private put(s: Sheet, i: number, x: number, y: number, z: number, yaw: number, k = 1, h = k) { M4.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, yaw), SC.set(k, h, k)); s.mesh.setMatrixAt(i, M4); }
 
@@ -72,19 +79,19 @@ export class Crowd {
       if (![14, 15, 4, 7, 12].includes(n)) two(B, boxes, 0.33, 0.38); two(T3, high, 0.33, 0.38); if (r.next() < 0.7) two(T3, high, 0.68, 0); two(T4, gods, 0.3, 0.42); two(T4, gods, 0.3, 0); two(T4 + 0.32, gods, 0.6, 0.42); 
     }
     zones.push({ light: [0, U + 1.4, 1.6], at: [[-5.2, 1.4], [-3.8, 2.3], [-2.4, 1.0], [-0.9, 2.3], [1.2, 1.0], [3.0, 2.2], [4.6, 1.2]].map(([x, z]): [number, number, number] => [x, U, z]) }, { light: [0, B + 1.6, 15.2], at: boxes }, { light: [0, T3 + 1.4, 15.2], at: high }, { light: [0, T4 + 1.2, 15.2], at: gods });
-    const shapes = [figure(sitting(F.black, F.dark, false)), figure(sitting(F.red, F.blond, true)), figure(sitting(F.blue, F.dark, true)), figure(sitting(F.black, F.grey, false))];
-    for (const q of zones) { const by: [number, number, number][][] = shapes.map(() => []); for (const p of r.shuffle(q.at)) by[r.next() < 0.36 ? 0 : r.next() < 0.33 ? 1 : r.next() < 0.5 ? 2 : 3].push(p); by.forEach((l, i) => { if (!l.length) return; const s = this.sheet(shapes[i], l.length, q.light, r); l.forEach((p, k) => this.put(s, k, p[0], p[1], p[2], face(p[0], p[2]), 0.95 + r.next() * 0.1)); s.mesh.instanceMatrix.needsUpdate = true; this.seats.push({ sheet: s, n: l.length }); }); }
+    const shapes = [figure(sitting(F.black, F.dark, false)), figure(sitting(F.red, F.blond, true)), figure(sitting(F.blue, F.dark, true)), figure(sitting(F.black, F.grey, false))], real = [['sit0', 'sit3', 'sit2'], ['sit4', 'sit5'], ['sit7', 'sit6'], ['sit1', 'sit3']];
+    for (const q of zones) { const by: [number, number, number][][] = shapes.map(() => []); for (const p of r.shuffle(q.at)) by[r.next() < 0.36 ? 0 : r.next() < 0.33 ? 1 : r.next() < 0.5 ? 2 : 3].push(p); by.forEach((l, i) => { if (!l.length) return; const s = this.sheet(shapes[i], l.length, q.light, r, real[i]); l.forEach((p, k) => this.put(s, k, p[0], p[1], p[2], face(p[0], p[2]), 0.95 + r.next() * 0.1)); s.mesh.instanceMatrix.needsUpdate = true; this.seats.push({ sheet: s, n: l.length }); }); }
   }
   /** In the interval many seats are empty; they fill with the bells. */
   private fill() { const t = this.g.time, k = t < 80 ? 0.42 : t < CUE.dark - 4 ? 0.42 + 0.58 * (t - 80) / (CUE.dark - 84) : t > CUE.calls + 6 ? Math.max(0.15, 1 - (t - CUE.calls - 6) / 60) : 1; for (const s of this.seats) s.sheet.mesh.count = Math.round(s.n * k); }
 
   // ---- those who walk --------------------------------------------------------------------------------------------
-  private add(fn: (step: number) => Shape, list: Walker[], light: V3, r: Rng, steps: number[]) { for (const st of steps) this.kinds.push({ sheet: this.sheet(figure(fn(st)), list.length, light, r), list, step: st }); }
-  private chorus(r: Rng) { const a: Walker[] = [], b: Walker[] = []; for (let i = 0; i < 16; i++) { const w = new Walker(S, (i % 2 ? 1 : -1) * (8.4 + (i % 3) * 0.75), -8.4 - Math.floor(i / 6) * 0.9, 0, 0.95 + r.next() * 0.08, 0, i); w.gone = true; this.masks.push(w); (i % 2 ? a : b).push(w); } this.add(() => domino(F.red), a, [0, S + 1.5, -5], r, [0]); this.add(() => domino(F.blue), b, [0, S + 1.5, -5], r, [0]); }
+  private add(crowd: string, fn: (step: number) => Shape, list: Walker[], light: V3, r: Rng, steps: number[]) { for (const st of steps) this.kinds.push({ sheet: this.sheet(figure(fn(st)), list.length, light, r, [crowd]), list, step: st }); }
+  private chorus(r: Rng) { const a: Walker[] = [], b: Walker[] = []; for (let i = 0; i < 16; i++) { const w = new Walker(S, (i % 2 ? 1 : -1) * (8.4 + (i % 3) * 0.75), -8.4 - Math.floor(i / 6) * 0.9, 0, 0.95 + r.next() * 0.08, 0, i); w.gone = true; this.masks.push(w); (i % 2 ? a : b).push(w); } this.add('dom0', () => domino(F.red), a, [0, S + 1.5, -5], r, [0]); this.add('dom1', () => domino(F.blue), b, [0, S + 1.5, -5], r, [0]); }
   private interval(r: Rng) {
     const put = (y: number, spots: [number, number, number][], out: [number, number][], light: V3) => {
       const men: Walker[] = [], women: Walker[] = [], old: Walker[] = []; for (const [x, z, n] of spots) for (let i = 0; i < n; i++) { const a = i / n * 6.28 + x, d = 0.42 + n * 0.05, w = new Walker(y, x + Math.sin(a) * d, z + Math.cos(a) * d, Math.atan2(Math.sin(a), Math.cos(a)), 0.95 + r.next() * 0.1, 0, r.next()); (i % 2 ? women : r.next() < 0.7 ? men : old).push(w); this.guests.push({ w, way: out, at: 88 + r.next() * 50, i: 0 }); }
-      if (men.length) this.add((s) => standing(F.black, F.dark, false, s), men, light, r, [1, -1]); if (old.length) this.add((s) => standing(F.suit, F.grey, false, s), old, light, r, [1, -1]); const half = women.length >> 1; if (half) this.add(() => standing(F.red, F.blond, true, 0), women.slice(0, half), light, r, [0]); if (women.length > half) this.add(() => standing(F.green, F.dark, true, 0), women.slice(half), light, r, [0]);
+      if (men.length) this.add('sta0', (s) => standing(F.black, F.dark, false, s), men, light, r, [1, -1]); if (old.length) this.add('sta1', (s) => standing(F.suit, F.grey, false, s), old, light, r, [1, -1]); const half = women.length >> 1; if (half) this.add('sta2', () => standing(F.red, F.blond, true, 0), women.slice(0, half), light, r, [0]); if (women.length > half) this.add('sta3', () => standing(F.green, F.dark, true, 0), women.slice(half), light, r, [0]);
     };
     put(B, [[-6.6, 25.4, 3], [-3.2, 28.6, 3], [2.4, 23.6, 2], [4.4, 25.6, 3], [6.4, 28.2, 2], [-1.6, 26.0, 2]], [[0, 22.6], [0, 20.4], [r.next() < 0.5 ? -10.8 : 10.8, 20.2]], [0, B + 1.5, 25.5]); put(C, [[-6.8, 23.6, 2], [-1.6, 25.6, 3], [4.6, 24.2, 3], [6.6, 24.8, 2]], [[0.2, 22.6], [0, 20.0], [0, 16.2]], [0, C + 1.5, 25]);
   }
@@ -94,6 +101,8 @@ export class Crowd {
     if (t < CUE.curtain + 3) return [side * (3.1 + (i % 4) * 0.5), -3.2 - (i >> 1) * 0.55, -side * Math.PI / 2.4, true]; return [-4.1 + i * 0.547, -1.75 - (i % 2) * 0.35, Math.PI, true];
   }
   private step(w: Walker, x: number, z: number, yaw: number, v: number, dt: number) { const dx = x - w.x, dz = z - w.z, L = Math.hypot(dx, dz), s = Math.min(L, v * dt); if (L > 1e-4) { w.x += dx / L * s; w.z += dz / L * s; } w.speed = s / dt; w.phase += s * 4.4; const to = L > 0.5 ? Math.atan2(-dx, -dz) : yaw; w.yaw = wrap(w.yaw + wrap(to - w.yaw) * Math.min(1, dt * 5)); }
+  /** The evening has jumped ahead: whoever was on his way out is gone. */
+  skip() { for (const q of this.guests) if (this.g.time > q.at + 20) q.w.gone = true; for (const w of this.masks) w.gone = true; }
   private tick(dt: number) {
     const g = this.g, t = g.time, p = g.player.pos, bow = t > CUE.curtain + 12 && t < CUE.calls ? Math.max(0, Math.sin((t - CUE.curtain) * 0.9)) : 0; let any = false;
     this.masks.forEach((w, i) => { const [x, z, yaw, here] = this.wish(w, i); if (!here) { if (!w.gone && Math.hypot(w.x - x, w.z - z) > 0.3) this.step(w, x, z, yaw, 1.5, dt); else w.gone = true; } else { if (w.gone) { w.gone = false; w.x = i % 2 ? 8.6 : -8.6; w.z = -9.4; } this.step(w, x, z, yaw, 2.3, dt); } if (!w.gone) any = true; });

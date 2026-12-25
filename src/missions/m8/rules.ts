@@ -1,5 +1,6 @@
 /** Wheels, levers, gauges, doors and the way out: everything a hand or the water can change. State lives in g.vars. */
 import * as THREE from 'three';
+import { castOff } from './end';
 import { DT, type Game } from '../../game';
 import { CELLS, GATES, LAKE_HIGH, LAKE_LOW, LAUNCH, OUTLET, RATE, WHEELS, Y, type Mark, type WheelId } from './plan';
 import type { Water } from './water';
@@ -56,8 +57,8 @@ export function rules(g: Game, w: Water, pp: People) {
     if (!g.isDone('kill') || !v.out) { g.note('Everybody hears the gates. First the prisoners and the colonel.'); return; } if ((v.lake as number) < 9) { g.note('There is no water behind the gates. Close the bottom outlet and let the lake rise.'); return; }
     v.gates = 0.01; g.complete('gates'); g.sound('metal_groan', [19, 9, -2.4], 1.4, { ref: 12 }); g.loop('amb_rain_heavy', [19, 8.5, 0], 1.6, { r: 40, ref: 8, rate: 0.6 }); g.noise(new THREE.Vector3(19, 9, -2), 30, 'odd'); g.note('The gates are open. The launch floats. Down the catwalk stairs and aboard.'); const i = g.get('ibarra')!; g.after(0.3, () => { if (!i.dead && i.mode !== 'alert') { i.d.route = [{ p: i.pos.toArray() as [number, number, number], wait: 9999, yaw: 180 }]; i.stop = 0; i.resume(); g.say(i, 'guard_notice', 1); } }); g.after(2.6, () => { if (i.dead || i.mode === 'alert' || i.pos.x < 14.9) return; g.say(i, 'guard_pain', 0.7); i.d.route = [{ p: 'ibarra2', wait: 9999, pose: 'cower', run: true }]; i.stop = 0; i.resume(); }); /* he stands on the footbridge under the spillway: he runs for the bank and holds on */ } });
   const boat = L.dyn.launch, gate = [L.dyn.gate0, L.dyn.gate1];
-  g.every(DT, () => { const q = v.gates as number; if (!q) return; for (const m of gate) if (m) m.position.y = 8 + Math.min(1, q / 0.95) * 2.4; if (boat) { boat.position.y = LAUNCH[1] + Math.max(0, q - 0.3); boat.rotation.z = Math.sin(g.time * 1.7) * 0.03 * q; } });
-  g.interact({ id: 'launch', pos: [LAUNCH[0] - 0.8, LAUNCH[1] + 1.0, LAUNCH[2] + 0.2], r: 1.3, once: false, hold: 0.8, los: false, when: () => !g.over, word: () => ((v.gates as number) > 0.6 ? 'cast off' : 'the launch lies dry'), use: () => { if ((v.gates as number) > 0.6) g.win('Down the spillway with the flood.'); else g.note('She lies dry on the apron. The gates have to be open, and the levers for that are in the gatehouse.'); } });
+  g.every(DT, () => { const q = v.gates as number; if (!q) return; for (const m of gate) if (m) m.position.y = 8 + Math.min(1, q / 0.95) * 2.4; if (boat && !v.cast) { boat.position.y = LAUNCH[1] + Math.max(0, q - 0.3); boat.rotation.z = Math.sin(g.time * 1.7) * 0.03 * q; } });
+  g.interact({ id: 'launch', pos: [LAUNCH[0] - 0.8, LAUNCH[1] + 1.0, LAUNCH[2] + 0.2], r: 1.3, once: false, hold: 0.8, los: false, when: () => !g.done, word: () => ((v.gates as number) > 0.6 ? 'cast off' : 'the launch lies dry'), use: () => { if ((v.gates as number) > 0.6) castOff(g, 'Down the spillway with the flood.'); else g.note('She lies dry on the apron. The gates have to be open, and the levers for that are in the gatehouse.'); } });
 
   // ---- alarm: while there are people in the cells the control room uses the water
   g.on('alarm', () => { if (v.out) return; g.after(20, () => { if (g.over || v.out || g.get('paz')!.dead || (v.level as number) > 7) return; setGoal(7, 'control'); v.flooded = true; g.note('The control room is flooding the cells. At 4 metres they fill. A wheel can bring the water down again.'); }); });

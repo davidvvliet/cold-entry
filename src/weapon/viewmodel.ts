@@ -441,6 +441,9 @@ export class ViewModel {
     for (const q of this.puffs) { q.t += dt; const k = q.t / q.life; q.m.visible = k < 1; if (k >= 1) continue; q.v.multiplyScalar(Math.exp(-dt * 2.2)); q.v.y += dt * 0.035; q.p.addScaledVector(q.v, dt); q.m.position.copy(q.p); q.m.scale.setScalar(q.s + q.g * Math.sqrt(k)); q.m.rotation.z += dt * 0.4; (q.m.material as PsMaterial).uniforms.uOpacity.value = q.a * (1 - k) * Math.min(1, k * 7); }
   }
 
+  /** What only this one has: the other shapes are shared by every mission. */
+  dispose() { for (const q of this.puffs) { q.m.geometry.dispose(); (q.m.material as THREE.Material).dispose(); } this.book.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); for (const m of [...this.bookMats, this.page]) m.dispose(); }
+
   // ---------------------------------------------------------------- notebook
   private bookFrame(k: number): Fr { const e = sm(k); return fr(mixN(-0.12, -0.012, e) + this.ix.x * 0.1, mixN(-0.3, -0.008, e) + Math.sin(this.time * 1.55) * 0.0012, mixN(-0.2, -0.212, e), mixN(-70, -9, e), mixN(25, 4, e), mixN(20, 2, e)); }
   private bookHand(k: number): Fr { return mul(this.bookFrame(k), axes(new V(-0.03, -0.158, -0.03), [0.12, 0.99, 0.0], [-0.12, 0.0, -0.99])); }

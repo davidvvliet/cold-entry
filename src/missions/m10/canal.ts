@@ -6,7 +6,8 @@ import type { LevelBuilder } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
 import { T, X } from './kit';
 
-const STONE = T('istria', 'marble_wall'), LIT = T('canal_window_lit', 'stained_glass') + '#glow0.85', OFF = T('canal_window', 'glass_dark'), SHUT = T('canal_shutter', 'castle_wood_c'), LEAD = 'hull_black', IRON = 'suit_black', RED = T('canal_red', 'plaster_cracked_b'), OCHRE = T('canal_ochre', 'plaster_cracked'), ROSE = T('canal_rose', 'plaster_cracked_c');
+export const LIT = T('canal_window_lit', 'stained_glass') + '#glow0.85';
+const STONE = T('istria', 'marble_wall'), OFF = T('canal_window', 'glass_dark'), SHUT = T('canal_shutter', 'castle_wood_c'), LEAD = 'hull_black', IRON = 'suit_black', RED = T('canal_red', 'plaster_cracked_b'), OCHRE = T('canal_ochre', 'plaster_cracked'), ROSE = T('canal_rose', 'plaster_cracked_c');
 /** Water line, and the theatre's outer wall. */
 export const WL = -1.8, FZ = -24.6;
 /** Middle of the boatmen's door; the landing steps lie this far to both sides of the gate. */
@@ -14,18 +15,21 @@ export const DOOR = -12.0, LAND = 5.5;
 /** Lit windows and lamps, for the water (shine.ts): place, width, strength. Written down while the houses are built. */
 export interface Gleam { x: number; y: number; z: number; w: number; k: number }
 export const LIGHTS: Gleam[] = [];
+/** The same windows for the realistic picture (hdrooms.ts): foot of the pane in the middle, which way it looks, size, with an arch above or not. */
+export interface Lit { at: V3; yaw: number; w: number; h: number; arch: boolean }
+export const PANES: Lit[] = [];
 /** The two lamps on the theatre's wall, foot of the glass. */
 export const LANTERNS: V3[] = [[-11.1, 0.3, FZ - 0.8], [-1.9, 0.3, FZ - 0.8]];
 
 export function canal(b: LevelBuilder) {
-  const d = b.detail; LIGHTS.length = 0; let turned = false; const gleam = (x: number, y: number, z: number, w: number) => { LIGHTS.push(turned ? { x: 20 - z, y, z: x - 33, w, k: 1 } : { x, y, z, w, k: 1 }); };
+  const d = b.detail; LIGHTS.length = PANES.length = 0; let turned = 0; const gleam = (x: number, y: number, z: number, w: number) => { LIGHTS.push(turned > 0 ? { x: 20 - z, y, z: x - 33, w, k: 1 } : turned < 0 ? { x: z - 39.7, y, z: -33 - x, w, k: 1 } : { x, y, z, w, k: 1 }); };
   /** A wall seen from outside. `s` 1: looks to +Z, -1: to -Z. Everything on it is laid out in its own coordinates: u to the right as one looks at it, v up, w out of the wall. */
   const wall = (x: number, z: number, s: 1 | -1, fn: () => void) => d.at([x, 0, z], [0, s > 0 ? 0 : Math.PI, 0], fn);
   const box = (m: string, u: number, v: number, w: number, W: number, H: number, D: number) => d.box(m, [W, H, D], [u, v + H / 2, w + D / 2], { skip: 'nz', tess: 2.5 });
   const pane = (m: string, u: number, v: number, W: number, H: number, w: number) => d.quad(m, [u - W / 2, v, w], [u + W / 2, v, w], [u + W / 2, v + H, w], [u - W / 2, v + H, w], { uv: [[0, 0], [1, 0], [1, 1], [0, 1]], tess: 3 });
   /** A window 18 cm deep in its wall: sill on brackets, jambs, lintel or arch, shutters folded back. */
   const window_ = (u: number, v: number, W: number, H: number, o: { lit?: boolean; arch?: boolean; shut?: boolean; balcony?: boolean } = {}) => {
-    pane(o.lit ? LIT : OFF, u, v, W, H, 0.012); for (const q of [-1, 1]) box(STONE, u + q * (W / 2 + 0.08), v - 0.02, 0, 0.16, H + 0.04, 0.17); box(STONE, u, v - 0.16, 0, W + 0.5, 0.14, 0.26); for (const q of [-1, 1]) box(STONE, u + q * (W / 2), v - 0.36, 0, 0.12, 0.2, 0.16);
+    const i0 = d.parts.get(LIT)?.pos.length ?? 0; pane(o.lit ? LIT : OFF, u, v, W, H, 0.012); if (o.lit) { const q0 = d.part(LIT), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = i0; i < q0.pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], q0.pos[i]); hi[i % 3] = Math.max(hi[i % 3], q0.pos[i]); } PANES.push({ at: [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2], yaw: Math.atan2(q0.nor[i0], q0.nor[i0 + 2]), w: W, h: H, arch: !!o.arch }); } for (const q of [-1, 1]) box(STONE, u + q * (W / 2 + 0.08), v - 0.02, 0, 0.16, H + 0.04, 0.17); box(STONE, u, v - 0.16, 0, W + 0.5, 0.14, 0.26); for (const q of [-1, 1]) box(STONE, u + q * (W / 2), v - 0.36, 0, 0.12, 0.2, 0.16);
     if (o.arch) { const n = 7, R = W / 2 + 0.08; for (let i = 0; i < n; i++) { const a = Math.PI * i / n, c = Math.PI * (i + 1) / n, P = (r: number, t: number, w: number): V3 => [u + Math.cos(t) * r, v + H + Math.sin(t) * r * 1.15, w]; d.quad(STONE, P(R + 0.08, a, 0.17), P(R + 0.08, c, 0.17), P(R - 0.08, c, 0.17), P(R - 0.08, a, 0.17)); d.quad(STONE, P(R + 0.08, a, 0), P(R + 0.08, c, 0), P(R + 0.08, c, 0.17), P(R + 0.08, a, 0.17)); d.quad(STONE, P(R - 0.08, c, 0), P(R - 0.08, a, 0), P(R - 0.08, a, 0.17), P(R - 0.08, c, 0.17)); d.quad(o.lit ? LIT : OFF, P(0, a, 0.014), P(R - 0.08, a, 0.014), P(R - 0.08, c, 0.014), P(0, c, 0.014)); } box(STONE, u, v + H + R * 1.15 - 0.06, 0.02, 0.18, 0.3, 0.22); }
     else { box(STONE, u, v + H, 0, W + 0.36, 0.18, 0.2); box(STONE, u, v + H + 0.18, 0, W + 0.5, 0.06, 0.28); }
     if (o.shut) for (const q of [-1, 1]) pane(SHUT, u + q * (W / 2 + 0.16 + W / 4 + 0.02), v, W / 2, H, 0.05);
@@ -53,7 +57,12 @@ export function canal(b: LevelBuilder) {
   // ---- next to the theatre: an old house on the west side, a narrow one on the east side
   house(-30, -17.7, FZ + 0.1, -1, 10.6, OCHRE, { rows: [0.4, 3.6, 7.0], cols: 5, lit: (r, c) => (r === 1 && c === 1) || (r === 2 && c === 3), arch: (r) => r === 1, door: 2 }); house(4.7, 15, FZ + 0.1, -1, 12.6, RED, { deep: 4, rows: [0.4, 3.4, 6.6, 9.8], cols: 4, lit: (r, c) => r === 2 && c === 2, balcony: (r, c) => r === 2 && c === 2, door: 1 }); chimney(-25, 11.4, -21, 1.6, OCHRE); chimney(-20, 11.6, -19, 1.4, OCHRE); chimney(8, 13.4, -22, 1.6, RED);
   // ---- where the canal bends, east: a house across the view
-  turned = true; d.at([20, 0, -33], [0, -Math.PI / 2, 0], () => house(-11, 11, 0, 1, 13.4, OCHRE, { rows: [0.4, 3.6, 7.4, 10.6], cols: 8, lit: (r, c) => (r === 1 && c > 1 && c < 5) || (r === 2 && c === 6), arch: (r) => r === 1, balcony: (r, c) => r === 1 && (c === 2 || c === 4), door: 3 })); turned = false;
+  turned = 1; d.at([20, 0, -33], [0, -Math.PI / 2, 0], () => house(-11, 11, 0, 1, 13.4, OCHRE, { rows: [0.4, 3.6, 7.4, 10.6], cols: 8, lit: (r, c) => (r === 1 && c > 1 && c < 5) || (r === 2 && c === 6), arch: (r) => r === 1, balcony: (r, c) => r === 1 && (c === 2 || c === 4), door: 3 }));
+  // ---- and west, behind the bridge: a tall house on the next bend, the lamp of its landing under the arch
+  turned = -1; d.at([-39.7, 0, -33], [0, Math.PI / 2, 0], () => house(-8.6, 8.6, 0, 1, 14.2, ROSE, { rows: [0.4, 3.6, 7.6, 11.0], cols: 6, lit: (r, c) => (r === 1 && (c === 1 || c === 2)) || (r === 2 && c === 4) || (r === 3 && c === 2), arch: (r) => r === 1 || r === 2, balcony: (r, c) => r === 1 && c === 2, door: 4 })); turned = 0; chimney(-44, 15.4, -30, 1.7, ROSE); chimney(-43.6, 15.4, -37, 1.5, ROSE);
+  // the two flanks along the side canal: nobody built a whole wall without a window
+  const flank = (x: number, z: number, s: 1 | -1, W: number, h: number, rows: number[], on: number) => d.at([x, 0, z], [0, s * Math.PI / 2, 0], () => { box(STONE, 0, WL - 0.6, 0, W, 1.7, 0.1); for (const [r, v] of rows.entries()) { if (r) box(STONE, 0, v - 0.62, 0, W, 0.12, 0.1); for (const [c, u] of [-W * 0.3, 0, W * 0.3].entries()) window_(u, v, r ? 0.9 : 0.7, r ? 1.6 : 1.0, { lit: r * 3 + c === on, shut: r > 0 }); } box(STONE, 0, h - 0.3, 0, W, 0.16, 0.24); });
+  flank(-9.4, -44.7, -1, 8.6, 9.8, [0.5, 3.5, 7.0], 4); flank(-13.2, -45.4, 1, 8.6, 15.6, [0.5, 3.4, 6.8, 9.8, 12.8], 5);
   // ---- the bridge over the west end: one low arch of brick with a stone rail
   { const x0 = -35.5, x1 = -31.8, n = 10, zA = -40.2, zB = -24.6, top = (t: number) => 0.3 + Math.sin(Math.PI * t) * 1.9, und = (t: number) => -1.7 + Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.76))) * 3.0, Z = (t: number) => zA + (zB - zA) * t; for (let i = 0; i < n; i++) { const t = i / n, q = (i + 1) / n; d.quad('brick_c', [x1, und(q), Z(q)], [x1, und(t), Z(t)], [x1, top(t), Z(t)], [x1, top(q), Z(q)]); d.quad('brick_c', [x0, und(t), Z(t)], [x1, und(t), Z(t)], [x1, und(q), Z(q)], [x0, und(q), Z(q)]); d.quad(X.quay, [x0, top(q), Z(q)], [x1, top(q), Z(q)], [x1, top(t), Z(t)], [x0, top(t), Z(t)]); d.quad(STONE, [x1 + 0.04, top(q) - 0.12, Z(q)], [x1 + 0.04, top(t) - 0.12, Z(t)], [x1 + 0.04, top(t) + 0.06, Z(t)], [x1 + 0.04, top(q) + 0.06, Z(q)]); d.tube(IRON, [[x1 - 0.05, top(t) + 0.95, Z(t)], [x1 - 0.05, top(q) + 0.95, Z(q)]], 0.03, { seg: 5 }); for (let k = 0; k < 6; k++) { const m = t + (q - t) * k / 6; d.cyl(IRON, 0.011, 0.011, 0.95, [x1 - 0.05, top(m) + 0.47, Z(m)], { seg: 4, caps: false }); } } }
   // ---- the theatre's front on the water

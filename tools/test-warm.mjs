@@ -1,11 +1,11 @@
 // What is made for the first time while playing? After loading, no pipeline and hardly any draw object may be new.
-//   node tools/test-warm.mjs [mission] [route] [game seconds] ["x,y,z,yaw;x,y,z,yaw"]   The last: no robot, the player is carried along these eye points in that time, for places no route leads through (ducts).
+//   node tools/test-warm.mjs [mission] [route, "" = the robot's own] [game seconds] ["x,y,z,yaw;x,y,z,yaw"]   The last: no robot, the player is carried along these eye points in that time, for places no route leads through (ducts).
 import { chromium } from 'playwright';
 import { slot } from './slot.mjs';
-const [id = 'm2_thunder', route = 'ghost', max = '120', walk = ''] = process.argv.slice(2), port = process.env.PORT ?? 5200; await slot('browser', 2);
+const [id = 'm2_thunder', route = '', max = '120', walk = ''] = process.argv.slice(2), port = process.env.PORT ?? 5200; await slot('browser', 2);
 const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--mute-audio'] });
 try {
-  const pg = await br.newPage({ viewport: { width: 960, height: 540 } }); pg.on('pageerror', (e) => console.log(String(e))); await pg.goto(`http://localhost:${port}/cold-entry/?auto=${id}&manual=1&classic=1&route=${route}`); await pg.waitForFunction('window.ready', null, { timeout: 120000 });
+  const pg = await br.newPage({ viewport: { width: 960, height: 540 } }); pg.on('pageerror', (e) => console.log(String(e))); await pg.goto(`http://localhost:${port}/cold-entry/?auto=${id}&manual=1&classic=1${route ? `&route=${route}` : ''}`); await pg.waitForFunction('window.ready', null, { timeout: 120000 });
   const r = await pg.evaluate(async ({ max, walk }) => {
     const { Bot } = await import('/cold-entry/src/bot.ts'), { game: g, pipe, picture, setPicture, DT } = window.ce; picture.instant = true; const t0 = performance.now(); await setPicture('real'); const load = performance.now() - t0;
     const R = pipe.real, N = R.r._nodes, dev = R.r.backend.device, objs = [], pipes = []; g.noGun = g.paused = false; let frame = 0;

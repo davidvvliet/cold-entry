@@ -335,6 +335,22 @@ CC0 1.0, through FSD50K.
 
 ## Synthesised, no recording
 
-casing_carpet, casing_snow, bullet_whizz, power_arc, keypad_bad, blood_drip, selcall_1, selcall_2, selcall_3, selcall_4, selcall_5, steam_burst, dog_pant, cork_pop, wine_pour, emergency_hum, welder, gramophone_waltz, train_whistle, door_bell, music_bed_low, music_bed_mid, music_bed_high, music_menu, music_spotted, music_alarm, music_complete, music_failed.
+casing_carpet, casing_snow, bullet_whizz, power_arc, keypad_bad, blood_drip, selcall_1, selcall_2, selcall_3, selcall_4, selcall_5, steam_burst, dog_pant, cork_pop, wine_pour, emergency_hum, welder, gramophone_waltz, train_whistle, door_bell, music_bed_low, music_bed_mid, music_bed_high, music_menu, music_spotted, music_alarm, music_complete, music_failed, crowd_applause, opera_tuning, opera_storm, opera_aria, opera_change, opera_ball, opera_roll, opera_finale.
+
+`crowd_applause` is made here by `tools/audio/r_opera.py`: some 170 pairs of hands, each clapping in its own time and tone, in a plain model of the hall.
+
+The opera of `m10_thirdact` (`opera_*`) is original too. `tools/audio/r_score.py` holds it as written notes and plays them on synthesised strings, harp, wood, brass, timpani, and two singers made of glottal harmonics and formants:
+
+| Piece | When | What |
+|---|---|---|
+| opera_tuning | end of the interval | the oboe gives the A, the orchestra takes it |
+| opera_storm | act three to the blackout | D minor, 28 bars, tremolo strings, the tenor against them |
+| opera_aria | after the dark | D major, six slow bars, harp and soprano; the applause falls into her last note |
+| opera_change | change of scene | the waltz to come, plucked and far away |
+| opera_ball | masked ball | a waltz in D minor and F major, forty bars |
+| opera_roll | the tenor aims | timpani and rising strings, broken off by the shot |
+| opera_finale | to the curtain | D major, thirteen bars |
+
+It was checked by numbers and spectrograms only (length, level against applause, thunder, steps and words, keys, seams of the loops).
 
 The score (`music_*`) and the gramophone waltz are original and rendered by `tools/audio/r_music.py` and `r_amb.py`.
