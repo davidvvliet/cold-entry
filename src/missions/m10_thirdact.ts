@@ -12,7 +12,7 @@ import { lamps } from './m10/lamps';
 import { marks, people } from './m10/people';
 import { Rules } from './m10/rules';
 export { bot } from './m10/bot';
-export const ROUTES = ['pistol', 'sun'];
+export const ROUTES = ['pistol', 'bow', 'sun', 'shot'];
 
 export const info: MissionInfo = {
   id: 'm10_thirdact', order: 10, title: 'THE THIRD ACT', place: 'Teatro San Zenobio, Venice', date: 'Carnival, 11 February 1986, 22:59', line: 'Two thousand people will see you. Make sure that none of them looks twice.',

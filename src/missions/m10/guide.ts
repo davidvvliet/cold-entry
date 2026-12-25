@@ -15,6 +15,6 @@ export function guide(g: Game, r: Rules) {
       if (t < CUE.zen) return `Zen is loading the pistol now. At ${clock(CUE.zen)} he goes to smoke; then it lies alone on the prop table, east side of the stage.`;
       if (t < CUE.take) return 'Zen is smoking in the dock. The pistol lies on the prop table, east side of the stage. Load it with your own rounds.'; return 'The tenor has the pistol. Over the throne hangs a gilded sun; its line is made fast in the west gallery, up the back stair.';
     }
-    if (on === 'waiter') return v.dosed ? (v.tray ? 'Bring him the glass.' : 'Take the tray.') : 'The tray stands in the serving room, up the waiters\' stair. Put the drops in a glass.'; if (on === 'domino' && t < CUE.change) return 'As a guest you may go to foyer, salon and boxes. Backstage you need an overall.'; return null;
+    if (on === 'waiter') return v.served !== undefined ? 'He has his glass. Out of the box now, at a walk. It takes three quarters of a minute.' : v.dosed ? (v.tray ? 'Bring him the glass.' : 'Take the tray.') : 'The tray stands in the serving room, up the waiters\' stair. Put the drops in a glass.'; if (on === 'domino' && t < CUE.change) return 'As a guest you may go to foyer, salon and boxes. Backstage you need an overall.'; return null;
   });
 }

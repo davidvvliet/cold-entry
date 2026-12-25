@@ -1,7 +1,7 @@
-// Every 1/30 s of a movement, from the player's eye and from beside the hands, on two sheets. PORT=5201 node tools/strip-hands.mjs <out without ending> '{"do":"inspect"}' <from> <to> [--hd] [--fov 95] [--side turn,height,metres,x,y,z,fov] [--cols 6] [--per 30] [--w 320]
+// Every 1/30 s of a movement, from the player's eye and from beside the hands, on two sheets. PORT=5201 node tools/strip-hands.mjs <out without ending> '{"do":"inspect"}' <from> <to> [--hd] [--fov 95] [--side turn,height,metres,x,y,z,fov] [--at 0.1,0.2 these moments only] [--cols 6] [--per 30] [--w 320]
 import { chromium } from 'playwright'; import sharp from 'sharp'; import { slot } from './slot.mjs';
 const a = process.argv.slice(2), opt = (n, d) => (a.includes('--' + n) ? a[a.indexOf('--' + n) + 1] : d), hd = a.includes('--hd'), [out, what, from, to] = a, W = +opt('w', 320), H = Math.round(W * 9 / 16), cols = +opt('cols', 6), per = +opt('per', 30), ask = JSON.parse(what);
-const side = opt('side', '-1.15,0.12,0.75,-0.03,-0.06,-0.32,34').split(',').map(Number), at = []; for (let k = 0; +from + k / per <= +to + 1e-6; k++) at.push(+from + k / per);
+const side = opt('side', '-1.15,0.12,0.75,-0.03,-0.06,-0.32,34').split(',').map(Number), at = opt('at') ? opt('at').split(',').map(Number) : []; if (!at.length) for (let k = 0; +from + k / per <= +to + 1e-6; k++) at.push(+from + k / per);
 await slot('browser', 2); const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 try {
   const pg = await br.newPage({ viewport: { width: Math.max(480, W), height: Math.max(270, H) } }); pg.on('pageerror', (e) => console.log('[pageerror]', e.message)); await pg.goto(`http://localhost:${process.env.PORT ?? 5199}/cold-entry/gun-test.html?bare${hd ? '&hd' : '&look=' + opt('look', 'crisp')}${opt('light') ? '&light=' + opt('light') : ''}`); await pg.waitForFunction('window.ready', null, { timeout: 90000 });

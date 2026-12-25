@@ -51,11 +51,11 @@ export function digit(pz: HandPose, f: number): Bone[] {
 export const UV = { finger: (f: number) => ({ x: f * 0.125, y: 0, w: 0.125, h: 0.34 }), palm: { x: 0, y: 0.35, w: 0.6, h: 0.45 }, sleeve: { x: 0.64, y: 0, w: 0.36, h: 0.9 } };
 export const HANDS_TEX = '../models/hands';
 let GM: PsMaterial | undefined, SM: PsMaterial | undefined;
-export const gloveMat = (): PsMaterial => (GM ??= materialFromKey(HANDS_TEX + '#spec0.3', 'dynamic'));
+export const gloveMat = (): PsMaterial => (GM ??= materialFromKey(HANDS_TEX + '#spec0.2', 'dynamic'));
 export const sleeveMat = (): PsMaterial => (SM ??= materialFromKey(HANDS_TEX, 'dynamic'));
 /** What he wears on hands and arms: his own kit; a blue overall and bare hands; a black tailcoat with a white cuff and bare hands; a waiter's white jacket and gloves; a black cloak and black gloves. */
 export type Dress = 'kit' | 'overall' | 'tails' | 'waiter' | 'cloak';
-export function dress(d: Dress) { const t = texture(HANDS_TEX + (d === 'kit' ? '' : '_' + d)); gloveMat().uniforms.map.value = sleeveMat().uniforms.map.value = t; gloveMat().uniforms.uSpec.value = { kit: 0.3, overall: 0.12, tails: 0.12, waiter: 0, cloak: 0.35 }[d]; }
+export function dress(d: Dress) { const t = texture(HANDS_TEX + (d === 'kit' ? '' : '_' + d)); gloveMat().uniforms.map.value = sleeveMat().uniforms.map.value = t; gloveMat().uniforms.uSpec.value = { kit: 0.2, overall: 0.12, tails: 0.12, waiter: 0, cloak: 0.35 }[d]; }
 
 class Skin {
   pos: number[] = []; uv: number[] = []; idx: number[] = []; same: number[] = [];
@@ -108,13 +108,14 @@ export class HandMesh {
       const joint = (p: Bone, q: Bone, r: number, bump: number) => { const n = mid(p.n, q.n), co = Math.max(0.5, p.n[0] * n[0] + p.n[1] * n[1] + p.n[2] * n[2]), k = Math.min(1.16, 1 / co); return ring(add(q.p, n, bump), q.s, n, r, r * k * 0.97); };
       if (!th) {
         const pal: Bone = { ...a, d: [0, 0, -1], n: [0, 1, 0], s: [1, 0, 0] };
-        rs.push(ring(add(a.p, [0, -1, 13]), pal.s, pal.n, R * 0.92, R * 0.9), joint(pal, a, R, 0.9));
+        rs.push(ring(add(a.p, [0, -0.6, 19]), pal.s, pal.n, R * 0.95, R * 0.98), joint(pal, a, R, 0.9));
         rs.push(ring(add(a.p, a.d, a.len * 0.52), a.s, a.n, R * 0.93, R * 0.93), joint(a, b, R * 0.95, 0.7));
       } else {
         rs.push(ring(add(a.p, a.d, -4), a.s, a.n, R * 1.25, R * 1.1), ring(add(a.p, a.d, a.len * 0.55), a.s, a.n, R * 1.22, R * 1.12), joint(a, b, R * 1.02, 0.8), ring(add(b.p, b.d, b.len * 0.5), b.s, b.n, R * 0.95, R * 0.92));
       }
       rs.push(...(th ? [joint(b, c, R * 0.94, 0.6)] : [ring(add(b.p, b.d, b.len * 0.5), b.s, b.n, R * 0.88, R * 0.86), joint(b, c, R * 0.87, 0.4)]));
       rs.push(ring(add(add(c.p, c.d, c.len * 0.5), c.n, -0.4), c.s, c.n, R * (th ? 0.93 : 0.85), R * (th ? 0.82 : 0.8)), ring(add(add(c.p, c.d, c.len * 0.87), c.n, -1), c.s, c.n, R * 0.6, R * 0.54));
+      // back of the hand ends behind the knuckles, so that they stay round when the fingers bend
       const u = UV.finger(f), vs = th ? [0, 0.22, 0.42, 0.55, 0.68, 0.84, 0.96] : [0, 0.1, 0.29, 0.47, 0.6, 0.72, 0.85, 0.96];
       const g = grid(rs, SEG, s, (i, k) => [u.x + u.w * (0.03 + 0.94 * k / SEG), u.y + u.h * (0.02 + 0.94 * vs[i])]);
       cap(s, g, rs.length - 1, SEG, add(add(c.p, c.d, c.len), c.n, -1.6), [u.x + u.w / 2, u.y + u.h * 0.985]);
@@ -128,17 +129,18 @@ export class HandMesh {
       if (arc) { const w = x / hw; q[2] += arc * (w > 0 ? w * w * 11 : w * w * 2); q[1] -= arc * w * w * 3; } return q;
     });
     const X: V = [1, 0, 0], Y: V = [0, 1, 0], O: V = [0, 0, 0];
-    const P = [pr(add(O, F, 52), wx, wy, 35, 29, 27), pr(add(O, F, 26), wx, wy, 31, 24, 22), pr([0, 0, 2], mx, my, 29, 20, 19), pr([0, 0, -30], X, Y, 36, 16.5, 18, 0.2), pr([-0.5, 0, -64], X, Y, 42.5, 15, 16, 0.6), pr([-0.5, 1, -90], X, Y, 42, 11.5, 11.5, 1), pr([-0.5, 0, -100], X, Y, 38.5, 6, 7.5, 1)];
+    const P = [pr(add(O, F, 52), wx, wy, 35, 29, 27), pr(add(O, F, 26), wx, wy, 31, 24, 22), pr([0, 0, 2], mx, my, 29, 20, 19), pr([0, 0, -30], X, Y, 36, 16.5, 18, 0.2), pr([-0.5, 0, -64], X, Y, 42.5, 15, 16, 0.6), pr([-0.5, 0.6, -83], X, Y, 41.5, 11, 12.5, 1), pr([-0.5, 0, -94], X, Y, 37, 4, 8, 1)];
     const u = UV.palm, vs = [0, 0.17, 0.34, 0.55, 0.78, 0.94, 1];
     const g = grid(P, PSEG, s, (i, k) => [u.x + u.w * (0.01 + 0.98 * k / PSEG), u.y + u.h * (0.01 + 0.97 * vs[i])]);
-    cap(s, g, P.length - 1, PSEG, [-0.5, -1, -102], [u.x + u.w * 0.75, u.y + u.h * 0.985]);
-    // web of skin between thumb and first finger
-    const t = digit(pz, 4), T1 = add(add(t[0].p, t[0].d, t[0].len * 0.96), t[0].n, -1), up = nrm(add(t[0].n, Y, 1.2)), W: V[][] = [], B1: V = [-41.5, 0.5, -96], Cp: V = [-40, -2.5, -58];
-    for (let i = 0; i < 4; i++) { // the free edge sags between the two knuckles
-      const k = i / 3, e: V = [-25, -0.5, -32 - 21 * i], q = [0, 1, 2].map((j) => T1[j] * (1 - k) ** 2 + 2 * Cp[j] * k * (1 - k) + B1[j] * k * k) as V, th = 13.5 - 2.5 * k; W.push([add(e, Y, th), add(q, up, 6.5 + k * 1.2), add(q, up, -6.5), add(e, Y, -th)]);
+    cap(s, g, P.length - 1, PSEG, [-0.5, -1.5, -96], [u.x + u.w * 0.75, u.y + u.h * 0.985]);
+    // web of skin between thumb and first finger: it comes out of the inside of the palm, never along its surface, and is closed at the root of the thumb
+    const t = digit(pz, 4), T1 = add(add(t[0].p, t[0].d, t[0].len * 0.96), t[0].n, -1), up = nrm(add(t[0].n, Y, 1.2)), W: V[][] = [], B1: V = [-37, 0.5, -97], Cp: V = [-40, -2.5, -58];
+    for (let i = 0; i < 7; i++) { // first along the thumb, then the free edge sags between the two knuckles
+      const k = Math.max(0, i - 2) / 4, e: V = [-13, 0, -12 - 13 * i], q = i < 2 ? add(t[0].p, t[0].d, t[0].len * (0.1 + 0.45 * i)) : [0, 1, 2].map((j) => T1[j] * (1 - k) ** 2 + 2 * Cp[j] * k * (1 - k) + B1[j] * k * k) as V, h = i < 2 ? 11 : 9 - 2 * k, m = add([0, 1, 2].map((j) => (e[j] + q[j]) / 2) as V, up, 0.6);
+      W.push([add(e, Y, 9), add(m, up, h + 1), add(q, up, h - 1.5), add(q, up, -h + 1.5), add(m, up, -h - 1), add(e, Y, -9)]);
     }
-    const wb = grid(W, 4, s, (i, k) => [u.x + u.w * (0.42 + 0.03 * k), u.y + u.h * (0.55 + 0.08 * i)]);
-    if (first) { const a = wb + 3 * 5; if (!L) s.idx.push(a, a + 3, a + 2, a, a + 2, a + 1); else s.idx.push(a, a + 2, a + 3, a, a + 1, a + 2); }
+    const wb = grid(W, 6, s, (i, k) => [u.x + u.w * (0.42 + 0.02 * k), u.y + u.h * (0.55 + 0.04 * i)]);
+    if (first) for (const [r, f] of [[0, 1], [6, 0]] as const) { const a = wb + r * 7; for (let k = 1; k < 5; k++) if (L === !!f) s.idx.push(a, a + k, a + k + 1); else s.idx.push(a, a + k + 1, a + k); }
     this.nor = normals(s, first ? undefined : this.nor);
 
     // sleeve: heavy cloth, bunched at the cuff

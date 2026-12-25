@@ -47,7 +47,7 @@ test('press check changes nothing', () => { const r = new Rig(opts()); r.tap({ c
 for (const j of ['stovepipe', 'dud', 'ftf'] as Jam[]) for (const [how, c, i] of [['standing', {}, {}], ['running', { speed: 4 }, {}], ['crouched and aiming', { crouched: true }, { ads: true }], ['trigger held', {}, { fireHeld: true }]] as [string, Partial<PistolContext>, Partial<PistolInput>][]) test(`${j}: one press of X clears it, ${how}`, () => {
   const r = new Rig(opts({ jams: 0 })); r.p.force(j); assert.equal(r.p.roundsTotal, r.start);
   r.tap({ firePressed: true }, 0.2); assert.equal(r.fired, 0, 'jammed gun does not fire'); assert.equal(r.p.state, j);
-  r.step({ rackPressed: true, ...i }, c); r.run(1.3, i, c);
+  r.step({ rackPressed: true, ...i }, c); r.run(1.45, i, c);
   assert.equal(r.p.state, 'ready'); r.tap({ firePressed: true }, 0.3); assert.equal(r.fired, 1);
 });
 test('X always works the slide: ready, twice in a hurry, empty chamber, case left in it, no magazine left', () => {
@@ -126,9 +126,9 @@ test('same seed, same history', () => { assert.equal(fuzz(11, 90).hash, fuzz(11,
 test('slide lock: quiet shots worked by hand, cases kept, nothing lost', () => {
   const r = new Rig(opts({ jams: 9 })); r.tap({ firePressed: true }, 0.3); r.tap({ lockPressed: true }, 0.5); assert.ok(r.p.lockOn);
   for (let k = 0; k < 5; k++) {
-    const n = r.fired, e = r.log.filter((q) => q.type === 'eject').length; r.tap({ firePressed: true }, 0.3); if (r.p.state === 'dud') { r.tap({ rackPressed: true }, 0.8); continue; }
+    const n = r.fired, e = r.log.filter((q) => q.type === 'eject').length; r.tap({ firePressed: true }, 0.3); if (r.p.state === 'dud') { r.tap({ rackPressed: true }, 0.9); continue; }
     assert.equal(r.fired, n + 1); assert.equal(r.p.state, 'spent'); assert.equal(r.p.slide, 0); assert.equal(r.p.hammer, 0);
-    r.tap({ firePressed: true }, 0.2); assert.equal(r.fired, n + 1); r.tap({ rackPressed: true }, 0.8); assert.equal(r.p.state, 'ready'); assert.equal(r.log.filter((q) => q.type === 'eject').length, e); assert.equal(r.p.caught, r.fired - 1);
+    r.tap({ firePressed: true }, 0.2); assert.equal(r.fired, n + 1); r.tap({ rackPressed: true }, 0.9); assert.equal(r.p.state, 'ready'); assert.equal(r.log.filter((q) => q.type === 'eject').length, e); assert.equal(r.p.caught, r.fired - 1);
   }
   const f = r.log.filter((q) => q.type === 'fire'); assert.ok(f[1].type === 'fire' && f[1].loudness < 5); assert.ok(r.log.some((q) => q.type === 'sound' && q.name === 'gun_supp_locked'));
   r.tap({ lockPressed: true }, 0.5); assert.ok(!r.p.lockOn); r.tap({ firePressed: true }, 0.3); assert.notEqual(r.p.state, 'spent');

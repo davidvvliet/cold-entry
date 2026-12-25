@@ -36,7 +36,7 @@ export const T = {
   tac: { stow: 0.78, fresh: 0.98, magIn: 1.42, ready: 1.52, dur: 1.86 },
   emp: { drop: 0.13, fresh: 0.5, magIn: 0.98, slide: 1.27, ready: 1.33, dur: 1.68 },
   chk: { minBack: 0.95, back: 0.42, tail: 0.3 },
-  rack: { grab: 0.15, back: 0.24, rel: 0.31, ready: 0.4, dur: 0.6 },
+  rack: { grab: 0.2, back: 0.3, rel: 0.38, ready: 0.48, dur: 0.8, /** the first of two pulls: the hand stays up */ again: 0.56 },
   rel: { hit: 0.14, ready: 0.2, dur: 0.42 },
   lock: { flip: 0.13, ready: 0.18, dur: 0.36 },
   press: { grab: 0.22, open: 0.34, close: 0.86, ready: 0.92, dur: 1.16 },
@@ -264,7 +264,7 @@ export class Pistol {
 
   protected begin(k: 'reload' | 'rack' | 'check' | 'lock') {
     if (k === 'lock') { if (this.locked || this.jam) { this.snd('gun_dry', 0.2); return; } this.start('slidelock', T.lock.ready, T.lock.dur); return; }
-    if (k === 'rack') { this.locked ? this.start('release', T.rel.ready, T.rel.dur) : this.start('rack', T.rack.ready, T.rack.dur); this.pulls(); this.snd('cloth', 0.35); return; }
+    if (k === 'rack') { this.locked ? this.start('release', T.rel.ready, T.rel.dur) : this.start('rack', T.rack.ready, T.rack.dur); this.pulls(); if (this.action?.pull === 1) this.action.dur = T.rack.again; this.snd('cloth', 0.35); return; }
     if (k === 'check') { this.start('presscheck', T.press.ready, T.press.dur); this.snd('cloth', 0.3); return; }
     const spare = this.bestSpare();
     if (this.magIn === null && spare < 0) return;

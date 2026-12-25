@@ -14,7 +14,7 @@ const cl = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ss = (a: nu
 const mix = (a: C, b: C, t: number): C => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], mul = (c: C, k: number): C => [c[0] * k, c[1] * k, c[2] * k];
 const bump = (x: number, c: number, w: number) => Math.exp(-(((x - c) / w) ** 2));
 
-const LEATHER: C = [0.2, 0.172, 0.15], WORN: C = [0.4, 0.34, 0.285], DARK: C = [0.075, 0.063, 0.056];
+const LEATHER: C = [0.172, 0.15, 0.133], WORN: C = [0.34, 0.295, 0.25], DARK: C = [0.075, 0.063, 0.056];
 function leather(x: number, y: number, s: number): C { // x, y in mm
   const g = fbm(x * 0.55, y * 0.55, s), pore = vn(x * 1.5, y * 1.5, s + 7), big = fbm(x * 0.05, y * 0.05, s + 9);
   // hide creases: thin dark lines where two noises cross
@@ -31,13 +31,13 @@ function finger(f: number, u: number, v: number): C {
   for (const [i, j] of J.entries()) {
     const k = !th && i === 0;
     // back: stretched pale leather over the knuckle with fine wrinkles either side; front: deep folds
-    if (back > 0) { c = mix(c, WORN, 0.42 * bump(cv, j, k ? 0.06 : 0.045) * ss(0.25, 0.9, back) * (0.45 + 0.8 * fbm(x * 0.5, y * 0.5, s + 40))); for (const o of [-0.06, -0.04, 0.042, 0.062]) c = mul(c, 1 - 0.4 * bump(cv + (vn(x * 0.25, i, s) - 0.5) * 0.02, j + o, 0.007) * ss(0.1, 0.8, back)); }
+    if (back > 0) { c = mix(c, WORN, 0.2 * bump(cv, j, k ? 0.06 : 0.045) * ss(0.25, 0.9, back) * (0.45 + 0.8 * fbm(x * 0.5, y * 0.5, s + 40))); for (const o of [-0.06, -0.04, 0.042, 0.062]) c = mul(c, 1 - 0.4 * bump(cv + (vn(x * 0.25, i, s) - 0.5) * 0.02, j + o, 0.007) * ss(0.1, 0.8, back)); }
     else for (const o of [-0.022, 0.0, 0.026]) c = mul(c, 1 - 0.55 * bump(cv + (vn(x * 0.2, i + 5, s) - 0.5) * 0.016, j + o, 0.008) * ss(0, 0.7, -back));
   }
   // side seams, and the shadow between neighbouring fingers
   for (const e of [2, 182, 362]) c = stitch(c, (a - e) / 360 * 62, y);
   const side = Math.abs(Math.cos(a * Math.PI / 180)); c = mul(c, 1 - 0.5 * ss(0.55, 1, side) * (1 - ss(0.15, 0.75, cv)) * (th ? 0.4 : 1));
-  c = mul(c, 0.9 + 0.16 * back); if (cv > 0.8) { c = mix(c, WORN, 0.3 * ss(0.82, 0.95, cv) * ss(-0.2, -0.8, back) * fbm(x, y, s)); const nail = bump(a, 90, 34) * bump(cv, 0.88, 0.06); c = mul(c, 1 + 0.18 * nail); }
+  c = mul(c, 0.9 + 0.16 * back); if (cv > 0.8) { c = mix(c, WORN, 0.15 * ss(0.82, 0.95, cv) * ss(-0.2, -0.8, back) * fbm(x, y, s)); const nail = bump(a, 90, 34) * bump(cv, 0.88, 0.06); c = mul(c, 1 + 0.18 * nail); }
   return c;
 }
 /** u round the hand (0 little-finger edge, .25 back, .5 thumb edge, .75 palm), v cuff to knuckles */

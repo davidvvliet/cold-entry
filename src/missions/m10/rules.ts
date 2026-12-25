@@ -22,7 +22,7 @@ export class Rules {
   rule: Belong; stage: Stagecraft; v: Goals;
   constructor(public g: Game) {
     RULES.set(g, this); if (!g.restoring) stow(g, true); this.v = (g.vars.goals ??= {}) as Goals; this.rule = new Belong(g); this.stage = new Stagecraft(g); const r = this.rule, v = this.v;
-    r.curtainUp = () => this.stage.open; r.tray = () => !!v.tray; r.tampering = () => { const h = (g as unknown as { holding: { id: string } | null }).holding; return !!h && SLY.has(h.id); };
+    r.curtainUp = () => this.stage.open; r.tray = () => !!v.tray || (v.served !== undefined && g.time - v.served < 15); /* he has just served: nobody wonders at a waiter who walks out of the box with empty hands */ r.tampering = () => { const h = (g as unknown as { holding: { id: string } | null }).holding; return !!h && SLY.has(h.id); };
     this.goals(); this.clothes(); this.ways(); this.rest(); this.end();
   }
   get done() { return !!this.v.how; }

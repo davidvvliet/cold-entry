@@ -62,6 +62,8 @@ export class PistolModel {
   setSlideStop(up: number) { this.parts.slidestop.rotation.x = -up * 0.14; }
   /** 1: nose of the lock up in the slide. */
   setLock(on: number) { this.parts.lock.rotation.x = 0.34 * (1 - on); }
+  /** 1: turned up, on */
+  setSafety(on: number) { this.parts.safety.rotation.x = on * 0.3; }
   /** null: no magazine shown. */
   setMag(n: number | null) { this.parts.mag.visible = n !== null; this.parts.nextRound.visible = !!n; this.magHoles.forEach((h, k) => { h.visible = (n ?? 0) > 12 - k; }); }
   setChamber(c: 'live' | 'case' | null) { this.parts.round.visible = c === 'live'; this.parts.case.visible = c === 'case'; }
