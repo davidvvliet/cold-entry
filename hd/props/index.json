@@ -1612,6 +1612,35 @@
       "metal",
       "leather_brown"
      ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "book_stack.1.glbz",
+     "bytes": 20200,
+     "node": "book_stack.1",
+     "lo": [
+      -0.1126,
+      0,
+      -0.1217
+     ],
+     "hi": [
+      0.1044,
+      0.17,
+      0.1383
+     ],
+     "tris": [
+      2064,
+      864,
+      322
+     ],
+     "mats": [
+      "leather_black",
+      "paper_stack",
+      "metal",
+      "leather_brown"
+     ]
     }
    ]
   },
@@ -13869,7 +13898,7 @@
       "dressed": true
      },
      "file": "kitchen_table_set.0.glbz",
-     "bytes": 97772,
+     "bytes": 96328,
      "node": "kitchen_table_set.0",
      "lo": [
       -1.0015,
@@ -13879,12 +13908,12 @@
      "hi": [
       1.0015,
       1.1218,
-      0.9343
+      0.8643
      ],
      "tris": [
-      9950,
-      5709,
-      2582
+      9884,
+      5455,
+      2450
      ],
      "mats": [
       "castle_wood_b",
@@ -13902,7 +13931,7 @@
       "dressed": false
      },
      "file": "kitchen_table_set.1.glbz",
-     "bytes": 78710,
+     "bytes": 77036,
      "node": "kitchen_table_set.1",
      "lo": [
       -1.0015,
@@ -13912,12 +13941,12 @@
      "hi": [
       1.0015,
       0.8208,
-      0.9343
+      0.8643
      ],
      "tris": [
-      8079,
-      4220,
-      1944
+      7940,
+      3920,
+      1820
      ],
      "mats": [
       "castle_wood_b",
@@ -19117,29 +19146,60 @@
    "on": "ceiling",
    "variants": [
     {
-     "opts": {},
+     "opts": {
+      "part": "yoke"
+     },
      "file": "m7_scoop.0.glbz",
-     "bytes": 33853,
+     "bytes": 14921,
      "node": "m7_scoop.0",
      "lo": [
-      -0.2907,
-      -0.8224,
-      -0.2035
+      -0.2,
+      -0.472,
+      -0.1921
      ],
      "hi": [
-      0.2907,
+      0.194,
       0.049,
-      0.3657
+      0.083
      ],
      "tris": [
-      4046,
-      1989,
-      700
+      1689,
+      902,
+      408
      ],
      "mats": [
       "paint",
       "metal",
       "plain"
+     ]
+    },
+    {
+     "opts": {
+      "part": "head"
+     },
+     "file": "m7_scoop.1.glbz",
+     "bytes": 28456,
+     "node": "m7_scoop.1",
+     "lo": [
+      -0.2907,
+      -0.2907,
+      -0.193
+     ],
+     "hi": [
+      0.2907,
+      0.2907,
+      0.2339
+     ],
+     "tris": [
+      4006,
+      2252,
+      902
+     ],
+     "mats": [
+      "paint",
+      "glow",
+      "plain",
+      "metal"
      ]
     }
    ]
@@ -21824,6 +21884,36 @@
     }
    ]
   },
+  "m9_linearm": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_linearm.0.glbz",
+     "bytes": 42259,
+     "node": "m9_linearm.0",
+     "lo": [
+      -0.1392,
+      -0.62,
+      -0.1392
+     ],
+     "hi": [
+      0.7339,
+      0.07,
+      0.9388
+     ],
+     "tris": [
+      3884,
+      1673,
+      627
+     ],
+     "mats": [
+      "paint",
+      "metal"
+     ]
+    }
+   ]
+  },
   "m9_linepost": {
    "on": "floor",
    "variants": [
@@ -23315,7 +23405,7 @@
       "k": "extract"
      },
      "file": "m9_quadrant.0.glbz",
-     "bytes": 25818,
+     "bytes": 26868,
      "node": "m9_quadrant.0",
      "lo": [
       -0.18,
@@ -23328,9 +23418,9 @@
       0.0297
      ],
      "tris": [
-      2637,
-      1215,
-      476
+      2898,
+      1318,
+      520
      ],
      "mats": [
       "paint",
@@ -23343,7 +23433,7 @@
       "k": "intake"
      },
      "file": "m9_quadrant.1.glbz",
-     "bytes": 25294,
+     "bytes": 26809,
      "node": "m9_quadrant.1",
      "lo": [
       -0.18,
@@ -23356,9 +23446,9 @@
       0.0297
      ],
      "tris": [
-      2653,
-      1222,
-      496
+      2906,
+      1330,
+      519
      ],
      "mats": [
       "paint",
@@ -23371,11 +23461,11 @@
       "k": "damper"
      },
      "file": "m9_quadrant.2.glbz",
-     "bytes": 25008,
+     "bytes": 27776,
      "node": "m9_quadrant.2",
      "lo": [
       -0.18,
-      -0.055,
+      -0.109,
       -0.01
      ],
      "hi": [
@@ -23384,14 +23474,15 @@
       0.0297
      ],
      "tris": [
-      2596,
-      1235,
-      501
+      2897,
+      1443,
+      546
      ],
      "mats": [
       "paint",
       "metal",
-      "plain"
+      "plain",
+      "glow"
      ]
     }
    ]
@@ -23460,6 +23551,35 @@
       "metal",
       "glass",
       "ph_print_rig"
+     ]
+    }
+   ]
+  },
+  "m9_rope": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_rope.0.glbz",
+     "bytes": 13202,
+     "node": "m9_rope.0",
+     "lo": [
+      -0.008,
+      -0.008,
+      0
+     ],
+     "hi": [
+      0.008,
+      0.008,
+      0.86
+     ],
+     "tris": [
+      2862,
+      1187,
+      406
+     ],
+     "mats": [
+      "metal"
      ]
     }
    ]
@@ -30352,6 +30472,32 @@
      "mats": [
       "plain"
      ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "playing_cards.1.glbz",
+     "bytes": 16291,
+     "node": "playing_cards.1",
+     "lo": [
+      -0.1258,
+      0.0001,
+      -0.0553
+     ],
+     "hi": [
+      0.1598,
+      0.0129,
+      0.1335
+     ],
+     "tris": [
+      2260,
+      948,
+      322
+     ],
+     "mats": [
+      "plain"
+     ]
     }
    ]
   },
@@ -30419,22 +30565,22 @@
       "kind": "yucca"
      },
      "file": "potted_plant.1.glbz",
-     "bytes": 86215,
+     "bytes": 83436,
      "node": "potted_plant.1",
      "lo": [
-      -0.4243,
+      -0.5054,
       0.0007,
-      -0.3671
+      -0.4471
      ],
      "hi": [
-      0.4402,
-      1.4454,
-      0.3311
+      0.5222,
+      1.5132,
+      0.4016
      ],
      "tris": [
-      10752,
-      5676,
-      2377
+      9715,
+      7711,
+      4617
      ],
      "mats": [
       "plain"
@@ -30501,22 +30647,22 @@
       "kind": "yucca"
      },
      "file": "potted_plant.4.glbz",
-     "bytes": 92183,
+     "bytes": 101622,
      "node": "potted_plant.4",
      "lo": [
-      -0.4355,
+      -0.519,
       0.0007,
-      -0.3422
+      -0.4157
      ],
      "hi": [
-      0.4304,
-      1.6516,
-      0.3696
+      0.5099,
+      1.7163,
+      0.4497
      ],
      "tris": [
-      11945,
-      5263,
-      2490
+      13046,
+      7180,
+      4364
      ],
      "mats": [
       "plain"
@@ -34647,6 +34793,34 @@
       5927,
       5562,
       3498
+     ],
+     "mats": [
+      "ph_antique_ceramic_vase_01",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "flowers": true,
+      "h": 0.24
+     },
+     "file": "vase.2.glbz",
+     "bytes": 77966,
+     "node": "vase.2",
+     "lo": [
+      -0.1634,
+      0,
+      -0.233
+     ],
+     "hi": [
+      0.1776,
+      0.5293,
+      0.1762
+     ],
+     "tris": [
+      7058,
+      6534,
+      3543
      ],
      "mats": [
       "ph_antique_ceramic_vase_01",
