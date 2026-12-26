@@ -6,7 +6,7 @@ export const FR = {
   VP: 0, PREV_VP: 4, VP_J: 8, INV_VP: 12, GVP: 16, GPREV_VP: 20, GVP_J: 24, GINV_VP: 28,
   CAM: 32, SIZE: 33, JITTER: 34, RIGHT: 35, UP: 36, FWD: 37, NEARFAR: 38, FOG_COL: 39, FOG: 40, FLASH: 41, ATLAS: 42,
   GRID0: 43, GRID1: 44, GRID2: 45, PT_POS: 46, PT_COL: 47, COUNTS: 48, SUN_DIR: 49, SUN_COL: 50, SUN_SPLIT: 51, SUN_M0: 52, SUN_M1: 56, MISC: 60, AMB: 61, ROOF: 62, WET: 63,
-  LAMPS: 64, LAMP_STRIDE: 8, SPOTS: 160, SPOT_STRIDE: 8, PROBES: 192, PROBE_STRIDE: 4, SKY: 224, VIEW: 230, FEET: 232, FEET_MAX: 40, SLATS: 272, SLAT_STRIDE: 6, SLATS_MAX: 4, HAZE: 296, /** the drawn curve (bend.ts), now and in the last frame */ BEND: 297, WIDTH: 299,
+  LAMPS: 64, LAMP_STRIDE: 8, SPOTS: 160, SPOT_STRIDE: 8, PROBES: 192, PROBE_STRIDE: 4, SKY: 224, VIEW: 230, FEET: 232, FEET_MAX: 40, SLATS: 272, SLAT_STRIDE: 6, SLATS_MAX: 4, HAZE: 296, /** the drawn curve (bend.ts), now and in the last frame */ BEND: 297, /** how much of the flash light is left far beside the light grid */ AFAR: 299, /** where a train has come apart (bend.ts): x, metres gone now and in the last frame */ PART: 300, /** finest size of each surface that may be read by now, in pixels, four to a texel; 0: all of it (stream.ts) */ FINE: 301, FINE_N: 256, /** small hollows in the box of the outdoors: least corner and 1, greatest corner and which of its sides open on the outdoors (probes.ts) */ HOLLOWS: 557, HOLLOW_MAX: 16, WIDTH: 589,
 } as const;
 export const MAX_LAMPS = 12, MAX_HD_SPOTS = 4, MAX_PROBES = 8;
 
@@ -17,6 +17,14 @@ ${c(FR)}
 const PI: f32 = 3.14159265;
 fn fr(F: texture_2d<f32>, i: i32) -> vec4f { return textureLoad(F, vec2i(i, 0), 0); }
 fn frm(F: texture_2d<f32>, i: i32) -> mat4x4f { return mat4x4f(fr(F, i), fr(F, i + 1), fr(F, i + 2), fr(F, i + 3)); }
+fn fineOf(F: texture_2d<f32>, slot: f32) -> f32 { if (slot < .5) { return 0.; } let i = i32(slot); return fr(F, FINE + i / 4)[i % 4]; }
+// A picture whose finest sizes have not come yet: never reads a size of more than p pixels. What needs no such size is read as ever; for the rest the samples along the slant are taken one by one, each from a size that is there.
+fn finer(m: texture_2d<f32>, s: sampler, uv: vec2f, dx: vec2f, dy: vec2f, p: f32) -> vec4f {
+  if (p < .5) { return textureSampleGrad(m, s, uv, dx, dy); } let a = dot(dx, dx); let b = dot(dx, dy); let c = dot(dy, dy); let h = (a + c) * .5; let d = sqrt(max(h * h - (a * c - b * b), 0.)); let least = sqrt(max(h - d, 0.));
+  if (least * p > 2.) { return textureSampleGrad(m, s, uv, dx, dy); }
+  let l = h + d; let w = select(vec2f(l - c, b), vec2f(b, l - a), a < c); let k = length(w); var ax = dx; if (k > 1e-20) { ax = (dx * w.x + dy * w.y) / k; } let z = textureDimensions(m); let one = max(least, 1. / p); let long = sqrt(l); let n = clamp(i32(ceil(long / one - .01)), 1, 8); let lod = log2(max(one, long / f32(n)) * f32(max(z.x, z.y)));
+  var o = vec4f(0.); for (var i = 0; i < n; i++) { o += textureSampleLevel(m, s, uv + ax * ((f32(i) + .5) / f32(n) - .5), lod); } return o / f32(n);
+}
 fn lum(c: vec3f) -> f32 { return dot(c, vec3f(.2126, .7152, .0722)); }
 fn sat(x: f32) -> f32 { return clamp(x, 0., 1.); }
 fn sq(x: f32) -> f32 { return x * x; }
@@ -57,7 +65,7 @@ fn volume(F: texture_2d<f32>, C: texture_2d<f32>, D: texture_2d<f32>, S: sampler
   let g0 = fr(F, GRID0); let n = fr(F, GRID1).xyz; let o = fr(F, GRID2);
   let g = clamp((p - g0.xyz) / vec3f(g0.w, o.z, g0.w), vec3f(0.), n - 1.); let y0 = floor(g.y); let y1 = min(y0 + 1., n.y - 1.); let f = g.y - y0;
   let a = volUV(F, g, y0); let b = volUV(F, g, y1); var v: Vol;
-  v.e = mix(textureSampleLevel(C, S, a, 0.).rgb, textureSampleLevel(C, S, b, 0.).rgb, f); v.d = mix(textureSampleLevel(D, S, a, 0.).rgb, textureSampleLevel(D, S, b, 0.).rgb, f) / max(lum(v.e), 1e-5); return v;
+  v.e = mix(textureSampleLevel(C, S, a, 0.).rgb, textureSampleLevel(C, S, b, 0.).rgb, f); v.d = mix(textureSampleLevel(D, S, a, 0.).rgb, textureSampleLevel(D, S, b, 0.).rgb, f) / max(lum(v.e), 1e-5); let k = fr(F, AFAR); if (k.w > .5) { let q = (p - g0.xyz) / vec3f(g0.w, o.z, g0.w); let off = length(max(max(-q, q - (n - 1.)), vec3f(0.)) * vec3f(g0.w, o.z, g0.w)); v.e *= mix(vec3f(1.), k.rgb, smoothstep(0., 4., off)); } return v;
 }
 /** light arriving at a surface facing n, from the light grid */
 fn volIrr(v: Vol, n: vec3f) -> vec3f { let l = length(v.d); if (l < 1e-4) { return v.e; } let r = min(l, .98); let q = .5 * (1. + dot(v.d / l, n)); let p = 1. + 2. * r; let a = (1. - r) / (1. + r); return v.e * (a + (1. - a) * (p + 1.) * pow(max(q, 0.), p)); }

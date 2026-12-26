@@ -2,12 +2,13 @@
 import type { Game } from '../../game';
 import type { Bot } from '../../bot';
 import { live } from './rules';
-import { ROOF, GY } from './shell';
+import { ROOF, GY, DUCT } from './shell';
+import { PLANT } from './plant';
 
 type G = Generator<unknown, void, unknown>;
 export function* bot(g: Game, b: Bot): G {
   const route = typeof location === 'undefined' ? 'careful' : new URLSearchParams(location.search).get('plan') ?? 'careful'; b.say('route ' + route);
-  const way = { careful, kill, silence, reckless, watch }[route]; if (!way) throw new Error(`m1 has no route "${route}"`); yield* answering(g, b, way(g, b));
+  const way = { careful, kill, silence, reckless, watch, fan }[route]; if (!way) throw new Error(`m1 has no route "${route}"`); yield* answering(g, b, way(g, b));
 }
 /** Whatever the plan, answer when the dead man's tune plays. */
 function* answering(g: Game, b: Bot, plan: G): G {
@@ -16,7 +17,7 @@ function* answering(g: Game, b: Bot, plan: G): G {
 const m = () => live.m!, grate = (g: Game, id: string) => g.level.grates.find((q) => q.d.id === id)!;
 /** Roof to the grille over the staff room. */
 function* enter(g: Game, b: Bot): G {
-  yield* b.to([33.6, ROOF, 9.4]); yield* b.to([36, ROOF, 8.2]); yield* b.use([36, 5.0, 7], () => grate(g, 'roof').open); yield* b.to([36, 4.5, 6.2], { mode: 'crouch' }); yield* b.to([36, 4, 3.6], { mode: 'crouch' }); yield* b.to([25.7, 3, 3.6], { mode: 'crouch' }); yield* b.look([24.94, 2.7, 3.6]); b.say('over the staff room');
+  yield* b.to([33.6, ROOF, 9.4]); yield* b.to([36, ROOF, 8.2]); yield* b.use([36, 5.0, 7], () => grate(g, 'roof').open); yield* b.to([36, 4.5, 6.2], { mode: 'crouch' }); yield* b.to([36, 4.5, 4.5], { mode: 'crouch' }); yield* b.to([36, 4.5, 3.4], { mode: 'crouch', until: () => !!g.player.hang }); yield* b.rungs(DUCT); b.say(`at the foot of the shaft, y ${g.player.pos.y.toFixed(2)}`); yield* b.to([25.7, 3, 3.6], { mode: 'crouch' }); yield* b.look([24.94, 2.7, 3.6]); b.say('over the staff room');
 }
 const at = (g: Game, id: string, p: string, near = 0.6) => { const n = g.get(id)!, q = g.where(p); return Math.hypot(n.pos.x - q.x, n.pos.z - q.z) < near; };
 const farFrom = (g: Game, d: number, ...ids: string[]) => ids.every((id) => { const n = g.get(id)!; return !n.alive || n.pos.distanceTo(g.player.pos) > d; });
@@ -51,6 +52,12 @@ function* leave(g: Game, b: Bot): G {
 function* careful(g: Game, b: Bot): G {
   yield* enter(g, b); yield* b.wait(() => at(g, 'dorn', 'd_table') || g.get('dorn')!.dead || g.get('dorn')!.pos.z > 9.8, 90); yield* b.to([26.1, 3, 3.6], { mode: 'crouch' }); yield* b.to([26.1, 3, 13.6], { mode: 'crouch' });
   yield* suite(g, b); yield* key(g, b); yield* leave(g, b);
+}
+/** Tries the air plant: down through its ceiling, stop the fan, back up before the man comes, look down at him, and on with the careful plan. */
+function* fan(g: Game, b: Bot): G {
+  yield* b.to([33.6, ROOF, 9.4]); yield* b.to([36, ROOF, 8.2]); yield* b.use([36, 5.0, 7], () => grate(g, 'roof').open); yield* b.to([36, 4.5, 4.5], { mode: 'crouch' }); yield* b.to([36, 4.5, 3.4], { mode: 'crouch', until: () => !!g.player.hang }); yield* b.rungs(DUCT); yield* b.to([35.45, DUCT, 3.6], { mode: 'crouch' });
+  yield* b.use([PLANT.x, 2.7, 3.6], () => grate(g, 'gPlant').open); yield* b.to([PLANT.x, 1.3, 3.55], { mode: 'crouch' }); yield* b.wait(0.4); yield* b.to([34.7, 0, 4.7], { mode: 'crouch' }); yield* b.use(PLANT.box, () => !!m().v.still); b.say(`fan stopped ${m().v.still}`);
+  yield* b.to([34.6, 0, 4.5]); yield* b.climb([PLANT.x, 1.7, 3.5], { near: 0.12 }); yield* b.wait(0.3); yield* b.look([33.9, 3.4, 3.6]); yield* b.climb([33.9, DUCT, 3.6]); b.say(`back in the duct at y ${g.player.pos.y.toFixed(2)}`); yield* b.to([31.5, DUCT, 3.6], { mode: 'crouch' }); yield* b.wait(() => !m().v.still, 90); b.say(`fan runs again ${!m().v.still}`); yield* b.wait(12); yield* b.to([26.1, DUCT, 3.6], { mode: 'crouch' }); yield* b.to([26.1, DUCT, 13.6], { mode: 'crouch' }); yield* suite(g, b); yield* key(g, b); yield* leave(g, b);
 }
 /** From the duct at x 26: down into the archive, low duct to the suite, photographs, and back up. */
 function* suite(g: Game, b: Bot): G {

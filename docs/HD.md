@@ -13,7 +13,7 @@ Everything in the realistic mode must look real by itself: every object, surface
 - Thunder sets the standard; the other missions are held to it before they are released.
 
 ## Rules
-1. **The simulation does not know which mode is on.** Physics, navigation, sound, guards, gun and mission scripts are shared and identical. Guards judge light from the same baked probes in both modes, so the realistic picture must show the same light and dark: same lamps, same positions, same colours, same power. Dark enough to hide in classic is dark enough to hide in realistic.
+1. **The simulation does not know which mode is on.** Physics, navigation, sound, guards, gun and mission scripts are shared and identical. Guards judge light from the same baked probes in both modes, so the realistic picture must show the same light and dark: same lamps, same positions, same colours, same power. Dark enough to hide in classic is dark enough to hide in realistic. Only the dark is tied in this way: how bright a lit place looks is the realistic camera's own affair (`docs/TWO-LOOKS.md`).
 2. **Everything visible is declared once.** Levels stay in `build(b)`. The realistic level view is a second set of meshes made from the same declarations, with finer geometry and materials. Silhouettes that matter to play (cover, gaps, sight lines) match the collision within 3 cm.
 3. **Same names.** Material keys (`tex#glow#spec`) and prop names mean the same thing in both modes. A name with no realistic version falls back to the classic one at better filtering and is listed by `node tools/hd-missing.mjs`.
 4. **Nothing extra is downloaded in classic.** The realistic pack loads the first time it is switched on, with progress shown, then toggling is instant (short fade while shaders compile). If the GPU cannot cope, it says so plainly and stays in classic.
@@ -61,7 +61,15 @@ Code may be copied only from MIT/BSD/Apache sources, with the notice kept in `do
 
 ## Budgets
 - Apple M-series laptop at 1440p: 60 fps with everything on, 16.6 ms worst typical frame. Three quality steps (High, Medium, Low) plus dynamic resolution. Memory under 1.5 GB of GPU textures: use KTX2 (BC7/ASTC).
-- Download per mission in realistic mode: 60 MB at most, shared things once. Whole published site under 700 MB, no file over 50 MB.
+- Download per mission in realistic mode: goal 60 MB before the first picture, never over 105; finer surfaces follow while one plays. Shared things once. Whole published site under 700 MB, no file over 50 MB.
+
+## The download in two parts (`src/core/hd/stream.ts`)
+- **No second set of files.** A KTX2 file holds all its sizes, the small ones first. Before the first picture the game asks for the head of each file, up to 256 pixels (`Range: bytes=0-n`), and for the rest by its place in the file while one plays. `public/hd/cuts.json` says how long each head is: after any new or changed `.ktx2` run `node tools/hd-cuts.mjs`, or that file comes whole. GitHub Pages answers such requests; a server that does not sends the whole file, which works too.
+- **What comes first.** Whatever is most lacking: pixels per metre the picture has against what one could see from where he stands. Before the first picture that goes on until 60 MB are reached or nothing visible from the start place is lacking; then it goes on in play, two surfaces at a time.
+- **No jump.** Every surface has its full size on the graphics card from the start, the missing sizes filled with its mean colour. A finer size is written there a piece per frame (384 KB, nothing after a slow frame), and then the finest size the shader may read rises to it, one doubling in 0.45 s (`finer` in `wgsl.ts`, the numbers in `FR.FINE`). No picture is exchanged, nothing is recorded or compiled again.
+- **What still comes whole:** pictures that cut the outline (leaves, hair, grilles) and smoke, shapes, light, ducts, the far view.
+- **Quality:** `low` stops at 1024 pixels, `medium` at 2048, `high` and `ultra` take everything there is.
+- **Tools:** pages opened with `manual=1` load everything at once, so that pictures for comparing never show a surface on its way; add `&stream=1` to get what a player gets. `tools/hd-stream.mjs` measures both parts and, with `--pop`, looks for jumps; `tools/test-parts.mjs` compares the parts with the whole byte by byte; `tools/test-stream.mjs` tries a change of mission, a broken line and a server without parts; `tools/hd-run.mjs --stream` gives the frames of a whole mission.
 
 ## Platform
 The browser comes first: a link is the easiest way to play. The realistic mode uses only node materials (TSL) and standard WebGPU passes, so that the same code can later run in a desktop build with hardware ray tracing (ThreeRT, MIT, supports Apple M3+ and RTX). Looked at on 24 Dec 2026: promising but very young; at 60 fps on an M5 its full path tracing runs at about 700x400 internally. Revisit after the browser version ships.
@@ -84,7 +92,7 @@ The game knows nothing of the mode: missions, guards and colliders are written o
 
 | What | Where | How |
 |---|---|---|
-| Material | `public/hd/materials.json`, pictures in `public/hd/tex` (KTX2, made by `tools/hd-textures`) | Key is the classic material name. `size`: metres one tile covers. `normalXY`, `orm` (occlusion, roughness, metal), `detail` with `detailSize` and `detailStrength`: fine relief for looking closely. `coat`: varnish or wax. `sheen`: cloth. `stochastic`: hides the repeat. `by`: other pictures for one mission, for writing in the language of the place. `reflect`: share of light a surface throws back, for white paint and tiles |
+| Material | `public/hd/materials.json`, pictures in `public/hd/tex` (KTX2, made by `tools/hd-textures`) | Key is the classic material name. `size`: metres one tile covers. `normalXY`, `orm` (occlusion, roughness, metal), `detail` with `detailSize` and `detailStrength`: fine relief for looking closely. `coat`: varnish or wax. `sheen`: cloth. `stochastic`: hides the repeat. `by`: other pictures for one mission, for writing in the language of the place. `reflect`: share of light a surface throws back, for white paint and tiles `reflectBy`: the same for single missions, by full id; a stand-in from `by` does not pass on its own `reflect` or `bump`. |
 | Prop | `public/hd/props/*.glb` and `index.json`, made by `tools/hd-props` | Same name, origin and size as the classic prop; three sizes by distance |
 | Ducts | `public/hd/arch/<mission>.bin` and five shared pictures, made by `tools/hd-arch` (`export.mts`, `ducts.py`, `stories.py`, `textures.py`), read by `arch.ts` | Take the place of walls and ribs in every volume with space `vent`, which stay as shadow casters. The bake holds nothing usable there, so they shade themselves (`gL.a = -1`): spread light from a small map per run, bars of light through the blades worked out in the shader, both as strong as the game's own light in the room behind each grille (`Arch.frame`). Only the picture; guards judge by the classic light. `reference.py` path-traces the same scene for comparison |
 | Rooms | `src/core/hd/rooms.ts`, marks from `tools/hd-arch/marks.py` | Skirting, clamps, conduit, switches, sills, ceiling rails, radiator pipes, wear. Built while loading into the parts without shadow: no collision, no download, not in the bake. Adds parts only, never faces of the level: the light map's layout comes from those. Check with `npx tsx tools/hd-arch/rooms-check.mts <mission>` |
@@ -108,6 +116,8 @@ Fields of a lamp that only this picture reads: `real` (its direct light times th
 ### A world that moves
 A mission whose sky says `curved: true` gets materials that follow `G.uBend` (`src/core/hd/bend.ts`): a train is drawn in a curve beyond 24 metres. Lamps, baked light and shadows stay straight; whoever adds a pass that asks for light from a place read out of the depth takes the shift back with `bentBy`. Other missions get exactly the materials they had.
 Moonlight or lamps that pass, set by the mission every step: `scene.userData.moon` is what of the flash is direct moonlight (sRGB-like, raised to 2.2), `scene.userData.flashReal` what all flash layers are worth in this picture (linear). Without them `uFlash` counts, as in classic.
+What runs past by the hundred: classic InstancedMeshes with `userData.rail = { name, o }` (every mesh of a kind the same) are drawn as the finished prop of that name at the same places (`many.ts`), each in the size its distance asks for. Set `scene.userData.run` to the metres gone along +x, or poles smear. No file for the name: the classic mesh is drawn.
+
 A far picture on a ring round the eye: give its classic mesh `userData.hdRing = brightness` (`ring.ts`). Wind may change while playing: the uniform `wind` of the weather is read every picture.
 
 ### Looking and measuring
@@ -119,6 +129,7 @@ A far picture on a ring round the eye: give its classic mesh `userData.hdRing = 
 | Fast enough here? | `tools/hd-time.mjs`; where the processor's time goes: `tools/hd-cpu.mjs` |
 | Fast enough everywhere? | `tools/hd-run.mjs <mission>`: the robot plays it, paced by the screen; refreshes missed, long gaps, slowest places. Numbers from before 24 December came from drawing without pacing, now `--unpaced-not-play`: fine for comparing what scenes cost, but their frames over 100 ms were made by the tool |
 | Quiet in motion? | `tools/hd-motion.mjs` |
+| Starting again | `tools/hd-again.mjs <mission>`: from the beginning, from a checkpoint, from the beginning; same place and same brightness |
 | First visit | `tools/hd-cold.mjs <mission> --mbit 50`; `--nogpu` for a browser without WebGPU |
 
 Always look at the pictures too, at eye height, with the gun in view, and beside the classic one. The usual faults: too clean, too even, wrong scale of a texture, a thing without a shadow where it stands.

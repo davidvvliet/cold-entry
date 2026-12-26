@@ -1,8 +1,9 @@
 /** THE CHECK-IN: furniture and clutter, room by room. */
 import type { LevelBuilder } from '../../world/builder';
 import { props } from '../../props/index';
-import type { MeshBuilder, V3 } from '../../core/mesh';
+import type { MeshBuilder, V2, V3 } from '../../core/mesh';
 import { ROOF, GY, LIFT, fakeWin, glass } from './shell';
+import { airDetail, pipeRuns, starter, PLANT } from './plant';
 
 type O = Record<string, unknown>;
 const PI = Math.PI;
@@ -28,12 +29,23 @@ props.m1_cradle = (b) => {
 };
 /** Davit arm on the roof, reaching over the edge toward -Z. */
 props.m1_davit = (b) => { bxs(b, 'painted_metal_yellow', 0.5, 0.3, 0.9, 0, 0, 0.7); b.collide([0.5, 0.5, 0.9], [0, 0.25, 0.7], { surface: 'metal' }); b.tube('painted_metal_yellow', [[0, 0.2, 0.7], [0, 1.25, 0.35], [0, 1.4, -0.6], [0, 1.25, -0.75]], 0.05, { seg: 6 }); b.cyl('hull_black', 0.09, 0.09, 0.08, [0, 1.22, -0.72], { rot: [0, 0, PI / 2], seg: 8 }); };
-/** Block letters out of boxes, for the sign on the roof and the wall behind reception. Each letter 5 x 7 cells. */
-const FONT: Record<string, string[]> = { H: ['1...1', '1...1', '1...1', '11111', '1...1', '1...1', '1...1'], A: ['.111.', '1...1', '1...1', '11111', '1...1', '1...1', '1...1'], L: ['1....', '1....', '1....', '1....', '1....', '1....', '11111'], B: ['1111.', '1...1', '1...1', '1111.', '1...1', '1...1', '1111.'], E: ['11111', '1....', '1....', '1111.', '1....', '1....', '11111'], R: ['1111.', '1...1', '1...1', '1111.', '1.1..', '1..1.', '1...1'], G: ['.1111', '1....', '1....', '1..11', '1...1', '1...1', '.1111'], T: ['11111', '..1..', '..1..', '..1..', '..1..', '..1..', '..1..'], U: ['1...1', '1...1', '1...1', '1...1', '1...1', '1...1', '.111.'], N: ['1...1', '11..1', '11..1', '1.1.1', '1..11', '1..11', '1...1'], D: ['1111.', '1...1', '1...1', '1...1', '1...1', '1...1', '1111.'] };
-/** o.text, o.s cell size, o.mat, o.d depth, o.back frame material (roof sign seen from behind). Centred, bottom at y 0, faces +Z. */
+/** Sign letters bent from sheet: strokes one cell wide in a field of 5 x 7 cells, open lines mitred at their bends. For the sign on the roof and the wall behind reception. */
+const SPINE: V2[] = [[0.5, 0], [0.5, 7]], FONT: Record<string, V2[][]> = {
+  H: [SPINE, [[4.5, 0], [4.5, 7]], [[0.5, 3.6], [4.5, 3.6]]], A: [[[0.5, 0], [2.05, 6.5], [2.95, 6.5], [4.5, 0]], [[1.1, 2.1], [3.9, 2.1]]], L: [[[0.5, 7], [0.5, 0.5], [4.6, 0.5]]], E: [SPINE, [[0.5, 6.5], [4.7, 6.5]], [[0.5, 3.6], [4.2, 3.6]], [[0.5, 0.5], [4.7, 0.5]]],
+  B: [SPINE, [[0.5, 6.5], [2.9, 6.5], [3.8, 6.1], [4.15, 5.1], [3.8, 4.1], [2.9, 3.65], [0.5, 3.65]], [[2.9, 3.65], [4.0, 3.2], [4.5, 2.1], [4.0, 0.95], [2.9, 0.5], [0.5, 0.5]]], R: [SPINE, [[0.5, 6.5], [3.0, 6.5], [4.0, 6.0], [4.45, 4.95], [4.0, 3.9], [3.0, 3.4], [0.5, 3.4]], [[2.5, 3.4], [4.45, 0]]],
+  G: [[[4.45, 5.2], [3.9, 6.15], [2.9, 6.5], [2.1, 6.5], [1.0, 6.0], [0.5, 4.8], [0.5, 2.2], [1.0, 1.0], [2.1, 0.5], [2.9, 0.5], [3.95, 1.0], [4.45, 2.0], [4.45, 3.7]], [[2.6, 3.2], [4.45, 3.2]]], T: [[[0, 6.5], [5, 6.5]], [[2.5, 0], [2.5, 6.5]]], U: [[[0.5, 7], [0.5, 2.1], [1.0, 1.0], [2.0, 0.5], [3.0, 0.5], [4.0, 1.0], [4.5, 2.1], [4.5, 7]]],
+  N: [SPINE, [[4.5, 0], [4.5, 7]], [[0.5, 6.6], [4.5, 0.4]]], D: [SPINE, [[0.5, 6.5], [2.5, 6.5], [3.9, 5.8], [4.5, 4.6], [4.5, 2.4], [3.9, 1.2], [2.5, 0.5], [0.5, 0.5]]] };
+/** o.text, o.s cell size, o.mat, o.d depth. Centred, bottom at y 0, faces +Z. */
 props.m1_letters = (b, o = {}) => {
-  const t: string = o.text ?? 'H', s: number = o.s ?? 0.1, d: number = o.d ?? 0.03, W = t.length * 6 * s - s; let x = -W / 2;
-  for (const ch of t) { const g = FONT[ch]; if (g) for (let r = 0; r < 7; r++) { let c = 0; while (c < 5) { if (g[r][c] !== '1') { c++; continue; } let e = c; while (e < 5 && g[r][e] === '1') e++; b.box(o.mat ?? 'brass#spec0.5', [(e - c) * s, s * 1.02, d], [x + (c + e) / 2 * s, (6.5 - r) * s, 0], { tess: 2 }); c = e; } } x += 6 * s; }
+  const t: string = o.text ?? 'H', s: number = o.s ?? 0.1, d: number = (o.d ?? 0.03) / 2, m = o.mat ?? 'brass#spec0.5'; let x = -(t.length * 6 * s - s) / 2;
+  for (const ch of t) {
+    for (const l of FONT[ch] ?? []) {
+      const u = l.slice(1).map((q, i): V2 => { const a = q[0] - l[i][0], c = q[1] - l[i][1], k = Math.hypot(a, c); return [a / k, c / k]; }), rim = (q: 1 | -1) => l.map((p, i): V2 => { const a = u[Math.max(0, i - 1)], c = u[Math.min(u.length - 1, i)], n: V2 = [-(a[1] + c[1]), a[0] + c[0]], k = q * 0.5 * 2 / (n[0] * n[0] + n[1] * n[1]); return [x + (p[0] + n[0] * k) * s, (p[1] + n[1] * k) * s]; }), L = rim(1), R = rim(-1), V = (p: V2, z: number): V3 => [p[0], p[1], z];
+      for (let i = 1; i < l.length; i++) { b.quad(m, V(R[i - 1], d), V(R[i], d), V(L[i], d), V(L[i - 1], d), { tess: 2 }); b.quad(m, V(R[i], -d), V(R[i - 1], -d), V(L[i - 1], -d), V(L[i], -d), { tess: 2, tint: 0.8 }); b.quad(m, V(R[i - 1], -d), V(R[i], -d), V(R[i], d), V(R[i - 1], d), { tess: 2, tint: 0.7 }); b.quad(m, V(L[i], -d), V(L[i - 1], -d), V(L[i - 1], d), V(L[i], d), { tess: 2, tint: 0.7 }); }
+      for (const [i, q] of [[0, 1], [l.length - 1, -1]] as const) { const A = q > 0 ? L[i] : R[i], C = q > 0 ? R[i] : L[i]; b.quad(m, V(A, -d), V(C, -d), V(C, d), V(A, d), { tess: 2, tint: 0.7 }); }
+    }
+    x += 6 * s;
+  }
 };
 /** Wall board with key hooks; the lift key itself is separate. */
 props.m1_keyboard = (b) => { bxs(b, 'desk_wood', 0.42, 0.32, 0.02, 0, 0, 0.01); for (let i = 0; i < 8; i++) { const x = -0.15 + (i % 4) * 0.1, y = i < 4 ? 0.24 : 0.11; b.box('brass', [0.008, 0.008, 0.03], [x, y, 0.03]); if ([1, 2, 6].includes(i)) { b.box('silver', [0.012, 0.05, 0.003], [x, y - 0.035, 0.03]); b.box('painted_metal_red', [0.024, 0.03, 0.004], [x, y - 0.07, 0.03]); } } };
@@ -57,6 +69,8 @@ props.m1_airunit = (b) => {
 };
 /** Wire cage wall along +X from the origin, o.l long, 2.4 high, with a frame. */
 props.m1_cage = (b, o = {}) => { const l = o.l ?? 2, h = 2.4; b.quad('chain_link#two', [0, 0.06, 0], [l, 0.06, 0], [l, h, 0], [0, h, 0], { tess: 1.2 }); const n = Math.max(1, Math.round(l / 1.6)); for (let i = 0; i <= n; i++) b.box('galvanised', [0.045, h, 0.045], [l * i / n, h / 2, 0]); for (const y of [0.05, 1.2, h]) b.box('galvanised', [l, 0.035, 0.035], [l / 2, y, 0]); b.collide([l, h, 0.05], [l / 2, h / 2, 0], { surface: 'metal', sight: false, bullet: false }); };
+/** Pilot lamp of the fan's starter: green while it runs, red when it stands. */
+props.m1_pilot = (b, o = {}) => { b.cyl(o.on ? 'lamp_panel_on#glow1.2' : 'painted_metal_red#glow0.9', 0.013, 0.013, 0.014, [0, 0, 0.008], { rot: [PI / 2, 0, 0], seg: 10 }); };
 /** Changing-room bench, 1.6 long. */
 props.m1_bench = (b, o = {}) => { const l = o.l ?? 1.6; for (const z of [-0.11, 0, 0.11]) b.box('desk_wood', [l, 0.03, 0.09], [0, 0.44, z]); for (const s of [-1, 1]) { b.box('painted_metal_grey', [0.04, 0.42, 0.3], [s * (l / 2 - 0.15), 0.21, 0]); } b.collide([l, 0.46, 0.34], [0, 0.23, 0], { surface: 'wood' }); };
 /** Wheeled post container, wire sides, full of document bags. */
@@ -78,8 +92,8 @@ export function dress(b: LevelBuilder) {
 
   // ---- ROOF -------------------------------------------------------------------------------------
   P('m1_cradle', 18, 1.95, -0.62); for (const x of [17.25, 18.75]) P('m1_davit', x, ROOF, 0.35);
-  P('fan_large', 35.5, ROOF + 1.95, 3.4, 0, {}); P('duct_run', 33.6, ROOF + 0.35, 4.2, 0); P('ceiling_pipes', 32.2, ROOF + 0.45, 2.2, 90); P('ceiling_pipes', 32.2, ROOF + 0.45, 4.2, 90); P('ceiling_pipes', 32.2, ROOF + 0.45, 6.2, 90);
-  P('antenna_mast', 12, 8.4, 13.2); P('satellite_dish', 27.5, ROOF, 10.4, 200); P('toolbox', 34.4, ROOF, 8.0, 20); P('pipe_valve', 34.7, ROOF + 0.9, 5.2, -90);
+  airDetail(b); starter(b); pipeRuns(b);
+  P('antenna_mast', 12, 8.4, 13.2); P('satellite_dish', 27.5, ROOF, 10.4, 200); P('toolbox', 34.4, ROOF, 8.0, 20); 
   P('m1_letters', 23, ROOF + 1.5, 1.0, 180, { text: 'HALBERG', s: 0.2, d: 0.16, mat: 'painted_metal_red' }); for (const x of [19.2, 21.7, 24.2, 26.7]) { D.tube('galvanised', [[x, ROOF, 1.35], [x, ROOF + 2.95, 1.2]], 0.03, { seg: 5 }); D.tube('galvanised', [[x, ROOF, 2.4], [x, ROOF + 2.2, 1.24]], 0.025, { seg: 5 }); } for (const y of [1.7, 2.7]) D.tube('galvanised', [[18.6, ROOF + y, 1.18], [27.3, ROOF + y, 1.18]], 0.025, { seg: 5 });
   box('door_steel', 1.0, 2.1, 0.06, 20, ROOF, 12.17, { uv: 'fit' }); P('warning_sign', 21, ROOF + 1.4, 12.2, 180); P('crate', 29.8, ROOF, 11.4, 12); P('cable_reel', 25, ROOF, 11.2, 40);
   for (const [x, z] of [[6, 4], [11, 7.5], [15, 5]]) { box('concrete_stained', 1.1, 0.35, 1.1, x, ROOF, z); b.clipBox([1.1, 0.35, 1.1], [x, ROOF + 0.17, z]); P('fan_large', x, ROOF + 0.35, z - 0.15, 0); }
@@ -93,8 +107,8 @@ export function dress(b: LevelBuilder) {
   P('lockers', 30.9, 0, 7.2, 0, { n: 6, open: 1, coat: true }); P('lockers', 32.74, 0, 8.6, -90, { n: 4, coat: false }); P('m1_bench', 31.1, 0, 8.3, 2); P('coat_stand', 24.9, 0, 9.3, 0, { coat: true, hat: true }); P('basin', 24.4, 0, 8.2, 90); P('mirror', 24.4, 1.15, 8.2, 90); P('fire_extinguisher', 27.6, 0.9, 9.8, 180); P('cardboard_box', 32.6, 1.83, 8.3, 9); P('umbrella_stand', 27.75, 0, 9.5); P('mop_bucket', 25.6, 0, 7.3, 40);
 
   // ---- PLANT ROOM -------------------------------------------------------------------------------
-  P('m1_airunit', 36.2, 0, 3.3, 90); P('m1_airunit', 36.4, 0, 6.6, 0); P('switchgear', 33.35, 0, 6.1, 90); P('cable_tray', 36.4, 2.3, 8.4, 0); P('tool_board', 33.2, 1.0, 7.9, 90);
-  P('transformer', 38.75, 0, 3.0, -90); P('breaker_panel', 39.7, 0.95, 5.6, -90); P('breaker_panel', 39.7, 0.95, 6.5, -90); P('ceiling_pipes', 34.2, 2.25, 2.0, 0); P('ceiling_pipes', 34.2, 2.25, 4.0, 0); P('ceiling_pipes', 34.2, 2.25, 6.0, 0); P('pipe_valve', 33.2, 1.1, 3.2, 90); P('ladder_step', 34.0, 0, 8.4, 70); P('mop_bucket', 38.9, 0, 9.2, 30); P('crate', 37.6, 0, 0.8, 5); P('cardboard_box', 37.5, 0.6, 0.8, 20); P('fire_extinguisher', 36.6, 0.9, 9.8, 180); P('boiler', 34.3, 0, 1.5, 90); P('toolbox', 38.2, 0, 7.6, -40); P('gas_cylinders', 39.3, 0, 8.3, -90);
+  P('m1_airunit', 36.2, 0, 3.3, 90); P('m1_airunit', 36.4, 0, 6.6, 0); P('switchgear', 33.35, 0, 6.1, 90); P('cable_tray', 38.1, 2.7, 8.4, 0, { l: 3.2 }); P('tool_board', 33.2, 1.0, 7.9, 90);
+  P('transformer', 38.75, 0, 3.0, -90); P('breaker_panel', 39.7, 0.95, 5.6, -90); P('breaker_panel', 39.7, 0.95, 6.5, -90); /* under the grille: a way back up */ P('crate', PLANT.x, 0, 3.4, 2, { kind: 'wood', w: 0.86, h: 0.65, d: 0.8, seed: 4 }); P('crate', PLANT.x + 0.01, 0.66, 3.4, -1, { kind: 'wood', w: 0.86, h: 0.6, d: 0.8, seed: 5 }); P('crate', PLANT.x - 0.02, 1.27, 3.42, 3, { kind: 'wood', w: 0.74, h: 0.42, d: 0.7, seed: 9 }); P('pipe_valve', 33.2, 1.1, 3.2, 90); P('ladder_step', 34.0, 0, 8.4, 70); P('mop_bucket', 38.9, 0, 9.2, 30); P('crate', 37.6, 0, 0.8, 5); P('cardboard_box', 37.5, 0.6, 0.8, 20); P('fire_extinguisher', 36.6, 0.9, 9.8, 180); P('boiler', 34.3, 0, 1.5, 90); P('toolbox', 38.2, 0, 7.6, -40); P('gas_cylinders', 39.3, 0, 8.3, -90);
 
   // ---- NORTH CORRIDOR ---------------------------------------------------------------------------
   P('photocopier', 19.6, 0, 11.6, 180); P('paper_pile', 19.2, 0.98, 11.6, 10); P('cork_board', 14.4, 1.1, 10, 0); P('potted_plant', 24.6, 0, 10.35, 0, { kind: 'rubber' }); P('potted_plant', 11, 0, 10.4, 40, { kind: 'yucca' }); P('filing_cabinet', 25.6, 0, 11.65, 180, { n: 2, drawers: 3 }); P('water_cooler', 14.2, 0, 11.75, 180); P('fire_hose', 27.2, 0.9, 12, 180); P('wall_clock', 25.4, 2.0, 10.0, 0); P('radiator', 26.6, 0.1, 10, 0, { w: 1.2 });
@@ -131,7 +145,7 @@ export function dress(b: LevelBuilder) {
 
   // ---- TAPE ROOM --------------------------------------------------------------------------------
   for (let i = 0; i < 6; i++) P('tape_drive_cabinet', 21.7 + i * 0.77, 0, 16.4, 180, { on: i !== 2, seed: 20 + i }); for (let i = 0; i < 5; i++) P('server_rack', 20.0 + i * 0.61, 0, 19.35, 180, { on: true, seed: 40 + i, open: i === 3 });
-  for (const z of [13.6, 14.85, 16.1]) P('mainframe_cabinet', 29.55, 0, z, -90, { on: true }); P('desk', 20.3, 0, 13.0, 0, { style: 'metal', w: 1.52 }); P('terminal_1980s', 20.6, 0.7405, 12.9, -14, { on: true }); P('paper_pile', 19.9, 0.7405, 13.0, 8); P('mug', 20.1, 0.7405, 13.2, 50); S('office_chair', 20.5, 0, 13.8, 200); P('cable_tray', 21, 2.5, 18.2, 0); P('cable_tray', 23, 2.5, 18.2, 0); P('cable_tray', 25, 2.5, 18.2, 0); P('steel_shelving', 24.6, 0, 19.5, 180, { w: 1.2 }); P('steel_shelving', 25.85, 0, 19.5, 180, { w: 1.2 }); P('fire_extinguisher', 21.6, 0.9, 12.2, 0); P('wall_clock', 25, 2.1, 12.2, 0); P('paper_pile', 26.9, 0, 12.8, 10); P('cardboard_box', 27.4, 0, 12.6, 20); P('clipboard', 26.55, 0.9, 16.02, 180);
+  for (const z of [13.6, 14.85, 16.1]) P('mainframe_cabinet', 29.55, 0, z, -90, { on: true }); P('desk', 20.3, 0, 13.0, 0, { style: 'metal', w: 1.52 }); P('terminal_1980s', 20.6, 0.7405, 12.9, -14, { on: true }); P('paper_pile', 19.9, 0.7405, 13.0, 8); P('mug', 20.1, 0.7405, 13.2, 50); S('office_chair', 20.5, 0, 13.8, 200); P('cable_tray', 21, 2.7, 18.2, 0); P('cable_tray', 23, 2.7, 18.2, 0); P('cable_tray', 25, 2.7, 18.2, 0); P('steel_shelving', 24.6, 0, 19.5, 180, { w: 1.2 }); P('steel_shelving', 25.85, 0, 19.5, 180, { w: 1.2 }); P('fire_extinguisher', 21.6, 0.9, 12.2, 0); P('wall_clock', 25, 2.1, 12.2, 0); P('paper_pile', 26.9, 0, 12.8, 10); P('cardboard_box', 27.4, 0, 12.6, 20); P('clipboard', 27.4, 0.285, 12.6, 160);
   for (const [x, z, w, d] of [[22.2, 14.9, 0.6, 0.6]]) { box('hull_black', w, 0.006, d, x, 0, z); box('linoleum', w, 0.04, d, x + 0.9, 0, z - 0.35, { rot: [0, 0.3, 0] }); }
 
   // ---- LOBBY ------------------------------------------------------------------------------------
@@ -172,11 +186,11 @@ export function dress(b: LevelBuilder) {
   // ---- GOODS LOBBY ------------------------------------------------------------------------------
   // locked cage along the east wall, post containers, a pallet of paper
   P('m1_cage', 37.9, 0, 27.9, 90, { l: 5.4 }); P('m1_cage', 37.9, 0, 27.9, 0, { l: 1.8 }); P('m1_cage', 37.9, 0, 22.5, 0, { l: 1.8 }); P('steel_shelving', 39.4, 0, 27.0, -90); P('steel_shelving', 39.4, 0, 24.4, -90); P('m1_postcage', 38.5, 0, 23.1, 12, { seed: 4 });
-  P('m1_postcage', 34.2, 0, 22.75, 3, { seed: 2 }); P('m1_postcage', 33.2, 0, 22.7, -7, { seed: 5 }); P('m1_postcage', 34.9, 0, 26.3, 82, { seed: 3 }); P('m1_postcage', 34.9, 0, 25.35, 96, { seed: 7 }); P('pallet', 33.4, 0, 29.1, 90); for (let k = 0; k < 6; k++) P('cardboard_box', 33.15 + (k % 2) * 0.5, 0.15 + Math.floor(k / 2) * 0.3, 29.1, k * 5 - 9);
+  P('m1_postcage', 34.2, 0, 22.75, 3, { seed: 2 }); P('m1_postcage', 33.2, 0, 22.7, -7, { seed: 5 }); P('m1_postcage', 35.2, 0, 26.3, 82, { seed: 3 }); P('m1_postcage', 35.2, 0, 25.35, 96, { seed: 7 }); P('pallet', 33.42, 0, 29.27, 2); for (let k = 0; k < 6; k++) P('cardboard_box', 33.15 + (k % 2) * 0.5, 0.15 + Math.floor(k / 2) * 0.3, 29.1, k * 5 - 9);
   P('pallet', 33.6, 0, 24.2, 5); P('crate', 33.5, 0.15, 24.3, 8); P('crate', 33.7, 0.75, 24.2, -12); P('fire_hose', 39.7, 0.9, 29.2, -90);
   // crates waiting for the lift: from behind them the button is two steps away, and the patrol stops with his back to the way out
-  for (const [x, z, w, d, s] of [[38.12, 28.5, 0.6, 0.92, 3], [38.82, 28.27, 0.72, 0.52, 6], [39.36, 28.28, 0.62, 0.54, 9]]) for (const k of [0, 1]) P('crate', x + k * 0.01, k * 0.66, z, k ? 2 : -1, { kind: 'wood', w, h: 0.65, d, seed: s + k });
-  P('barrel_group', 33.3, 0, 25.0, 0); P('cleaning_cart', 33.2, 0, 26.0, 92); P('ceiling_pipes', 34.0, 2.45, 24.2, 90); P('ceiling_pipes', 34.0, 2.45, 26.2, 90); P('ceiling_pipes', 34.0, 2.45, 28.2, 90); P('warning_sign', 38.0, 1.5, 29.8, 180); P('payphone', 33.8, 1.0, 29.8, 180);
+  for (const [x, z, w, d, s] of [[38.12, 28.5, 0.6, 0.92, 3], [38.75, 28.27, 0.56, 0.52, 6], [39.36, 28.28, 0.62, 0.54, 9]]) for (const k of [0, 1]) P('crate', x + k * 0.01, k * 0.66, z, k ? 2 : -1, { kind: 'wood', w, h: 0.65, d, seed: s + k });
+  P('barrel_group', 33.3, 0, 25.4, 0); P('cleaning_cart', 33.2, 0, 26.82, 92);  P('warning_sign', 38.0, 1.5, 29.8, 180); P('payphone', 33.8, 1.0, 29.8, 180);
   box('warning_stripe', 2.1, 0.012, 0.18, 36.2, 0, 29.62); for (const y of [0, GY]) { box('hull_black', 0.12, 0.2, 0.03, 37.6, y + 1.05, 29.78); box('painted_metal_red#glow0.4', 0.03, 0.03, 0.01, 37.6, y + 1.18, 29.76); P('elevator_indicator', 36.2, y + 2.22, 29.8, 180, { on: true, floor: y ? 0 : 6 }); P('elevator_panel', LIFT.x1, y + 0.75, 31.0, -90, { car: true, on: true }); for (const z of [30.6, 31.9]) { D.tube('galvanised', [[LIFT.x0 + 0.06, y + 0.95, z - 0.5], [LIFT.x0 + 0.06, y + 0.95, z + 0.5]], 0.02, { seg: 5 }); } }
 
   // ---- GARAGE -----------------------------------------------------------------------------------
@@ -184,7 +198,7 @@ export function dress(b: LevelBuilder) {
   for (const x of [10, 16.5, 23, 29.5]) box('concrete_wall_c', 0.5, 0.4, 17.4, x, G + 2.5, 21.1);
   P('parked_car', 12.9, G, 14.9, 2, { color: 'green' }); P('parked_car', 19.4, G, 15.0, 181, { kind: 'limo', color: 'black' }); P('parked_car', 32.4, G, 14.8, -2, { kind: 'hatch', color: 'red' }); P('van', 8.2, G, 26.9, 180); P('parked_car', 13.6, G, 27.0, 179, { color: 'blue' }); P('parked_car', 20.0, G, 26.9, -1, { kind: 'hatch' }); P('parked_car', 33.0, G, 26.6, 178);
   for (let x = 11; x < 36; x += 3.1) if (Math.abs(x - 24.5) > 1.2) { box('plastic_white', 0.1, 0.006, 4.6, x + 0.2, G, 14.8); box('plastic_white', 0.1, 0.006, 4.6, x + 0.2, G, 27.2); }
-  for (const z of [14, 17.6, 20.6, 23.5, 26.5]) P('ceiling_pipes', 36.6, G + 2.35, z, 90); P('traffic_cone', 23.6, G, 13.6); P('traffic_cone', 26.4, G, 13.4, 30); P('barrel_group', 27.8, G, 13.4, 20); P('fire_hose', 38, G + 0.9, 21, -90); P('steel_shelving', 37.7, G, 15.2, -90); P('steel_shelving', 37.7, G, 16.3, -90); P('jerry_can', 37.4, G, 17.1, 40); P('fire_extinguisher', 34.6, G + 0.9, 29.8, 180); P('ticket_machine', 9.1, G, 20.75, 90); P('waste_bin', 34.2, G, 29.3);
+   P('traffic_cone', 23.6, G, 13.6); P('traffic_cone', 26.4, G, 13.4, 30); P('barrel_group', 27.8, G, 13.4, 20); P('fire_hose', 38, G + 0.9, 21, -90); P('steel_shelving', 37.7, G, 15.2, -90); P('steel_shelving', 37.7, G, 16.3, -90); P('jerry_can', 37.4, G, 17.1, 40); P('fire_extinguisher', 34.6, G + 0.9, 29.8, 180); P('ticket_machine', 9.1, G, 20.75, 90); P('waste_bin', 34.2, G, 29.3);
   // booth
   for (const [w, d, x, z] of [[2.5, 0.08, 6.4, 21.0], [0.08, 2.4, 7.65, 22.2], [0.08, 2.4, 5.15, 22.2], [1.4, 0.08, 5.85, 23.4]]) { box('plastic_cream', w, 1.0, d, x, G, z); b.clipBox([w, 1.0, d], [x, G + 0.5, z], 0, { surface: 'metal' }); }
   glass(b, 'x', 5.15, 7.65, G + 1.0, G + 2.15, 21.0, { mullion: 1.25 }); glass(b, 'z', 21.0, 23.4, G + 1.0, G + 2.15, 7.65, { mullion: 1.2 }); glass(b, 'z', 21.0, 23.4, G + 1.0, G + 2.15, 5.15, { mullion: 1.2 }); glass(b, 'x', 5.15, 6.55, G + 1.0, G + 2.15, 23.4, { mullion: 1.4 });

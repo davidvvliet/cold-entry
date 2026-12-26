@@ -21,7 +21,7 @@ export function marks(b: LevelBuilder) {
   k('g_desk', -11.3, S, -4.0, -90); k('g_balc', -14.75, S, -1.87, 150); k('g_studio', -1.85, S, 11.98, 0); k('a_door', -5.75, S, -2.2, -90); k('a_phone', -1.15, S, -3.82, 180); k('a_wall', -4.7, S, 2.4, 90);
   // the people of the station
   k('v_makeup', 8.0, S, -1.62, 180); k('v_studio', -2.95, S, 11.98, 0); k('v_green', 8.92, S, -8.1, -90); k('v_wash', -8.6, S, 2.72, 0); k('j_make', 8.75, S, -1.9, 130); k('j_shelf', 10.2, S, -5.2, 0); k('c_cam', -2.4, S, 7.15, 180); k('c_cam3', 0.55, S, 7.75, 150); k('f_floor', 1.3, S, 9.3, 120); k('f_desk', -0.6, S, 10.1, 170); k('o_regie', 8.4, S, 4.42, 180); k('m_regie', 11.55, S, 2.0, -90); k('m_win', 10.1, S, 4.55, 180);
-  k('b_sleep', -8.6, S, -9.9, 200);
+  k('b_sleep', -8.02, S, -9.82, 255);
   // restaurant and roof
   for (const [i, a] of [3, 8, 15.6, 18.5, 22.5].entries()) if (i === 1) { const [x, z] = ring(a, 9.9); k('p1', x, R, z, Math.atan2(x - SET[0], z - SET[2]) * 180 / Math.PI); /* here he watches the set */ } else at('p' + i, a, i === 2 ? 11.2 : 9.9, R); for (const [i, a] of [1.5, 6, 10.2, 15.5, 20].entries()) at('z' + i, a, 11.8, P);
   { const [x, z] = ring(7, 14.95); k('nav_ledge', x, T, z); } k('nav_archive', 0, T, 7.6); k('nav_stair', 2.2, T, 2); k('nav_out', -15.5, S, -1.8); k('nav_wash', -8, S, 4.2); k('nav_green', 7, S, -8); k('nav_cage', 6.4, T, 8.8); k('nav_kitchen', -6.2, R, 0);
@@ -36,7 +36,7 @@ export function people(g: Game, tv: Cctv) {
     { p: 'k_vtr', wait: 13, pose: 'operate', on: () => tv.trick('record') }, { p: 'k_bay', wait: 5, pose: 'operate', on: () => tv.trick('patch') },
     { p: 'k_mid' }, { p: 'k_smoke', wait: 55, pose: 'smoke' }, { p: 'k_bay', wait: 5, pose: 'operate', on: () => tv.trick('back') }, { p: 'k_desk', near: 0.85, wait: 22, pose: 'sit_desk', until: () => g.time > 13 && g.time < 40 /* the first time he gets up as the player arrives under the floor */ },
   ], { ...civ, start: 5, speed: 1.2 });
-  man('marek', 'Marek', 'soldier', 'aks74u', 1, 0, [{ p: 'h_desk', near: 0.85, wait: 50, pose: 'sit_desk' }, { p: 'h_2', wait: 5 }, { p: 'h_3', wait: 4 }, { p: 'h_4', wait: 3 }]);
+  man('marek', 'Marek', 'soldier', 'aks74u', 1, 0, [{ p: 'h_desk', near: 0.85, wait: 46, pose: 'sit_desk' }, { p: 'h_2', wait: 5 }, { p: 'h_3', wait: 4 }, { p: 'h_4', wait: 3 }]);
   man('hron', 'Hron', 'soldier', 'skorpion', 3, 2, [{ p: 'rt1', wait: 3.5 }, { p: 'rt2', wait: 3 }, { p: 'rt3', wait: 3.5, pose: 'operate', on: key(3) }, { p: 'rt4', wait: 1 }, { p: 'rt5', wait: 12 }, { p: 'rt4', wait: 0.5 }], { torch: true, start: x ? (g.vars.r0 ??= (Math.random() * 6) | 0) as number : 3 });
   // ---- studio floor
   /* the officers of the station show their faces: one of them is about to be on the air */

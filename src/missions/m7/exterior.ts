@@ -3,6 +3,7 @@
  * a plant house with plinth, gutter and cat ladder, the cooler of the transmitter, gullies, lightning conductor, and the lift shaft going down through the open shaft.
  */
 import type { LevelBuilder } from '../../world/builder';
+import { hangers, risers, upTo } from '../../world/outside/hangers';
 import type { MeshBuilder, V3 } from '../../core/mesh';
 import { C0, N, P, R, RO, S, T, ring } from './plan';
 
@@ -63,4 +64,8 @@ export function exterior(b: LevelBuilder) {
   for (let y = top; y > -26; y -= 2.4) { const o = { tint: 0.9 }; d.quad('chain_link#two', [x0, y - 2.4, z1], [x1, y - 2.4, z1], [x1, y, z1], [x0, y, z1], o); for (const x of [x0, x1]) d.quad('chain_link#two', [x, y - 2.4, z0], [x, y - 2.4, z1], [x, y, z1], [x, y, z0], o); }
   for (const x of [x0 + 0.16, x1 - 0.16]) d.box('galvanised#spec0.35', [0.03, top - low, 0.07], [x, (top + low) / 2, -2.8]); for (const x of [1.92, 2.0, 2.08]) d.tube('galvanised#spec0.35', [[x, top, -2.75], [x, low, -2.75]], 0.011, { seg: 4 }); for (const x of [1.5, 2.5]) d.box('galvanised#spec0.35', [0.025, top - low, 0.05], [x, (top + low) / 2, -3.42]); d.box('hull_black', [0.9, 2.6, 0.16], [2.0, -10.6, -3.4]); d.tube('plastic_black', [[2.9, top, -3.3], [2.88, -14, -3.3], [2.7, -14.6, -3.25], [2.5, -14, -3.2], [2.5, low, -3.2]], 0.018, { seg: 5 });
   b.clipBox([x1 - x0, 10, z1 - z0], [(x0 + x1) / 2, -7, (z0 + z1) / 2], 0, { surface: 'metal', sight: false }); void S;
+  // rods of the trays and pipes in the transmitter's floor, up to the slab
+  hangers(b, 3.9, [[-5.8, 3.4, -8.2, 90, 3], [-5.8, 3.4, -10.2, 90, 3], [-9.4, 3.3, 2, 0, 3], [-11.4, 3.3, 2, 0, 3], ...[-6, -4, -2, 0, 2, 4, 6].map((x) => [x, 3.35, -6.74, 0] as const)]);
+  // their ends, the boiler's flue and blow-off, the engine's exhaust and the riser by the valve go on through the slab
+  risers(b, 3.9, -10.4, 3.3, 2, 0, 4); risers(b, 3.9, -5.8, 3.4, -9.2, 90, 5); upTo(b, 3.9, 'hull_black', 0.165, -10.675, 2.6, 4.376); upTo(b, 3.9, 'pipe_b', 0.045, -10.886, 2.6, 3.503); upTo(b, 3.9, 'rust_metal', 0.04, -10.826, 1.62, 1.64); upTo(b, 3.9, 'pipe', 0.05, -8.7, 2.2, 5.78);
 }

@@ -18,16 +18,16 @@
  *   P  y 12.8 AERIAL PLATFORM in the wind; the window cleaners' davit in the east: EXIT
  *
  * WAYS. Stair in the core: doors under cameras 3 and 5. Cable riser: ladder from the cable floor to the crawlways over both corridors and to the restaurant kitchen; from the crawl grilles
- *       lead down to the west corridor, the plant, the lobby and the washroom, and a trolley and a shelf help back up. The plate in the archive cage and the pit in the transmitter hall open from inside, down to the cable floor.
+ *       lead down to the west corridor, the plant, the transmitter hall, the lobby and the washroom, and a trolley, a crate and a shelf help back up. The plate in the archive cage and the pit in the transmitter hall open from inside, down to the cable floor.
  *       Outside: ledge and stair, no camera, but the way to the ledge leads past camera 2, or through the plant. No tape is needed for the riser, the restaurant and the outside stair.
  *
  * CAMERAS (desks: officer all six, hall guard 1-3 while he sits, major in the control room 4 and 5)
  *   1 T north, 2 T east, 3 T south, 4 S lobby, 5 S south (no clock in the picture), 6 S west. T west and S east have none.
  *
- * TIMES (seconds). Engineer: 14 records camera 2, 6 patches it to the desks, about 80 away for a cigarette on the ledge, 5 pulls his cords, 22 at his desk: the player sees the trick done, from under the floor.
- *   Rover T: ring in about 60, 12 of them at the boiler in the plant, turns his key under camera 3 only, so a tape of the north corridor holds until the clock gives it away. Rover S: ring in about 70, keys under 4, 5, 6. A tape of a corridor with a key box therefore holds until he comes round.
- *   Officer: 60 at the monitors, 9 at the coffee machine with his back to them. Hall guard: 50 sitting, 28 round his transmitters.
- *   General: 16 desk, 24 at the balcony, 14 studio. Announcer: 20 make-up, 24 studio, and after each of them 22 at the basin in the washroom: he has been sick with nerves all night.
+ * TIMES (seconds at the stops; people.ts is what counts). Engineer: 13 records, 5 patches it to the desks, 55 away for a cigarette on the ledge, 5 pulls his cords, 22 at his desk: the player sees the trick done, from under the floor.
+ *   Rover T: 12 of his ring at the boiler in the plant, turns his key under camera 3 only. Rover S: keys under 4, 6 and 5, then a cigarette.
+ *   Officer: 58 at the monitors, 9 at the coffee machine with his back to them. Hall guard: 62 sitting, then round his transmitters; he sits with his back to the grille over the crate.
+ *   General: desk 14, balcony 24, desk 18, balcony 22, studio 8. Announcer: 20 make-up, 24 studio, and after each of them 22 at the basin in the washroom: he has been sick with nerves all night.
  *
  * GOALS, any one: the general and the only copy of the proclamation on his desk | the announcer | both transmitters | the rehearsal tape from the archive cage on the air line, set to start at six. Then the rope.
  */
@@ -42,8 +42,16 @@ export const START: V3 = [-2.4, -7.6, 2.7];
 export const ring = (k: number, r: number): [number, number] => [Math.cos(k * Math.PI / 12) * r, Math.sin(k * Math.PI / 12) * r];
 
 /** Windows of the studio floor: bay, sill and head above the floor. */
-/** What the round wall is covered with on the studio floor, bay by bay. */ export const wS = (k: number) => (k <= 1 ? 'm7_slats' : k <= 8 ? 'm7_cyc' : k <= 11 ? 'bathroom_tile_green' : k <= 13 ? 'm7_veneer' : k <= 15 ? 'office_wall_lower' : k <= 18 ? 'm7_veneer' : k <= 21 ? 'm7_slats' : 'm7_laminate');
+/** What the round wall is covered with on the studio floor, bay by bay; `Parts`: a bay that reaches into the next room changes its covering where the wall between the two meets it (0 to 1 along the bay). */
+export type Part = [from: number, to: number, mat: string];
+const parts = (base: (k: number) => string, cut: Record<number, [at: number, before: string, after: string]>) => (k: number): Part[] => { const c = cut[k]; return c ? [[0, c[0], c[1]], [c[0], 1, c[2]]] : [[0, 1, base(k)]]; };
+export const wS = parts((k) => (k <= 1 ? 'm7_slats' : k <= 8 ? 'm7_cyc' : k <= 11 ? 'bathroom_tile_green' : k <= 13 ? 'm7_veneer' : k <= 15 ? 'office_wall_lower' : k <= 18 ? 'm7_veneer' : k <= 21 ? 'm7_slats' : 'm7_laminate'),
+  { 1: [0.91, 'm7_slats', 'm7_cyc'], 9: [0.1, 'm7_cyc', 'bathroom_tile_green'], 11: [0.545, 'bathroom_tile_green', 'm7_veneer'], 13: [0.91, 'm7_veneer', 'office_wall_lower'], 16: [0.72, 'office_wall_lower', 'm7_veneer'], 22: [0.1, 'm7_slats', 'm7_laminate'], 23: [0.835, 'm7_laminate', 'm7_slats'] });
+/** The same on the technical floor. */
+export const wT = parts((k) => (k <= 1 || k >= 21 ? 'm7_acoustic' : k <= 6 ? 'office_wall_c' : k <= 14 ? 'brick_painted_b' : 'm7_enamel'), { 7: [0.9, 'office_wall_c', 'brick_painted_b'] });
 export const WIN_S: Record<number, { sill: number; top: number }> = { 11: { sill: 0.8, top: 2.3 }, 13: { sill: 0.8, top: 2.3 }, 15: { sill: 1.0, top: 2.2 }, 19: { sill: 0.7, top: 2.3 }, 20: { sill: 0.7, top: 2.3 }, 22: { sill: 1.1, top: 2.2 } };
+/** On the technical floor a band of glass high under the ceiling, over the racks: it lets daylight in and no eyes, and at night one sees from outside that somebody is on duty. */
+export const WIN_T: Record<number, { sill: number; top: number }> = Object.fromEntries([3, 5, 7, 11, 23].map((k) => [k, { sill: 2.35, top: 3.05 }]));
 export interface Cam { id: number; pos: V3; at: V3; fov: number; name: string; /** a clock is in the picture */ clock: boolean; /** where the rover turns his key */ key?: V3 }
 export const CAMS: Cam[] = [
   { id: 1, pos: [-5.95, 2.4, -4.55], at: [1.6, 0.6, -5.5], fov: 62, name: 'CHODBA T SEVER', clock: true },

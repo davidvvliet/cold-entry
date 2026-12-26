@@ -1,6 +1,6 @@
 /** HIGH WATER: walls, floors, stairs. One named air box per room; the names are what the room system styles (docs/HD-ROOMS.md). Plan and measurements: plan.ts */
 import type { LevelBuilder } from '../../world/builder';
-import { deck, steps, flight, flush, ladder, railing } from './kit';
+import { cheek, deck, handrail, steps, flight, flush, ladder, railing } from './kit';
 import { WHEELS, CELLS, OUTLET, GATES, OGEE } from './plan';
 import { lamps } from './lamps';
 import { dress } from './dress';
@@ -21,9 +21,9 @@ export function build(b: LevelBuilder) {
 
 function outside(b: LevelBuilder) {
   b.air(-30, -2, -38, 26, 34, 30, { ...SKY, floor: 'river_mud' }, { sky: true, space: 'outdoor', density: 1.6, name: 'open' });
-  b.solid(-30, -2, -38, 26, 5, -3.2, { wall: 'dam_concrete', floor: 'river_mud' }, { density: 2.2 });            // bed of the lake
-  b.solid(-30, -2, 3.2, 14.9, 12, 30, { wall: 'dam_concrete', floor: 'gravel_b' }, { density: 2.2 }); b.solid(-30, -2, 4, -12.6, 12, 30, { wall: 'dam_concrete', floor: 'jungle_ground' }, { density: 1.8 }); // the hall's roof, the hillside
-  b.solid(-30, -2, -3.2, 14.9, 12, 3.2, { wall: 'dam_concrete', floor: 'm8_road' }, { density: 2.6 }); // the dam
+  b.solid(-30, -2, -38, 26, 5, -3.2, { wall: 'm8_dam', floor: 'river_mud' }, { density: 2.2 });            // bed of the lake
+  b.solid(-30, -2, 3.2, 14.9, 12, 30, { wall: 'm8_dam', floor: 'gravel_b' }, { density: 2.2 }); b.solid(-30, -2, 4, -12.6, 12, 30, { wall: 'dam_concrete', floor: 'jungle_ground' }, { density: 1.8 }); // the hall's roof, the hillside
+  b.solid(-30, -2, -3.2, 14.9, 12, 3.2, { wall: 'm8_dam', floor: 'm8_road' }, { density: 2.6 }); // the dam
   b.solid(-30, -2, -12.4, -12.4, 12, -3.2, { wall: 'castle_stone_c', floor: 'jungle_ground' }, { density: 2.2 });     // the hill the villa stands on
   b.solid(23, -2, -38, 26, 15, 30, { wall: 'rock', floor: 'jungle_ground' }, { density: 1.6 });                  // east bank
   // spillway: sill, apron, chute with a lip nobody climbs, basin
@@ -33,7 +33,7 @@ function outside(b: LevelBuilder) {
   for (const x of [14.9, 18.7, 22.4]) b.solid(x, 8, -3.2, x + 0.6, 12, -1.3, { wall: 'dam_concrete' });
   // catwalk over the gates, stair down to the apron
   deck(b, 14.9, -3.2, 23, -1.7, 12, [[14.9, -3.2, 23, -3.2], [16.4, -1.7, 23, -1.7]]); deck(b, 14.9, -1.7, 16.4, 0.1, 12, [[16.4, -1.7, 16.4, 0.1]]);
-  steps(b, 15.65, 8, 4.2, 0, 1.4, 4, 4.1, [1]);
+  steps(b, 15.65, 8, 4.2, 0, 1.4, 4, 4.1, [1]); b.detail.box('concrete_stained_b', [1.6, 0.24, 0.75], [15.72, 7.88, 4.33], { bevel: 0.02 }); b.clipBox([1.6, 0.24, 0.75], [15.72, 7.88, 4.33], 0, { surface: 'concrete' }); // the chute falls away under its foot already: a footing
   b.stairs(16.45, -0.9, 21.4, 90, 2.0, 0.9, 1.5, { mat: 'concrete_stained_b' }); flush(b, 16.45, -0.9, 21.4, 90, 2.0, 0.9, 1.5);
   // footbridge over the basin, ladder down
   deck(b, 14.9, 16.8, 23, 18.4, 4, [[14.9, 16.8, 23, 16.8], [14.9, 18.4, 21.9, 18.4], [22.7, 18.4, 23, 18.4]]); ladder(b, 22.3, -0.9, 18.52, 4, 0);
@@ -72,7 +72,7 @@ function hall(b: LevelBuilder) {
   hallShell(b);
   b.air(-8, 6.6, 5, 9.4, 15.4, 19.4, { wall: 'm8_render', floor: 'concrete_floor_b', ceil: 'corrugated_b' }, { space: 'hangar', name: 'hall', density: 3.4 }); b.air(-8, 4, 5, 9.4, 6.62, 19.4, { wall: 'm8_tile', floor: 'm8_quarry', ceil: 'none' }, { space: 'hangar', name: 'hall', density: 3.4 });
   b.air(-3, 1.2, 9, 4.6, 4, 15.4, { wall: 'dam_moss', floor: 'concrete_stained_b' }, { space: 'hangar', name: 'pit' });
-  b.stairs(-2.45, 1.2, 14.6, 0, 1.0, 2.8, 3.8, { mat: 'tread_plate', side: 'painted_metal_grey', surface: 'metal', solid: false }); flush(b, -2.45, 1.2, 14.6, 0, 1.0, 2.8, 3.8); deck(b, -3, 9.0, -1.9, 10.8, 4, [[-1.9, 9, -1.9, 10.8]]);
+  b.stairs(-2.45, 1.2, 14.6, 0, 1.0, 2.8, 3.8, { mat: 'tread_plate', side: 'painted_metal_grey', surface: 'metal', solid: false }); flush(b, -2.45, 1.2, 14.6, 0, 1.0, 2.8, 3.8); deck(b, -3, 9.0, -1.9, 10.8, 4, [[-1.9, 9, -1.9, 10.8]]); handrail(b, [-1.92, 1.57, 14.1], [-1.92, 4, 10.8], 'painted_metal_yellow');
   railing(b.detail, [[-1.9, 4, 9], [4.6, 4, 9], [4.6, 4, 15.4], [-3, 4, 15.4], [-3, 4, 10.9]], { m: 'painted_metal_yellow' });
   // walk at 8
   const Y8 = 8; deck(b, -8, 5, 9.4, 6.6, Y8, [[-6.4, 6.6, 7.8, 6.6]]); deck(b, -8, 6.6, -6.4, 19.4, Y8, [[-6.4, 6.6, -6.4, 9.4], [-6.4, 10.8, -6.4, 17.8]]); deck(b, 7.8, 6.6, 9.4, 19.4, Y8, [[7.8, 6.6, 7.8, 12.6], [7.8, 14.0, 7.8, 17.8]]); deck(b, -6.4, 17.8, 7.8, 19.4, Y8, [[-6.4, 17.8, 7.8, 17.8]]);
@@ -102,10 +102,10 @@ function crest(b: LevelBuilder) {
   b.solid(8, 12, -3.2, 14.8, 15.3, 3.2, { wall: 'm8_render', floor: 'corrugated_b' }); b.air(8.2, 12, -3.0, 14.6, 14.9, 3.0, { wall: 'military_wall_two_tone', floor: 'tread_plate', ceil: 'floorboards' }, { space: 'smallroom', name: 'gatehouse', density: 5 });
   b.grate('shaft11', [9.8, 12, -1.9], [0, 1, 0], [1.24, 1.24]);
   b.door('gate_w', 8.1, 12, 1.6, 'z', { mat: 'painted_door', frame: 'painted_metal_grey', hinge: 'hi', shut: false }); b.door('gate_e', 14.74, 12, -0.7, 'z', { mat: 'painted_door', wall: 0.34, frame: 'painted_metal_grey', shut: false });
-  b.opening(11.6, 13, -3.1, 'x', 4.6, 1.1, 0.24, { wall: 'painted_metal_grey', floor: 'painted_metal_grey', ceil: 'painted_metal_grey' }); b.opening(14.72, 13, 1.7, 'z', 1.6, 1.1, 0.4, { wall: 'painted_metal_grey', floor: 'painted_metal_grey', ceil: 'painted_metal_grey' }); for (const x of [9.3, 10.83, 12.36, 13.9]) b.detail.box('painted_metal_grey', [0.06, 1.1, 0.06], [x, 13.55, -3.1]);
+  /* wide to the west: from the winch one sees the church */ b.opening(11.15, 13, -3.1, 'x', 5.5, 1.1, 0.24, { wall: 'painted_metal_grey', floor: 'painted_metal_grey', ceil: 'painted_metal_grey' }); b.opening(14.72, 13, 1.7, 'z', 1.6, 1.1, 0.4, { wall: 'painted_metal_grey', floor: 'painted_metal_grey', ceil: 'painted_metal_grey' }); for (const x of [8.4, 10.2, 12.05, 13.9]) b.detail.box('painted_metal_grey', [0.06, 1.1, 0.06], [x, 13.55, -3.1]);
   // parapets of the road; gap at the steps down to the lake
   for (const [x0, x1, z0, z1] of [[-12.4, 6.4, -3.2, -2.9], [-9, 8, 2.9, 3.2]]) b.solid(x0, 12, z0, x1, 12.95, z1, { wall: 'pen_concrete', floor: 'pen_concrete' });
-  b.solid(6.4, 5, -4.7, 8, 12, -3.2, { wall: 'm8_render', floor: 'concrete_stained_b' }); b.stairs(-1.6, 5, -3.95, -90, 1.5, 7, 8, { mat: 'concrete_stained_b', side: 'm8_render' }); flush(b, -1.6, 5, -3.95, -90, 1.5, 7, 8); railing(b.detail, [[6.4, 12, -4.7], [8, 12, -4.7], [8, 12, -3.2]], { m: 'rust_metal' });
+  b.solid(6.4, 5, -4.7, 8, 12, -3.2, { wall: 'm8_render', floor: 'concrete_stained_b' }); b.stairs(-1.6, 5, -3.95, -90, 1.5, 7, 8, { mat: 'concrete_stained_b', side: 'm8_render' }); flush(b, -1.6, 5, -3.95, -90, 1.5, 7, 8); handrail(b, [-1.6, 5, -4.68], [6.4, 12, -4.68], 'rust_metal'); railing(b.detail, [[6.4, 12, -4.7], [8, 12, -4.7], [8, 12, -3.2]], { m: 'rust_metal' });
   // terrace round the hall, cut into the hillside
   b.solid(-12.6, 12, 23.6, 14.9, 14.6, 30, { wall: 'rock', floor: 'jungle_ground' }); b.solid(14.6, 12, 3.2, 14.9, 13, 23.6, { wall: 'pen_concrete', floor: 'pen_concrete' }); b.solid(-12.6, 12, 8.6, -12.3, 14.2, 23.6, { wall: 'castle_stone_c', floor: 'castle_stone_c' });
 }
@@ -124,7 +124,7 @@ function villa(b: LevelBuilder) {
   // split-cane blinds let down on the weather side; whoever stands at the lake steps cannot be seen from the road
   for (const [z0, z1] of [[-6.42, -5.0], [-4.96, -3.48]]) { for (let y = 12.42; y < 14.6; y += 0.09) b.detail.box('castle_wood_b', [0.014, 0.076, z1 - z0], [-12.55, y, (z0 + z1) / 2], { tint: 1.1 + 0.25 * Math.sin(y * 37) }); for (const k of [0.2, 0.8]) b.detail.box('canvas_olive', [0.02, 2.2, 0.03], [-12.55, 13.5, z0 + (z1 - z0) * k]); b.detail.cyl('castle_wood_b', 0.05, 0.05, z1 - z0, [-12.55, 14.68, (z0 + z1) / 2], { seg: 8, rot: [Math.PI / 2, 0, 0] }); b.clipBox([0.05, 2.25, z1 - z0], [-12.55, 13.5, (z0 + z1) / 2], 0, { surface: 'wood' }); }
   for (let y = 12.42; y < 14.6; y += 0.09) b.detail.box('castle_wood_b', [1.26, 0.076, 0.014], [-13.18, y, -3.42], { tint: 1.1 + 0.25 * Math.sin(y * 31) }); b.detail.cyl('castle_wood_b', 0.05, 0.05, 1.3, [-13.18, 14.68, -3.42], { seg: 8, rot: [0, 0, Math.PI / 2] }); b.clipBox([1.26, 2.25, 0.05], [-13.18, 13.5, -3.42], 0, { surface: 'wood' }); // and one across the south end
-  b.stairs(-4.2, 5, -7.6, 90, 1.9, 7, 8.2, { mat: 'castle_floor_c', side: 'castle_stone_c' }); flush(b, -4.2, 5, -7.6, 90, 1.9, 7, 8.2);
+  b.stairs(-4.2, 5, -7.6, 90, 1.9, 7, 8.2, { mat: 'castle_floor_c', side: 'castle_stone_c' }); flush(b, -4.2, 5, -7.6, 90, 1.9, 7, 8.2); for (const z of [-8.67, -6.53]) cheek(b, -4.2, 5, -12.4, 12, z, 0.24, 'castle_stone_c', 'castle_floor_c');
   // garden walls
   b.solid(-30, 12, 3.6, -12.6, 14.2, 4.0, { wall: 'castle_stone_c', floor: 'castle_stone_c' }); b.solid(-29.9, 12, -12.4, -29.6, 14.2, 4, { wall: 'castle_stone_c', floor: 'castle_stone_c' }); railing(b.detail, [[-29.6, 12, -12.3], [-12.45, 12, -12.3], [-12.45, 12, -10.5]], { m: 'rust_metal' });
 }
@@ -132,7 +132,7 @@ function villa(b: LevelBuilder) {
 function church(b: LevelBuilder) {
   const S = { wall: 'm8_church_plaster', floor: 'river_mud' };
   b.solid(-9.2, 5, -26, -1.8, 10.6, -14, { wall: 'm8_church_wall', floor: 'castle_stone_c' }); b.air(-8.7, 5, -25.5, -2.3, 10.7, -16.2, { ...S, ceil: 'none' }, { space: 'stonehall', name: 'nave' });
-  b.solid(-7.3, 5, -16.4, -3.7, 10.6, -13.3, { wall: 'm8_church_wall' }); b.solid(-7.3, 10.6, -16.4, -3.7, 16.2, -13.3, { wall: 'm8_render', floor: 'roof_slate' }); for (const z of [-25.2, -20.4]) for (const [x0, x1] of [[-9.95, -9.2], [-1.8, -1.05]]) b.solid(x0, 5, z, x1, 8.2, z + 0.7, { wall: 'm8_church_wall', floor: 'castle_stone_c' }); b.air(-6.2, 5, -16.5, -4.8, 7.6, -13.2, S, { space: 'stonehall', name: 'porch' }); b.air(-6.7, 12.3, -15.8, -4.3, 14.8, -13.9, { wall: 'castle_stone_d', floor: 'floorboards' }, { space: 'stonehall', name: 'belfry' });
+  b.solid(-7.3, 5, -16.4, -3.7, 10.6, -13.3, { wall: 'm8_church_wall' }); b.solid(-7.3, 10.6, -16.4, -3.7, 16.2, -13.3, { wall: 'm8_render', floor: 'roof_slate' }); /* the east one at the breach went down with the wall */ for (const z of [-25.2, -20.4]) for (const [x0, x1] of [[-9.95, -9.2], [-1.8, -1.05]]) if (z < -21 || x0 < -5) b.solid(x0, 5, z, x1, 8.2, z + 0.7, { wall: 'm8_church_wall', floor: 'castle_stone_c' }); b.air(-6.2, 5, -16.5, -4.8, 7.6, -13.2, S, { space: 'stonehall', name: 'porch' }); b.air(-6.7, 12.3, -15.8, -4.3, 14.8, -13.9, { wall: 'castle_stone_d', floor: 'floorboards' }, { space: 'stonehall', name: 'belfry' });
   for (const [x0, x1, z0, z1] of [[-6.1, -4.9, -14, -13.2], [-6.1, -4.9, -16.5, -15.7], [-7.4, -6.6, -15.4, -14.3], [-4.4, -3.6, -15.4, -14.3]]) b.air(x0, 12.9, z0, x1, 14.5, z1, S, { space: 'stonehall', name: 'belfry' });
   b.air(-2.4, 5, -21.2, -1.7, 7.3, -19.6, S, { space: 'stonehall', name: 'breach' }); for (const z of [-23.5, -18]) for (const x of [-9.25, -2.35]) b.air(x, 7.2, z - 0.45, x + 0.6, 9.4, z + 0.45, S, { space: 'stonehall', name: 'window' });
 }
@@ -143,7 +143,7 @@ function marks(b: LevelBuilder) {
   // Ibarra on the footbridge
   m('ibarra1', 16.2, 4, 17.9, 180); m('ibarra2', 21.4, 4, 17.9, 180); m('ibarra3', 18.6, 4, 17.2, 0); m('ibarra4', 12, 4, 17.6, 90);
   // Soto, hall floor
-  m('soto1', 6.2, 4, 7.6, 100); m('soto2', 6.4, 4, 13, 90); m('soto3', 1, 4, 16.6, 0); m('soto4', -4.4, 4, 7.6, 60); m('soto7a', 8.6, 8, 16.4, 90); m('soto7b', 8.6, 8, 9, 90);
+  m('soto1', 6.2, 4, 7.6, 100); m('soto2', 10.7, 4, 17.6, 90); m('soto3', 5.5, 4, 15.9, 0); /* not on the line through the passage door: from there he would see to the footbridge */ m('soto4', -4.4, 4, 7.6, 60); m('soto7a', 8.6, 8, 16.4, 90); m('soto7b', 8.6, 8, 9, 90);
   // Vera, the walk
   m('vera1', -7.2, 8, 7.4, -90); m('vera2', 0.4, 8, 5.8, 180); m('vera3', 8.6, 8, 12, 90); m('vera4', 1, 8, 18.6, 0); m('vera5', -7.2, 8, 16, -90);
   // Quiroz, middle gallery
@@ -161,7 +161,7 @@ function marks(b: LevelBuilder) {
   // prisoners, their way out, places to look for routes from
   for (const [i, c] of CELLS.entries()) for (let k = 0; k < c.n; k++) m(`pr${i}${k}`, -21.35 + i * 2.8 + k * 0.6, 2, 4.9 + k * 0.7, 180 + k * 40);
   m('out1', -13.5, 0, 0.3, -90); m('out2', 11.5, 0, 0.4, 180); m('out3', 11.5, 0, 21.4, -90); m('out4', 19, -0.9, 21.4, 200); m('out5', 20.4, -0.9, 28.4, 180);
-  m('nav_apron', 19, 8, 3, 0); m('nav_roof', 12, 12, 10, 0); m('nav_shaft', 9.8, 0, -1.6, 0); m('nav_pit', 3.8, 1.2, 14.6, 0); m('nav_bed', -11, 5, -20, 0); m('spawn_in', 10.8, 12, 1.4, 0);
+  m('nav_apron', 19, 8, 3, 0); m('nav_roof', 12, 12, 10, 0); m('nav_shaft', 9.8, 0, -1.6, 0); m('nav_pit', 3.8, 1.2, 14.6, 0); m('nav_bed', -11, 5, -20, 0); m('lu_west', -10.4, 5, -18.4, 90); m('spawn_in', 10.8, 12, 1.4, 0);
 }
 
 /** Wheels, gauges, gates: things the mission moves or reads. */

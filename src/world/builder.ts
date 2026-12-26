@@ -1,3 +1,5 @@
+import type { Front } from '../core/hd/fronts';
+import { cheeks } from './outside/cheeks';
 import { Matrix4, Vector3 } from 'three';
 import { MeshBuilder, matInfo, cross, sub, norm, planar, type V3, type V2, type Mat, type Surface } from '../core/mesh';
 import { props } from '../props/index';
@@ -22,16 +24,16 @@ export interface LightDef {
 }
 export interface DoorDef {
   id: string; pos: V3; /** wall direction the door spans: 'x' or 'z' */ axis: 'x' | 'z'; w: number; h: number; t: number; mat: Mat; metal?: boolean;
-  /** hinge at the low or high end of the axis */ hinge: 'lo' | 'hi'; swing: 1 | -1; locked?: boolean; key?: string; open?: boolean; auto?: boolean; double?: boolean; glass?: boolean;
+  /** hinge at the low or high end of the axis */ hinge: 'lo' | 'hi'; swing: 1 | -1; locked?: boolean; key?: string; open?: boolean; auto?: boolean; double?: boolean; glass?: boolean; /** the other leaf of a double door: it goes along */ mate?: string;
   /** guards close it behind them and find it odd when open */ shut?: boolean; guardsUse?: boolean; /** runs into the wall beside it instead of swinging: compartments on a train */ slide?: boolean; /** wrought bands with scrolls and studs on the face that looks this way along the wall's normal; drawing only */ iron?: 1 | -1;
   /** draws the leaf of the realistic picture, in the frame of level.ts (hinge at x = 0); without it the leaf comes from the library */ fineLeaf?: (b: MeshBuilder, w: number, h: number, t: number) => void;
 }
-export interface GrateDef { id: string; pos: V3; n: V3; size: V2; mat?: Mat; /** taken off, it hangs on the other side of the opening */ flip?: boolean; /** and this far from the wall, in front of panelling */ out?: number }
+export interface GrateDef { id: string; pos: V3; n: V3; size: V2; mat?: Mat; /** taken off, it hangs on the other side of the opening */ flip?: boolean; /** and this far from the wall, in front of panelling */ out?: number; /** hinged at its top edge: it folds up under the ceiling */ up?: boolean }
 /** Something climbed hand over hand: rungs in a shaft, a ladder on a wall. W goes up (down when he looks down), S goes down; he cannot fall off. */
 export interface ClimbDef {
   id: string; /** where his feet hang, from the bottom to the top; bends are allowed */ path: V3[]; /** level direction from him to the rungs */ n: [number, number];
   /** where one can leave it: feet at height `at`, over to `to`. He stops there by himself */ exits: { at: number; to: V3 }[];
-  /** no room to hang upright */ tight?: boolean; surface?: Surface;
+  /** a shaft in the middle of a passage: who walks up to it looking ahead swings across to the way out on the far side, who looks down climbs down */ cross?: boolean; /** no room to hang upright */ tight?: boolean; surface?: Surface; /** where the irons are, for the hand: height of the lowest over the path's foot, height between two, how far from the path */ irons?: V3;
 }
 export interface LmFace { mat: Mat; a: V3; b: V3; c: V3; d: V3; n: V3; chart: number; /** chart-space 0..1 corners */ l: [V2, V2, V2, V2]; uv: [V2, V2, V2, V2] }
 export interface Chart { o: V3; u: V3; v: V3; n: V3; w: number; h: number; tw: number; th: number; x: number; y: number; first: number; holes: [number, number, number, number][] | null; mat: Mat }
@@ -54,6 +56,7 @@ export class LevelBuilder {
   /** lightmap samples per classic sample, and empty border round each chart: only the realistic view changes these */ scale = 1; pad = 0;
   vols: Vol[] = [];
   /** vertex-lit furniture and trim */ detail = LevelBuilder.newMesh();
+  /** walls outside that the realistic picture weathers by rule (core/hd/fronts.ts) */ fronts?: Front[];
   /** lamp fixtures and anything that must not cast baked shadows */ noshadow = LevelBuilder.newMesh();
   /**
    * The outside of buildings (src/world/outside, docs/BUILDINGS.md): drawn in both pictures, never in the light bake, so it can change without a new one. Classic light comes from the wall it hangs on or from the grid (outerlight.ts).
@@ -121,13 +124,13 @@ export class LevelBuilder {
     return this;
   }
   /** Removable grille covering an opening. `pos` centre, `n` the side it is seen from (into the room). */
-  grate(id: string, pos: V3, n: V3, size: V2 = [0.96, 0.96], mat?: Mat, flip?: boolean, out?: number) { this.grates.push({ id, pos, n, size, mat, flip, out }); return this; }
+  grate(id: string, pos: V3, n: V3, size: V2 = [0.96, 0.96], mat?: Mat, flip?: boolean, out?: number, up?: boolean) { this.grates.push({ id, pos, n, size, mat, flip, out, up }); return this; }
 
   /** A way up hand over hand. Draw the rungs yourself, 0.55 to 0.6 m in front of the path. */
   climb(d: ClimbDef) { this.climbs.push(d); return this; }
 
   /** Straight flight from the bottom centre edge upwards. dir = degrees yaw of travel going UP (0 = towards -Z, 90 = towards -X). */
-  stairs(x: number, y: number, z: number, dir: number, w: number, rise: number, run: number, o: { mat?: Mat; side?: Mat; riser?: Mat; surface?: Surface; solid?: boolean; steps?: number; rail?: boolean } = {}) {
+  stairs(x: number, y: number, z: number, dir: number, w: number, rise: number, run: number, o: { mat?: Mat; side?: Mat; riser?: Mat; surface?: Surface; solid?: boolean; steps?: number; rail?: boolean; /** false: the caller closes the sides himself */ cheeks?: boolean } = {}) {
     const n = o.steps ?? Math.max(1, Math.round(rise / 0.175)), r = rise / n, t = run / n, m = o.mat ?? 'concrete_floor', sm = o.side ?? m, b = this.detail;
     b.push([x, y, z], [0, rad(dir), 0]);
     for (let i = 0; i < n; i++) {
@@ -140,6 +143,7 @@ export class LevelBuilder {
     if (o.solid === false) { const q = r * 2.2; b.quad(sm, [-w / 2, rise - q, -run], [w / 2, rise - q, -run], [w / 2, 0, 0], [-w / 2, 0, 0]); }
     if (o.solid !== false) b.quad(sm, [w / 2, 0, -run], [-w / 2, 0, -run], [-w / 2, rise, -run], [w / 2, rise, -run]);
     b.pop();
+    if (o.solid === false && o.cheeks !== false) cheeks(this.outer, sm, x, y, z, dir, w, rise, run, n);
     // smooth ramp for feet
     const len = Math.hypot(rise, run), th = 0.3, a = Math.atan2(rise, run), yr = rad(dir);
     const M = new Matrix4().makeTranslation(x, y, z).multiply(new Matrix4().makeRotationY(yr)).multiply(new Matrix4().makeTranslation(0, rise / 2 + r * 0.5, -run / 2)).multiply(new Matrix4().makeRotationX(a)).multiply(new Matrix4().makeTranslation(0, -th / 2, 0));

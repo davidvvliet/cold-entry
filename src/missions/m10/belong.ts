@@ -4,6 +4,7 @@
  * Three things have to fit: what he wears, where he is, and what he does. If they fit, nobody reacts, however close. If one does not, suspicion grows as it does everywhere else in the game,
  * only slower, and it ends in a question before it ends in shots. Every costume has somebody who knows its wearers and sees through it from close by.
  */
+import { place, short } from '../../cause';
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { Npc, Stop } from '../../actors/npc';
@@ -12,10 +13,11 @@ import { CUE, HZ } from './plan';
 export type Wear = 'kit' | 'stagehand' | 'tails' | 'waiter' | 'domino';
 export type Why = 'place' | 'known' | 'wanted' | 'run' | 'crouch' | 'gun' | 'drag' | 'tamper';
 export const SAY: Record<Wear, string> = { kit: 'your own black kit', stagehand: 'a stagehand\'s overall', tails: 'tails', waiter: 'a waiter\'s jacket', domino: 'cloak and mask' };
+/** For the note at the alarm: what he has seen. */ const SEEN: Record<Why, string> = { place: 'saw you in %, where nobody in it has any business,', known: 'knew that you are not one of the men in %', wanted: 'knew you again, in %,', run: 'saw you running', crouch: 'saw you creeping', gun: 'saw the weapon in your hand', drag: 'saw you with a body', tamper: 'saw what your hands were doing' };
 const K: Record<Why, number> = { place: 0.42, known: 0.6, wanted: 0.7, run: 0.45, crouch: 0.45, gun: 1.6, drag: 1.7, tamper: 0.8 };
 const SOFT: Why[] = ['place', 'known', 'run', 'crouch', 'tamper', 'wanted'];
 interface Look { why?: Why; wear?: Wear; at: number; ask: number; asked: number; told: number; /** when he shouted */ halt: number }
-type Inner = { sight(): number; lookAround(): void; hear(p: THREE.Vector3, d: number, r: number, k: string): void; goAlert(saw: boolean): void; calmPose: boolean; path: unknown[] };
+type Inner = { sight(): number; lookAround(): void; hear(p: THREE.Vector3, d: number, r: number, k: string, from?: Npc): void; goAlert(saw: boolean): void; calmPose: boolean; path: unknown[] };
 
 export class Belong {
   s: { on: Wear; wanted: Partial<Record<Wear, number>>; spent: Wear[]; left: Record<string, Wear>; /** seen by the whole house once already */ stage?: boolean };
@@ -71,7 +73,7 @@ export class Belong {
       q.why = why; q.wear = this.s.on; q.at = g.time; if (SOFT.includes(why) && g.time < q.ask) return n.sus > 0.8 ? 0 : base * 0.3; this.tell(n, why); return base * K[why] * (n.d.civilian ? 0.8 : 1) * (this.s.on === 'domino' && why !== 'gun' && why !== 'drag' ? 0.7 : 1) /* a face behind a mask takes longer */ * (why === 'place' && this.s.on === 'kit' ? 2.4 : 1);
     };
     e.lookAround = () => { const s = g.shadowSpots; if (!this.fits()) g.shadowSpots = []; look(); g.shadowSpots = s; };
-    e.hear = (p, d, r, k) => { if ((k === 'step' || k === 'door' || k === 'clink') && !this.fits()) return; hear(p, d, r, k); };
+    e.hear = (p, d, r, k, from) => { if ((k === 'step' || k === 'door' || k === 'clink') && !this.fits()) return; hear(p, d, r, k, from); };
     e.goAlert = (saw) => {
       if (saw && q.why && SOFT.includes(q.why) && !g.alarmed) {
         if (n.d.civilian) { this.report(n, q); return; }
@@ -81,7 +83,7 @@ export class Belong {
         // then he comes for him. Not a shot yet: out of his sight, into other clothes, and he has lost him
         if (!g.skill.expert && g.time - q.halt > 60) { q.halt = g.time; q.ask = g.time + (g.skill.easy ? 7 : 4.5); n.sus = 0.75; n.mode = 'routine'; n.investigate(g.player.pos.clone(), 'see', true); g.say(n, 'guard_notice', 1); g.lastNote = { text: `"Stop!" He is coming for the man in ${SAY[this.s.on]}. Get out of his sight and change.`, at: g.time }; return; }
       }
-      alert(saw);
+      if (saw && q.why && !g.alarmed) n.why ??= `${short(n)} ${SEEN[q.why].replace('%', SAY[this.s.on])}${place(g, g.player.pos)}`; alert(saw);
     };
   }
   /** The whole house has seen him: the two nearest guards come for a man in these clothes, and for nobody else. */

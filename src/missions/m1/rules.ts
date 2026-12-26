@@ -9,6 +9,7 @@ import { dynBox } from '../../world/physics';
 import { holdStill } from '../../core/psmaterial';
 import { MAINS } from './light';
 import { LIFT, GY, ROOF } from './shell';
+import { PLANT } from './plant';
 
 export const MEN = ['weiss', 'kessler', 'dorn', 'ruhl', 'adler'] as const; export type Man = (typeof MEN)[number];
 export const NAME: Record<string, string> = { weiss: 'Weiss', kessler: 'Kessler', dorn: 'Dorn', ruhl: 'Ruhl', adler: 'Adler', brandt: 'Brandt', hoff: 'Hoff', lenz: 'Lenz', maurer: 'Maurer', falk: 'Falk' };
@@ -17,7 +18,7 @@ const SHAPE = ['', '/ / / /  climbs', '\\ \\ \\ \\  falls', '/ \\ / \\  see-saws
 
 export interface Vars {
   order: Man[]; /** Normal: men control has stopped calling, after a search for them */ given?: Man[]; tune: Record<Man, number>; /** whose radio the player carries */ radio: Man | null; mistakes: number; sheet: boolean; combo: boolean; dials: number;
-  ledger: 'safe' | 'hand' | 'desk' | 'done' | 'back'; pages: number; key: boolean; round: number; missed: number; sent: string | null; down: boolean; saved: boolean; blind: boolean;
+  ledger: 'safe' | 'hand' | 'desk' | 'done' | 'back'; pages: number; key: boolean; round: number; missed: number; sent: string | null; down: boolean; saved: boolean; blind: boolean; /** the player has stopped the fan of the air plant */ still?: boolean;
 }
 export interface Radio { /** time the current round began */ t0: number; next: number; i: number; phase: 'quiet' | 'call' | 'wait' | 'repeat'; man: Man | null; at: number; /** the player may answer until */ open: number; answered: boolean; period: number; coffee: boolean }
 export interface Lift { state: 'away' | 'coming' | 'open' | 'closing' | 'ride' | 'below'; t: number; gap: number; gapG: number }
@@ -74,11 +75,11 @@ export function rules(g: Game) {
 
   // ---- sound of the place -----------------------------------------------------------------------
   const inBox = (p: THREE.Vector3, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && p.z > z0 && p.z < z1;
-  g.masking = (p) => (tap > g.time && inBox(p, 12.4, -1, 12.2, 19, 3.9, 19.8) ? 0.75 : inBox(p, 19.2, -1, 12.2, 30, 2.9, 19.8) ? 0.75 : inBox(p, 24, -1, 22.2, 32.5, 2.9, 29.5) ? 0.25 : p.z < 0.1 || p.y > ROOF - 0.2 ? 0.55 : p.y < GY + 3.4 && p.y > GY - 1 ? 0.15 : 0);
+  g.masking = (p) => (tap > g.time && inBox(p, 12.4, -1, 12.2, 19, 3.9, 19.8) ? 0.75 : !m.v.still && (inBox(p, 24.4, 2.85, 3, 37, 4.6, 4.2) || inBox(p, 33.2, -1, 0.3, 39.7, 2.8, 9.8)) ? 0.4 : inBox(p, 19.2, -1, 12.2, 30, 2.9, 19.8) ? 0.75 : inBox(p, 24, -1, 22.2, 32.5, 2.9, 29.5) ? 0.25 : p.z < 0.1 || p.y > ROOF - 0.2 ? 0.55 : p.y < GY + 3.4 && p.y > GY - 1 ? 0.15 : 0);
   g.loop('amb_server', [25, 1.4, 16], 0.9, { r: 15 }); g.loop('amb_city', [20, 5, -10], 0.6, { r: 34 }); g.loop('amb_rain_heavy', [33, 5.6, 6], 0.55, { r: 16 }); g.loop('amb_rain_heavy', [18, 5.2, 3], 0.55, { r: 14 });
   for (const q of [[4, 1.6, 0.6], [12.6, 1.6, 0.6], [19.7, 1.6, 0.6], [29.4, 1.6, 0.6], [5.6, 1.6, 32.4], [15.4, 1.6, 32.4]]) g.loop('amb_rain_window', q as V3, 0.5, { r: 9 });
   for (const q of [[14.6, 2.4, 11], [28.6, 2.4, 11], [15.6, 2.4, 21], [18, 2.4, 14.9], [19.4, 2.6, 28.6]]) g.loop('amb_fluorescent', q as V3, 0.25, { r: 7 });
-  g.loop('amb_vent', [36, 3.3, 4], 0.5, { r: 10 }); g.loop('amb_vent', [18, 3.3, 13.6], 0.4, { r: 10 }); g.loop('amb_office', [12, 1.5, 27], 0.4, { r: 16 }); g.loop('amb_garage', [20, GY + 1.5, 20], 0.7, { r: 24 }); g.loop('amb_radar_hum', [25, 1.5, 25.4], 0.2, { r: 8 });
+  const draught = [g.loop('amb_vent', [36, 3.3, 4], 0.5, { r: 10 }), g.loop('amb_vent', [18, 3.3, 13.6], 0.4, { r: 10 }), g.loop('amb_vent', [36, 5.3, 2.7], 0.6, { r: 9 })]; g.loop('amb_office', [12, 1.5, 27], 0.4, { r: 16 }); g.loop('amb_garage', [20, GY + 1.5, 20], 0.7, { r: 24 }); g.loop('amb_radar_hum', [25, 1.5, 25.4], 0.2, { r: 8 });
 
   // ---- the radio round --------------------------------------------------------------------------
   const sets: V3[] = [[32.7, 1.15, 3.4], [32.3, 1.0, 15.2], [22.3, 0.85, 29.0], [26.3, 1.0, 25.2]];
@@ -174,6 +175,11 @@ export function rules(g: Game) {
   L.addDyn('key', 'm1_key', [32.47, 1.35 + 0.24, 26.95], -90, {}, false); holdStill(L.dyn.key); g.interact({ id: 'boardKey', word: 'take the lift key', pos: [32.42, 1.53, 26.95], r: 0.3, when: () => !m.v.key, sound: 'key_jingle', noise: 1.5, use: () => { L.dyn.key.visible = false; gotKey(); } });
   g.interact({ id: 'ctldesk', word: 'desk lamp', pos: [30.1, 1.05, 22.75], r: 0.25, once: false, sound: 'light_switch', noise: 1.2, use: () => L.setLight('ctl1', !L.lamps.find((l) => l.d.id === 'ctl1')!.on) }); g.lightSwitch('swSuite', [9.96, 1.25, 5.8], 'suite'); g.lightSwitch('swMeet', [23.95, 1.25, 9.76], 'meet'); g.lightSwitch('swStaff', [27.85, 1.25, 9.76], 'staff'); g.lightSwitch('swWc', [16.5, 1.25, 12.24], 'wc'); g.lightSwitch('swArch', [9.96, 1.25, 17.75], 'arch'); g.lightSwitch('swSrv', [21.35, 1.25, 12.24], 'srv'); g.lightSwitch('swCtl', [25.7, 1.25, 22.24], 'ctl'); g.lightSwitch('swStore', [24.04, 1.25, 30.5], 'store'); g.lightSwitch('swPool', [22.3, 1.25, 22.24], 'pool');
   const fuse = g.fuseBox('breaker', [39.6, 1.4, 5.6], MAINS, { hold: 1.2, onCut: (how) => { g.after(0.7, () => L.setLight('emerg', true)); g.after(X ? 5 : 8, () => { const n = ['ruhl', 'adler', 'weiss', 'dorn'].map((id) => g.get(id)!).find((q) => q.alive && q.mode === 'routine' && q.id !== m.v.sent); if (!n) return; n.wary = 1; send(n, [S('r_break', 4, { yaw: -90, on: () => { g.after(2.5, () => { if (n.dead || n.mode !== 'routine') return; if (how === 'hand') { fuse.restore(); L.setLight('emerg', false); } g.after(1.5, () => { if (n.alive && n.mode === 'routine') back(n); }); }); } }), S('r_break', 9999)]); }); } });
+  // the fan of the air plant: stopped, the ducts fall silent on the whole floor, and somebody comes to start it again
+  L.addDyn('fanOn', 'm1_pilot', [PLANT.box[0] - 0.057, PLANT.box[1] + 0.08, PLANT.box[2]], -90, { on: true }, false); L.addDyn('fanOff', 'm1_pilot', [PLANT.box[0] - 0.057, PLANT.box[1] + 0.08, PLANT.box[2]], -90, {}, false);
+  const fan = (on: boolean, sound = true) => { m.v.still = !on; L.dyn.fanOn.visible = on; L.dyn.fanOff.visible = !on; draught.forEach((l, i) => l.gain(on ? [0.5, 0.4, 0.6][i] : 0, 2.5)); if (sound) g.sound('light_switch', PLANT.box, 0.9); }; if (m.v.still) fan(false, false);
+  const mechanic = () => { if (!m.v.still) return; const n = ['ruhl', 'dorn', 'weiss', 'adler'].map((id) => g.get(id)!).find((q) => q.alive && q.mode === 'routine' && q.id !== m.v.sent); if (!n) { g.after(10, mechanic); return; } n.wary = 1; send(n, [S('r_plant', 7, { yaw: -60, on: () => { g.after(4, () => { if (n.dead || n.mode !== 'routine') return; if (m.v.still) fan(true); g.after(2.5, () => { if (n.alive && n.mode === 'routine') back(n); }); }); } }), S('r_plant', 9999)]); };
+  g.interact({ id: 'fan', word: () => (m.v.still ? 'start the fan' : 'stop the fan'), pos: PLANT.box, r: 0.3, once: false, noise: 2, use: () => { fan(!!m.v.still); if (m.v.still) g.after(X ? 14 : 22, mechanic); } }); if (m.v.still) g.after(12, mechanic);
   for (const [x, z, sx, sz] of [[28.9, 31.8, 28.9, 32.2], [25.35, 28.6, 24.6, 28.6]]) g.hides.push({ p: P(x, 0, z), r: 0.95, fn: (n) => { n.pos.y -= 90; g.sound('door_metal_close', [sx, 1, sz], 0.6); } });
   // light under the director's door
   g.every(0.4, () => { const k = g.get('kessler')!; if (k.alive && k.mode === 'routine' && k.pos.x > 10.2 && k.pos.x < 14.5 && k.pos.z < 9.8 && k.state.speed < 0.2 && Math.sin(k.yaw) > 0.7 && lit()) k.investigate(P(4.6, 0, 6.2), 'odd', true); });

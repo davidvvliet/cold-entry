@@ -129,14 +129,17 @@ Labels, scores and forms drawn by `tools/hd-props/prints.py`, one sheet per map.
 | score | op_desk | ATTO TERZO; by hand: TUONO 22:58:50 / buio 1 / att.ne CORO / BUIO 23:01:20 / aria 23:01:35 / BOTOLA pronta; sung: chi sei? rispondi! / la notte è senza volto / il mare tace, tace ancor / ah, non tornerà mai più | Third act; thunder, blackout 1, chorus stand by, blackout, aria, trap ready; who are you? answer! / the night has no face / the sea is silent, still silent / ah, it will never return |
 | cuesheet | op_desk | TEATRO SAN ZENOBIO / Direzione di scena, ATTO III, recita n. 9 / 22:54:40 fine 2º intervallo, campanella / 22:58:00 sala a mezza luce, BUIO IN SALA / 22:58:50 TUONO 1 (lastra) / 22:59:40 TUONO 2 / 23:00:35 TUONO 3, forte / 23:01:20 BUIO in scena, cambio a vista / 23:01:35 aria, occhio di bue / 23:04:10 applauso, NON coprire / 23:04:22 cambio: sala del trono / 23:05:28 TRONO dalla botola / 23:07:50 sparo in scena (a salve) / 23:08:02 BOTOLA giù / 23:08:30 SIPARIO / attenti al trono! | Stage management, act III, performance 9: end of the 2nd interval, bell / house lights half, then out / thunder 1 (sheet) / thunder 2 / thunder 3, loud / blackout on stage, open change / aria, follow spot / applause, do NOT cover / change: throne room / THRONE up through the trap / shot on stage (blank) / trap down / CURTAIN / mind the throne! |
 | cue | op_desk | LUCI, MACCHINA, BOTOLA, SIPARIO, BUFERA, CORO, ORCHESTRA, SALA | lights, machinery, trap, curtain, storm, chorus, orchestra, house |
-| line | op_flyrail, op_arbor | 1 SIPARIO, 2 CIELO, 3 AMERICANA I, 4 QUINTE, 5 FONDALE MARE, 6 AMERICANA II, 7 SALA TRONO, 8 NUBI | curtain, sky, lighting bar I, wings, sea backcloth, lighting bar II, throne room, clouds |
+| line | op_flyrail, op_arbor, op_pinrail | 1 SIPARIO, 2 CIELO, 3 AMERICANA I, 4 QUINTE, 5 FONDALE MARE, 6 AMERICANA II, 7 SALA TRONO, 8 NUBI | curtain, sky, lighting bar I, wings, sea backcloth, lighting bar II, throne room, clouds |
 | table | op_proptable | PISTOLA (atto III - generale), COPPE, LETTERA, PUGNALE, CORONA, LANTERNA, CHIAVI, VENTAGLI, MASCHERE, BENDA, CANDELIERI | pistol (act III, the general), cups, letter, dagger, crown, lantern, keys, fans, masks, blindfold, candlesticks |
 | blanks | op_blanks | 50 CARTUCCE / 9 mm / A SALVE | 50 cartridges, 9 mm, blank |
 | winch | op_winch | OFFICINE S. ZENOBIO / ARGANO LAMPADARIO / PORTATA kg 900 / N. 14 ANNO 1936 | workshops (invented), chandelier winch, load 900 kg, no. 14, 1936 |
 | trono | op_throne | TEATRO SAN ZENOBIO / TRONO / ATTO III sc. 2 | throne, act III scene 2 |
 | silenzio | op_desk | SILENZIO / SI È IN SCENA | silence, performance in progress |
 | programma | op_buffet | TEATRO SAN ZENOBIO / IL TERZO ATTO / opera in tre atti / CARNEVALE 1986 | The Third Act, opera in three acts, carnival 1986 |
-| spumante | op_buffet | GRAN RISERVA / Corte Livinda / SPUMANTE BRUT / 1982 | sparkling wine, invented maker |
+| spumante | op_buffet, op_prosecco | GRAN RISERVA / Corte Livinda / SPUMANTE BRUT / 1982 | sparkling wine, invented maker |
+| bill | op_playbill | TEATRO SAN ZENOBIO / VENEZIA / Carnevale 1986 / LA CORONA DI NOTTE / opera seria in tre atti / Atto terzo: BALLO IN MASCHERA / Il Re: MORONI, tenore / La Principessa: ADRIA, soprano / MARTEDÌ 11 FEBBRAIO / ore 20.30 | the bill of the evening, the same words as in the old-school look (tools/textures/playbill.mjs, own sheet `print_playbill`) |
+| chiuso | op_boxoffice | CHIUSO / apre domani ore 10 | closed, opens tomorrow at 10 |
+| armeria | op_armscase | ARMERIA / vietato toccare | armoury, do not touch |
 | hole | mail_frame | 01 ALTENRIED to 23 ZOLL, 24 RETOUR | invented places, customs, returns |
 | letter | mail_frame | Frau M. Ansorge, Lindenweg 14, NEUSTADT / Herrn Dr. Kessel, Bahnhofstr. 3, OBERWIL / Ditta Morosin, Via Lunga 22, CASTELNOVO / Zollamt, Postfach 9, UNTERSEE / A. Vogt, Haus Nr. 7, GRAUN / 22.11.86 | invented addresses, postmark |
 | sacktag | mail_sacks | BAHNPOST / ZUG 214 / kg 18,4 | railway mail, train 214 |
@@ -187,3 +190,23 @@ Painted names, plates and stencils on the outside of buildings, in both pictures
 | neon letters (`far.neon`) | Check-In | INTERKOM, VELMIRA | Two invented firms on Frankfurt's roofs |
 
 The sets also hold the figures 0 to 9, stencilled.
+
+## Night Express
+
+Plates, notices and posters in the coaches, in both pictures. Written by hand; the words are in `tools/textures/train.py` (`signs`, `posters`). The railway, the line and the valley are invented. Not read by a native speaker.
+
+| Set | Text as printed | English meaning |
+|---|---|---|
+| coach_plates | 0 PACKWAGEN / BAGGAGE, 1 BAHNPOST / MAIL, 2 LIEGEWAGEN / COUCHETTES, 3 SCHLAFWAGEN / SLEEPING CAR | The coaches with their numbers, bilingual |
+| coach_plates | 4 KÜCHE / KITCHEN, 5 SPEISEWAGEN / DINING CAR, 6 DIENST / STAFF ONLY, 7 SALON / PRIVATE | The coaches with their numbers, bilingual |
+| coach_notices | NICHT HINAUSLEHNEN, NOTBREMSE, NICHT RAUCHEN, TÜR SCHLIESSEN, LEBENSGEFAHR, DIENSTABTEIL | The English stands below each on the plate |
+| coach_notices | WC / NICHT IM BAHNHOF | Lavatory, not in the station |
+| coach_notices | NICHT ÖFFNEN / BEFORE THE TRAIN STOPS | Do not open |
+| coach_posters | ALPENLAND BAHNEN / 1871 | Arms of the railway (invented) |
+| coach_posters | STRECKENKARTE / TAL, KLAMM, ACH, STEG, JOCH, FIRN, PASS | Map of the line: valley, gorge, stream, footbridge, col, old snow, pass |
+| coach_posters | FEUER / BEI BRAND IM ZUG | In case of fire on the train |
+| coach_posters | NACHTZÜGE | Night trains, a timetable |
+| coach_posters | WINTER / IM FIRNTAL | Winter in the Firn valley (invented) |
+| coach_posters | SPEISEWAGEN / KAFFEE / Suppe Braten Wein / 18 - 2 UHR | Dining car, coffee, soup, roast, wine, 6 p.m. to 2 a.m. |
+| coach_posters | GEPÄCK / NICHT IM GANG | Luggage, not in the corridor |
+| coach_posters | GRENZE / FRONTIER / PÄSSE BEREITHALTEN / PASSPORTS | Have your passports ready |

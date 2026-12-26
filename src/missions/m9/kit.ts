@@ -12,6 +12,8 @@ const R = (n: string, alt: string) => (n in materials ? n : alt);
 /** Surfaces of the rig. */
 export const DECK = R('rig_deck', 'tread_plate_b'), DECKB = R('rig_deck_b', 'tread_plate'), G = R('rig_grating', 'grating_floor') + '#two', CHQ = R('rig_chequer', 'tread_plate'), WALL = R('rig_wall', 'painted_metal_grey'), Y = R('rig_yellow', 'painted_metal_yellow'), CLAD = R('rig_cladding', 'corrugated'), MUD = R('rig_mud', 'mud'), LEG = R('rig_leg', 'waterline_concrete'), PAINT = R('rig_steel', 'painted_metal_grey_b'), MODULE = R('rig_module', 'corrugated'), ANTI = 'hull_red', INNER = R('rig_inner', 'painted_metal_grey_b'), LOW = R('rig_inner_low', 'painted_metal_green_b'), FOIL = R('rig_foil', 'galvanised'),
   ORANGE = R('rig_orange', 'painted_metal_red'), DER = R('rig_derrick', 'galvanised'), PIPE = R('rig_pipe', 'gun_steel_worn'), HELI = R('rig_helideck', 'asphalt_wet');
+/** Walls of the quarters: melamine panels on steel, a strip over every joint. */
+export const PANEL = R('rig_panel_quarter', 'office_wall_lower');
 export const RU = R('rig_iron', 'rust_metal'), GY = R('rig_grey', 'painted_metal_grey'), RED = R('rig_red', 'painted_metal_red'), GAL = 'galvanised', DOOR = R('rig_door', 'door_steel'), DUCT = R('rig_duct', 'vent_metal'), CAB = R('rig_cabinet', 'enamel_white'), BLUE = R('rig_blue', M.blue), GREEN = R('rig_green', M.green);
 /** Tube rail along points at floor level, level or sloping. Stops people, not eyes. */
 export function rail(b: LevelBuilder, pts: V3[], mat = Y, h = 1.05) {
@@ -106,6 +108,15 @@ reg('m9_stands', (b, o = {}) => { const nx = o.nx ?? 6, nz = o.nz ?? 5, dx = o.d
 reg('m9_flamelamp', (b) => { cy(b, M.brass, 0.045, 0.045, 0.055, 0, 0, 0, { seg: 12 }); cy(b, M.perspex, 0.036, 0.036, 0.07, 0, 0.055, 0, { seg: 12 }); for (let i = 0; i < 4; i++) { const a = i * 1.571; rod(b, M.brass, [Math.cos(a) * 0.041, 0.05, Math.sin(a) * 0.041], [Math.cos(a) * 0.041, 0.13, Math.sin(a) * 0.041], 0.004, { seg: 4 }); } cy(b, M.steel, 0.037, 0.034, 0.09, 0, 0.125, 0, { seg: 12 }); cy(b, M.brass, 0.045, 0.02, 0.025, 0, 0.215, 0, { seg: 12 }); torus(b, M.steel, 0.026, 0.004, [0, 0.262, 0], { rot: [H2, 0, 0], seg: 10, tube: 4 }); });
 /** The same with its iron arm, out of a wall 16 cm behind it. */
 reg('m9_flamelamp_arm', (b, o) => { props.m9_flamelamp(b, o); const h = 0.283, m = 'rig_iron'; bx(b, m, 0.05, 0.18, 0.012, 0, h - 0.13, -0.154); rod(b, m, [0, h, 0.025], [0, h, -0.155], 0.007, { seg: 5 }); rod(b, m, [0, h, -0.06], [0, h - 0.1, -0.155], 0.005, { seg: 5 }); });
+/** The plate beside a flame lamp: whose it is, and what a blue flame says. Back at z 0. */
+reg('m9_lampplate', (b) => { bx(b, M.brass, 0.22, 0.11, 0.004, 0, 0, 0.002); pic(b, 'm9_lampplate', 0.22, 0.11, 0, 0, 0.0046, { tess: 9 }); });
+/** Weather cloth laced under the slanting foot of a wind wall: the upper edge runs from y 0, z 0 to y o.rise, z -o.run; o.drop deep. Hangs in bights between the lashings. */
+reg('m9_weathercloth', (b, o: { rise?: number; run?: number; drop?: number } = {}) => { const rise = o.rise ?? 2.52, run = o.run ?? 3.5, drop = o.drop ?? 0.9, n = 14, k = 4, sag = (t: number) => 0.045 * Math.sin((t * 7 % 1) * Math.PI), at = (t: number, u: number): V3 => [0.035 * Math.sin(t * 21 + u * 2) * u, t * rise - 0.05 - u * (drop - 0.05) + sag(t) * (u - 0.5) * 2, -t * run];
+  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const p = at(i / n, j / k), q = at((i + 1) / n, j / k), r = at((i + 1) / n, (j + 1) / k), w = at(i / n, (j + 1) / k), e = 0.006, sh = (v: V3, d: number): V3 => [v[0] + d, v[1], v[2]]; b.quad('tarpaulin', sh(w, e), sh(r, e), sh(q, e), sh(p, e), { tess: 2, tint: 0.5 }); b.quad('tarpaulin', sh(p, -e), sh(q, -e), sh(r, -e), sh(w, -e), { tess: 2, tint: 0.5 }); }
+  for (let i = 0; i <= 7; i++) { const t = i / 7; for (const u of [0, 1]) { const p = at(t, u), y = u ? p[1] - 0.10 : p[1] + 0.12; rod(b, M.rope ?? 'canvas_olive', [p[0] - 0.012, p[1], p[2]], [0.02, y, p[2] + 0.03], 0.005, { seg: 4 }); rod(b, M.rope ?? 'canvas_olive', [p[0] + 0.012, p[1], p[2]], [0.02, y, p[2] - 0.03], 0.005, { seg: 4 }); } }
+  rod(b, 'rig_yellow', [0.02, -drop - 0.06, 0], [0.02, rise - drop - 0.06, -run], 0.018, { seg: 6 }); });
+/** Coved edge of the linoleum, o.l long, back at z 0. */
+reg('m9_cove', (b, o: { l?: number } = {}) => { const l = o.l ?? 1; bx(b, 'linoleum', l, 0.1, 0.005, 0, 0, 0.0025); b.box('linoleum', [l, 0.046, 0.004], [0, 0.015, 0.0185], { rot: [-0.785, 0, 0] }); bx(b, 'galvanised', l, 0.008, 0.008, 0, 0.1, 0.004); });
 /** Gas detector head on a wall, back at z 0. */
 reg('m9_detector', (b) => { bx(b, Y, 0.14, 0.16, 0.07, 0, 0.03, 0.035, { bevel: 0.012 }); cy(b, M.steel, 0.032, 0.028, 0.07, 0, -0.04, 0.045, { seg: 10 }); rod(b, M.steel, [0, 0.19, 0.03], [0, 0.55, 0.012], 0.01, { seg: 5 }); });
 /** Charge: a grey box with a clock and its leads, strapped on. Faces +Z. */

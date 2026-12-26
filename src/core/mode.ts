@@ -3,7 +3,9 @@ import type * as THREE from 'three';
 import type { Pipeline } from './pipeline';
 
 export type PictureMode = 'classic' | 'real';
-export type Quality = 'high' | 'medium' | 'low';
+/** 'ultra' draws every pixel of the screen: for a strong graphics card of its own */
+export type Quality = 'ultra' | 'high' | 'medium' | 'low';
+/** auto: high, and ultra by itself while the machine is seen to have the room */ export type Wish = Quality | 'auto';
 
 /** The realistic picture, as the rest of the game sees it. The code behind it (src/core/hd) is only fetched when asked for. */
 export interface RealView {
@@ -14,7 +16,7 @@ export interface RealView {
   knows(world: THREE.Scene): boolean;
   render(world: THREE.Scene, cam: THREE.Camera, view?: THREE.Scene, viewCam?: THREE.Camera): void;
   resize(w: number, h: number, dpr: number): void;
-  setQuality(q: Quality): void;
+  setQuality(q: Wish): void; /** the step drawn now */ readonly quality: Quality;
   /** The classic picture is drawn from here on. */
   hidden(): void;
   /** A jump in time or place: forget earlier frames. */
@@ -31,8 +33,8 @@ export class ModeSwitch {
   constructor(private pipe: Pipeline) {}
   get mode() { return this.pipe.mode; }
   /** Resolves when the picture asked for is on screen, or `error` says why it cannot be. */
-  set(m: PictureMode, quality: Quality = 'high'): Promise<void> { this.want = m; this.quality = quality; return this.run ??= this.go().finally(() => { this.run = null; }); }
-  quality: Quality = 'high';
+  set(m: PictureMode, quality: Wish = 'high'): Promise<void> { this.want = m; this.quality = quality; return this.run ??= this.go().finally(() => { this.run = null; }); }
+  quality: Wish = 'high';
   private async go() {
     const p = this.pipe; this.error = '';
     while (p.mode !== this.want) {

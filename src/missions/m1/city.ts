@@ -18,9 +18,10 @@ export function city(b: LevelBuilder) {
   const glow = (x: number, y: number, z: number, r: number, tint: number, m = 'glow_sodium#add') => flat(m, x - r, z - r, x + r, z + r, y, { uv: [[0, 0], [1, 0], [1, 1], [0, 1]], tint });
 
   // our own tower below the modelled wall, and the flank above the neighbour
-  wall(F, 40, 0, 0, 0, LOW, -12.05, 0.1); wall(F, 0, 0, 0, 14.1, LOW, -5, 0.5); D.quad('concrete_wall_c', [0, 2.2, 14.1], [0, 2.2, 42], [0, ROOF, 42], [0, ROOF, 14.1], { tess: 9 });
+  wall(F, 40, 0, 0, 0, LOW, -12.05, 0.1); for (const [za, zb, ya, yb] of [[0, 10.72, LOW, -5], [11.68, 14.1, LOW, -5], [10.72, 11.68, LOW, -7.78], [10.72, 11.68, -6.82, -5]]) { const U = (z: number) => 0.5 + z / 14.1 * 9 / 8, V = (y: number) => (y - LOW) / (-5 - LOW) * 13 / 8; D.quad(F, [0, ya, za], [0, ya, zb], [0, yb, zb], [0, yb, za], { uv: [[U(za), V(ya)], [U(zb), V(ya)], [U(zb), V(yb)], [U(za), V(yb)]], tess: 60 }); } /* one wall with a hole: the exhaust duct comes out here */ D.quad('concrete_wall_c', [0, 2.2, 14.1], [0, 2.2, 42], [0, ROOF, 42], [0, ROOF, 14.1], { tess: 9 });
   // the neighbour: hides the ramp and the street set from the roof
-  D.quad('concrete_wall_c', [0, -12, 14.12], [-30, -12, 14.12], [-30, 2.2, 14.12], [0, 2.2, 14.12], { tess: 9 }); wall(F, 0, 14.12, -30, 14.12, LOW, -12, 0.3); wall(F, -30, 14.12, -30, 42, LOW, 2.2, 0.6); flat('gravel_b', -30, 14.1, 0, 42, 2.2);
+  // (with a hole where the garage's exhaust duct goes through to the ramp: it stood across the inside of the duct)
+  for (const [xa, xb, ya, yb] of [[0, -0.98, -12, 2.2], [-2.02, -30, -12, 2.2], [-0.98, -2.02, -12, -6.82], [-0.98, -2.02, -5.78, 2.2]]) D.quad('concrete_wall_c', [xa, ya, 14.12], [xb, ya, 14.12], [xb, yb, 14.12], [xa, yb, 14.12], { tess: 9 }); wall(F, 0, 14.12, -30, 14.12, LOW, -12, 0.3); wall(F, -30, 14.12, -30, 42, LOW, 2.2, 0.6); flat('gravel_b', -30, 14.1, 0, 42, 2.2);
   for (const [x, z] of [[-5, 19], [-4, 27]]) { D.box('galvanised', [2.2, 1.2, 1.6], [x, 2.8, z], { tess: 9 }); D.box('concrete_wall_c', [0.8, 1.4, 0.8], [x + 2, 2.9, z + 3], { tess: 9 }); }
   // roofs south and east, seen over our own parapet
   for (const [x0, z0, x1, z1, t, u] of [[-70, 60, -38, 90, 9, 0.2], [-24, 66, 8, 92, 16, 0.7], [20, 58, 46, 84, 11, 0.4], [58, -8, 84, 18, 7, 0.9], [62, 30, 88, 60, 20, 0.15]] as const) block(x0, z0, x1, z1, t, u, 0.8);

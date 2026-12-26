@@ -19,6 +19,7 @@ export class LastLook {
   readonly pos = new THREE.Vector3(); readonly rot = new THREE.Quaternion(); fov = settings.fov; private p0 = new THREE.Vector3(); private asked = new THREE.Vector3(); private r0 = new THREE.Quaternion(); private f0 = settings.fov;
   /** a line under the picture, on every difficulty: what somebody says in another language, never what to do */ text = '';
   /** steps on which a wall stopped the camera or refused it a place: must be 0 */ blocked = 0;
+  /** out in the open, where the only wall is the edge of the level: it goes through */ open = false;
   constructor(private g: Game, readonly sec: number, private run: LastRun, readonly reason: string) {}
   /** 0 to 1 over the whole scene, gently at both ends */ get k() { const x = Math.min(1, this.t / this.sec); return x * x * (3 - 2 * x); }
   /** Once, `sec` seconds into the scene. */
@@ -27,7 +28,7 @@ export class LastLook {
   view(from: Way, to: Way, fov = settings.fov, k = this.k) {
     const on = (w: Way, o: THREE.Vector3) => (Array.isArray(w[0]) ? o.set(...(w as [V3, V3])[0]).lerp(d.set(...(w as [V3, V3])[1]), k) : o.set(...(w as V3))); on(from, want); on(to, aim);
     const ph = this.g.level.physics, L = want.distanceTo(this.pos), cut = !this.away || want.distanceTo(this.asked) > 0.5; let ok = true; /* judged by where it was asked to be: a camera held back by a wall must not jump through it */ this.asked.copy(want);
-    if (cut || L > 1e-6) { if (!cut) { d.subVectors(want, this.pos).divideScalar(L); ok = !ph.ray('move', this.pos, d, L + GAP); } if (ok) ok = !DIRS.some((q) => ph.ray('move', want, q, GAP - 0.02)); }
+    if (!this.open && (cut || L > 1e-6)) { if (!cut) { d.subVectors(want, this.pos).divideScalar(L); ok = !ph.ray('move', this.pos, d, L + GAP); } if (ok) ok = !DIRS.some((q) => ph.ray('move', want, q, GAP - 0.02)); }
     if (!ok) { if (!this.blocked++) console.warn(`last look: a wall at ${want.toArray().map((q) => q.toFixed(2))}`); if (!this.away) return; } else this.pos.copy(want);
     if (this.pos.distanceToSquared(aim) > 1e-6) this.rot.setFromRotationMatrix(m.lookAt(this.pos, aim, UP)); this.fov = fov; if (cut && ok) { if (!this.away) this.cutAt = this.t; this.away = true; this.keep(); this.g.pipe.real?.cut(); }
   }

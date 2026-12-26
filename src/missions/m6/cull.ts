@@ -1,7 +1,8 @@
 /** Eight coaches in a row, and from inside one you see one, or as far as the doors stand open. The rest is not drawn. */
 import * as THREE from 'three';
 import type { Game } from '../../game';
-import { BODY, GAP, PITCH, ROOF, X } from './plan';
+import { BODY, COR0, COR1, GAP, PITCH, ROOF, X } from './plan';
+import { DUCTS } from './build';
 
 /** Which coach this belongs to; the engine and everything beside the line is -1. */
 const coach = (x: number) => (x < -GAP / 2 ? -1 : Math.max(0, Math.min(7, Math.floor((x + GAP / 2) / PITCH))));
@@ -40,12 +41,13 @@ export function cullCoaches(g: Game, loose: () => boolean) {
   const open = (id: string) => { const d = g.level.doors.find((q) => q.d.id === id); return !d || d.angle > 0.02; }, V = new THREE.Vector3(); let lo = 0, hi = 7, mine = 0, out = false, let_go = false;
   const see = (c: number, o: boolean) => (o ? out || (c >= lo && c <= hi) : out ? c >= lo && c <= hi : c >= lo && c <= hi);
   g.every(1 / 60, () => {
-    if (loose()) { if (!let_go) { let_go = true; for (const q of S.coaches!) q.m.visible = q.out || q.c === 7; for (const q of doors) q.m.visible = q.out || q.c === 7; } return; } const p = V.copy(g.cam.position); mine = Math.max(0, coach(p.x)); const u = p.x - X(mine), gap = u > BODY; out = Math.abs(p.z) > 1.46 || p.y > ROOF - 0.7 || (gap && (Math.abs(p.z) > 0.6 || p.y > 2.3)); lo = hi = mine;
+    if (loose()) { if (!let_go) { let_go = true; for (const q of S.coaches!) q.m.visible = q.out || q.c === 7; for (const q of doors) q.m.visible = q.out || q.c === 7; } return; } const p = V.copy(g.cam.position); mine = Math.max(0, coach(p.x)); const u = p.x - X(mine), gap = u > BODY; const duct = DUCTS.includes(mine) && u > 1.3 && u < 14.1 && p.z > COR0 && p.z < COR1 && p.y < 3.07; out = Math.abs(p.z) > 1.46 || (p.y > ROOF - 0.7 && !duct) || (gap && (Math.abs(p.z) > 0.6 || p.y > 2.3)); lo = hi = mine;
     // door by door, tailwards: his own partition and end door, the gangway (it belongs to the coach before it), then straight through the next coach if all three of its doors are open
     if ((u > 14 || open(`p${mine}e`)) && (gap || open('e' + mine)) && mine < 7) { hi = mine + 1; while (hi < 7 && open(`p${hi}w`) && open(`p${hi}e`) && open('e' + hi)) hi++; }
     // and towards the engine: the front partition, the gangway of the coach before, its end door, its partitions
     if (mine > 0 && (u < 1.5 || (open(`p${mine}w`) && (!gap || (open('e' + mine) && open(`p${mine}e`)))))) { lo = mine - 1; while (lo > 0 && open('e' + lo) && open(`p${lo}e`) && open(`p${lo}w`)) lo--; }
     for (const s of S.coaches!) s.m.visible = see(s.c, s.out) && !(s.low && s.c >= 0 && Math.abs(s.c - mine) > 2); for (const s of doors) s.m.visible = see(s.c, s.out);
+    for (const i of [3, 6]) { const o = g.level.dyn[`seams${i}`]; if (o) o.visible = !out && mine === i; }
     for (const l of g.level.lamps) { if (l.d.type === 'sun') continue; const [x, y, z] = l.d.pos, on = see(coach(x), skin(x, y, z)); if (l.onObj) l.onObj.visible = on && l.on; if (l.offObj) l.offObj.visible = on && !l.on; }
   });
   // the men are drawn last of all: the game shows everybody within seventy metres

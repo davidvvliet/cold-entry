@@ -8,6 +8,7 @@ import { signs } from './m10/signs';
 import { build as house } from './m10/build';
 import { Crowd } from './m10/crowd';
 import { dress } from './m10/dress';
+import { furnish } from './m10/house';
 import { guide } from './m10/guide';
 import { lamps } from './m10/lamps';
 import { marks, people } from './m10/people';
@@ -29,5 +30,5 @@ export const info: MissionInfo = {
   fog: { color: '#0b0d14', near: 26, far: 120, max: 0.8, air: 0.16 }, sky: { top: '#05070d', horizon: '#1a1c28', stars: 0.35, clouds: 0.35 }, pistol: { mags: [8, 8], chambered: true, suppressor: 'good', jams: 0.4 }, start: 'start', par: 620, canStow: true,
   expertNote: 'Every costume works once: what you take off has been seen.', strictNote: 'Guards ask before they shoot. Be gone, or be in place, before they ask twice.', tip: 'The tenor\'s pistol: an overall from the lockers, the stage manager\'s book, then the blanks under the stage.',
 };
-export function build(b: LevelBuilder) { house(b); lamps(b); dress(b); marks(b); }
+export function build(b: LevelBuilder) { house(b); lamps(b); dress(b); furnish(b); marks(b); }
 export function start(g: Game) { const rules = new Rules(g); people(g, rules.rule); const crowd = new Crowd(g); rules.rule.skips.push(() => crowd.skip()); arrival(g); orchestra(g); shine(g); signs(g); guide(g, rules); Object.assign(window, { m10: rules }); }

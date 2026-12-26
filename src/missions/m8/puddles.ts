@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { G } from '../../core/psmaterial';
 import { hash } from '../../core/rng';
 import type { Game } from '../../game';
+import { BREACH } from './plan';
 
 const vert = `varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const frag = `uniform float uTime; uniform vec3 uFogColor, uFog, uFlash; uniform vec4 uLamp[7]; uniform vec3 uCol[7]; varying vec2 vU; varying vec3 vW;
@@ -26,5 +27,5 @@ export function puddles(g: Game) {
   const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.renderOrder = 1; m.userData.classicOnly = true; m.name = 'puddles'; L.scene.add(m);
   // the lit window of the hut by the river falls on mud and pipes: the first thing he sees, and where he has to go
   const river = L.lamps.find((l) => l.d.id === 'ri2');
-  g.every(0.25, () => { const q = g.ending?.away ? g.cam.position : g.player.pos; g.still = q.z > 17 && q.x > 14 && q.y < 6 && river?.on ? { pos: [19.1, 1.75, 25.2], col: [1.7, 1.12, 0.52], range: 7.5 } : null; m.visible = g.player.pos.y > 7; for (const [i, l] of lamps.entries()) if (l) u.uLamp.value[i].w = l.on ? 1 : 0; });
+  g.every(0.25, () => { const q = g.ending?.away ? g.cam.position : g.player.pos; g.still = q.z > 17 && q.x > 14 && q.y < 6 && river?.on ? { pos: [19.1, 1.75, 25.2], col: [1.7, 1.12, 0.52], range: 7.5 } : /* his candles, seen from the crest through the windows and the breach */ g.vars.church && q.y > 11.5 ? { pos: [-5.5, 6.8, -21.4], col: [3.4, 2.1, 0.95], range: 9 } : /* and he himself, when the lake has him: what the floodlight leaves for him there, for the eye only */ g.vars.hangs ? { pos: [BREACH[0] + 1.5, (g.vars.hangs as number) + 1.5, BREACH[2] + 1.9], col: [7, 7.8, 8], range: 6.5 } : null; m.visible = g.player.pos.y > 7; for (const [i, l] of lamps.entries()) if (l) u.uLamp.value[i].w = l.on ? 1 : 0; });
 }

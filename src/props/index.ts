@@ -13,6 +13,7 @@ import * as embassy from './embassy';
 import * as train from './train';
 import * as trainworks from './trainworks';
 import * as opera from './opera';
+import * as theatre from './theatre';
 
 export type { PropFn } from './kit';
 const pick = (m: Record<string, unknown>) => Object.fromEntries(Object.entries(m).filter(([, v]) => typeof v === 'function' && (v as Function).length <= 2 )) as Record<string, PropFn>;
@@ -27,5 +28,5 @@ const mahogany = (m: Record<string, PropFn>): Record<string, PropFn> => Object.f
   for (const [k, p] of b.parts) if (k.startsWith('desk_wood_b')) for (let i = start.get(k) ?? 0; i < p.tint.length; i++) p.tint[i] *= 0.62;
 }]));
 /** Every prop by name. Call as `props.desk(builder, { style: 'metal' })`. See CATALOG.md. */
-export const props: Record<string, PropFn> = mahogany({ ...stubs, ...pick(small), ...pick(lights), ...pick(office), ...pick(vehicles), ...pick(dock), ...pick(castle), ...pick(industrial), ...pick(perimeter), ...pick(outdoor), ...pick(embassy), ...pick(train), ...pick(trainworks), ...pick(opera) });
+export const props: Record<string, PropFn> = mahogany({ ...stubs, ...pick(small), ...pick(lights), ...pick(office), ...pick(vehicles), ...pick(dock), ...pick(castle), ...pick(industrial), ...pick(perimeter), ...pick(outdoor), ...pick(embassy), ...pick(train), ...pick(trainworks), ...pick(opera), ...pick(theatre) });
 for (const h of helpers) delete props[h];

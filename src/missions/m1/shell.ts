@@ -1,21 +1,23 @@
 /** THE CHECK-IN: walls, floors, doors, ducts, glass. Furniture is in dress.ts, light in light.ts. */
 import type { LevelBuilder, VolMats } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
+import { airShell, PLANT } from './plant';
+import { ROOF, DUCT, GY } from './levels';
 
-export const ROOF = 4.4, DUCT = 2.9, GY = -8;
+export { ROOF, DUCT, GY };
 /** The lift car exists twice, once per floor, straight above each other. */
 export const LIFT = { x0: 35, x1: 37.4, z0: 30, z1: 32.6, dy: GY };
 
 /** Floor grille you can lie on and look through, but not open. */
 function spy(b: LevelBuilder, x: number, z: number, ceil: number) {
-  b.air(x - 0.46, ceil - 0.01, z - 0.46, x + 0.46, DUCT + 0.01, z + 0.46, { wall: 'vent_metal', ceil: 'vent_metal', floor: 'vent_metal' }, { damp: 0 });
+  b.air(x - 0.46, ceil - 0.01, z - 0.46, x + 0.46, DUCT + 0.01, z + 0.46, { wall: 'vent_metal_c', ceil: 'vent_metal_c', floor: 'vent_metal_c' }, { damp: 0 });
   const d = b.detail; d.quad('vent_grate#two', [x - 0.46, DUCT - 0.02, z + 0.46], [x + 0.46, DUCT - 0.02, z + 0.46], [x + 0.46, DUCT - 0.02, z - 0.46], [x - 0.46, DUCT - 0.02, z - 0.46], { tess: 9 });
   for (const s of [-1, 1]) { d.box('galvanised', [1.0, 0.02, 0.05], [x, ceil - 0.008, z + s * 0.475], { tess: 2 }); d.box('galvanised', [0.05, 0.02, 1.0], [x + s * 0.475, ceil - 0.008, z], { tess: 2 }); }
   b.clipBox([0.94, 0.03, 0.94], [x, DUCT - 0.02, z], 0, { surface: 'metal', sight: false, bullet: false });
 }
 /** Ceiling grille that opens: a way down (and up again if there is furniture under it). */
 function drop(b: LevelBuilder, id: string, x: number, z: number, ceil: number) {
-  b.air(x - 0.48, ceil - 0.01, z - 0.48, x + 0.48, DUCT + 0.01, z + 0.48, { wall: 'vent_metal', ceil: 'vent_metal', floor: 'vent_metal' }, { damp: 0 }); b.grate(id, [x, DUCT - 0.03, z], [0, -1, 0]);
+  b.air(x - 0.48, ceil - 0.01, z - 0.48, x + 0.48, DUCT + 0.01, z + 0.48, { wall: 'vent_metal_c', ceil: 'vent_metal_c', floor: 'vent_metal_c' }, { damp: 0 }); b.grate(id, [x, DUCT - 0.03, z], [0, -1, 0]);
 }
 /** Glazing that people see and shoot through but do not walk through. Wall runs along `axis`. */
 export function glass(b: LevelBuilder, axis: 'x' | 'z', a0: number, a1: number, y0: number, y1: number, at: number, o: { mullion?: number; mat?: string; frame?: string; rails?: number[] } = {}) {
@@ -56,7 +58,7 @@ export function shell(b: LevelBuilder) {
   // window ledge below, with a piece missing
   for (const [x0, x1] of [[0.4, 6.1], [7.4, 19.4]]) b.solid(x0, -0.45, -0.68, x1, -0.1, 0, { wall: 'concrete_wall_b', floor: 'concrete_stained', ceil: 'concrete_wall_b' }, { density: 3 });
   // air handling unit: the way in
-  b.solid(34.7, ROOF, 2.0, 37.3, ROOF + 1.95, 7.0, { wall: 'galvanised_b', floor: 'galvanised_b' }, { density: 3 });
+  // (cut below, after the rooms: airShell)
 
   // ---- 14th floor -----------------------------------------------------------------------------
   b.mats({ wall: 'woodchip', floor: 'carpet_office', ceil: 'ceiling_tile' });
@@ -102,16 +104,16 @@ export function shell(b: LevelBuilder) {
   win(b, 'z', 4.2, 5.2, 0.15, 0.95, 2.5); win(b, 'x', 12.6, 2.6, 0.15, 0.95, 2.3); win(b, 'x', 19.7, 6.2, 0.15, 0.95, 2.3); win(b, 'x', 29.4, 3.6, 0.15, 1.05, 2.3);
 
   // ---- ducts ----------------------------------------------------------------------------------
-  b.duct([[36, ROOF + 0.1, 6.5], [36, ROOF + 0.1, 5.6]]); b.duct([[36, 3.7, 5.6], [36, 3.7, 4.4]]); b.duct([[36, DUCT, 4.4], [36, DUCT, 3.6], [24.95, DUCT, 3.6]]);
+  airShell(b); b.duct([[36, DUCT, 3.6], [24.95, DUCT, 3.6]], { mat: 'vent_metal_c' });
   b.grate('roof', [36, ROOF + 0.6, 7.0], [0, 0, 1], [0.96, 0.96], 'vent_grate_b');
-  b.duct([[26.1, DUCT, 3.6], [26.1, DUCT, 21], [28.4, DUCT, 21], [28.4, DUCT, 25.2], [31.98, DUCT, 25.2]]); b.duct([[26.1, DUCT, 16.4], [24.0, DUCT, 16.4]]);
-  b.duct([[26.1, DUCT, 13.6], [3, DUCT, 13.6]]); b.duct([[14.2, DUCT, 13.6], [14.2, DUCT, 12.74]]);
+  b.duct([[26.1, DUCT, 3.6], [26.1, DUCT, 21], [28.4, DUCT, 21], [28.4, DUCT, 25.2], [31.98, DUCT, 25.2]], { mat: 'vent_metal_c' }); b.duct([[26.1, DUCT, 16.4], [24.0, DUCT, 16.4]], { mat: 'vent_metal_c' });
+  b.duct([[26.1, DUCT, 13.6], [3, DUCT, 13.6]], { mat: 'vent_metal_c' }); b.duct([[14.2, DUCT, 13.6], [14.2, DUCT, 12.74]], { mat: 'vent_metal_c' });
   spy(b, 29.6, 3.6, 2.7); spy(b, 26.1, 11, 2.5); spy(b, 21.4, 13.6, 2.7); spy(b, 17.2, 13.6, 2.5); spy(b, 11.2, 13.6, 2.5); spy(b, 26.1, 21, 2.5); spy(b, 28.4, 23.6, 2.7);
-  drop(b, 'gStaff', 24.94, 3.6, 2.7); drop(b, 'gServer', 24.0, 16.4, 2.7); drop(b, 'gWc', 14.2, 12.74, 2.5); drop(b, 'gArch', 3, 13.6, 2.7); drop(b, 'gCtrl', 31.98, 25.2, 2.7);
+  drop(b, 'gStaff', 24.94, 3.6, 2.7); drop(b, 'gPlant', PLANT.x, 3.6, 2.7); drop(b, 'gServer', 24.0, 16.4, 2.7); drop(b, 'gWc', 14.2, 12.74, 2.5); drop(b, 'gArch', 3, 13.6, 2.7); drop(b, 'gCtrl', 31.98, 25.2, 2.7);
   // low duct behind the panelling, archive to suite
-  b.duct([[8.6, 0.2, 10.78], [8.6, 0.2, 10.5], [2.2, 0.2, 10.5], [2.2, 0.2, 10.22]]); b.grate('gLowA', [8.6, 0.7, 11.2], [0, 0, 1]); b.grate('gLowS', [2.2, 0.7, 9.8], [0, 0, -1], undefined, undefined, /* the safe stands on the usual side */ true);
+  b.duct([[8.6, 0.2, 10.78], [8.6, 0.2, 10.5], [2.2, 0.2, 10.5], [2.2, 0.2, 10.22]], { mat: 'vent_metal_c' }); b.grate('gLowA', [8.6, 0.7, 11.2], [0, 0, 1]); b.grate('gLowS', [2.2, 0.7, 9.8], [0, 0, -1], undefined, undefined, /* the safe stands on the usual side */ true);
   // store to control room, straight through the wall
-  b.air(30.0, 0.05, 29.44, 31.0, 1.05, 29.76, { wall: 'vent_metal', floor: 'vent_metal', ceil: 'vent_metal' }, { space: 'vent' }); b.grate('gStore', [30.5, 0.55, 29.68], [0, 0, 1]);
+  b.air(30.0, 0.05, 29.44, 31.0, 1.05, 29.76, { wall: 'vent_metal_c', floor: 'vent_metal_c', ceil: 'vent_metal_c' }, { space: 'vent' }); b.grate('gStore', [30.5, 0.55, 29.68], [0, 0, 1]);
 
   // ---- goods lift, twice ----------------------------------------------------------------------
   const car: VolMats = { wall: 'tread_plate_b', floor: 'tread_plate', ceil: 'painted_metal_grey' }, L = LIFT;
@@ -123,6 +125,6 @@ export function shell(b: LevelBuilder) {
   b.face('asphalt_wet', [4.1, GY, 20.4], [4.1, GY, 16], [-8.5, GY + 2.5, 16], [-8.5, GY + 2.5, 20.4], { density: 3 });
   b.air(-14, GY + 2.5, 14.5, -8.4, 1, 22, { wall: 'sky', ceil: 'sky', floor: 'asphalt_wet' }, { sky: true, space: 'outdoor', density: 2, name: 'street' });
   // exhaust duct from the garage to the ramp
-  b.duct([[25, GY + 0.2, 11.98], [25, GY + 0.2, 11.2], [-1.5, GY + 0.2, 11.2]]); b.air(-2, GY + 0.2, 10.75, -1, GY + 2.2, 11.65, { wall: 'vent_metal', floor: 'vent_metal', ceil: 'vent_metal' }, { space: 'vent' }); b.duct([[-1.5, GY + 1.2, 11.2], [-1.5, GY + 1.2, 15.58]]); b.grate('gExh', [25, GY + 0.7, 12.4], [0, 0, 1], [0.96, 0.96], 'vent_grate_b'); b.grate('gRamp', [-1.5, GY + 1.7, 16], [0, 0, 1], [0.96, 0.96], 'vent_grate_b');
+  b.duct([[25, GY + 0.2, 11.98], [25, GY + 0.2, 11.2], [-1.5, GY + 0.2, 11.2]], { mat: 'vent_metal_c' }); b.air(-2, GY + 0.2, 10.75, -1, GY + 2.2, 11.65, { wall: 'vent_metal_c', floor: 'vent_metal_c', ceil: 'vent_metal_c' }, { space: 'vent' }); b.duct([[-1.5, GY + 1.2, 11.2], [-1.5, GY + 1.2, 15.58]], { mat: 'vent_metal_c' }); b.grate('gExh', [25, GY + 0.7, 12.4], [0, 0, 1], [0.96, 0.96], 'vent_grate_b'); b.grate('gRamp', [-1.5, GY + 1.7, 16], [0, 0, 1], [0.96, 0.96], 'vent_grate_b');
 }
 

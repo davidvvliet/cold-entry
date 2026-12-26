@@ -31,7 +31,7 @@ function window(b: LevelBuilder, i: number, u: number, side: 1 | -1, w = 1.05, y
   if (cloth && !o.bare) { b.prop('train_curtain_rod', x, y1 + 0.1, side * IN, side > 0 ? 180 : 0, { w: w + 0.16 }); for (const s of [-1, 1]) SWINGS.push({ prop: 'train_curtain', o: { mat: cloth, w: 0.24, h: h + 0.16, seed: 1 }, i, u: u + s * (w / 2 - 0.05), y: y1 + 0.095, z: side * (IN - 0.045), k: 0.9 }); }
   if (o.open) { d.box(f, [w, 0.05, 0.03], [x, y1 - 0.05, side * 1.46], { tess: 9 }); return; }
   const gz = side * 1.46; for (const s of [-1, 1]) d.box('hull_black', [0.014, h, 0.012], [x + s * (w / 2 - 0.007), (y0 + y1) / 2, gz + side * 0.006], { tess: 9 }); for (const y of [y0 + 0.007, y1 - 0.007]) d.box('hull_black', [w, 0.014, 0.012], [x, y, gz + side * 0.006], { tess: 9 }); /* rubber round the pane */ d.quad('glass_dirty#blend#two', [x - w / 2, y0, gz], [x + w / 2, y0, gz], [x + w / 2, y1, gz], [x - w / 2, y1, gz], { tess: 9 }); d.box(f, [w, 0.03, 0.03], [x, y0 + h * 0.7, gz], { tess: 9 });
-  if (!o.blind) { const g = side * 1.448; d.quad('frost_pane#blend#two', [x - w / 2, y0, g], [x + w / 2, y0, g], [x + w / 2, y1, g], [x - w / 2, y1, g], { tess: 9, uv: [[0, 0], [1, 0], [1, 1], [0, 1]] }); }
+  if (!o.blind) { const g = side * 1.448; d.quad('frost_pane#blend#two', [x - w / 2, y0, g], [x + w / 2, y0, g], [x + w / 2, y1, g], [x - w / 2, y1, g], { tess: 9, uv: Math.round(x / 1.3) & 1 ? [[1, 0], [0, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0], [1, 1], [0, 1]] }); } // every second pane the other way round
   b.clipBox([w, h, 0.03], [x, (y0 + y1) / 2, gz], 0, { surface: 'glass', sight: !!o.blind });
   if (o.blind) d.quad('blinds_shut#two', [x - w / 2, y0 + 0.055, gz - side * 0.03], [x + w / 2, y0 + 0.055, gz - side * 0.03], /* a hand's breadth short: a bar of snow light on the wall */ [x + w / 2, y1, gz - side * 0.03], [x - w / 2, y1, gz - side * 0.03], { tess: 9 });
   if (o.bars) for (let k = 0; k < 5; k++) d.box('galvanised', [0.018, h, 0.018], [x - w / 2 + w * (k + 0.5) / 5, (y0 + y1) / 2, side * 1.49], { tess: 9 });
@@ -41,6 +41,10 @@ function window(b: LevelBuilder, i: number, u: number, side: 1 | -1, w = 1.05, y
 export const DOME = { u: 9.1, z: 0.9, w: 0.96, d: 0.6 };
 /** Section of the roof: a shallow arch one can walk on. */
 const ARCH: [number, number][] = [[-W - 0.03, 3.05], [-1.2, 3.2], [-0.6, 3.28], [0, 3.3], [0.6, 3.28], [1.2, 3.2], [W + 0.03, 3.05]];
+/** Coaches with an air duct over the corridor that a man can crawl through, from one end platform to the other, over the heads of whoever stands below. Louvres in the corridor's ceiling, u of their middles. */
+export const DUCTS = [3, 6], LOUVRES = [4.45, 6.35, 9.6, 11.4];
+/** Its four openings: over the inner doors of the two platforms, and over the doors of the washroom and of the last room. n points out of the duct. */
+export const HATCHES = [{ id: 'west', u: 1.34, z: (COR0 + COR1) / 2, n: [-1, 0, 0] }, { id: 'wc', u: 2.1, z: PART, n: [0, 0, 1] }, { id: 'e', u: 13.3, z: PART, n: [0, 0, 1] }, { id: 'east', u: 14.06, z: (COR0 + COR1) / 2, n: [1, 0, 0] }] as const;
 /** Body, end platforms, gangway to the next coach, footboards. */
 function shell(b: LevelBuilder, i: number, o: { west?: boolean; east?: boolean; vestW?: boolean; vestE?: boolean; end?: number } = {}) {
   const x0 = X(i), len = o.end ?? BODY, x1 = x0 + len, s = STYLE[i], skin = SKIN[i];
@@ -48,8 +52,9 @@ function shell(b: LevelBuilder, i: number, o: { west?: boolean; east?: boolean; 
   b.shape((q) => { for (let k = 0; k < ARCH.length - 1; k++) { const [za, ya] = ARCH[k], [zb, yb] = ARCH[k + 1]; for (const [l, r] of i === 6 && k === 4 ? [[x0 - 0.04, X(6, DOME.u - DOME.w / 2)], [X(6, DOME.u + DOME.w / 2), x1 + 0.04]] : [[x0 - 0.04, x1 + 0.04]]) q.quad('coach_roof', [l, ya, za], [l, yb, zb], [r, yb, zb], [r, ya, za], { tess: 1.6, uv: [[l / 5.6, za / 5.6 + 0.5], [l / 5.6, zb / 5.6 + 0.5], [r / 5.6, zb / 5.6 + 0.5], [r / 5.6, za / 5.6 + 0.5]] }); } }, { surface: 'metal' });
   b.detail.poly('painted_metal_grey_b', ARCH.map(([z, y]) => [x0 - 0.04, y, z] as V3)); b.detail.poly('painted_metal_grey_b', [...ARCH].reverse().map(([z, y]) => [x1 + 0.04, y, z] as V3));
   const m = box(s);
-  if (o.vestW !== false) { b.air(x0 + 0.08, 0, -IN, x0 + 1.34, 2.3, IN, m, { name: `v${i}w`, space: 'smallroom' }); side(b, i, 0.7, 'w'); }
-  if (o.vestE !== false) { b.air(x1 - 1.34, 0, -IN, x1 - 0.08, 2.3, IN, m, { name: `v${i}e`, space: 'smallroom' }); side(b, i, len - 0.7, 'e'); }
+  const top = DUCTS.includes(i) ? 3.03 : 2.3; // the duct over the corridor ends above the platform's inner door
+  if (o.vestW !== false) { b.air(x0 + 0.08, 0, -IN, x0 + 1.34, top, IN, m, { name: `v${i}w`, space: 'smallroom' }); side(b, i, 0.7, 'w'); }
+  if (o.vestE !== false) { b.air(x1 - 1.34, 0, -IN, x1 - 0.08, top, IN, m, { name: `v${i}e`, space: 'smallroom' }); side(b, i, len - 0.7, 'e'); }
   if (o.west !== false && i > 0) b.opening(x0 + 0.04, 0, 0, 'z', 0.8, 2.0, 0.12, { wall: 'painted_metal_grey', ceil: 'painted_metal_grey', floor: 'tread_plate' });
   if (o.east !== false && len === BODY) b.door(`e${i}`, x1 - 0.04, 0, 0, 'z', { slide: true, w: 0.8, h: 2.0, wall: 0.08, mat: i === 3 || i === 5 || i === 6 ? s.door : 'coach_door_b', metal: true, frame: 'painted_metal_grey', floor: 'tread_plate' });
   for (const z of [-1, 1]) {
@@ -86,14 +91,19 @@ const partition = (b: LevelBuilder, i: number, u: number, id: string, z = CORZ, 
 /** Sliding door in the wall between the corridor and a room. */
 const slide = (b: LevelBuilder, i: number, u: number, id: string, o: Record<string, unknown> = {}, z = (COR1 + PART) / 2) => { const s = STYLE[i]; b.door(id, X(i, u), 0, z, 'x', { w: 0.74, h: 1.96, wall: 0.06, mat: s.door, frame: casing(s), floor: s.floor, slide: true, shut: false, ...o }); };
 
-/** Corridor on the north side with rooms along it. With `crawl`: a duct over it, reached from the WC and from the pantry. */
+/** Corridor on the north side with rooms along it. With `crawl`: a duct over it, see HATCHES. */
 function corridor(b: LevelBuilder, i: number, rooms: Room[], crawl = false) {
   const s = STYLE[i];
   b.air(X(i, 1.4), 0, COR0, X(i, 14), CORTOP, COR1, box(s), { name: `c${i}`, space: 'corridor' });
-  if (crawl) b.air(X(i, 1.4), CORTOP + 0.04, COR0, X(i, 14), 3.03, COR1, { wall: 'vent_metal', floor: 'vent_metal', ceil: 'vent_metal' }, { name: `r${i}`, space: 'vent', damp: 1, density: 3 });
+  if (crawl) {
+    const tin = { wall: 'vent_metal', floor: 'vent_metal', ceil: 'vent_metal' } as const; b.air(X(i, 1.33), CORTOP + 0.04, COR0, X(i, 14.07), 3.07 /* a crouching man is 0.92 high */, COR1, tin, { name: `r${i}`, space: 'vent', damp: 1, density: 3 });
+    for (const h of HATCHES) b.grate(`hatch${i}${h.id}`, [X(i, h.u) + h.n[0] * 0.02, 2.56, h.z + h.n[2] * 0.02], [...h.n], [h.n[2] ? 0.94 : 0.88, 0.9], undefined, undefined, undefined, true);
+    // louvres: light from below for him, and a look at who stands there. Slats lie so that nobody sees up through them
+    for (const u of LOUVRES) { b.air(X(i, u) - 0.28, CORTOP - 0.01, CORZ - 0.13, X(i, u) + 0.28, CORTOP + 0.05, CORZ + 0.13, tin, { space: 'vent' }); b.noshadow.quad('vent_grate#two', [X(i, u) - 0.28, CORTOP + 0.02, CORZ + 0.13], [X(i, u) + 0.28, CORTOP + 0.02, CORZ + 0.13], [X(i, u) + 0.28, CORTOP + 0.02, CORZ - 0.13], [X(i, u) - 0.28, CORTOP + 0.02, CORZ - 0.13], { tess: 9 }); b.clipBox([0.56, 0.04, 0.26], [X(i, u), CORTOP + 0.02, CORZ], 0, { surface: 'metal', bullet: false }); }
+  }
   for (const r of rooms) {
     const [a, e] = ROOMS[r], high = crawl && (r === 'wc' || r === 'e'); b.air(X(i, a), 0, PART, X(i, e), high ? 3.03 : CEIL, IN, r === 'wc' ? box(s, { wall: 'enamel_white', floor: 'linoleum_b' }) : box(s), { name: `${i}${r}`, space: 'smallroom' });
-    if (high) { const u = r === 'wc' ? 2.1 : 13.3; b.air(X(i, u) - 0.48, CORTOP + 0.05, COR1 - 0.01, X(i, u) + 0.48, 3.02, PART + 0.01, { wall: 'vent_metal', floor: 'vent_metal', ceil: 'vent_metal' }, { space: 'vent' }); b.grate(`hatch${i}${r}`, [X(i, u), 2.56, PART + 0.02], [0, 0, 1], [0.94, 0.9]); }
+    if (high) { const u = r === 'wc' ? 2.1 : 13.3; b.air(X(i, u) - 0.48, CORTOP + 0.05, COR1 - 0.01, X(i, u) + 0.48, 3.02, PART + 0.01, { wall: 'vent_metal', floor: 'vent_metal', ceil: 'vent_metal' }, { space: 'vent' }); }
     slide(b, i, DOORS[r], `d${i}${r}`);
   }
   for (const u of [3.5, 5.25, 7, 8.75, 10.5, 12.25]) window(b, i, u, -1);
@@ -190,7 +200,7 @@ function lamps(b: LevelBuilder) {
   b.light({ id: 'snow1', pos: [66, 10, 40], dir: [-0.1, -0.25, -0.95], power: 0.12, radius: 0.5, ...moon }); b.light({ id: 'snow2', pos: [66, 10, -40], dir: [0.1, -0.1, 0.98], power: 0.05, radius: 0.5, ...moon }); b.light({ id: 'snow3', pos: [66, 40, 0], dir: [0, -1, 0], power: 0.03, radius: 0.6, ...moon });
   const at = (i: number, u: number, y: number, z: number, p: number, c: V3, o: Record<string, unknown> = {}) => b.light({ id: `l${i}_${Math.round(u * 10)}`, pos: P(i, u, y, z), power: p, color: c, radius: 0.05, fixture: { prop: 'train_dome_lamp', pos: P(i, u, y + 0.1, z), yaw: 0 }, hitR: 0.16, ...o });
   const night: V3 = [0.42, 0.6, 1], warm: V3 = [1, 0.74, 0.44];
-  for (let i = 0; i < 8; i++) { if (i === 1) continue; if (i > 0) at(i, 0.7, 2.18, 0, 0.35, i === 4 ? warm : night); if (i < 7) at(i, 14.7, 2.18, 0, 0.35, i === 4 || i === 5 ? warm : night); }
+  for (let i = 0; i < 8; i++) { if (i === 1) continue; const high = DUCTS.includes(i), y = high ? 2.91 : 2.18, p = high ? 0.5 : 0.35; if (i > 0) at(i, 0.7, y, 0, p, i === 4 ? warm : night); if (i < 7) at(i, 14.7, y, 0, p, i === 4 || i === 5 ? warm : night); }
   b.lamp('bulb', X(0, 6.6), CEIL, 0, { id: 'l0_hold', power: 0.9 }); b.lamp('desk', X(0, 11.9), 0.78, 1.15, { id: 'l0_desk', power: 1.5, yaw: 180 }); at(0, 12.9, 2.08, CORZ, 0.5, warm); at(0, 10.6, 2.42, 0.45, 0.55, warm);
   for (const u of [3.8, 7.7, 11.6]) b.lamp('batten', X(1, u), CEIL, 0.3, { id: `l1_${u * 10}`, power: 5 });
   const smoke: V3 = [1, 0.82, 0.4], rose: V3 = [1, 0.58, 0.36]; for (const u of [3.0, 8.0, 12.9]) { at(2, u, CORTOP - 0.1, CORZ, 0.34, night); at(6, u, CORTOP - 0.1, CORZ, 0.4, smoke); } at(3, 3.0, CORTOP - 0.1, CORZ, 0.2, rose); at(3, 12.9, CORTOP - 0.1, CORZ, 0.16, rose);

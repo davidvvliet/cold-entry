@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { DT, type Game } from '../../game';
 import { rng } from '../../core/rng';
 import type { NpcDef, Stop, Npc } from '../../actors/npc';
+import { because } from '../../cause';
 import type { Machines } from './machines';
-import { BELLS, L2, SAIL } from './plan';
+import { BELLS, L2, SAIL, STAND } from './plan';
 
 type Leg = 'cabin' | 'gantry' | 'chapel';
 export const PLACE: Record<string, string> = { cabin: 'the control cabin', gantry: 'the gantry over the boat', mess: 'the crew mess', chapel: 'the chapel corner', land: 'the landing square under the crane', brow: 'the brow' };
@@ -57,17 +58,37 @@ export function people(g: Game, m: Machines) {
     sorin.d.route = [S('s_safe', W, { run: true, until: back }), S('s_brow', W)]; sorin.stop = 0;
   };
   if (v.scare !== undefined && !g.restoring) scare('');
-  // a bullet past his ear is as good as a shout
-  g.on('shot', () => { const o = g.cam.position.clone(), d = g.cam.getWorldDirection(new THREE.Vector3()), h = varga.head(new THREE.Vector3()).sub(o), a = h.dot(d); if (a > 0 && a < 45 && h.addScaledVector(d, -a).length() < 2.6) g.after(0.25, () => { if (!varga.dead && v.scare === undefined) { g.say(varga, 'guard_alert', 0.9); g.noise(varga.pos, 9, 'odd', varga); scare('near miss'); } }); });
+  // A bullet past his ear is as good as a shout. In the chapel, seen from the crawlway, a miss has to be as plain as a hit: dust where it struck, he jerks round, looks, and runs out through the arch while every candle goes on burning; when the horn is done they are shouting out there.
+  g.on('shot', () => {
+    const o = g.cam.position.clone(), d = g.cam.getWorldDirection(new THREE.Vector3()), h = varga.head(new THREE.Vector3()).sub(o), a = h.dot(d); if (a <= 0 || a >= 45 || h.addScaledVector(d, -a).length() >= 2.6) return;
+    const chapel = varga.pos.distanceTo(g.where('v_chapel')) < 1 && varga.mode === 'routine', b = g.view.boreWorld(g.cam).dir.clone(), hit = g.level.physics.ray('bullet', o, b, 60);
+    if (chapel) g.after(0.1, () => { if (varga.dead || v.scare !== undefined) return; varga.model.flinch(Math.atan2(-b.x, -b.z) - varga.yaw); if (hit && hit.surface !== 'metal') { const at = hit.point.clone().addScaledVector(b, -0.06); for (let i = 0; i < 7; i++) g.fx.puff('smoke_puff', at, new THREE.Vector3((Math.random() - 0.5) * 0.9 - b.x * 0.5, 0.15 + Math.random() * 0.5, (Math.random() - 0.5) * 0.9 - b.z * 0.5), 0.12, 1.8, { op: 0.5, grow: 1.5, g: 0.4 }); } });
+    g.after(chapel ? 0.6 : 0.25, () => { if (varga.dead || v.scare !== undefined) return; g.say(varga, 'guard_alert', 0.9); g.noise(varga.pos, 9, 'odd', varga); scare('near miss');
+      if (chapel && m.horn) { const e = g.every(0.1, () => { if (m.horn) return; e.dead = true; if (!varga.dead && !g.over) { g.say(sorin.dead ? varga : sorin, 'guard_alert', 1); g.after(1.1, () => { if (!varga.dead && !g.over) g.say(varga, 'guard_alert', 0.8); }); } }); } });
+  });
   // ---- calls for help ----------------------------------------------------------------------------------------------
   g.on('panic', (x) => { const n = x as Npc; if (n === varga) { if (!v.scare) g.say(varga, 'guard_alert', 0.9); if (varga.seesPlayer) g.noise(varga.pos, 15, 'shout', varga); g.after(0, () => scare('panic')); return; } g.noise(n.pos, 9, 'shout', n); });
-  g.on('fled', (x) => { const n = x as Npc; if (n !== varga) g.after(7, () => { if (!n.dead) g.alarm(`${n.d.name} reached a telephone.`, n.poi); }); });
+  g.on('fled', (x) => { const n = x as Npc; if (n !== varga) g.after(7, () => { if (!n.dead) g.alarm(because(n, 'reached a telephone'), n.poi); }); });
   g.on('alarm', () => { g.siren('alarm_siren', [0, 8, 0], 0.6, 40); scare('alarm'); });
 
   // ---- death of the Commodore, and Sorin looking at his watch ---------------------------------------------------------
   let looked = false;
   const dead = () => { if (v.killed) return; v.killed = clock(); g.complete('kill'); if (g.isDone('kill')) g.objective('second', 'They have Varga in the duty office. He still has to walk to the brow to board.', { hidden: true }); g.objective('out', 'Get out: the outfall under her stern, or the escape trunk forward of the tower.'); };
   g.on('kill', (x) => { if (x === varga) dead(); });
+  // Who has fired his only round under the horn hears nothing of it, so he has to see it. Shot from the crawlway he goes over backwards into the candle stand behind him: it falls, its candles go out,
+  // the altar's still light the carpet he lies on, and when the horn is done his radio calls him and nobody answers.
+  const L = g.level, up = L.dyn.stand, out = L.dyn.standout, foot = new THREE.Vector3(0.33, 0, 0.94).multiplyScalar(0.11), over = new THREE.Vector3(0.94, 0, -0.33), base = up.position.clone(), turned = up.quaternion.clone();
+  /** Over the foot of its tripod, away from him: 0 upright, FLAT when the arms touch the floor. */ const FLAT = 1.46, tip = (a: number) => { for (const o of [up, out]) { o.quaternion.setFromAxisAngle(over, a); o.position.copy(foot).negate().applyQuaternion(o.quaternion).add(base).add(foot); o.quaternion.multiply(turned); o.updateMatrixWorld(true); } };
+  const lie = () => { tip(FLAT); up.visible = false; out.visible = true; for (const q of L.dynBoxes.stand) q.on = false; L.setLight('h2', false); }; out.visible = false; if (v.stand) lie();
+  g.on('kill', (x) => {
+    if (x !== varga || g.restoring) return; const near = () => Math.min(...[varga.model.headPos(), varga.model.chestPos()].map((q) => Math.hypot(q.x - base.x, q.z - base.z))); let t = 0, a = -1;
+    const go = g.every(DT, () => {
+      if ((t += DT) > 2.5 && a < 0) { go.dead = true; return; } if (a < 0) { if (v.stand || near() > 0.42) return; v.stand = true; a = 0.06; t = 0; g.sound('knife_hit', base.clone().setY(1), 0.5); }
+      a = 0.06 * Math.cosh(3.3 * t) + 0.9 * t; if (a < FLAT) { tip(a); return; } go.dead = true; lie();
+      const end = base.clone().add(new THREE.Vector3(0.33, 0, 0.94).multiplyScalar(1.3)); g.sound('casing_metal', end, 1); g.sound('door_metal_close', end, 0.35, { rate: 1.7 }); for (let i = 0; i < 5; i++) g.fx.puff('smoke_puff', end.clone().add(new THREE.Vector3((i - 2) * 0.08, 0.12, 0)), new THREE.Vector3(0, 0.35 + i * 0.04, 0), 0.05, 2.2, { op: 0.35, grow: 1.4 });
+    });
+    for (const [s, gain] of [[4.6, 0.9], [7.8, 0.8]] as const) g.after(s, () => { if (g.over) return; const at = varga.model.chestPos(new THREE.Vector3()); g.sound('radio_squelch', at, gain, { bus: 'voice' }); g.sound('radio_chatter', at, gain * 0.8, { bus: 'voice', delay: 0.2 }); });
+  });
   // an accident: his aide stands over it a moment, then goes to telephone the news
   const report = () => { if (sorin.dead) return; if (sorin.mode !== 'routine') { g.after(2, report); return; } sorin.d.route = [S('s_safe', W, { pose: 'phone' })]; sorin.stop = 0; sorin.resume(); };
   g.every(1, () => { if (varga.dead && v.acc_varga && !v.told && clock() > (v.killed as number) + 14) { v.told = true; report(); } }); if (v.told) report();

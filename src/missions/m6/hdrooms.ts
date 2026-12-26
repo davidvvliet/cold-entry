@@ -1,4 +1,8 @@
+import { MeshBuilder } from '../../core/mesh';
 import { stud, type Kit, type RoomEntry, type RoomTable, type Run } from '../../core/hd/fitout';
+import { coachLeaf, panelled, type Motif } from '../../core/hd/panelling';
+import { cableLadder, nut, pipe, Plating, tube } from '../../core/hd/plating';
+import { along } from '../../core/hd/joinery';
 import { on, rosette } from '../../core/hd/rooms';
 import { DOORS } from './build';
 import { IN, PART, X } from './plan';
@@ -6,10 +10,39 @@ import { IN, PART, X } from './plan';
 const all = (n: string[], e: RoomEntry): Record<string, RoomEntry> => Object.fromEntries(n.map((q) => [q, e])), beds = (i: number) => ['a', 'b', 'c', 'd', 'e'].map((r) => `${i}${r}`);
 const corridor: RoomEntry = { switch: 'none', wear: 0.35 }, lobby: RoomEntry = { switch: 'none', sill: 'none', wear: 0.8 }, bellows: RoomEntry = 'none', wet: RoomEntry = { foot: 'cove', switch: 'none', wear: 0.6 };
 const STEEL = 'galvanised_b', BRASS = 'brass#spec0.4', BLACK = 'plastic_black', CREAM = 'plastic_cream';
+/** Measures of the coach walls as their pictures have them (tools/textures/train.py): a board every 65 cm, inlay, dado rail, silk between pilasters. */
+const LOW_BOARD = { u: [0.06, 0.59] as [number, number], y: [0.13, 0.84] as [number, number], prof: [[0, 0], [0.012, 0.0008], [0.05, 0.007], [0.054, 0.0072]] as [number, number][] }, RISE: [number, number][] = [[0.006, 0], [0.016, 0.0042], [0.02, 0.0045]], GILT = 'gold_frame', RAIL = { y: 0.885, r: 0.02, h: 0.012, mat: BRASS };
+const MOTIFS: Motif[] = [
+  { mat: /^coach_mahogany/, every: 0.65, boards: [LOW_BOARD, { u: [0.062, 0.588], y: [0.99, 1.93], prof: RISE, bead: GILT }], rails: [RAIL] },
+  { mat: /^coach_maple/, every: 0.65, boards: [LOW_BOARD, { u: [0.052, 0.598], y: [1.0, 1.93], prof: RISE, bead: 'desk_wood_b' }], rails: [RAIL] },
+  { mat: /^coach_walnut/, every: 1.3, boards: [{ ...LOW_BOARD, u: [0.07, 0.58], y: [0.14, 0.98] }, { ...LOW_BOARD, u: [0.72, 1.23], y: [0.14, 0.98] }, { u: [-0.046, 0.046], y: [1.06, 1.93], prof: [[0, 0], [0.004, 0.007], [0.012, 0.0085]] }], rails: [{ y: 1.045, r: 0.007, h: 0.006, mat: GILT }, { y: 1.94, r: 0.006, h: 0.005, mat: GILT }], strips: [{ u: 0.095, r: 0.0055, h: 0.004, y: [1.052, 1.934], mat: GILT }, { u: 1.205, r: 0.0055, h: 0.004, y: [1.052, 1.934], mat: GILT }] },
+  { mat: /^coach_laminate/, every: 0.65, strips: [{ u: 0, r: 0.0085, h: 0.0025, y: [0.61, 1.995], mat: STEEL }, { u: 0, r: 0.0085, h: 0.0025, y: [0.12, 0.59], mat: STEEL }], rails: [{ y: 0.6, r: 0.0095, h: 0.004, mat: STEEL }] },
+  { mat: /^coach_painted/, every: 1, rails: [{ y: 1.19, r: 0.016, h: 0.011, mat: 'desk_wood_b' }] },
+];
 /** Stretches of a wall, at one height, with nothing of the furniture in the way. */
 function open(k: Kit, w: Run, y: number, high: number, least: number, d = 0.07): [number, number][] { const o: [number, number][] = [], q = 0.05; let a = -1; for (let x = 0.03; x < w.l - 0.03; x += q) { const ok = k.clear(w, x + q / 2, y, q, high, d); if (ok && a < 0) a = x; if (!ok || x + q >= w.l - 0.03) { if (a >= 0 && x - a >= least) o.push([a, x]); a = -1; } } return o; }
+/** The two vans: pressed posts over the boards, two rails with rings to lash the goods to, the steam pipe along the floor, lamps and brake fed from under the ceiling. */
+function van(k: Kit, room: string, wires: number, air: number, say: [number, number, number][]) {
+  const v = k.room(room), P = new Plating(k), G = 'painted_metal_grey', { m } = k; for (const near of say) P.write(v, 'clear', near, 0.07, 0.95);
+  // posts of the body, pressed hat section from floor to roof, behind the lashing rails; where a window or a door sits they stop at its frame
+  const step = 0.8, H = v.max[1] - v.min[1], seen = new Set<string>(); for (let y0 = 0.1; y0 < H - 0.2; y0 += 0.1) for (const w of k.runs(v, y0)) { const t = w.ax ? 0 : 2; for (let n = 0; n * step < v.max[t] - v.min[t] - 0.2; n++) {
+    const c = [0, 0, 0] as [number, number, number]; c[t] = v.min[t] + 0.4 + n * step; const x = w.u(c), id = (y: number) => `${w.ax} ${w.n} ${n} ${Math.round(y * 10)}`; if (x < 0.08 || x > w.l - 0.08 || seen.has(id(y0))) continue;
+    const free = (y: number) => k.clear(w, x, y + 0.05, 0.09, 0.09, 0.012) && k.runs(v, y + 0.05).some((q) => q.ax === w.ax && q.n === w.n && Math.abs(q.plane - w.plane) < 0.01 && q.u(k.at(w, x, y, 0)) > 0.06 && q.u(k.at(w, x, y, 0)) < q.l - 0.06); let y1 = y0; while (y1 < H - 0.06 && free(y1)) { seen.add(id(y1)); y1 += 0.1; } if (y1 - y0 < 0.25) continue; const a = y0 < 0.15 ? 0.012 : y0, b = Math.min(H - 0.012, y1);
+    on(m, w, () => { m.at([x, a, 0], [0, 0, Math.PI / 2], () => along(m, G, [[0, -0.05], [0.0025, -0.05], [0.0025, -0.03], [0.017, -0.023], [0.0185, -0.02], [0.0185, 0.02], [0.017, 0.023], [0.0025, 0.03], [0.0025, 0.05], [0, 0.05]], b - a, null, null, { tint: 0.72 })); for (let y = a + 0.08; y < b - 0.03; y += 0.4) for (const q of [-1, 1]) m.at([x + q * 0.04, y, 0.0025], [Math.PI / 2, 0, 0], () => MeshBuilder.prototype.lathe.call(m, G, [[0.0055, 0], [0.0003, 0.0026]], [0, 0, 0], { seg: 6, tess: 99, tint: 0.8 })); });
+  } }
+  for (const y of [0.6, 1.4]) for (const w of k.runs(v, y)) for (const [a, c] of open(k, w, y, 0.1, 0.5, 0.05)) on(m, w, () => {
+    m.at([a, y, 0], [0, 0, 0], () => along(m, G, [[0, -0.036], [0.003, -0.036], [0.003, -0.024], [0.02, -0.019], [0.02, 0.019], [0.003, 0.024], [0.003, 0.036], [0, 0.036]], c - a, null, null, { tint: 0.8 }));
+    for (let x = a + 0.05; x < c - 0.03; x += 0.1) m.box(BLACK, [0.042, 0.013, 0.0008], [x, y, 0.0204], { bevel: 0, tint: 0.5 });
+    const n = Math.max(1, Math.round((c - a) / 0.9)); for (let i = 0; i < n; i++) { const x = a + (c - a) * (i + 0.5) / n; for (const h of [-0.03, 0.03]) nut(m, x + 0.05, y + h, 0.003, 0.006); if ((i + (y > 1 ? 1 : 0)) % 2) continue; m.box(STEEL, [0.036, 0.03, 0.006], [x, y, 0.0235], { bevel: 0.0015, tint: 0.8 }); const R = 0.026; tube(m, STEEL, Array.from({ length: 9 }, (_, q) => { const t = -Math.PI * 1.02 + q / 8 * Math.PI * 1.04; return [x + Math.cos(t) * R, y - 0.012 + Math.sin(t) * R * 1.25, 0.034] as [number, number, number]; }), 0.0036, { seg: 6 }); }
+  });
+  for (const w of k.runs(v, 0.1)) if (w.l > 3) for (const [a, c] of open(k, w, 0.1, 0.12, 1.2, 0.09)) on(m, w, () => m.at([a, 0.1, 0.048], [0, 0, 0], () => pipe(m, c - a, [c - a > w.l - 0.1, c - a > w.l - 0.1], 0.2, { r: 0.024, mat: 'pipe_lagged', joint: 3.4, back: true })));
+  P.overhead(v, 2.41, wires, 0.13, (q, l, e, up) => cableLadder(q, l, e, up, { w: 0.16, seed: 17 }), 'x'); P.overhead(v, 2.44, air, 0.06, (q, l, e, up) => pipe(q, l, e, up, { r: 0.021, mat: 'painted_metal_red', joint: 3.1 }), 'x');
+}
 /** What a carriage builder screws in: handrail under the corridor windows, strips over the joints of the panels, a slide for fresh air. */
 function own(k: Kit) {
+  for (const v of k.rooms()) panelled(k, v, MOTIFS);
+  van(k, 'hold', -1.0, 1.0, [[X(0, 7.0), 1.9, -IN], [X(0, 4.2), 1.9, IN]]); van(k, 'mail', 1.0, -1.05, [[X(1, 9.0), 1.9, -IN]]);
+  for (const d of k.b.doors) if (/^coach_door/.test(d.mat)) coachLeaf(k, d, { glass: d.mat.startsWith('coach_door_b'), wood: d.metal ? 'painted_metal_grey' : 'desk_wood', metal: d.mat.startsWith('coach_door_b') ? STEEL : BRASS });
   const { b, m } = k, outer = (n: string, y: number, side = -1) => { const v = b.vols.find((q) => q.air && q.o.name === n); return v ? k.runs(v, y).filter((w) => w.ax === 2 && w.n === -side && Math.abs(Math.abs(w.plane) - IN) < 0.02) : []; };
   for (const n of ['c2', 'c3', 'c4', 'c6', 'c7']) {
     const mat = n === 'c7' || n === 'c3' ? BRASS : STEEL, H = 0.795;

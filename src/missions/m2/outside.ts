@@ -2,8 +2,24 @@
 import { Pen, outside, part, top, type House } from '../../world/outside';
 import type { V3 } from '../../core/mesh';
 import { surf, rod, torus } from '../../props/kit';
+import { brackets, hangers } from '../../world/outside/hangers';
 import type { B } from './kit';
 
+/** What forty winters did to a long brick wall and what was done about it: foot dark with damp, runs under the tie plates and sills, places cut out and filled with the brick there was. */
+function old(P: Pen, L: number, plates: number[], sills: number[], fills: [number, number, number, number][]) {
+  for (let i = 0; i * 2.6 < L - 1.4; i++) P.decal(part.DAMP[0], part.DAMP[1], 1.4 + i * 2.6 + 0.7 * (P.h(i, L) - 0.5), 0.98 + 0.12 * P.h(L, i), 2.4 + P.h(i, 3), 0.7, { flip: i % 2 > 0, tint: 0.8 });
+  for (const x of plates) part.washed(P, x, 5.02, 0.3, 0.7 + 0.6 * P.h(x), 'rust'); for (const x of sills) for (const q of [-1, 1]) part.washed(P, x + q * 0.92, 0.94, 0.34, 0.5, 'lime');
+  fills.forEach(([x, y, w, h], i) => part.mended(P, i % 2 ? 'brick_b' : 'brick_c', x, y, w, h, i + L, { tint: i % 2 ? 0.7 : 0.9 }));
+}
+/** Set into the brick of a walled-up window: an iron hatch, a small window that was left, or an air vent. x and y its middle. */
+function hatch(P: Pen, x: number, y: number, k: 'hatch' | 'vent' | 'light') {
+  P.at([0, 0, -0.068], [0, 0, 0], () => {
+    if (k === 'vent') { part.louvre(P, x, y - 0.25, 0.7, 0.5, { mat: 'rust_metal' }); part.washed(P, x, y - 0.27, 0.7, 0.6, 'rust'); return; }
+    const w = k === 'hatch' ? 0.42 : 0.4, h = k === 'hatch' ? 0.55 : 0.3; P.block('castle_stone_b', x - w - 0.06, x + w + 0.06, y + h, y + h + 0.16, 0, 0.03, { ch: 0.008, tint: 0.8 });
+    if (k === 'light') { P.quad('glass_dark#spec0.8', [x - w, y - h, 0.006], [x + w, y - h, 0.006], [x + w, y + h, 0.006], [x - w, y + h, 0.006], { tint: 0.5 }); for (const q of [-1, 0, 1]) P.block('rust_metal', x + q * w - 0.02, x + q * w + 0.02, y - h, y + h, 0, 0.03, { own: true, turn: true, ch: 0.003 }); for (const q of [-1, 0, 1]) P.block('rust_metal', x - w, x + w, y + q * h - 0.02, y + q * h + 0.02, 0, 0.026, { own: true, ch: 0.003 }); part.grille(P, x - w, x + w, y - h, h * 2); part.washed(P, x, y - h, 0.8, 0.5, 'rust'); return; }
+    P.block('painted_metal_green_b', x - w, x + w, y - h, y + h, 0, 0.03, { own: true, turn: true, ch: 0.004, tint: 0.7 }); for (const q of [-1, 1]) { P.block('rust_metal', x - w - 0.03, x + w * 0.8, y + q * h * 0.6 - 0.025, y + q * h * 0.6 + 0.025, 0.03, 0.042, { own: true, ch: 0.002 }); P.tube('rust_metal', [[x - w - 0.02, y + q * h * 0.6 - 0.05, 0.036], [x - w - 0.02, y + q * h * 0.6 + 0.05, 0.036]], 0.014); } P.tube('hull_black', [[x + w * 0.75, y - 0.09, 0.03], [x + w * 0.75, y - 0.08, 0.06], [x + w * 0.75, y + 0.08, 0.06], [x + w * 0.75, y + 0.09, 0.03]], 0.008); part.washed(P, x, y - h, 0.7, 0.35, 'rust');
+  });
+}
 const HOUSES: Record<string, House> = {
   // 1936: the Morning Star mine's own power station. Stone foot, brick piers, arched lights; the lower windows were walled up when the diesels came
   hall: {
@@ -16,22 +32,25 @@ const HOUSES: Record<string, House> = {
       w: { bays: { every: 3.4, w: 0.52, out: 0.09 }, blind: [[1.9, 3.5, 1.7, 1.35], [12.0, 3.5, 1.7, 1.35], [6.0, 0.95, 1.3, 1.45]], feed: { y: 3.35, box: 12.3 } }, e: { bays: { every: 3.5, w: 0.52, out: 0.09 }, blind: [[7.0, 1.0, 1.7, 1.6], [11.2, 1.0, 1.7, 1.6]] },
     },
     own: {
-      n: (w) => { const { P } = w, g = w.x(24); part.gooseneck(P, g, 5.3, 0.75); part.boarded(P, w.x(18.85), w.x(17.6), 3.5, 4.8, { seed: 4, gap: 0.25 }); P.block('painted_metal_green_b', g - 1.86, g + 1.86, 4.34, 4.9, 0, 0.115, { own: true, ch: 0.006, tint: 0.55 }); for (const q of [-1, 1]) for (const y of [4.42, 4.82]) if (P.fine) P.knob('rust_metal', [[0.016, 0], [0.014, 0.006], [0, 0.009]], g + q * 1.79, y, 0.115, { seg: 6 }); part.sign(P, 'ru', 'a', g, 4.62, 3.5, { z: P.fine ? 0.1175 : 0.128 }); part.sign(P, 'ru', 'smoke', g + 2.55, 1.9, 0.62); part.number(P, 'ru', 2, g - 2.4, 2.45, 0.55); for (const q of [-1, 1]) { const x = g + q * 1.92; P.block('rust_metal', x - 0.09, x + 0.09, 0, 1.15, 0, 0.1, { own: true, turn: true, ch: 0.004, tint: 0.8 }); P.block('warning_stripe', x - 0.092, x + 0.092, 0.1, 1.0, 0, 0.103, { own: true, ch: 0.002, skip: 'tb' }); } part.anchor(P, w.x(20.4), 5.2, 'plate'); part.anchor(P, w.x(11.4), 5.2, 'plate'); },
-      s: ({ P }) => { part.boarded(P, 1.9, 4.5, 3.4, 4.8, { seed: 9 }); part.boarded(P, 12.8, 13.5, 3.4, 4.8, { seed: 2, gap: 0 }); for (const x of [5.6, 10.4, 15.6]) part.anchor(P, x, 5.15, 'plate'); part.sign(P, 'ru', 'volt', 16.6, 1.8, 0.34); part.cable(P, [[0.9, 2.86], [16.9, 2.86], [16.9, 0.3]], { r: 0.017 }); part.cable(P, [[0.9, 2.8], [16.86, 2.8], [16.86, 0.3]], { r: 0.012 }); },
+      n: (w) => { const { P } = w, g = w.x(24); part.gooseneck(P, g, 5.3, 0.75); part.boarded(P, w.x(18.85), w.x(17.6), 3.5, 4.8, { seed: 4, gap: 0.25 }); P.block('painted_metal_green_b', g - 1.86, g + 1.86, 4.34, 4.9, 0, 0.115, { own: true, ch: 0.006, tint: 0.55 }); for (const q of [-1, 1]) for (const y of [4.42, 4.82]) if (P.fine) P.knob('rust_metal', [[0.016, 0], [0.014, 0.006], [0, 0.009]], g + q * 1.79, y, 0.115, { seg: 6 }); part.sign(P, 'ru', 'a', g, 4.62, 3.5, { z: P.fine ? 0.1175 : 0.128 }); part.sign(P, 'ru', 'smoke', g + 2.55, 1.9, 0.62); part.number(P, 'ru', 2, g - 2.4, 2.45, 0.55); for (const q of [-1, 1]) { const x = g + q * 1.92; P.block('rust_metal', x - 0.09, x + 0.09, 0, 1.15, 0, 0.1, { own: true, turn: true, ch: 0.004, tint: 0.8 }); P.block('warning_stripe', x - 0.092, x + 0.092, 0.1, 1.0, 0, 0.103, { own: true, ch: 0.002, skip: 'tb' }); } part.anchor(P, w.x(20.4), 5.2, 'plate'); part.anchor(P, w.x(11.4), 5.2, 'plate');
+        old(P, 18, [w.x(20.4), w.x(11.4)], [10.4, 14.6], [[12.45, 1.5, 0.4, 1.0], [16.9, 3.9, 0.5, 0.9]]); hatch(P, 10.4, 1.85, 'hatch'); hatch(P, 14.6, 2.1, 'vent'); P.decal(part.CRACK[0], part.CRACK[1], 16.6, 2.1, 0.8, 1.9, { flip: true }); part.louvre(P, 12.5, 4.0, 0.42, 0.42, { mat: 'rust_metal' }); part.washed(P, 12.5, 3.98, 0.5, 0.8, 'rust'); },
+      s: ({ P }) => { part.boarded(P, 1.9, 4.5, 3.4, 4.8, { seed: 9 }); part.boarded(P, 12.8, 13.5, 3.4, 4.8, { seed: 2, gap: 0 }); for (const x of [5.6, 10.4, 15.6]) part.anchor(P, x, 5.15, 'plate'); part.sign(P, 'ru', 'volt', 16.6, 1.8, 0.34); part.cable(P, [[0.9, 2.86], [16.9, 2.86], [16.9, 0.3]], { r: 0.017 }); part.cable(P, [[0.9, 2.8], [16.86, 2.8], [16.86, 0.3]], { r: 0.012 });
+        old(P, 18, [5.6, 10.4, 15.6], [3.2, 8.0, 12.8], [[5.5, 1.75, 0.45, 1.3], [10.9, 1.4, 0.7, 0.75], [15.1, 4.2, 0.5, 0.8]]); hatch(P, 3.2, 2.1, 'light'); hatch(P, 8.0, 2.05, 'vent'); hatch(P, 12.8, 1.8, 'hatch'); P.decal(part.CRACK[0], part.CRACK[1], 15.1, 2.0, 0.8, 1.9); P.decal(part.SOOT[0], part.SOOT[1], 8.0, 2.75, 1.2, 0.9, { tint: 0.7 });
+        part.fuseBox(P, 16.88, 1.0, 0.36, 0.5, { lang: 'ru' }); part.insulators(P, 15.55, 5.5); },
       w: ({ P }) => {
         part.anchor(P, 0.8, 5.2); part.anchor(P, 12.9, 5.2); part.ladder(P, 8.9, 2.4, 8.9); part.cage(P, 8.9, 3.3, 8.85); part.sign(P, 'ru', 'smoke', 9.6, 1.75, 0.55); part.louvre(P, 7, 6.75, 1.1, 1.1, { mat: 'painted_metal_green_b' });
-        part.gooseneck(P, 7, 5.75, 0.75, { feed: 3.35 }); part.extractor(P, 5.55, 4.45, 0.95); part.number(P, 'ru', 2, 9.86, 4.45, 1.05); part.sign(P, 'ru', 'volt', 1.25, 2.55, 0.42);
+        part.gooseneck(P, 7, 5.75, 0.75, { feed: 3.35 }); part.extractor(P, 5.55, 4.45, 0.95); part.number(P, 'ru', 2, 10.5, 4.45, 1.05); part.sign(P, 'ru', 'volt', 1.25, 2.55, 0.42);
         // the year over the louvre, cast in a stone plate; what was opened, cut out and closed again since; what runs down from iron and from the fan
         P.block('concrete_stained', 6.32, 7.68, 8.02, 8.42, 0, 0.05, { ch: 0.012, tint: 1.1 }); part.number(P, 'ru', 1936, 7, 8.22, 0.32, { z: 0.053 }); part.washed(P, 7, 8.0, 1.2, 0.9, 'lime');
         part.mended(P, 'brick_c', 10.6, 6.85, 0.9, 0.95, 3, { tint: 0.9 }); part.mended(P, 'brick_c', 7.75, 4.4, 0.55, 1.0, 5, { tint: 0.95 });
         P.decal(part.CRACK[0], part.CRACK[1], 13.15, 2.2, 0.9, 2.3, { flip: true }); part.washed(P, 5.55, 3.95, 1.0, 1.0, 'runs'); part.washed(P, 5.55, 6.0, 1.5, 1.0, 'runs', { tint: 0.6 }); for (const [x, y] of [[0.8, 5.0], [12.9, 5.0], [8.7, 2.45], [9.1, 2.45]]) part.washed(P, x, y, 0.3, 0.9, 'rust');
-        for (const x of [1.9, 12.0]) part.washed(P, x, 3.38, 1.5, 0.7, 'lime'); part.louvre(P, 9.75, 0.86, 0.42, 0.26, { mat: 'rust_metal' }); part.anchor(P, 5.1, 3.45, 'plate'); part.anchor(P, 8.35, 3.45, 'plate');
+        for (const x of [1.9, 12.0]) part.washed(P, x, 3.38, 1.5, 0.7, 'lime'); part.louvre(P, 9.75, 0.86, 0.42, 0.26, { mat: 'rust_metal' }); hatch(P, 6.0, 1.9, 'light'); P.decal(part.SOOT[0], part.SOOT[1], 5.55, 5.35, 1.3, 1.1, { tint: 0.7 }); old(P, 9.6, [], [], [[2.6, 2.0, 0.5, 1.1]]); part.anchor(P, 5.1, 3.45, 'plate'); part.anchor(P, 8.35, 3.45, 'plate');
         // trunking from the transformer: a steel channel up the corner and along the wall, three cables beside it
         P.block('galvanised_b', 0.62, 0.8, 1.7, 3.0, 0, 0.11, { own: true, turn: true, ch: 0.004 }); P.block('galvanised_b', 0.62, 8.5, 2.95, 3.1, 0, 0.11, { own: true, ch: 0.004 }); for (let x = 1.6; x < 8.4; x += 1.4) P.block('galvanised_b', x - 0.03, x + 0.03, 2.93, 3.12, 0, 0.118, { own: true, ch: 0.002, tint: 0.7 });
         for (const q of [0, 1, 2]) P.tube('hull_black', [[1.25 + q * 0.22, 1.78, 0.5], [1.25 + q * 0.2, 2.2, 0.3], [1.2 + q * 0.12, 2.75, 0.06], [1.2 + q * 0.12, 2.96, 0.05]], 0.017);
         P.decal(part.MOSS[0], part.MOSS[1], 3.1, 0.78, 6.1, 0.42, { rep: 1.4, z: 0.004 }); P.decal(part.MOSS[0], part.MOSS[1], 12.6, 0.76, 2.6, 0.36, { rep: 0.6, u: 0.4, z: 0.004 });
       },
-      e: ({ P }) => { part.anchor(P, 2.2, 5.2); part.anchor(P, 11.8, 5.2); part.sign(P, 'ru', 'ghost', 7.0, 4.75, 7.2); part.louvre(P, 7, 6.75, 1.1, 1.1, { mat: 'painted_metal_green_b' }); part.firePoint(P, 5.0, 0.75, 'ru'); },
+      e: ({ P }) => { part.anchor(P, 2.2, 5.2); part.anchor(P, 11.8, 5.2); part.sign(P, 'ru', 'ghost', 7.0, 4.75, 7.2); part.louvre(P, 7, 6.75, 1.1, 1.1, { mat: 'painted_metal_green_b' }); part.firePoint(P, 5.0, 0.75, 'ru'); old(P, 14, [2.2, 11.8], [7.0, 11.2], [[9.2, 1.7, 0.5, 1.2], [3.2, 4.0, 0.6, 0.8]]); hatch(P, 7.0, 2.1, 'vent'); hatch(P, 11.2, 2.15, 'light'); },
     },
     crown: (P, k) => {
       top.lantern(P, k.stuff, 'x', 13.2, 22.6, 41, 9.0, { w: 2.3, h: 0.85, drop: 0.52, mat: 'corrugated_b', patch: 'corrugated' }); top.roofLadder(P, k.box, k.roof!, 's', 6.8, { to: 0.86 }); top.flue(P, 25.2, 45.4, k.y(25.2, 45.4) - 0.05, 9.3, { r: 0.13, stays: [[23.4, 8.1, 43.0], [27, 7.2, 45.4], [25.2, 6.35, 47.4]] }); top.ventilator(P, 25.2, 41, 9.05, 0.38);
@@ -127,4 +146,5 @@ function capes(b: B) {
     for (const s of [-1, 1]) rod(m, 'castle_wood_c', [0, 0.0, 0], [s * 0.2, -0.13, 0], 0.011, { seg: fine ? 8 : 4 }); rod(m, 'galvanised', [0, 0, 0], [0, 0.07, 0], 0.003, { seg: 4 }); torus(m, 'galvanised', 0.026, 0.003, [0, 0.095, 0], { seg: fine ? 14 : 7, tube: 4 }); m.pop();
   }
 }
-export function outsides(b: B) { outside(b, HOUSES); sheds(new Pen(b.outer, b.outerFlat)); capes(b); }
+export function outsides(b: B) { outside(b, HOUSES); sheds(new Pen(b.outer, b.outerFlat)); capes(b);
+  hangers(b, 5.0, [[16.6, 4.55, 9, 90], [16.6, 4.55, 7.4, 0]]); hangers(b, 2.8, [[53, 2.45, 7, 0], [55, 2.45, 7, 0], [57, 2.45, 7, 0]]); brackets(b, 0.3, 1, [[27.4, 2.35, 38.4, 90], [27.4, 2.35, 40.4, 90]]); }

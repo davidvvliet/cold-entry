@@ -5,6 +5,7 @@ import type { Game } from '../../game';
 import { G } from '../../core/psmaterial';
 import { B, BOAT } from './plan';
 import { seaAt } from './sea';
+import { splash } from './splash';
 
 const TILT = -0.42, HUNG = new THREE.Vector3(47.6 - Math.sin(TILT) * 0.15, B - 0.55 + Math.cos(TILT) * 0.15, 12);
 export function boatIn(b: LevelBuilder) { b.dynProp('lifeboat', 'm9_boat', HUNG.x, HUNG.y - 12, HUNG.z); }
@@ -21,10 +22,10 @@ export function fallen(t: number, sea: (x: number) => number): { x: number; y: n
   const u = t - T1, x0 = HUNG.x + SX * RUN, y0 = HUNG.y + SY * RUN, vy = V1 * SY, hit = (vy + Math.sqrt(vy * vy + 2 * 9.81 * (y0 - 0.5))) / 9.81;
   if (u < hit) return { x: x0 + V1 * SX * u, y: y0 + vy * u - 9.81 * u * u / 2, tilt: TILT - 0.42 * u / hit, wet: 0 };
   // it dives, comes up and lies on the swell, still going away from the hull
-  const w = u - hit, x = x0 + V1 * SX * hit + 5.5 * (1 - Math.exp(-w * 0.9)), dive = 0.5 - 2.4 * Math.sin(Math.min(Math.PI, w * 2.3)) * Math.exp(-w * 0.7), up = Math.min(1, w / 1.5); return { x, y: dive + sea(x) * up, tilt: (TILT - 0.42) * (1 - up) + 0.16 * Math.sin(w * 3) * Math.exp(-w), wet: w };
+  const w = u - hit, x = x0 + V1 * SX * hit + 5.5 * (1 - Math.exp(-w * 0.9)), dive = 0.5 - 2.4 * Math.sin(Math.min(Math.PI, w * 2.3)) * Math.exp(-w * 0.7), up = Math.min(1, w / 1.5); return { x, y: dive - 1.45 * up + sea(x) * up, /* she lies a third of her height in the water */ tilt: (TILT - 0.42) * (1 - up) + 0.16 * Math.sin(w * 3) * Math.exp(-w), wet: w };
 }
 export function leave(g: Game, reason: string) {
-  const o = g.level.dyn.lifeboat, z = HUNG.z, sea = (x: number) => seaAt(x, z, G.uTime.value); if (!o) { g.win(reason); return; } let splashed = false;
+  const o = g.level.dyn.lifeboat, z = HUNG.z, sea = (x: number) => seaAt(x, z, G.uTime.value); if (!o) { g.win(reason); return; } let splashed = false, spray: ((t: number) => void) | null = null;
   for (const n of g.npcs) if (n.id.startsWith('crew')) n.model.group.scale.setScalar(0); // aboard
   g.last(5.2, (t, _dt, s) => {
     const p = fallen(t, sea); o.position.set(p.x, p.y, z); o.rotation.set(0, 0, p.tilt); o.updateMatrixWorld(true);
@@ -32,8 +33,9 @@ export function leave(g: Game, reason: string) {
     // from the sea before it, sinking with it: the boat comes down past the rig, and the rig stands over it
     const low = Math.max(2.7, 14.4 - (HUNG.y - p.y) * 0.86), ahead = 60.5 + Math.min(3, t); s.view([ahead, low, 2.8 - Math.min(1.6, t * 0.4)], [p.x - 1.5, p.y + 1.2 + Math.min(1, p.wet) * 1.6, z - 0.5], 62);
     if (p.wet > 0 && !splashed) { // white water, or it is lost against the black sea
-      splashed = true; g.sound('water_splash', undefined, 1); g.sound('water_splash', undefined, 0.8, { rate: 0.6 });
-      const old = g.pipe.mode === 'classic'; /* its puffs are grey and thin */ for (let i = 0; i < 34; i++) { const a = i * 2.4, r = 1 + (i % 5) * 0.35; g.fx.puff('smoke_puff', new THREE.Vector3(p.x + 1 + Math.cos(a) * r * 1.4, 0.2, z + Math.sin(a) * r), new THREE.Vector3(1.6 + Math.cos(a) * 3.4, 4.5 + (i % 7) * 1.1, Math.sin(a) * 3.6), 0.8 + (i % 4) * 0.35, 1.5, { op: old ? 1 : 0.5, g: 8.5, grow: 2.4, glow: old ? 1 : 0.3 }); }
+      splashed = true; g.sound('water_splash', undefined, 1); g.sound('water_splash', undefined, 0.8, { rate: 0.6 }); const old = g.pipe.mode === 'classic';
+      const bow = new THREE.Vector3(p.x + Math.cos(p.tilt) * 3.2, 0, z); spray = splash(g, bow); for (let i = 0; i < 12; i++) { const a = i * 2.4; g.fx.puff('smoke_puff', new THREE.Vector3(bow.x + Math.cos(a) * 1.2, 0.3, z + Math.sin(a) * 1.4), new THREE.Vector3(1 + Math.cos(a) * 3, 3.2 + (i % 4), Math.sin(a) * 3.4), 0.7 + (i % 3) * 0.3, 1.3, { op: old ? 0.5 : 0.28, g: 7, grow: 2.2, glow: old ? 1 : 0.3 }); } // the mist in it
     }
+    if (p.wet > 0) spray?.(p.wet);
   }, reason);
 }

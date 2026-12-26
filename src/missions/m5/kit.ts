@@ -9,8 +9,12 @@ export const RUBBLE: VolMats = { wall: 'castle_stone_c', floor: 'castle_floor_b'
 /** Arch profile: 0 at the springing (|u| = 1), 1 at the crown. c = 0 is a round arch, larger is more pointed. */
 export const arch = (u: number, c = 0.35) => Math.sqrt(Math.max(0, (1 + c) ** 2 - (Math.abs(u) + c) ** 2)) / Math.sqrt((1 + c) ** 2 - c * c);
 
+/** Moulded corbel that a rib comes down on, half in the wall. y is its top, q how far it stands out. Drawing only, outside the light's fingerprint. */
+export function corbel(b: LevelBuilder, mat: Mat, x: number, y: number, z: number, q: number) {
+  const u = q / 0.155; b.outer.lathe(mat, [[0.001, -0.4], [0.035, -0.395], [0.05, -0.36], [0.035, -0.33], [0.05, -0.26], [0.085, -0.17], [0.135, -0.1], [0.155, -0.085], [0.155, -0.03], [0.135, -0.012], [0.001, -0.01]].map(([a, h]) => [a * u, h * u] as V2), [x, y, z], { seg: 12 });
+}
 /** Four-part rib vault over a box of bays. The surface is the union of two crossing barrels, so the groins fall exactly on the diagonals, where the ribs run. */
-export function vault(b: LevelBuilder, x0: number, x1: number, z0: number, z1: number, ys: number, yc: number, o: { nx?: number; nz?: number; mat?: Mat; rib?: Mat | null; r?: number; c?: number; n?: number; boss?: boolean } = {}) {
+export function vault(b: LevelBuilder, x0: number, x1: number, z0: number, z1: number, ys: number, yc: number, o: { nx?: number; nz?: number; mat?: Mat; rib?: Mat | null; r?: number; c?: number; n?: number; boss?: boolean; /** where a rib already comes down on something: no corbel there */ rests?: (x: number, z: number) => boolean } = {}) {
   const nx = o.nx ?? 1, nz = o.nz ?? 1, mat = o.mat ?? 'castle_stone_c', rib = o.rib === undefined ? 'castle_stone' : o.rib, r = o.r ?? 0.12, c = o.c ?? 0.35, n = o.n ?? 12, H = yc - ys, dx = (x1 - x0) / nx, dz = (z1 - z0) / nz;
   b.shape((m) => {
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
@@ -24,6 +28,10 @@ export function vault(b: LevelBuilder, x0: number, x1: number, z0: number, z1: n
     if (o.boss !== false) d.cyl(rib, r * 1.9, r * 1.4, r * 1.6, [X + dx / 2, yc - r * 1.1, Z + dz / 2], { seg: 8 });
     if (i) d.tube(rib, P((t) => [X, ys + H * arch(t * 2 - 1, c) - r * 0.3, Z + t * dz]), r * 1.35, { seg: 5 });
     if (k) d.tube(rib, P((t) => [X + t * dx, ys + H * arch(t * 2 - 1, c) - r * 0.3, Z]), r * 1.35, { seg: 5 });
+  }
+  // the ribs along the walls come down on corbels let into them. Drawing only, outside the light's fingerprint
+  if (rib) for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) {
+    if (i > 0 && i < nx && k > 0 && k < nz) continue; const X = x0 + i * dx, Z = z0 + k * dz; if (!o.rests?.(X, Z)) corbel(b, rib, X, ys - r * 0.3 + 0.03, Z, r * 1.35 + 0.02);
   }
 }
 /** Wall shaft: a bundle of three thin columns with a base and capital, as the ribs come down. */
@@ -39,7 +47,7 @@ export function pillar(b: LevelBuilder, x: number, y0: number, z: number, y1: nu
 /** Barrel vault running along x. */
 export function barrel(b: LevelBuilder, x0: number, x1: number, z0: number, z1: number, ys: number, yc: number, mat: Mat, ribs = 0) {
   b.shape((m) => surf(m, mat, Math.ceil((x1 - x0) / 1.2), 12, (u, v) => [x0 + (x1 - x0) * u, ys + (yc - ys) * arch(v * 2 - 1, 0), z0 + (z1 - z0) * v], { uv: 'world', crease: 60 }));
-  for (let i = 1; i < ribs; i++) { const x = x0 + (x1 - x0) * i / ribs; b.detail.tube('castle_stone', Array.from({ length: 13 }, (_, q) => { const v = q / 12; return [x, ys + (yc - ys) * arch(v * 2 - 1, 0) - 0.03, z0 + (z1 - z0) * v] as V3; }), 0.16, { seg: 5 }); }
+  for (let i = 1; i < ribs; i++) { const x = x0 + (x1 - x0) * i / ribs; b.detail.tube('castle_stone', Array.from({ length: 13 }, (_, q) => { const v = q / 12; return [x, ys + (yc - ys) * arch(v * 2 - 1, 0) - 0.03, z0 + (z1 - z0) * v] as V3; }), 0.16, { seg: 5 }); for (const z of [z0, z1]) corbel(b, 'castle_stone', x, ys, z, 0.2); }
 }
 
 /**
@@ -66,12 +74,30 @@ export function stairTower(b: LevelBuilder, x0: number, z0: number, y0: number, 
   return { corner: [X(h - F / 2), z0 + S - F / 2] as V2 };
 }
 
-/** A dead chimney you can climb: ledges a metre and an eighth apart, left and right in turn. `dir`: which way the ledges alternate. */
-export function flue(b: LevelBuilder, x: number, z: number, dir: 'x' | 'z', y0: number, n: number, name: string, mats: VolMats = { wall: 'brick_b', floor: 'castle_floor_b', ceil: 'brick_b' }) {
-  const W = 1.08, D = 0.9, q = LV / 4, lo = (k: number) => -W + k * W; // two cells, A on the low side, B on the high side
-  const box = (a: number, c: number, ya: number, yb: number, air: boolean) => { const [x0, x1, z0, z1] = dir === 'x' ? [x + a, x + c, z - D / 2, z + D / 2] : [x - D / 2, x + D / 2, z + a, z + c]; return air ? b.air(x0, ya, z0, x1, yb, z1, mats, { space: 'vent', name, damp: 1, density: 5 }) : b.solid(x0, ya, z0, x1, yb, z1, mats, {}); };
-  box(lo(0), lo(2), y0, y0 + n * q + 1.5, true); box(lo(1), lo(2), y0, y0 + q, false);
-  for (let i = 2; i <= n; i++) { const s = i % 2; box(lo(s), lo(s + 1), y0 + i * q - 0.16, y0 + i * q, false); }
+/** A dead chimney, 0.96 wide and straight from the foot to the slab that closes it, with the irons of the sweep in its north wall, a foot apart. `outs`: heights where one can leave it, and to which side. */
+export function flue(b: LevelBuilder, id: string, x: number, z: number, y0: number, top: number, last: number, outs: { at: number; to: V2 }[], name: string) {
+  const h = 0.48, d = b.detail, S = 'brick_soot', T = 'brick_soot_b', I = 'rust_metal', zn = z - h, mid = y0 + (top - y0) * 0.55;
+  b.air(x - h, y0, z - h, x + h, mid, z + h, { wall: T, floor: 'castle_floor_b', ceil: T }, { space: 'vent', name, damp: 1, density: 4 }); b.air(x - h, mid - 0.01, z - h, x + h, top, z + h, { wall: S, ceil: 'castle_stone_b' }, { space: 'vent', name, damp: 1, density: 4 });
+  for (let y = y0 + 0.3, i = 0; y < last + 0.95; y += 0.3, i++) { const out = 0.15, k = i % 13 === 7 ? 0.03 : 0; d.tube(I, [[x - 0.17, y, zn - 0.02], [x - 0.17, y - 0.004, zn + out - 0.03], [x - 0.145, y - 0.006 - k, zn + out], [x + 0.145, y - 0.006 - k, zn + out], [x + 0.17, y - 0.004, zn + out - 0.03], [x + 0.17, y, zn - 0.02]], 0.0125, { seg: 6, tint: 0.9 }); }
+  // soot and mortar that came down, and the holes of the first builders' poles, half filled
+  d.lathe(T, [[0.4, 0], [0.3, 0.04], [0.16, 0.08], [0.0001, 0.1]], [x + 0.06, y0, z + 0.05], { seg: 11, tint: 0.6 }); for (let i = 0; i < 12; i++) d.box('rock', [0.05, 0.03, 0.04], [x + Math.sin(i * 7.1) * 0.36, y0 + 0.02, z + Math.cos(i * 4.3) * 0.36], { rot: [i, i * 2, 0], tint: 0.35, tess: 9 });
+  for (let y = y0 + 1.9; y < top - 0.6; y += 2.7) for (const s of [-1, 1]) d.box('castle_stone_b', [0.12, 0.13, 0.03], [x + s * 0.34, y, zn + 0.012], { tint: 0.45, bevel: 0.012 });
+  b.climb({ id, path: [[x, y0, z], [x, last, z]], n: [0, -1], tight: true, cross: true, irons: [0.3, 0.3, h - 0.15], exits: outs.map((o) => ({ at: o.at, to: [x + o.to[0], o.at, z + o.to[1]] as V3 })) });
+}
+
+/** Where the register of a chimney is worked: an iron plate in the wall with the slide behind it, and the flue pipe of the hearth coming in from the right. The chain itself moves, see script.ts. `p`: the hook. */
+export function damper(b: LevelBuilder, p: V3) {
+  const d = b.detail, I = 'rust_metal', [x, y, z] = p, w = z - 0.06; d.box(I, [0.3, 0.42, 0.03], [x, y + 0.55, w + 0.015], { bevel: 0.006, tint: 0.8 }); d.box('hull_black', [0.05, 0.26, 0.012], [x, y + 0.53, w + 0.034]); for (const s of [-1, 1]) for (const q of [-1, 1]) d.sphere(I, 0.013, [x + s * 0.125, y + 0.55 + q * 0.18, w + 0.032], { seg: 6, rings: 3 });
+  for (const q of [0.12, -0.2]) d.tube(I, [[x + 0.1, y + q, w], [x + 0.1, y + q, w + 0.07], [x + 0.1, y + q + 0.035, w + 0.08]], 0.008, { seg: 5 }); d.box('paper_form', [0.12, 0.07, 0.004], [x - 0.08, y + 0.25, w + 0.004], { uv: 'fit', tint: 0.8 });
+  // soot where it leaks, a brick frame round the plate
+  for (let i = -3; i <= 3; i++) d.box('brick_b', [0.075, 0.2, 0.02], [x + i * 0.082, y + 0.88, w + 0.006], { rot: [0, 0, -i * 0.03], bevel: 0.004, tint: 0.85 });
+}
+
+/** A builder's ladder against the edge of a scaffold deck, tied to the rail, its stiles a yard above the boards. `n`: which way along z it leans. */
+export function scaffoldLadder(b: LevelBuilder, id: string, x: number, edge: number, y0: number, y1: number, n: 1 | -1) {
+  const d = b.detail, at = (y: number) => edge - n * (0.05 + 0.1 * (y1 - y) / (y1 - y0)), zb = edge - n * 0.52; for (const s of [-0.24, 0.24]) d.tube('castle_wood_b', [[x + s, y0, at(y0)], [x + s, y1 + 0.95, at(y1 + 0.95)]], 0.026, { seg: 6 });
+  for (let y = y0 + 0.3; y < y1 + 0.02; y += 0.3) d.tube('castle_wood', [[x - 0.24, y, at(y)], [x + 0.24, y, at(y)]], 0.015, { seg: 6 }); for (const s of [-0.24, 0.24]) d.tube('scene_canvas', [[x + s - 0.03, y1 - 0.1, edge - n * 0.08], [x + s + 0.03, y1 - 0.08, edge + n * 0.02]], 0.02, { seg: 5, tint: 0.8 });
+  b.climb({ id, path: [[x, y0, zb], [x, y1, zb]], n: [0, n], exits: [{ at: y1, to: [x, y1, edge + n * 0.42] }], surface: 'wood' });
 }
 
 /** Snow as it lies on a flat top of `w` x `t`, for the realistic picture: higher on the lee side, sagging over the edge, with pieces broken out down to the stone. No two alike. `over` is how far it hangs out. */

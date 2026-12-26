@@ -11,10 +11,11 @@ import { bent, curve, lastBend, straight } from './bend';
 import { smp, T, tex, type N } from './gpu';
 import { recordable } from './still';
 import { best, choose, type Piece } from './pieces';
+import type { Unit } from './stream';
 import { burning, flames, shine, type Fire } from './fire';
 import { bumpOf, FLAT, guessLook, KIND, type TextureLibrary } from './textures';
 
-interface Variant { opts: Record<string, unknown>; /** versions that look the same share a file */ file: string; bytes: number; node: string; mats?: string[]; lo: number[]; hi: number[]; tris: number[]; /** body colour of a shape that several colours share */ paint?: string; /** moves the writing to another field of its sheet */ shift?: [number, number]; /** metres from which the middle and the coarse size are enough, instead of the rule by size */ far?: [number, number]; /** places where it burns while it is on */ fires?: Fire[] }
+export interface Variant { opts: Record<string, unknown>; /** versions that look the same share a file */ file: string; bytes: number; node: string; mats?: string[]; lo: number[]; hi: number[]; tris: number[]; /** body colour of a shape that several colours share */ paint?: string; /** moves the writing to another field of its sheet */ shift?: [number, number]; /** metres from which the middle and the coarse size are enough, instead of the rule by size */ far?: [number, number]; /** places where it burns while it is on */ fires?: Fire[] }
 interface Entry { on: string; variants: Variant[] }
 interface Cls { class: string; map?: string; /** other pictures for single missions: writing in the language of the place */ by?: Record<string, string>; /** soft shine of cloth */ sheen?: number; /** no dirt or scratches from the grunge picture */ even?: boolean; normal?: string; /** two channels, as in materials.json */ normalXY?: boolean; orm?: string; metal?: number; amt?: number; k?: number; grain?: number; /** on top of the prop's own tint, sRGB: a scan brought to the brightness of the classic thing */ tint?: number[]; wear?: { mix?: number; color: number[]; metal: number; rough: number } }
 interface Prim { mat: string; geo: THREE.BufferGeometry }
@@ -23,17 +24,17 @@ export interface Placed { name: string; variant: Variant; on: boolean; m: THREE.
 export interface PropGroup { lods: { mesh: THREE.InstancedMesh; way: Way }[][]; c: THREE.Vector3; r: number; size: number; box: THREE.Box3; /** see Variant.far */ far?: [number, number] }
 
 const emberLib = T.wgsl(/* wgsl */`fn surfNoise(p: vec3f) -> f32 { let c = floor(p); var f = p - c; f = f * f * (3. - 2. * f); return mix(mix(mix(hash13(c), hash13(c + vec3f(1., 0., 0.)), f.x), mix(hash13(c + vec3f(0., 1., 0.)), hash13(c + vec3f(1., 1., 0.)), f.x), f.y), mix(mix(hash13(c + vec3f(0., 0., 1.)), hash13(c + vec3f(1., 0., 1.)), f.x), mix(hash13(c + vec3f(0., 1., 1.)), hash13(c + vec3f(1., 1., 1.)), f.x), f.y), f.z); }`);
-const propSrc = /* wgsl */`fn prop(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mG: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec3f, mask: vec4f, tint: vec4f, front: f32, a: vec4f, b: vec4f, c: vec4f, d: vec4f, e: vec4f, cur: vec4f, prv: vec4f) -> vec4f {
+const propSrc = /* wgsl */`fn prop(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, mG: texture_2d<f32>, mD: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, R: texture_2d<f32>, uv: vec2f, P: vec3f, Ng: vec3f, lit: vec3f, mask: vec4f, tint: vec4f, front: f32, a: vec4f, b: vec4f, c: vec4f, d: vec4f, e: vec4f, cur: vec4f, prv: vec4f, sl: f32) -> vec4f {
   // a: metal, dirt in tone, dirt in gloss, grain   b: worn colour, how far to it   c: worn metal, worn rough, has normal map, has ORM   d: metres per uv, sheen, coat, kind   e: glow, grunge repeats per metre, wears at all, bump strength
-  let bias = fr(F, MISC).x; let dx = dpdx(uv) * bias; let dy = dpdy(uv) * bias; let A = textureSampleGrad(mA, s, uv, dx, dy);
+  let bias = fr(F, MISC).x; let dx = dpdx(uv) * bias; let dy = dpdy(uv) * bias; let p = fineOf(F, sl); let A = finer(mA, s, uv, dx, dy, p);
   let tc = gammaIn(tint.rgb); var base = A.rgb * tc; var rough = tint.a; var metal = a.x; var ao = mask.r;
-  if (c.w > .5) { let o = textureSampleGrad(mO, s, uv, dx, dy).rgb; ao *= o.r; rough = clamp(o.g * rough * 2., 0., 1.); metal = o.b; }
+  if (c.w > .5) { let o = finer(mO, s, uv, dx, dy, p).rgb; ao *= o.r; rough = clamp(o.g * rough * 2., 0., 1.); metal = o.b; }
   let gk = d.x * e.y; let g = textureSampleGrad(mG, s, uv * gk, dx * gk, dy * gk);
   base *= (1. - a.y * .5 + a.y * g.r) * (.93 + .14 * mask.a); rough += a.z * (g.b - .5) + .1 * g.g;
   let w = sat((mask.g + g.a - 1.) * 6.) * e.z; base = mix(base, mix(base, b.rgb, b.w), w); rough = mix(rough, c.y, w); metal = mix(metal, c.x, w);
   let gm = sat(mask.b * (.45 + 1.1 * g.r)); base = mix(base, mix(base * vec3f(.3, .26, .21), vec3f(.055, .046, .036), .22), gm); rough = mix(rough, .82, gm); metal *= 1. - .7 * gm;
   let n0 = normalize(Ng) * select(-1., 1., front > .5); let fm = frame(n0, P, uv); var m = vec3f(0., 0., 1.);
-  if (c.z > .5) { m = bumps(textureSampleGrad(mN, s, uv, dx, dy), c.z); m = vec3f(m.xy * e.w, max(m.z, .1)); } else if (a.w > 0.) { let k = d.x / .12; let q = textureSampleGrad(mD, s, uv * k, dx * k, dy * k).xyz * 2. - 1.; m = vec3f(q.xy * a.w, 1.); }
+  if (c.z > .5) { m = bumps(finer(mN, s, uv, dx, dy, p), c.z); m = vec3f(m.xy * e.w, max(m.z, .1)); } else if (a.w > 0.) { let k = d.x / .12; let q = textureSampleGrad(mD, s, uv * k, dx * k, dy * k).xyz * 2. - 1.; m = vec3f(q.xy * a.w, 1.); }
   // paint that has come off lies lower than paint that has not
   let hw = -w * .0003 - g.g * .00008; let hx = dpdx(hw); let hy = dpdy(hw); let px = dpdx(P); let py = dpdy(P); let r1 = cross(py, n0); let r2 = cross(n0, px); let det = dot(px, r1); let gr = (r1 * hx + r2 * hy) * sign(det) / max(abs(det), 1e-9);
   var n = normalize(fm * m); n = normalize(n - clamp(gr * .5, vec3f(-.5), vec3f(.5))); let V = normalize(fr(F, CAM).xyz - P); if (dot(n, V) < .02) { n = normalize(n + V * (.02 - dot(n, V))); }
@@ -53,9 +54,9 @@ const propSrc = /* wgsl */`fn prop(F: texture_2d<f32>, mA: texture_2d<f32>, mN: 
 }`;
 const propFn = T.wgslFn(propSrc, [common, surface, emberLib]);
 /** Boughs of the trees (tools/hd-land/fir): cut out along their needles; a bough met from behind shows its picture from below, which lies half a sheet lower. Small sizes of the picture lose fine needles, so the further away, the less is cut off. Snow hides the sky from what is under it: `mask` holds how much light gets in. */
-const leafFn = T.wgslFn(propSrc.replace('uv: vec2f, P', 'uv0: vec2f, P').replace('let bias =', 'var uv = uv0; let bias =').replace('let A = textureSampleGrad(mA, s, uv, dx, dy);', 'if (front < .5 && uv.y > .5) { uv.y -= .5; } let A = textureSampleGrad(mA, s, uv, dx, dy); let mip = log2(max(max(length(dx), length(dy)) * 2048., 1.)); if (A.a < mix(.5, .22, sat(mip / 4.))) { discard; }'), [common, surface, emberLib]);
-const labelFn = T.wgslFn(/* wgsl */`fn label(mA: texture_2d<f32>, mG: texture_2d<f32>, s: sampler, uv: vec2f, Ng: vec3f, front: f32, tint: vec4f) -> vec4f {
-  let A = textureSample(mA, s, uv); let g = textureSample(mG, s, uv * 3.); let k = A.a; if (k < .004) { discard; } gN = vec4f(normalize(Ng) * select(-1., 1., front > .5), k * .6); gM = vec4f(clamp(tint.a + .08 * (g.b - .5), .05, 1.), 0., 0., k); gL = vec4f(0.); gV = vec4f(0.);
+const leafFn = T.wgslFn(propSrc.replace('uv: vec2f, P', 'uv0: vec2f, P').replace('let bias =', 'var uv = uv0; let bias =').replace('let A = finer(mA, s, uv, dx, dy, p);', 'if (front < .5 && uv.y > .5) { uv.y -= .5; } let A = textureSampleGrad(mA, s, uv, dx, dy); let mip = log2(max(max(length(dx), length(dy)) * 2048., 1.)); if (A.a < mix(.5, .22, sat(mip / 4.))) { discard; }'), [common, surface, emberLib]);
+const labelFn = T.wgslFn(/* wgsl */`fn label(F: texture_2d<f32>, sl: f32, mA: texture_2d<f32>, mG: texture_2d<f32>, s: sampler, uv: vec2f, Ng: vec3f, front: f32, tint: vec4f) -> vec4f {
+  let A = finer(mA, s, uv, dpdx(uv), dpdy(uv), fineOf(F, sl)); let g = textureSample(mG, s, uv * 3.); let k = A.a; if (k < .004) { discard; } gN = vec4f(normalize(Ng) * select(-1., 1., front > .5), k * .6); gM = vec4f(clamp(tint.a + .08 * (g.b - .5), .05, 1.), 0., 0., k); gL = vec4f(0.); gV = vec4f(0.);
   return vec4f(sqrt(A.rgb * gammaIn(tint.rgb) * (.95 + .1 * g.r)), k);
 }`, [common, surface]);
 
@@ -68,7 +69,7 @@ export class HdProps {
     let noise: Record<string, string> = {}; try { const q = await fetch(url('hd/props/index.json')); if (!q.ok || !(q.headers.get('content-type') ?? '').includes('json')) return; const j = await q.json(); this.props = j.props ?? {}; this.mats = j.materials ?? {}; noise = j.materials?.$noise ?? {}; } catch { return; }
     if (noise.grunge) this.wait(noise.grunge, false, (t) => { this.grunge.value = t; }); if (noise.grain) this.wait(noise.grain, false, (t) => { this.grain.value = t; });
   }
-  private wait(f: string, srgb: boolean, put: (t: THREE.Texture) => void) { this.waiting.push(this.lib.load('hd/props/' + f, srgb).then(put, (e) => console.warn('realistic prop picture missing', f, e))); }
+  private wait(f: string, srgb: boolean, put: (t: THREE.Texture) => void, unit?: Unit) { this.waiting.push(this.lib.shared('hd/props/' + f, srgb, unit).then(put, (e) => console.warn('realistic prop picture missing', f, e))); }
   /** files that would not load; what needs them is drawn as in classic */ private failed = new Set<string>();
   has(name: string) { return name in this.props; }
   /** The pieces that stand for a prop, or null: then the classic one is drawn, because there is no realistic one or because it does not fill the classic outline. */
@@ -138,6 +139,10 @@ export class HdProps {
       const t = this.twin(q.mat, a.on), m = new THREE.InstancedMesh(g, t.mat, n); ps.forEach((p, i) => m.setMatrixAt(i, p.m)); m.boundingSphere = s.clone(); m.matrixAutoUpdate = false; m.name = `${a.name} ${q.mat}`; m.userData.hdWay = t.way; return { mesh: m, way: t.way };
     }), ...(light ? [light] : []), ...(fire ? [fire] : [])]) };
   }
+  /** All versions of a kind that are loaded. */
+  versions(name: string) { return (this.props[name]?.variants ?? []).filter((v) => this.ready.has(`${v.node}.lod0`)); }
+  /** The pieces of a thing drawn by the hundred, or null if it is drawn as in classic. */
+  whole(name: string, o: Record<string, unknown> | undefined) { const ps = this.place(name, o); return !ps || ps.some((p) => !this.ready.has(`${p.variant.node}.lod0`)) ? null : ps; }
   /** Something the mission can move or switch: the same shapes, one instance, following the classic object. */
   loose(name: string, o: Record<string, unknown> | undefined): PropGroup | null {
     const ps = this.place(name, o); if (!ps || ps.some((p) => !this.ready.has(`${p.variant.node}.lod0`))) return null;
@@ -147,26 +152,26 @@ export class HdProps {
     const box = gs.reduce((b, g) => b.union(g.box), new THREE.Box3()), s = box.getBoundingSphere(new THREE.Sphere()), n = Math.max(...gs.map((g) => g.lods.length)); return { box, c: s.center, r: s.radius, size: Math.max(...gs.map((g) => g.size)), far: gs.find((g) => g.far)?.far, lods: Array.from({ length: n }, (_, i) => gs.flatMap((g) => g.lods[Math.min(i, g.lods.length - 1)])) };
   }
   private twin(mat: string, on: boolean): Twin {
-    const c = this.mats[mat] as Cls | undefined, lamp = c?.class === 'glow', radar = lamp && on && mat === 'radar', ember = lamp && on && mat === 'ember', map = lamp && !on ? undefined : c?.by?.[this.mission] ?? c?.map, id = mat + (lamp ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)) + (curve.on ? '|bent' : ''); let t = this.twins.get(id); if (t) return t;
+    const c = this.mats[mat] as Cls | undefined, lamp = c?.class === 'glow', radar = lamp && on && mat === 'radar', ember = lamp && on && mat === 'ember', map = lamp && !on ? undefined : c?.by?.[this.mission] ?? c?.map, id = mat + (lamp ? (on ? '|on' : '|off') : '') + (c?.by ? '|' + map : '') + (c || this.lib.real(mat) === mat ? '' : '|' + this.lib.real(mat)) + (curve.on ? '|bent' : ''); let t = this.twins.get(id); if (t) { for (const q of t.sets) this.lib.again(q); (t.mat.userData.unit as Unit | undefined)?.wanted(this.lib.stream.turn); return t; }
     if (mat === 'glass' || c?.class === 'glass' && c.map) { // panes with a picture of their own (tint, dust, wiper arcs) are glass under another name; its alpha says how much the film covers
       const own = mat !== 'glass' && c?.map, tex = own ? 'glass_' + mat : 'glass'; if (own) (this.lib.table as Record<string, unknown>)[tex] ??= { map: '../props/' + c!.map };
       t = this.base.get({ tex, blend: true, opacity: own ? 1 : 0.22, double: true, key: tex + '#blend', cut: false }, false); if (own) for (const q of t.sets) this.waiting.push(q.ready); this.twins.set(id, t); return t; }
-    const cls = c?.class ?? 'tex', scan = cls === 'scan' || cls === 'leaf', set = c ? null : this.lib.get(mat), look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = radar || ember ? new THREE.NodeMaterial() /* the beam turns and the embers breathe, so their numbers change all the time */ : recordable(new THREE.NodeMaterial()); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
-    const mA = tex(FLAT.white), mN = tex(FLAT.normal), mO = tex(FLAT.orm), s = smp(set || map ? mA : this.grunge) /* the stand-in picture does not repeat, and dirt and wear would be one flat value */, Ls = smp(this.sh.lit), u = (...x: number[]) => T.uniform(new THREE.Vector4(...x)), F = tex(this.sh.F), uv = T.uv(), W = straight(F, T.positionWorld), Ng = T.normalWorldGeometry ?? T.normalWorld, front = T.select(T.frontFacing, T.float(1), T.float(0)), mask = T.attribute('mask', 'vec4').toVarying(), ptint = T.attribute('ptint', 'vec4'), tint = (c?.tint ? ptint.mul(T.vec4(c.tint[0], c.tint[1], c.tint[2], 1)) : ptint).toVarying();
+    const cls = c?.class ?? 'tex', scan = cls === 'scan' || cls === 'leaf', set = c ? null : this.lib.get(mat, true), unit = !c ? set!.unit : cls !== 'leaf' ? this.lib.stream.unit('props ' + id, 1, 6) : undefined, look = c ? null : guessLook(mat), metalSet = !c && matInfo(mat).surface === 'metal', m = radar || ember ? new THREE.NodeMaterial() /* the beam turns and the embers breathe, so their numbers change all the time */ : recordable(new THREE.NodeMaterial()); m.name = 'prop ' + id; m.lights = m.fog = m.toneMapped = false;
+    const mA = tex(FLAT.white), mN = tex(FLAT.normal), mO = tex(FLAT.orm), s = smp(set || map ? mA : this.grunge) /* the stand-in picture does not repeat, and dirt and wear would be one flat value */, Ls = smp(this.sh.lit), u = (...x: number[]) => T.uniform(new THREE.Vector4(...x)), F = tex(this.sh.F), uv = T.uv(), still = curve.on ? T.step(T.float(-1e5), T.attribute('roomLo', 'vec3').x) : undefined, W = straight(F, T.positionWorld, still?.toVarying()), Ng = T.normalWorldGeometry ?? T.normalWorld, front = T.select(T.frontFacing, T.float(1), T.float(0)), mask = T.attribute('mask', 'vec4').toVarying(), ptint = T.attribute('ptint', 'vec4'), tint = (c?.tint ? ptint.mul(T.vec4(c.tint[0], c.tint[1], c.tint[2], 1)) : ptint).toVarying();
     const wear = c?.wear ?? (metalSet ? { color: [0.32, 0.31, 0.3], metal: 1, rough: 0.4 } : { mix: 0.32, color: [0.55, 0.5, 0.43], metal: 0, rough: 0.55 });
     const A = u(c?.metal ?? 0, c?.amt ?? (scan ? 0 : 0.16), c?.k ?? 0.08, scan ? 0 : c?.grain ?? 0.08), B = u(wear.color[0], wear.color[1], wear.color[2], wear.mix ?? 1), Cc = u(wear.metal, wear.rough, 0, 0), D = u(set ? set.size : 1, c?.sheen ?? look?.sheen ?? 0, /^(desk_wood|parquet|bone_china|enamel_white)/.test(mat) ? 0.35 : 0, cls === 'leaf' ? KIND.leaf : look?.kind ?? KIND.plain), E = u(radar ? 102.2 : ember ? 245 : cls === 'glow' && on ? 6 : /^crt_/.test(mat) ? 2 /* a lit tube; one that is off is made of another material */ : 0, scan ? 2 : c?.even ? 0 /* one value all over: smooth paint */ : 1 / 0.45, scan ? 0 : 1, 1), sets = set ? [set] : [];
-    bent(m, F); if (radar) B.onObjectUpdate((_: unknown, self: N) => { self.value.x = -((G.uTime.value * 0.72) % (Math.PI * 2)); });
+    bent(m, F, undefined, still); if (radar) B.onObjectUpdate((_: unknown, self: N) => { self.value.x = -((G.uTime.value * 0.72) % (Math.PI * 2)); });
     if (ember) { const id5 = this.mission; B.onObjectUpdate((_: unknown, self: N) => { self.value.x = G.uTime.value; self.value.y = burning(id5); }); }
     if (set) { const put = () => { mA.value = set.map; if (set.normal) { mN.value = set.normal; Cc.value.z = set.normalXY ? 2 : 1; } if (set.orm) { mO.value = set.orm; Cc.value.w = 1; } E.value.w = set.hd ? bumpOf(set) : look!.bump; }; put(); this.waiting.push(set.ready.then(put)); }
-    if (map) this.wait(map, !radar, (x) => { mA.value = x; }); if (c?.normal) this.wait(c.normal, false, (x) => { mN.value = x; Cc.value.z = c.normalXY ? 2 : 1; }); if (c?.orm) this.wait(c.orm, false, (x) => { mO.value = x; Cc.value.w = 1; });
+    if (map) this.wait(map, !radar, (x) => { mA.value = x; }, unit); if (c?.normal) this.wait(c.normal, false, (x) => { mN.value = x; Cc.value.z = c.normalXY ? 2 : 1; }, unit); if (c?.orm) this.wait(c.orm, false, (x) => { mO.value = x; Cc.value.w = 1; }, unit);
     const out = ['gN', 'gM', 'gL', 'gV'].map((k) => T.expression(k, 'vec4'));
     if (cls === 'decal') {
-      m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; m.fragmentNode = T.outputStruct(labelFn({ mA, mG: this.grunge, s, uv, Ng, front, tint }), ...out); t = { mat: m, way: 'decal', name: id, sets };
+      m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; m.fragmentNode = T.outputStruct(labelFn({ F, sl: T.uniform(unit?.slot ?? 0), mA, mG: this.grunge, s, uv, Ng, front, tint }), ...out); t = { mat: m, way: 'decal', name: id, sets };
     } else {
       const old = T.uniform(new THREE.Matrix4()).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { self.value.copy((object.userData.was as THREE.Matrix4) ?? object.matrixWorld); });
-      const clip = T.wgslFn('fn clipAt(F: texture_2d<f32>, p: vec3f, i: i32) -> vec4f { return frm(F, i) * vec4f(p, 1.); }', [common]), cur = clip({ F, p: T.positionWorld, i: T.int(0) }).toVarying(), prv = clip({ F, p: lastBend(F, old.mul(T.vec4(T.positionLocal, 1)).xyz, true), i: T.int(4) }).toVarying();
+      const clip = T.wgslFn('fn clipAt(F: texture_2d<f32>, p: vec3f, i: i32) -> vec4f { return frm(F, i) * vec4f(p, 1.); }', [common]), cur = clip({ F, p: T.positionWorld, i: T.int(0) }).toVarying(), prv = clip({ F, p: lastBend(F, old.mul(T.vec4(T.positionLocal, 1)).xyz, true, still), i: T.int(4) }).toVarying();
       const lit = T.min(T.max(W.add(Ng.mul(0.12)), T.attribute('roomLo', 'vec3').toVarying()), T.attribute('roomHi', 'vec3').toVarying());
-      if (cls === 'leaf') m.side = THREE.DoubleSide; m.fragmentNode = T.outputStruct((cls === 'leaf' ? leafFn : propFn)({ F, mA, mN, mO, mG: this.grunge, mD: this.grain, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, [cls === 'leaf' ? 'uv0' : 'uv']: uv, P: W, Ng, lit, mask, tint, front, a: A, b: B, c: Cc, d: D, e: E, cur, prv }), ...out); m.blending = THREE.NoBlending; t = { mat: m, way: 'solid', name: id, sets };
+      if (cls === 'leaf') m.side = THREE.DoubleSide; m.fragmentNode = T.outputStruct((cls === 'leaf' ? leafFn : propFn)({ F, mA, mN, mO, mG: this.grunge, mD: this.grain, s, C: this.sh.lit, D: this.sh.dir, Ls, R: this.sh.roof, [cls === 'leaf' ? 'uv0' : 'uv']: uv, P: W, Ng, lit, mask, tint, front, a: A, b: B, c: Cc, d: D, e: E, cur, prv, sl: T.uniform(unit?.slot ?? 0) }), ...out); m.userData.unit = unit; m.blending = THREE.NoBlending; t = { mat: m, way: 'solid', name: id, sets };
     }
     this.twins.set(id, t); return t;
   }

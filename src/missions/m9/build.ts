@@ -2,7 +2,7 @@
 import type { LevelBuilder, VolMats, VolOpts } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
 import { A, B, C, D, H, K, L, LEGS, ROOF, S, U, WELL } from './plan';
-import { CHQ, DOOR, CLAD, DECK, DECKB, FOIL, G, GY, HELI, INNER, MODULE, PAINT, WALL, Y, beam, deck, ladder, line, rail, strut } from './kit';
+import { CHQ, DOOR, CLAD, DECK, DECKB, FOIL, G, GY, HELI, INNER, MODULE, PAINT, PANEL, WALL, Y, beam, deck, ladder, line, rail, strut } from './kit';
 
 const none = { wall: 'none', floor: 'none', ceil: 'none' };
 export function build(b: LevelBuilder) {
@@ -39,7 +39,7 @@ function hull(b: LevelBuilder) {
 
 function quarters(b: LevelBuilder) {
   b.solid(27, B, 2, 39, C, 22, { wall: MODULE, floor: DECK, ceil: WALL }, { density: 3 });
-  const lino = 'linoleum', cream = 'office_wall_lower', room = (n: string, x0: number, z0: number, x1: number, z1: number, m: VolMats, space: VolOpts['space'] = 'smallroom') => b.air(x0, B, z0, x1, 17.9, z1, { ceil: 'ceiling_tile', ...m }, { name: n, space });
+  const lino = 'linoleum', cream = PANEL, room = (n: string, x0: number, z0: number, x1: number, z1: number, m: VolMats, space: VolOpts['space'] = 'smallroom') => b.air(x0, B, z0, x1, 17.9, z1, { ceil: 'ceiling_tile', ...m }, { name: n, space });
   room('quarters corridor', 30.2, 2.2, 31.8, 21.8, { wall: cream, floor: lino }, 'corridor'); room('cinema', 32, 2.2, 38.8, 9.2, { wall: 'wall_partition', floor: 'carpet_office_b' }, 'office'); room('mess', 32, 10.8, 38.8, 17.4, { wall: cream, floor: 'linoleum_b' }, 'office'); room('galley', 32, 17.6, 38.8, 21.8, { wall: 'bathroom_tile', floor: 'linoleum_b' }); room('cabin', 27.2, 2.2, 30, 9, { wall: 'wall_partition', floor: lino }); room('drying room', 27.2, 17.4, 30, 21.8, steel());
   const D0 = { mat: 'painted_door', frame: 'painted_door_b', floor: lino } as const;
   b.door('d_cabin', 30.1, B, 6, 'z', D0); b.door('d_cine', 31.9, B, 4, 'z', { ...D0, hinge: 'hi' }); b.door('d_mess', 31.9, B, 13, 'z', { ...D0, glass: true }); b.door('d_dryi', 30.1, B, 20.4, 'z', D0); b.opening(35.4, B, 17.5, 'x', 1.4, 2.1, 0.24, { wall: cream, floor: 'linoleum_b', ceil: cream });
@@ -109,6 +109,8 @@ function ways(b: LevelBuilder) {
   // wind wall the whole way up its east side, as such stairs have at sea: cover from the terrace; sheets on posts and rails
   const wall = (z0: number, y0: number, z1: number, y1: number, h = 2.15) => { const x = 22.94; b.shape((m) => { m.quad(CLAD, [x + 0.02, y0, z0], [x + 0.02, y1, z1], [x + 0.02, y1 + h, z1], [x + 0.02, y0 + h, z0], { tess: 1.2 }); m.quad(CLAD, [x - 0.02, y1, z1], [x - 0.02, y0, z0], [x - 0.02, y0 + h, z0], [x - 0.02, y1 + h, z1], { tess: 1.2 }); }, { surface: 'metal' }); for (const k of h > 2 ? [0.04, 1.1, h] : [0.04, h]) strut(b.detail, Y, [x + 0.05, y0 + k, z0], [x + 0.05, y1 + k, z1], 0.07); };
   wall(20.4, B + 0.12, 18.9, B + 1.2, 1.05); wall(18.9, B + 1.2, 15.4, D + 0.12); /* low at the foot: from the steps one looks over it to the pipe deck, where Sorley stands at the rail */ wall(15.4, D + 0.12, 13.9, D + 0.12); strut(b.detail, Y, [23.02, B, 20.4], [23.02, B + 1.2, 20.4], 0.09); for (const [z, y] of [[18.9, B + 1.08], [17.1, B + 2.38], [15.4, D], [13.9, D]] as const) strut(b.detail, Y, [23.02, y - 0.3, z], [23.02, y + 2.3, z], 0.09); for (const z of [18.9, 17.1, 15.4, 13.9]) strut(b.detail, Y, [23.02, B, z], [23.02, D - 0.2, z], 0.09);
+  // a weather cloth under it, down to a rail between the posts: from the alley below, where Sorley passes, one looked in under the sheets at whoever waits on the steps for Holm. Not in the light: it hangs there loose
+  b.dynProp('stair_cloth', 'm9_weathercloth', 22.99, B + 1.2, 18.9, 0, { rise: D + 0.12 - B - 1.2, run: 3.5, drop: 0.9 }, false); b.clipBox([0.04, 0.73, 4.31], [22.99, B + 1.2 + 1.26 - 0.45, 17.15], 0, { surface: 'fabric', bullet: false, move: false, rot: [Math.atan2(2.52, 3.5), 0, 0] });
   // rails
   const r = (...p: V3[]) => rail(b, p), y = S;
   r([-2.05, L, 18.9], [-2.05, L, 15.05], [-3.05, L, 15.05]); r([-3.75, L, 15.05], [-7.4, L, 15.05]);

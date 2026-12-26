@@ -92,7 +92,7 @@ export class HdWeapon {
     this.group.name = 'hd_weapon'; const g = meshes.get('glove'), s = meshes.get('sleeve'), { bind, bones } = info.hands; if (!g || !s || !bind || !bones) return; const src: [THREE.BufferGeometry, THREE.Material][] = [[g.geometry, mats.hd_skin_g], [s.geometry, mats.hd_skin_s]];
     this.right = new HdHand(src, bind, bones, false); this.left = new HdHand(src, bind, bones, true); this.group.add(...this.right.meshes, ...this.left.meshes);
   }
-  static async load(ktx2: KTX2Loader, base: string, make: MakeMaterial, progress: (f: number) => void = () => {}): Promise<HdWeapon> {
+  static async load(ktx2: { loadAsync(file: string): Promise<THREE.Texture> }, base: string, make: MakeMaterial, progress: (f: number) => void = () => {}): Promise<HdWeapon> {
     const info = await (await fetch(base + 'weapon.json')).json() as Info; let done = 0; const step = <T>(p: Promise<T>) => p.then((v) => { progress(++done / 17); return v; });
     const tex = async (f: string, srgb: boolean) => { const t = await step(ktx2.loadAsync(base + f)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
     const knifeMaps = Promise.all([tex('knife_map.ktx2', true), tex('knife_normal.ktx2', false), tex('knife_orm.ktx2', false)]), knifeRaw = step(bytes(base + 'knife.bin')); knifeMaps.catch(() => {}); knifeRaw.catch(() => {}); // reported when they are waited for

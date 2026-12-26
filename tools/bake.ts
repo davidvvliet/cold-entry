@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { totalmem } from 'node:os';
 import { loadLevel, meanColors, prepare } from './bake-common';
 import { slot } from './slot.mjs'; await slot('bake', 1, process.env.CE_FIRST ? { first: true } : undefined);
+import { encode } from './bake-code'; import { mendBake } from './bake-mend';
 import { fingerprint } from '../src/world/soup';
 
 const args = process.argv.slice(2), opt = (k: string, d: number) => { const i = args.indexOf('--' + k); return i < 0 ? d : +args[i + 1]; };
@@ -52,13 +53,14 @@ async function bake(mission: string) {
       for (let i = 0; i < N * 3; i++) { E[i] += nxt[i]; cur[i] = nxt[i]; }
     }
     dilate(E);
-    const e = encode(E, names[L][0] === '!'); out.push(e.buf); meta.push({ name: names[L], max: e.max, bytes: e.buf.length, mono: names[L][0] === '!' });
+    const e = encode(E, names[L][0] === '!', N); out.push(e.buf); meta.push({ name: names[L], max: e.max, bytes: e.buf.length, mono: names[L][0] === '!' });
   }
   void bar;
   const head = Buffer.from(JSON.stringify({ v: 2, hash: fingerprint(b), total: N, layers: meta })); const hl = Buffer.alloc(4); hl.writeUInt32LE(head.length);
   const gz = gzipSync(Buffer.concat([hl, head, ...out]), { level: 9 });
   mkdirSync('public/bake', { recursive: true }); writeFileSync(`public/bake/${mission}.bin`, gz);
   console.log(`  wrote public/bake/${mission}.bin ${(gz.length / 1024).toFixed(0)} KB, ${names.length} layers, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  console.log('  ' + await mendBake(mission, RAYS));
 
   function smoothCharts(a: Float32Array) {
     const tmp = new Float32Array(3 * 512 * 512);
@@ -84,24 +86,5 @@ async function bake(mission: string) {
         }
       }
     }
-  }
-  /** Sparse runs: varint skip, varint length, then square-root coded bytes. */
-  function encode(a: Float32Array, mono: boolean) {
-    let max = 0; for (let i = 0; i < a.length; i++) if (a[i] > max) max = a[i]; max = Math.min(max, 12) || 1;
-    const q = (x: number) => Math.min(255, Math.round(Math.sqrt(Math.min(1, x / max)) * 255)), runs: number[] = [], data: number[] = [];
-    const vi = (o: number[], x: number) => { while (x > 127) { o.push((x & 127) | 128); x >>>= 7; } o.push(x); };
-    const live = (s: number) => a[s * 3] + a[s * 3 + 1] + a[s * 3 + 2] > 0.0022;
-    let s = 0, last = 0;
-    while (s < N) {
-      if (!live(s)) { s++; continue; }
-      let e = s; while (e < N && (live(e) || (e + 1 < N && live(e + 1)))) e++;
-      vi(runs, s - last); vi(runs, e - s);
-      for (let i = s; i < e; i++) { if (mono) data.push(q(a[i * 3] * 0.3 + a[i * 3 + 1] * 0.59 + a[i * 3 + 2] * 0.11)); else data.push(q(a[i * 3]), q(a[i * 3 + 1]), q(a[i * 3 + 2])); }
-      last = s = e;
-    }
-    const h = Buffer.alloc(8); h.writeUInt32LE(runs.length, 0); h.writeUInt32LE(data.length, 4);
-    // de-interleave for better compression
-    const d = Buffer.from(data); if (!mono) { const n = data.length / 3; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) d[c * n + i] = data[i * 3 + c]; }
-    return { max, buf: Buffer.concat([h, Buffer.from(runs), d]) };
   }
 }

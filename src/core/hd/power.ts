@@ -4,6 +4,9 @@ export const POWER: Record<string, number> = { m1_checkin: 0.84, m5_castle: 0.9,
 /** The same for single circuits, as they are named in the baked file ('@ambient' is the sky): direct and bounced light and highlights together. For places a mission needs readable; the guards see by the classic light and never read this.
  *  Not above 3: the file holds steps of eight bits, and in dark places they would show as bands. More than that belongs in a bake. */
 export const CIRCUIT: Record<string, Record<string, number>> = {
-  // fitted on 25 December 2026 from 26 places against classic: rooms to about its brightness; 'leak' is the stray light in flue, loft and closet. The sky stays as baked: 1.3 made the roof's dark places lighter than hd-match allows
-  m3_embassy: { hall1: 1.1, hall2: 1.1, land1: 1.1, land2: 1.1, well: 1.1, study1: 1.4, study2: 1.4, dine1: 1.2, candles: 1.2, visa1: 1.45, boiler1: 1.35, leak: 2 },
+  // fitted on 25 December 2026 from 26 places against classic: rooms to about its brightness
+  m3_embassy: { hall1: 1.1, hall2: 1.1, land1: 1.1, land2: 1.1, well: 1.1, study1: 1.4, study2: 1.4, dine1: 1.2, candles: 1.2, visa1: 1.45, boiler1: 1.35 },
 };
+/** How wide the wall lamps of a mission count for shadows, as a radius in metres; 0.17 if left out, the width of two shades. The wall behind a bracket shines as well, so its shadows are softer than those of the shades alone.
+ *  Only here, not as `radius` of the lamp: both light bakes read that one. */
+export const WIDTH: Record<string, number> = { m3_embassy: 0.3 };

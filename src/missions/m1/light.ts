@@ -2,6 +2,7 @@
 import type { LevelBuilder } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
 import { ROOF, GY, LIFT } from './shell';
+import { AIR } from './plant';
 
 const SODIUM: V3 = [1, 0.62, 0.28], COLD: V3 = [0.7, 0.86, 1], TUBE: V3 = [0.86, 0.97, 0.92], WARM: V3 = [1, 0.76, 0.46], CRT: V3 = [0.45, 0.62, 0.8];
 /** Groups fed by the breaker board in the plant room. Control, tapes and the lift have their own supply. */
@@ -17,6 +18,8 @@ export function light(b: LevelBuilder) {
   // staff room: tube over the card table, the vending machine
   b.lamp('fluoro', 29.9, 2.7, 4.8, { id: 'staff1', group: 'staff', yaw: 0, power: 8, color: [1, 0.95, 0.78] }); b.light({ id: 'vend', type: 'area', pos: [32.1, 1.2, 5.8], dir: [-1, 0, 0], size: [0.6, 1.2], color: [1, 0.55, 0.4], power: 2.2, breakable: false });
   b.lamp('fluoro', 28.2, 2.7, 8.4, { id: 'staff2', group: 'staff', yaw: 90, power: 5, color: TUBE });
+  // the air handler: an inspection lamp somebody left on over the shaft
+  b.lamp('bulb', AIR.x + 0.45, AIR.floor + 1.5, 4.5, { id: 'airlamp', power: 0.9, range: 5, color: WARM, po: { drop: 0.12 } });
   // plant room
   b.lamp('cage', 38.4, 2.7, 6.0, { id: 'plant1', power: 4, po: { ceiling: true } });
   // corridors: pools with dark between them

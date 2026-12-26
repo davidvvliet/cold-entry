@@ -4,9 +4,9 @@
  */
 import * as THREE from 'three/webgpu';
 import type { HdLevel, StaticMesh } from './hdlevel';
-import { widened } from './bend';
+import { boxNow, widened } from './bend';
 
-const wide = new THREE.Box3(), holds = (f: THREE.Frustum, b: THREE.Box3) => f.intersectsBox(widened(b, wide));
+const wide = new THREE.Box3(), off = new THREE.Box3(), holds = (f: THREE.Frustum, b: THREE.Box3) => f.intersectsBox(widened(boxNow(b, off), wide));
 type Drawn = { bundle: { version: number; static: boolean } | null };
 /** three asks every frame whether a drawn thing has changed, and for materials made of nodes the answer is always yes. For recorded things it is: once per recording. The camera's numbers, shared by all, still go up once per material. */
 class Once {
@@ -36,7 +36,7 @@ export class Still {
       const by = new Map<string, THREE.Mesh[]>(), rest: StaticMesh[] = []; for (const m of hl.meshes) if (m.mesh.userData.hdWay === 'solid' && m.mesh.userData.hdStill) { const c = new THREE.Mesh(m.mesh.geometry, m.mesh.material); c.matrixAutoUpdate = false; c.userData = m.mesh.userData; const l = by.get(m.at); if (l) l.push(c); else by.set(m.at, [c]); } else rest.push(m); // copies: the pictures for reflections draw the originals with another camera
       this.rooms.set(hl, (q = { rest, rooms: [...by.values()].map((l) => ({ box: l.reduce((b, m) => b.union(m.geometry.boundingBox!), new THREE.Box3()), group: this.make(l), parts: l.map((m) => m.geometry.boundingBox!) })) }));
     }
-    const f = this.frustum, near = (r: Room) => r.box.distanceToPoint(eye); if (this.sort) q.rooms.sort((a, b) => near(a) - near(b)); // the nearest first: what is behind it then costs little
+    const f = this.frustum, near = (r: Room) => boxNow(r.box, off).distanceToPoint(eye); if (this.sort) q.rooms.sort((a, b) => near(a) - near(b)); // the nearest first: what is behind it then costs little
     for (const r of q.rooms) if (all || (holds(f, r.box) && sees(r.box) && (!this.tight || r.parts.some((b) => holds(f, b) && sees(b))))) this.put(r.group, out); return q.rest;
   }
   /** One group of furniture in the size chosen for this distance. Returns false if it cannot be recorded. */

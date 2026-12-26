@@ -11,7 +11,7 @@ import { props } from '../../props/index';
 import { lie } from '../../props/train';
 import { audio } from '../../audio/audio';
 import { Alps } from './alps';
-import { BEND, BODY, BORES, BRIDGES, FAST, GAP, KM0, LIST, NOSE, RAIL, RAMPS, STATIONS, TAIL, W, X, boreAt, clock, dist, nextBore, speedAt, where, type Bore } from './plan';
+import { BEND, BODY, BORES, BRIDGES, FAST, GAP, GROUND, KM0, LIST, NOSE, RAIL, RAMPS, STATIONS, TAIL, W, X, boreAt, clock, dist, nextBore, speedAt, where, type Bore } from './plan';
 
 const SPAN = { behind: 90, ahead: 180 }, CH = 24, END = 66000, /** there is line behind the last coach too when the mission begins */ FROM = -288;
 interface Kind { name: string; at: Float64Array; meshes: THREE.InstancedMesh[]; /** per place: yaw, z, scale x, scale */ form: Float32Array; /** metres over the rail */ up: Float32Array; pad: number }
@@ -34,6 +34,8 @@ export class World {
   private whistled = new Set<number>(); private eared = 0; private station = 0; private wasIn = false; huts: [number, number][] = []; posts: number[] = []; onEnter: (b: Bore) => void = () => {};
   private tick = 0; private paceK = -1; private noise: Record<string, ReturnType<Game['loop']>> = {};
 
+  /** height of the ground beside the line, over the floor of the coaches */ ground: (x: number, z: number) => number = () => GROUND;
+  /** The ending (ending.ts): the noise of the train as it goes away, 1..0, and the curve it goes into, or null for the line's own. */ far = 1; curl: number | null = null;
   constructor(private g: Game) {
     this.late = g.vars.late as number ?? 0; const L = g.level.scene; L.add(this.root);
     const chunk = (f: (d: number) => boolean) => { const o: number[] = []; for (let d = FROM; d < END; d += CH) if (f(d)) o.push(d); return o; };
@@ -45,7 +47,7 @@ export class World {
     const g0 = chunk((d) => open(d) && !bridge(d)), ends = (d: number) => [land(d + CH / 2), land(d - CH / 2)] as const; /* +X in a piece is towards the tail: less distance */ const sorts = new Map<string, number[]>();
     for (const d of g0) { const [a, e] = ends(d), k = `${e}|${a}|${a === 0 && e === 0 ? (hash(d) * 3) | 0 : Math.abs(a + e) === 2 ? (hash(d) * 2) | 0 : 0}`; const l = sorts.get(k); if (l) l.push(d); else sorts.set(k, [d]); }
     for (const [k, l] of sorts) { const [e, a, n] = k.split('|').map(Number); this.add('rail_ground', { from: a, to: e, seed: 3 + n }, l, 12); }
-    const ground = (d: number, z: number) => { const c = Math.round(d / CH) * CH, [a, e] = ends(c), f = 0.5 - (d - c) / CH; return lie(a + (e - a) * f, z); };
+    const ground = (d: number, z: number) => { const c = Math.round(d / CH) * CH, [a, e] = ends(c), f = 0.5 - (d - c) / CH; return lie(a + (e - a) * f, z); }; this.ground = (x, z) => RAIL + ground(NOSE + this.s - x, z);
     this.add('rail_mast', {}, chunk((d) => d % 48 === 0 && open(d) && !stop(d)).map((d) => d + 6), 2);
     const rings: number[] = [], sc: number[] = [], lampR: number[] = [], lampS: number[] = []; for (const q of BORES) { const n = Math.max(1, Math.round((q.d1 - q.d0) / 12)), l = (q.d1 - q.d0) / n; for (let i = 0; i < n; i++) (i % 5 === 3 ? lampR : rings).push(q.d0 + (i + 0.5) * l), (i % 5 === 3 ? lampS : sc).push(l / 12); }
     this.add('rail_tunnel', { niche: true }, rings, 7, 'bore', (i) => [0, 0, sc[i], 1]); this.add('rail_tunnel', { lamp: true }, lampR, 7, 'bore', (i) => [0, 0, lampS[i], 1]);
@@ -100,11 +102,13 @@ export class World {
   private pools(m: PsMaterial) {
     if (!m.uniforms.uAmb) return; const put = (s: string, a: string, b: string) => { if (!s.includes(a)) throw new Error('platform light: the shader has changed'); return s.replace(a, b); };
     m.uniforms.uMoon = this.key; m.uniforms.uField = { value: new THREE.Vector3(0.12, 0.15, 0.22) };
-    m.vertexShader = put(put(m.vertexShader, 'varying float vTint;', 'varying float vTint; varying float vWarm;'), 'vTint = tint', 'vWarm = 1. - smoothstep(2.6, 7.6, length(vec3(mod(position.x, 12.) - 6., (position.y - 1.2) * .7, position.z + 3.6))); vTint = tint');
-    m.fragmentShader = put(put(m.fragmentShader, 'varying float vTint;', 'varying float vTint; varying float vWarm; uniform vec3 uMoon; uniform vec3 uField;'), 'L = uAmb * (.72 + .28 * n.y) + uKeyCol *', 'L = mix(uField, uAmb, vWarm) * (.72 + .28 * n.y) + mix(uMoon, uKeyCol, vWarm) *');
+    m.vertexShader = put(put(m.vertexShader, 'varying float vTint;', 'varying float vTint; varying vec3 vSpot;'), 'vTint = tint', 'vSpot = position; vTint = tint');
+    m.fragmentShader = put(put(m.fragmentShader, 'varying float vTint;', 'varying float vTint; varying vec3 vSpot; uniform vec3 uMoon; uniform vec3 uField;'), 'L = uAmb * (.72 + .28 * n.y) + uKeyCol *', 'float vWarm = 1. - smoothstep(1.4, 5.8, length(vec3(mod(vSpot.x, 12.) - 6., (vSpot.y - 1.2) * .7, vSpot.z + 3.6))); L = mix(uField, uAmb, vWarm) * (.72 + .28 * n.y) + mix(uMoon, uKeyCol, vWarm) *');
   }
   /** Moonlight, lamplight or almost none: what lies beside the line has no baked light. */
-  private tone(l: THREE.Mesh[], t: string) { if (t === 'platform') { this.tone(l, 'lamps'); for (const m of l) this.pools(m.material as PsMaterial); return; } for (const m of l) { const u = (m.material as PsMaterial).uniforms; if (!u.uAmb) continue; u.uKeyDir = this.keyDir; if (t === 'bore') { u.uAmb.value.setRGB(0.055, 0.05, 0.045); u.uKeyCol.value.setRGB(0.02, 0.02, 0.02); } else if (t === 'portal') { u.uAmb.value.setRGB(0.17, 0.185, 0.23); u.uKeyCol = this.key; } else if (t === 'lamps') { u.uAmb.value.setRGB(0.34, 0.27, 0.2); u.uKeyCol.value.setRGB(0.3, 0.25, 0.2); } else { u.uAmb.value.setRGB(0.12, 0.15, 0.22); u.uKeyCol = this.key; } } }
+  private tone(l: THREE.Mesh[], t: string) {
+    if (t === 'platform') { this.tone(l, 'lamps'); for (const m of l) { const u = (m.material as PsMaterial).uniforms; if (u.uAmb) { u.uAmb.value.setRGB(0.34, 0.27, 0.2); u.uKeyCol.value.setRGB(0.3, 0.25, 0.2); } this.pools(m.material as PsMaterial); } return; }
+    for (const m of l) { const u = (m.material as PsMaterial).uniforms; if (!u.uAmb) continue; u.uKeyDir = this.keyDir; if (t === 'bore') { u.uAmb.value.setRGB(0.055, 0.05, 0.045); u.uKeyCol.value.setRGB(0.02, 0.02, 0.02); } else if (t === 'portal') { u.uAmb.value.setRGB(0.17, 0.185, 0.23); u.uKeyCol = this.key; } else if (t === 'lamps') { u.uAmb.value.setRGB(0.26, 0.237, 0.215); u.uKeyCol.value.setRGB(0.26, 0.24, 0.215); } else { u.uAmb.value.setRGB(0.12, 0.15, 0.22); u.uKeyCol = this.key; } } }
 
   private panes: THREE.Mesh | null = null; private beam: THREE.Mesh | null = null; private arc = -1;
   /** Joints in the wire where the shoe jumps: always the same places on the line. Blue-white over the engine, a crackle, and for a moment the snow is lit. */
@@ -114,16 +118,16 @@ export class World {
   /** Kilometre boards, by their distance. Two plates with a number are enough: they stand half a kilometre apart. */
   boards: number[] = []; private plates: { m: THREE.Mesh; q: CanvasRenderingContext2D; t: THREE.CanvasTexture; d: number }[] = [];
   private number() { const c = document.createElement('canvas'); c.width = 96; c.height = 60; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.magFilter = THREE.NearestFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.52), psMaterial({ tex: t as never, light: 'dynamic' })); m.rotation.y = 0.5; m.visible = false; m.name = 'line:km'; m.userData.rail = { name: 'km_number' }; this.root.add(m); this.tone([m], 'lamps'); this.plates.push({ m, q: c.getContext('2d')!, t, d: -1 }); }
-  private lo = 0;
+  private lo = 0; private glare = 1; /** the clearing where the last coach comes to rest, in metres of the line: no fir stands close there. Known when it is let go, long before anybody sees the place */ private bare = [0, 0];
   /** The line is drawn in long curves, the train with it: straight for twenty-four metres round the eye, so that nothing one can aim at is anywhere but where it looks. */
-  private alps: Alps | null = null; private bend(s: number) { this.alps ??= new Alps(this.g.level.scene); this.alps.place(this.g.cam.position, NOSE + s, 1 - this.dark); const p = this.g.cam.position.x, d = NOSE + s - p; G.uBend.value.set(this.loose ? G.uBend.value.x : (Math.sin(d / 520) * 0.7 + Math.sin(d / 233 + 1) * 0.3) / BEND, p, 24, 0); }
+  private alps: Alps | null = null; private bend(s: number) { this.alps ??= new Alps(this.g.level.scene); this.alps.place(this.g.cam.position, NOSE + s, 1 - this.dark); const p = this.g.cam.position.x, d = NOSE + s - p; G.uBend.value.set(this.curl !== null ? this.curl / BEND : this.loose ? G.uBend.value.x : (Math.sin(d / 520) * 0.7 + Math.sin(d / 233 + 1) * 0.3) / BEND, p, 24, 0); }
   /** Put everything where it is after `s` metres. */
   place(s: number) {
-    this.bend(s); { const f = this.g.fx.weather; if (f) { f.m.visible = this.dark < 0.6; const t = Math.max(1, G.uTime.value); ((f.m.material as THREE.ShaderMaterial).uniforms.wind.value as THREE.Vector3).x = 1.6 + s / t; } } // the train runs through standing snow: what the shader multiplies by the time is the way run so far
+    this.g.level.scene.userData.run = s; this.bend(s); { const f = this.g.fx.weather; if (f) { f.m.visible = this.dark < 0.6; const t = Math.max(1, G.uTime.value); ((f.m.material as THREE.ShaderMaterial).uniforms.wind.value as THREE.Vector3).x = 1.6 + s / t; } } // the train runs through standing snow: what the shader multiplies by the time is the way run so far
     const from = NOSE + s - (TAIL + SPAN.behind), to = NOSE + s + SPAN.ahead + 16;
     for (const k of this.kinds) {
       let a = 0, b = k.at.length; const lo = from - k.pad; while (a < b) { const m = (a + b) >> 1; if (k.at[m] < lo) a = m + 1; else b = m; }
-      const lamp = k.name === 'rail_portal_lamp', eye = this.g.cam.position.x; let n = 0; const cap = k.meshes[0]?.instanceMatrix.count ?? 0, arr = k.meshes[0]?.instanceMatrix.array as Float32Array; for (let i = a; i < k.at.length && k.at[i] < to + k.pad && n < cap; i++, n++) { const f = i * 4, y = k.form[f], z = k.form[f + 1], far = lamp ? Math.max(1, Math.abs(eye - (NOSE + s - k.at[i])) / 34) : 1, sx = k.form[f + 2] * k.form[f + 3] * far, q = k.form[f + 3] * far, c = Math.cos(y), si = Math.sin(y), o = n * 16; arr[o] = c * sx; arr[o + 1] = 0; arr[o + 2] = -si * sx; arr[o + 3] = 0; arr[o + 4] = 0; arr[o + 5] = q; arr[o + 6] = 0; arr[o + 7] = 0; arr[o + 8] = si * q; arr[o + 9] = 0; arr[o + 10] = c * q; arr[o + 11] = 0; arr[o + 12] = NOSE + s - k.at[i]; arr[o + 13] = RAIL + k.up[i]; arr[o + 14] = z; arr[o + 15] = 1; }
+      const lamp = k.name === 'rail_portal_lamp', fir = k.name === 'fir_far', eye = this.g.cam.position.x; let n = 0; const cap = k.meshes[0]?.instanceMatrix.count ?? 0, arr = k.meshes[0]?.instanceMatrix.array as Float32Array; for (let i = a; i < k.at.length && k.at[i] < to + k.pad && n < cap; i++, n++) { const f = i * 4, y = k.form[f], z = k.form[f + 1]; if (fir && k.at[i] > this.bare[0] && k.at[i] < this.bare[1] && Math.abs(z) < 12.5) { n--; continue; } const far = lamp ? Math.max(1, Math.abs(eye - (NOSE + s - k.at[i])) / 34) : 1, sx = k.form[f + 2] * k.form[f + 3] * far, q = k.form[f + 3] * far, c = Math.cos(y), si = Math.sin(y), o = n * 16; arr[o] = c * sx; arr[o + 1] = 0; arr[o + 2] = -si * sx; arr[o + 3] = 0; arr[o + 4] = 0; arr[o + 5] = q; arr[o + 6] = 0; arr[o + 7] = 0; arr[o + 8] = si * q; arr[o + 9] = 0; arr[o + 10] = c * q; arr[o + 11] = 0; arr[o + 12] = NOSE + s - k.at[i]; arr[o + 13] = RAIL + k.up[i]; arr[o + 14] = z; arr[o + 15] = 1; }
       for (const m of k.meshes) { if (m !== k.meshes[0]) (m.instanceMatrix.array as Float32Array).set(arr.subarray(0, n * 16)); m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
     }
     void this.lo; let k = 0; for (const p of this.plates) p.m.visible = false; for (const d of this.boards) { if (d < from || k >= this.plates.length) { if (k >= this.plates.length) break; continue; } if (d > to) break; const p = this.plates[k++]; if (p.d !== d) { p.d = d; const q = p.q; q.fillStyle = '#d9d6c8'; q.fillRect(0, 0, 96, 60); q.strokeStyle = '#1a1a1a'; q.lineWidth = 3; q.strokeRect(4, 4, 88, 52); q.fillStyle = '#15161a'; q.textAlign = 'center'; q.font = 'bold 36px Helvetica, Arial, sans-serif'; q.fillText((KM0 + d / 1000).toFixed(1), 48, 43); p.t.needsUpdate = true; } p.m.visible = true; p.m.position.set(NOSE + s - d + Math.sin(0.5) * 0.09, RAIL + 2.1, -3.2 + Math.cos(0.5) * 0.09); }
@@ -142,8 +146,9 @@ export class World {
     // light from outside: moon between the trees, lamps of a station
     const d = NOSE + s - p.x, wood = forest(d), cut = wood * (0.5 + 0.5 * Math.sin(d * 0.9) * Math.sin(d * 0.37 + 1)) * 0.55, m = (1 - this.dark) * (inside(ST, d, 0) ? 0.35 : 0.95 - cut); let lamp = 0; const near: Sweep[] = [];
     { let a = 0, e = this.sweeps.length; while (a < e) { const q = (a + e) >> 1; if (this.sweeps[q].d < d - 16) a = q + 1; else e = q; } for (let i = a; i < this.sweeps.length && this.sweeps[i].d < d + 16; i++) { const w = this.sweeps[i], q = (w.d - d) / 3.4; near.push(w); lamp += w.k * Math.exp(-q * q) * (w.k < 1 ? 0.25 : 1.15); } }
-    // realistic picture: a moonlit slope is dark blue-grey beside a lamp. `moon` is the direct light (raised to 2.2 there), `flashReal` what the snow throws in at the windows, together with the lamps that pass
-    const u = g.level.scene.userData, M = REAL_MOON; (u.moon ??= new THREE.Color()).setRGB(M.r * m, M.g * m, M.b * m); (u.flashReal ??= new THREE.Color()).setRGB((M.r * m) ** 2.2 + (lamp * 1.25) ** 2.2, (M.g * m) ** 2.2 + (lamp * 0.8) ** 2.2, (M.b * m) ** 2.2 + (lamp * 0.38) ** 2.2);
+    // realistic picture: a moonlit slope is dark blue-grey beside a lamp. `moon` is the direct light (raised to 2.2 there), `flashReal` what the snow throws in at the windows, together with the lamps that pass: as strong as in classic, or the rooms would be darker than the men reckon
+    const u = g.level.scene.userData, M = REAL_MOON; (u.moon ??= new THREE.Color()).setRGB(M.r * m, M.g * m, M.b * m); const v = g.level.volAt(g.cam.position); this.glare += ((!v || v.o.sky ? 0.1 : 1) - this.glare) * Math.min(1, DT * 6); /* out there the realistic picture has the platform lamps themselves; this share would colour the whole valley */
+    (u.flashFar ??= new THREE.Color()).setRGB((this.night.r * m) ** 2.2, (this.night.g * m) ** 2.2, (this.night.b * m) ** 2.2); /* the same without the lamps, for the land beyond the light grid */ const q = lamp * this.glare; (u.flashReal ??= new THREE.Color()).setRGB((this.night.r * m) ** 2.2 + (q * 1.25) ** 2.2, (this.night.g * m) ** 2.2 + (q * 0.8) ** 2.2, (this.night.b * m) ** 2.2 + (q * 0.38) ** 2.2);
     G.uFlash.value.setRGB(this.night.r * m + lamp * 1.25, this.night.g * m + lamp * 0.8, this.night.b * m + lamp * 0.38);
     near.sort((a, e) => Math.abs(a.d - d) - Math.abs(e.d - d)); const sp = g.extraSpots, n = near[0]?.k === 1 ? Math.min(2, near.length) : Math.min(1, near.length); while (sp.length > n) sp.pop();
     for (let i = 0; i < n; i++) { const w = near[i], q = sp[i] ??= { pos: new THREE.Vector3(), dir: new THREE.Vector3(), color: new THREE.Color(), angle: 0.62, range: 15 }; q.pos.set(NOSE + s - w.d, w.y, w.z); if (w.k < 1) q.dir.set(0, -0.42, 1).normalize(); else q.dir.set(0, -1, 0.55).normalize(); /* platform lamps hang over the platform and reach in at the windows */ q.angle = w.k < 1 ? 0.9 : 0.95; q.range = w.k < 1 ? 9 : 15; q.color.copy(w.c).multiplyScalar(w.k < 1 ? 0.6 : 1); }
@@ -153,10 +158,11 @@ export class World {
   /** the brakes have gone on because a hose was parted with a cock open: from then on the train is late */
   brakes = -99;
   /** a signal at caution (chance.ts), since when */ slow = -99;
-  private braking() { const e = this.g.time - this.slow; if (e >= 0 && e < 42) return e < 9 ? 1 - 0.67 * e / 9 : e < 29 ? 0.33 : 0.33 + 0.67 * (e - 29) / 13; const a = this.g.time - this.brakes; return a < 0 || a > 34 ? 1 : a < 8 ? 1 - 0.8 * a / 8 : a < 22 ? 0.2 : 0.2 + 0.8 * (a - 22) / 12; }
+  /** the guard's valve on the tail platform was pulled, since when */ valve = -99;
+  private braking() { const h = this.g.time - this.valve; if (h >= 0 && h < 40) return h < 2 ? 1 : h < 11 ? 1 - 0.7 * (h - 2) / 9 : h < 27 ? 0.3 : 0.3 + 0.7 * (h - 27) / 13; const e = this.g.time - this.slow; if (e >= 0 && e < 42) return e < 9 ? 1 - 0.67 * e / 9 : e < 29 ? 0.33 : 0.33 + 0.67 * (e - 29) / 13; const a = this.g.time - this.brakes; return a < 0 || a > 34 ? 1 : a < 8 ? 1 - 0.8 * a / 8 : a < 22 ? 0.2 : 0.2 + 0.8 * (a - 22) / 12; }
   /** Let the last coach go: it rolls out and comes to rest in the open. */
   letGo(from?: { s: number; v: number }) {
-    const s = from?.s ?? this.s, v = Math.max(3, from?.v ?? this.v), ok = (q: number) => [X(7) - 8, TAIL + 8].every((x) => { const d = NOSE + q - x; return !BORES.some((b) => d > b.d0 - 25 && d < b.d1 + 25) && !inside(BR, d, 20) && !inside(ST, d, 30); }); let D = v * v * 1.35; while (!ok(s + D) && D < 4000) D += 5; this.loose = { t: this.g.time, s, v, a: v * v / (2 * D) };
+    const s = from?.s ?? this.s, v = Math.max(3, from?.v ?? this.v), of = (n: string) => this.kinds.find((k) => k.name === n)?.at ?? new Float64Array(), things: [number, number, Float64Array | number[]][] = [[TAIL - 50, TAIL + 30, this.huts.map((h) => h[0])], [X(7) - 20, TAIL + 40, of('rail_rocks')]], ok = (q: number) => [X(7) - 8, TAIL + 8].every((x) => { const d = NOSE + q - x; return !BORES.some((b) => d > b.d0 - 25 && d < b.d1 + 25) && !inside(BR, d, 20) && !inside(ST, d, 30); }) && ((NOSE + q - TAIL - 20) % 48 + 48) % 48 < 16 && !things.some(([a, z, l]) => l.some((d) => { const x = NOSE + q - d; return x > a && x < z; })); /* and no mast, hut or rock between the coach and somebody who looks back at it */ let D = v * v * 0.9; while (!ok(s + D) && D < 4000) D += 5; this.loose = { t: this.g.time, s, v, a: v * v / (2 * D) }; this.bare = [NOSE + s + D - TAIL - 26, NOSE + s + D - TAIL + 150];
   }
 
   /** Expert: a board he has seen with his own eyes, from a window or from outside, goes into the notebook with the minute it should have passed. */
@@ -175,7 +181,7 @@ export class World {
   platformIn(x: number) { const d = NOSE + this.s - x, m = this.men.find((q) => q > d - 8); return m === undefined ? 999 : (m - d) / Math.max(1, this.v); }
   until(x: number) { if (this.bore) return -1; const q = nextBore(x, this.s); return q ? q.m / Math.max(1, this.v) : 999; }
   private rule(b: Bore | null) {
-    const g = this.g, p = g.player; if (g.over || p.dead) return;
+    const g = this.g, p = g.player; if (g.done || p.dead) return; /* in the last look he lies in the snow on purpose */
     if (p.pos.y < -0.95) { p.dead = true; g.sound('body_fall', undefined, 1); g.fail(this.v < 1 ? 'Under the coach.' : 'Under the wheels.'); return; }
     if (!b || p.mantle && World.safe(p.mantle.to, 0.9) || World.safe(p.pos, p.height) || !this.outside(p.pos)) return;
     p.dead = true; g['shake' as never] = 1 as never; g.sound('body_fall', undefined, 1); g.sound('tunnel_hit', undefined, 1); const roof = p.pos.y > 1.5;
@@ -199,9 +205,9 @@ export class World {
     if (this.loose && this.v < 2) return 0; const b = boreAt(p.x, this.s); if (b) return 0.97; const k = (this.v - 6) / 14, out = this.outside(p), w = where(p.x); return out ? 0.38 + 0.27 * k : w.i === 4 ? 0.5 : 0.1 + 0.2 * k;
   }
   private mix(b: Bore | null, st: number, br: number) {
-    const g = this.g; if ((this.station = (this.station + 1) % 12) !== 0) return; const out = this.outside(g.player.pos), k = Math.max(0, Math.min(1, this.v / FAST)), N = this.noise;
+    const g = this.g; if ((this.station = (this.station + 1) % 12) !== 0) return; const out = this.curl !== null || this.outside(g.player.pos), k = Math.max(0, Math.min(1, this.v / FAST)), N = this.noise;
     if (!N.in) for (const [id, n] of [['in', 'train_inside'], ['out', 'train_outside'], ['bore', 'train_tunnel'], ['bridge', 'train_bridge']] as const) N[id] = g.loop(n, undefined, 0.0001, { bus: 'amb' });
-    const set = (id: string, v: number) => N[id].gain(Math.max(0.0001, v), 0.25); set('in', out ? 0 : b ? 0.5 : 0.3 + 0.5 * k); set('out', out && !b ? 0.25 + 0.75 * k : 0); set('bore', b ? (out ? 1.25 : 0.8) : 0); set('bridge', br && !b ? (out ? 0.8 : 0.5) : 0); void st;
+    const set = (id: string, v: number) => N[id].gain(Math.max(0.0001, v * this.far), 0.25); set('in', out ? 0 : b ? 0.5 : 0.3 + 0.5 * k); set('out', out && !b ? 0.25 + 0.75 * k : 0); set('bore', b ? (out ? 1.25 : 0.8) : 0); set('bridge', br && !b ? (out ? 0.8 : 0.5) : 0); void st;
     // the rail joints come as fast as the train runs
     if (Math.abs(k - this.paceK) > 0.015) { this.paceK = k; for (const id of ['in', 'out', 'bore', 'bridge']) N[id].rate(0.62 + 0.38 * k); }
   }

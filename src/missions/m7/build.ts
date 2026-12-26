@@ -4,7 +4,7 @@ import type { LevelBuilder, VolMats, VolOpts } from '../../world/builder';
 import type { V3 } from '../../core/mesh';
 import { trim, type Room } from '../m3/kit';
 import { handrail, ladder } from './kit';
-import { C0, C1, DS, DT_, K, N, P, R, RI, RO, S, T, W0, WIN_S, wS, ring } from './plan';
+import { C0, C1, DS, DT_, K, N, P, R, RI, RO, S, T, W0, WIN_S, WIN_T, ring, wS, wT, type Part } from './plan';
 
 const O = 14.4, Q = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Room => ({ x0, y0, z0, x1, y1, z1 });
 /** Boxes of the rooms. On the outside they run past the round wall into the open; the wall is laid over them. */
@@ -16,10 +16,11 @@ export const ROOMS = {
 const cut = (b: LevelBuilder, r: Room, m: VolMats, o: VolOpts) => b.air(r.x0, r.y0, r.z0, r.x1, r.y1, r.z1, m, o);
 type Pane = { sill: number; top: number };
 
+/** A point of a bay, 0 to 1 along it. */ const along = (k: number, r: number, t: number): [number, number] => { const a = ring(k, r), c = ring(k + 1, r); return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t]; };
 /** One of the 24 flat pieces of the round wall between two heights, both sides, with a window if asked for. */
-function panel(b: LevelBuilder, k: number, y0: number, y1: number, inner: string | null, outer: string, w?: Pane) {
+function panel(b: LevelBuilder, k: number, y0: number, y1: number, inner: Part[], outer: string, w?: Pane) {
   const i0 = ring(k, RI), i1 = ring(k + 1, RI), o0 = ring(k, RO), o1 = ring(k + 1, RO);
-  const strip = (a: number, c: number) => { if (c - a < 0.01) return; if (inner) b.face(inner, [i0[0], a, i0[1]], [i1[0], a, i1[1]], [i1[0], c, i1[1]], [i0[0], c, i0[1]]); b.face(outer, [o1[0], a, o1[1]], [o0[0], a, o0[1]], [o0[0], c, o0[1]], [o1[0], c, o1[1]], { density: 1.5 }); };
+  const strip = (a: number, c: number) => { if (c - a < 0.01) return; for (const [t0, t1, m] of inner) { const p = along(k, RI, t0), q = along(k, RI, t1); b.face(m, [p[0], a, p[1]], [q[0], a, q[1]], [q[0], c, q[1]], [p[0], c, p[1]]); } b.face(outer, [o1[0], a, o1[1]], [o0[0], a, o0[1]], [o0[0], c, o0[1]], [o1[0], c, o1[1]], { density: 1.5 }); };
   if (!w) return strip(y0, y1); strip(y0, y0 + w.sill); strip(y0 + w.top, y1);
   const d = b.detail, a = y0 + w.sill, c = y0 + w.top, f = 'm7_alu', g = ring(k, 13.95), h = ring(k + 1, 13.95), V = (p: [number, number], y: number): V3 => [p[0], y, p[1]];
   d.quad('plastic_cream', V(i0, a), V(i1, a), V(o1, a), V(o0, a)); d.quad('plastic_cream', V(o0, c), V(o1, c), V(i1, c), V(i0, c)); // sill board and head
@@ -88,18 +89,18 @@ export function build(b: LevelBuilder) {
   }
 
   // ---- the round wall
-  const skin = 'corrugated_c', wT = (k: number) => (k <= 1 || k >= 21 ? 'm7_acoustic' : k <= 6 ? 'office_wall_c' : k <= 14 ? 'brick_painted_b' : 'm7_enamel');
+  const skin = 'corrugated_c', V1: Part[] = [[0, 1, 'm7_veneer']];
   for (let k = 0; k < N; k++) {
-    panel(b, k, -2, T, null, skin);
-    if (k === 1) panel(b, k, 2.75, S, null, skin); else panel(b, k, T, S, null, skin);
-    if (k !== 1) { const [a, c] = [ring(k, RI), ring(k + 1, RI)]; b.face(wT(k), [a[0], T, a[1]], [c[0], T, c[1]], [c[0], 3.95, c[1]], [a[0], 3.95, a[1]]); }
-    if (k === 12) { panel(b, k, S + 2.75, R, wS(k), skin); panel(b, k, R + 2.75, P, 'm7_veneer', skin); continue; }
-    panel(b, k, S, R, wS(k), skin, WIN_S[k]); panel(b, k, R, P, 'm7_veneer', skin, { sill: 0.5, top: 2.75 });
+    panel(b, k, -2, T, [], skin);
+    if (k === 1) panel(b, k, 2.75, S, [], skin); else panel(b, k, T, S, WIN_T[k] ? wT(k) : [], skin, WIN_T[k]);
+    if (k !== 1 && !WIN_T[k]) for (const [t0, t1, m] of wT(k)) { const a = along(k, RI, t0), c = along(k, RI, t1); b.face(m, [a[0], T, a[1]], [c[0], T, c[1]], [c[0], 3.95, c[1]], [a[0], 3.95, a[1]]); }
+    if (k === 12) { panel(b, k, S + 2.75, R, wS(k), skin); panel(b, k, R + 2.75, P, V1, skin); continue; }
+    panel(b, k, S, R, wS(k), skin, WIN_S[k]); panel(b, k, R, P, V1, skin, { sill: 0.5, top: 2.75 });
   }
   // skirting along the round wall, as the straight walls have it; none under brick, tiles and the painted backdrop
-  for (let k = 0; k < N; k++) for (const y of [T, S, R]) {
-    const m = y === T ? wT(k) : y === S ? wS(k) : 'm7_veneer'; if ((y === T && k === 1) || (y !== T && k === 12) || /brick|tile|cyc/.test(m)) continue;
-    const f = (r: number, j: number, h: number): V3 => { const q = ring(j, r); return [q[0], y + h, q[1]]; }, c = m === 'm7_veneer' ? 'desk_wood_b' : 'plastic_black', H = 0.09, r = RI - 0.014;
+  for (let k = 0; k < N; k++) for (const y of [T, S, R]) for (const [t0, t1, m] of y === T ? wT(k) : y === S ? wS(k) : V1) {
+    if ((y === T && k === 1) || (y !== T && k === 12) || /brick|tile|cyc/.test(m)) continue;
+    const f = (r: number, j: number, h: number): V3 => { const q = along(k, r, j === k ? t0 : t1); return [q[0], y + h, q[1]]; }, c = m === 'm7_veneer' ? 'desk_wood_b' : 'plastic_black', H = 0.09, r = RI - 0.014;
     b.noshadow.quad(c, f(r, k, 0), f(r, k + 1, 0), f(r, k + 1, H), f(r, k, H), { tess: 1 }); b.noshadow.quad(c, f(r, k, H), f(r, k + 1, H), f(RI, k + 1, H), f(RI, k, H), { tess: 1 });
   }
   // ---- stair in the core, one shaft from the technical floor to the roof
@@ -116,7 +117,8 @@ export function build(b: LevelBuilder) {
   b.air(-C0 - 0.21, R, -3.4, -3.59, R + 0.95, -2.5, { wall: 'galvanised', floor: 'galvanised', ceil: 'galvanised' }, { space: 'vent', name: 'vent' }); b.grate('g_kitchen', [-C0 - 0.2, R + 0.47, -2.95], [-1, 0, 0], [0.86, 0.9]);
   for (const y of [DT_, DS]) {
     b.duct([[-2.9, y, -3.6], [-2.9, y, -5.25], [-5.25, y, -5.25], [-5.25, y, 4.6]]);
-    if (y === DT_) { b.air(-5.65, 2.58, 1.4, -4.85, y + 0.01, 2.2, { wall: 'vent_metal' }, { space: 'vent', name: 'vent' }); b.grate('g_west', [-5.25, 2.6, 1.8], [0, -1, 0], [0.8, 0.8]); b.duct([[-5.25, y, -2], [-6.46, y, -2]]); b.grate('g_plant', [-6.46, y + 0.5, -2], [-1, 0, 0], [0.98, 0.98]); }
+    if (y === DT_) { b.air(-5.65, 2.58, 1.4, -4.85, y + 0.01, 2.2, { wall: 'vent_metal' }, { space: 'vent', name: 'vent' }); b.grate('g_west', [-5.25, 2.6, 1.8], [0, -1, 0], [0.8, 0.8]); b.duct([[-5.25, y, -2], [-6.46, y, -2]]); b.grate('g_plant', [-6.46, y + 0.5, -2], [-1, 0, 0], [0.98, 0.98]);
+      /* and one high in the wall of the transmitter hall, over a crate: from here one looks down on the man at the guards' desk, and he sits with his back to it */ b.duct([[-2.9, y, -5.25], [-0.2, y, -5.25], [-0.2, y, -6.46]]); b.grate('g_hall', [-0.2, y + 0.5, -6.46], [0, 0, -1], [0.98, 0.98]); }
     else { b.duct([[-5.25, y, 4.1], [-7.6, y, 4.1]]); b.air(-8.0, S + 2.68, 3.7, -7.2, y + 0.01, 4.5, { wall: 'vent_metal' }, { space: 'vent', name: 'vent' }); b.grate('g_wash', [-7.6, S + 2.7, 4.1], [0, -1, 0], [0.8, 0.8]); b.duct([[-2.9, y, -5.25], [0.4, y, -5.25]]); b.air(-0.0, S + 2.58, -5.65, 0.8, y + 0.01, -4.85, { wall: 'vent_metal' }, { space: 'vent', name: 'vent' }); b.grate('g_lobby', [0.4, S + 2.6, -5.25], [0, -1, 0], [0.8, 0.8]); }
   }
   // floor tile in the apparatus room: a grille in the raised floor
@@ -134,7 +136,7 @@ export function build(b: LevelBuilder) {
   const steel = { mat: 'm7_door_t', metal: true, frame: 'm7_alu' } as const, off = { mat: 'm7_door', frame: 'm7_alu' } as const, core = { wall: 0.55 };
   b.door('hall', -3.6, T, -6.35, 'x', { ...steel, w: 1.05 }); b.door('zgr', 6.35, T, 2.2, 'z', { ...off, hinge: 'hi' }); b.door('archive', -3.4, T, 6.35, 'x', { ...off }); b.door('cupboard', 3.65, T, 6.35, 'x', off); b.door('plant', -6.35, T, 3.0, 'z', steel); b.door('ledge', 12.6, T, 5.47, 'z', { ...steel, w: 1.0, wall: 0.24 });
   b.door('stairT', 2.2, T, 3.975, 'x', { ...steel, ...core }); b.door('stairS', 2.2, S, 3.975, 'x', { ...steel, ...core }); b.door('stairR', 2.2, R, 3.975, 'x', { ...steel, ...core }); b.door('stairP', 2.2, P, 3.975, 'x', { ...steel, ...core });
-  b.door('booth', -2.4, S, -8.3, 'x', off); b.door('guard', -4.35, S, -7.3, 'z', { ...off, open: true, shut: false }); b.door('green', 4.35, S, -7.3, 'z', { ...off, hinge: 'hi' });
+  b.door('booth', -2.4, S, -8.3, 'x', off); b.door('guard', -4.35, S, -7.3, 'z', { ...off, open: true, shut: false, hinge: 'hi' }); b.door('green', 4.35, S, -7.3, 'z', { ...off, hinge: 'hi' });
   b.door('makeup', 6.35, S, -3.2, 'z', off); b.door('regie', 6.35, S, 1.4, 'z', off); b.door('studio', -4.2, S, 6.35, 'x', { mat: 'leather_black', frame: 'm7_alu', w: 1.15 }); b.door('general', -6.35, S, -1.0, 'z', { mat: 'm7_door', frame: 'desk_wood_b' }); b.door('wash', -6.35, S, 4.7, 'z', off);
   b.door('balcony', -13.35, S, -1.87, 'z', { ...steel, wall: 0.1, w: 0.95, locked: true, guardsUse: true }); b.door('outR', -13.35, R, -1.87, 'z', { ...steel, wall: 0.1, w: 0.95 }); b.door('kitchen', -6.6, R, 3.6, 'x', off);
   // glass: the booth looks into the lobby, the control room into the studio
@@ -177,7 +179,7 @@ function outside(b: LevelBuilder) {
   for (const [y, h] of [[T, S], [S, S], [R, 4.0]]) {
     const o = { mat: 'tread_plate', side: 'painted_metal_grey', riser: 'painted_metal_grey', slab: 0.09, cheek: 0.05 };
     flight(b, -15.25, y, -2.6, 0, 1.2, h / 2, 3.2, o); land(X0, y + h / 2, -7.0, X1, -5.8); flight(b, -16.55, y + h / 2, -5.8, 180, 1.2, h / 2, 3.2, o); land(X0, y + h, -2.6, -13.9, -1.1);
-    handrail(b, [[-14.62, y, -2.6], [-14.62, y + h / 2, -5.8]], m); handrail(b, [[-15.9, y, -2.6], [-15.9, y + h / 2, -5.8]], m); handrail(b, [[-17.18, y + h / 2, -5.8], [-17.18, y + h, -2.6]], m); handrail(b, [[X1, y + h / 2, -5.8], [X1, y + h / 2, -7.0], [X0, y + h / 2, -7.0], [X0, y + h / 2, -5.8]], m);
+    handrail(b, [[-14.62, y, -2.6], [-14.62, y + h / 2, -5.8]], m); handrail(b, [[-15.9, y, -2.6], [-15.9, y + h / 2, -5.8]], m); handrail(b, [[-17.18, y + h / 2, -5.8], [-17.18, y + h, -2.6]], m); handrail(b, [[-15.97, y + h / 2, -5.8], [-15.97, y + h, -2.6]], m); handrail(b, [[X1, y + h / 2, -5.8], [X1, y + h / 2, -7.0], [X0, y + h / 2, -7.0], [X0, y + h / 2, -5.8]], m);
     handrail(b, y + h > 12 ? [[X0, y + h, -2.6], [X0, y + h, -1.1], [-14.2, y + h, -1.1]] : [[X0, y + h, -2.6], [X0, y + h, -1.1], [-14.3, y + h, -1.1]], m); if (y + h > 12) handrail(b, [[-15.9, y + h, -2.6], [-14.0, y + h, -2.6]], m);
   }
   const d = b.detail; for (const x of [X0, X1]) for (const z of [-7.0, -2.6]) d.box('painted_metal_grey', [0.14, P + 1.6, 0.14], [x, P / 2 - 0.8, z]); // the frame that carries it
@@ -186,6 +188,9 @@ function outside(b: LevelBuilder) {
   for (let k = 0; k < N; k++) {
     const a = ring(k, 13.55), c = ring(k + 1, 13.55), e = ring(k, 14.36), f = ring(k + 1, 14.36), y = P + 0.16, stairs = k === 12;
     b.shape((q) => { q.quad('galvanised_b', [a[0], y, a[1]], [c[0], y, c[1]], [f[0], y, f[1]], [e[0], y, e[1]], { tint: 0.8 }); q.quad('galvanised_b', [c[0], P, c[1]], [a[0], P, a[1]], [a[0], y, a[1]], [c[0], y, c[1]], { tint: 0.7 }); q.quad('galvanised_b', [f[0], P - 0.12, f[1]], [e[0], P - 0.12, e[1]], [e[0], y, e[1]], [f[0], y, f[1]], { tint: 0.75 }); }, { surface: 'metal' });
+    // the roof is made of straight strips and stops up to a hand short of the round kerb: roofing felt laid under it closes that. Drawing only, outside the light's fingerprint
+    { const g = ring(k, 12.8), h = ring(k + 1, 12.8), i = ring(k, 13.8), j = ring(k + 1, 13.8), Y = P - 0.006; b.outerFlat.quad('asphalt_b', [g[0], Y, g[1]], [h[0], Y, h[1]], [j[0], Y, j[1]], [i[0], Y, i[1]]);
+      b.outerFlat.quad('galvanised_b', [a[0], P - 0.006, a[1]], [c[0], P - 0.006, c[1]], [c[0], y, c[1]], [a[0], y, a[1]], { tint: 0.7 }); } // and the inner side of the kerb, whose own face looks outwards
     const p = ring(k, 13.95), r = ring(k + 1, 13.95); if (stairs) { const z = -1.05; handrail(b, [[p[0], y, p[1]], [-13.93, y, z]], m); continue; } handrail(b, [[p[0], y, p[1]], [r[0], y, r[1]]], m);
   }
 }

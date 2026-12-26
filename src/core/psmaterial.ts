@@ -69,6 +69,12 @@ void main(){
   #ifdef STILL
     // lies on something and is looked at closely: no snapping, and its depth 2 cm nearer, because the furniture under it does snap and would come through
     vec4 nearer = projectionMatrix * (viewMatrix * w + vec4(0., 0., .02, 0.)); if (nearer.w > .05) c.z = nearer.z / nearer.w * c.w;
+  #endif
+  #ifdef PROUD
+    // a window's glass or a shutter laid a finger's breadth before its wall: both snap, each in its own way, and shards of wall came through. Its depth is 7 cm nearer
+    { vec4 nearer = projectionMatrix * (viewMatrix * w + vec4(0., 0., .07, 0.)); if (nearer.w > .05) c.z = nearer.z / nearer.w * c.w; }
+  #endif
+  #ifdef STILL
   #elif defined(LM)
   if (uSnapWorld > .5 && uSnap.x > 0. && c.w > 0.) {
   #else
@@ -176,6 +182,9 @@ void main(){
     float fr = pow(1. - max(dot(n, V), 0.), 3.);
     #if defined(LM) || defined(VC)
       col += L * uSpec * fr * (t.g * .8 + .2);
+      { // lacquer and polished stone mirror a room that is not there: soft bright patches that slide as one walks by, as strong as the light on the spot
+        vec3 R = reflect(-V, n); float m = smoothstep(.15, .95, .5 + .5 * sin(R.x * 6.3 + R.y * 2.1) * sin(R.z * 5.1 - R.y * 1.7)) * smoothstep(-.35, .6, R.y);
+        col += L * uSpec * smoothstep(.3, .6, uSpec) * (.05 + .3 * m) * (t.g * .5 + .5); }
     #else
       vec3 H = normalize(V + uKeyDir);
       col += (uKeyCol + uAmb * .4) * uSpec * (pow(max(dot(n, H), 0.), 24.) * (t.g + .25) * 1.6 + fr * .35);
@@ -221,6 +230,8 @@ export type PsMaterial = THREE.ShaderMaterial;
 /** How a material was asked for: the realistic view builds its twin from this. */
 export interface PsInfo extends PsOpts { key?: string; cut: boolean }
 
+/** Pictures of glass and shutters that lie flat before a wall (classic picture only). */
+const PROUD = new Set(['canal_window', 'canal_window_lit', 'canal_shutter', 'water_gate']);
 export function psMaterial(o: PsOpts): PsMaterial {
   const defines: Record<string, string> = {};
   if (o.light === 'lightmap') defines.LM = ''; else if (o.light === 'vertex') defines.VC = '';
@@ -228,6 +239,7 @@ export function psMaterial(o: PsOpts): PsMaterial {
   if (cut) defines.CUT = '';
   if (o.blend) defines.BLEND = '';
   if (o.add) defines.ADD = '';
+  if (typeof o.tex === 'string' && PROUD.has(o.tex)) defines.PROUD = '';
   if (o.spec) defines.SPEC = ''; if (o.wet) defines.WET = ''; if (o.wounds) defines.WOUND = '';
   const m = new THREE.ShaderMaterial({
     vertexShader: vert, fragmentShader: frag, defines,

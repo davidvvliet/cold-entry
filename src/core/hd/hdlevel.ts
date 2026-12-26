@@ -1,5 +1,6 @@
 /** The level drawn a second time from the same declarations, finer, for the realistic view. */
 import * as THREE from 'three/webgpu';
+import { Many } from './many';
 import { inside, LevelBuilder } from '../../world/builder';
 import type { Level } from '../../world/level';
 import { isAlphaName } from '../alpha';
@@ -12,6 +13,7 @@ import type { Land } from './land';
 import type { Arch } from './arch';
 import type { HdProps, Placed, PropGroup } from './props';
 import { rooms } from './rooms';
+import { leaves } from './bend';
 import type { Leaves } from './fitout';
 import { parse } from './index';
 import later from './later.json';
@@ -63,7 +65,7 @@ export class HdLevel {
     }
     const air = level.b.vols.filter((v) => v.air), edge = [0, 2].map((k) => [Math.min(...air.map((v) => v.min[k])), Math.max(...air.map((v) => v.max[k]))]), off = (x: number, k: number) => Math.max(edge[k][0] - x, 0, x - edge[k][1]);
     for (const [name, x, y, z, yaw, size, o] of land?.spots ?? []) if (lib.has(name)) { const m = new THREE.Matrix4().makeRotationY(yaw * Math.PI / 180).scale(new THREE.Vector3(size, size, size)).setPosition(x, y, z), ps = lib.place(name, o) ?? [], out = Math.hypot(off(x, 0), off(z, 1)), wood = name === 'fir_wood', skip = wood ? ps[0].variant.far!.filter((f) => out > f).length : 0, w = skip === 2 ? 36 : 12, one = skip ? -1 - skip - 2 * (Math.floor(x / w) + 500 + 1000 * (Math.floor(z / w) + 500)) : ps.some((p) => p.variant.far) ? ++this.ones : 0; for (const p of ps) this.placed.push({ one, skip, name: p.name, variant: p.variant, on: true, m: m.clone().multiply(p.m), lo: [], hi: [], shadow: skip < 2 }); } // trees beyond the level. Nobody comes near those far out: they do without their finer sizes, stand in groups instead of each for itself, and the farthest throw no shadow, since the moon's picture does not reach there
-    this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined; if (q) this.wants.push(...(lib.place(q.name, q.o) ?? []).map((p) => p.name)); }); this.wants.push(...((later as Record<string, string[]>)[level.name.slice(0, 2)] ?? [])); this.light = new BakedLight(level, this.b); arch?.seat(this.light.layout, this.light.scene);
+    this.wants = this.placed.map((p) => p.name); level.scene.traverse((o) => { const q = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined; if (q) this.wants.push(...(lib.place(q.name, q.o) ?? []).map((p) => p.name)); }); this.wants.push(...Many.names(level.scene, (n) => lib.has(n), (n, o) => (lib.place(n, o) ?? []).map((p) => p.name))); this.wants.push(...((later as Record<string, string[]>)[level.name.slice(0, 2)] ?? [])); this.light = new BakedLight(level, this.b); arch?.seat(this.light.layout, this.light.scene);
   }
   /** False if a prop could not be loaded: start again, it will then be left to classic. */
   async build(breath: () => Promise<unknown>): Promise<boolean> {
@@ -105,7 +107,8 @@ export class HdLevel {
       const k = `${p.variant.node}|${p.variant.paint ?? ''}|${p.variant.shift ?? ''}|${p.on}|${p.one || where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) { const c = `${Math.floor(mid.x / CELL)}|${Math.floor(mid.z / CELL)}`, w = { p, at: mid.toArray() as V3, n: this.lib.blocks(p) }, l = solids.get(c); if (l) l.push(w); else solids.set(c, [w]); }
     }
     for (const l of near.values()) this.props.push(this.lib.group(l));
-    for (const c of cells.values()) {
+    const cutAt = this.level.skyDef?.apart; for (const c of cells.values()) {
+      if (cutAt !== undefined) leaves(cutAt, c.pos, c.idx, c.tint);
       const q = new THREE.BufferGeometry(), a = (name: string, d: number[], s: number) => q.setAttribute(name, new THREE.BufferAttribute(new Float32Array(d), s)); a('position', c.pos, 3); a('normal', c.nor, 3); a('uv', c.uv, 2); a('lit', c.lit, 4); a('tint', c.tint, 1); q.setIndex(c.idx); q.computeBoundingSphere(); q.computeBoundingBox();
       const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; m.name = c.key; this.meshes.push({ key: c.key, at: c.at, mesh: m }); this.tris += c.idx.length / 3; if (isAlphaName(c.key) && !/#blend|#add/.test(c.key)) this.cutCasters.push({ key: c.key, at: c.at, mesh: m });
     }

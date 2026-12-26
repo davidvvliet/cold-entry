@@ -11,7 +11,7 @@ export function marks(b: LevelBuilder) {
   // Weiss: typing pool and archive
   M('w_south', 9.7, 31.4, 180); M('w_east', 21.0, 30.9, -90); M('w_mid', 11.4, 25.8, 0); M('w_arch', 8.3, 16.6, 60); M('w_shelf', 6.45, 13.25, 90);
   // Ruhl: tape room, south corridor, goods lobby
-  M('r_tapes', 23.6, 14.9, 180); M('r_racks', 22.0, 18.1, 180); M('r_goods', 36.2, 27.6, 180); M('r_west', 13.0, 21.0, 90); M('r_break', 38.9, 5.6, -90);
+  M('r_tapes', 23.6, 14.9, 180); M('r_racks', 22.0, 18.1, 180); M('r_goods', 36.2, 27.6, 180); M('r_west', 13.0, 21.0, 90); M('r_break', 38.9, 5.6, -90); M('r_plant', 34.85, 4.75, -60);
   // Adler: lobby
   M('a_desk', 31.85, 16.0, -90); M('a_lifts', 38.5, 16.1, -90); M('a_north', 31.2, 11.0, 90); M('a_south', 31.4, 20.9, 90);
   // control

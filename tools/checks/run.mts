@@ -1,0 +1,14 @@
+// npx tsx tools/checks/run.mts <mission> … [--still] [--holes]   Could this building stand there, and can everybody walk in it? Stairs, headroom, rails, doors, ducts, floors that are cut off, open edges, floors drawn upside down, gaps that let guards through and not the player, against the table in limits.mts.
+// Every new geometry passes this before its light is baked; ends with 1 if something is outside. --still leaves out what needs the simulation (and its queue), --holes adds the search for holes through which one sees the sky or the back of a wall: a minute more, and every hit needs a look. What is meant to be so stands in MEANT in limits.mts, with the reason.
+import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { LevelBuilder } from '../../src/world/builder'; import { Physics } from '../../src/world/physics'; import { buildCollision } from '../../src/world/soup'; import { Nav } from '../../src/world/nav'; import { Vector3 } from 'three';
+import measure from './measure.mts'; import drops from './drops.mts'; import fronts from './fronts.mts'; import width from './width.mts'; import leaks, { closed } from './leaks.mts'; import ducts from './ducts.mts'; import { meant, SEE, type Find } from './limits.mts';
+const args = process.argv.slice(2), still = args.includes('--still'), holes = args.includes('--holes'), here = fileURLToPath(new URL('../..', import.meta.url)); let bad = 0;
+for (const id of args.filter((a) => !a.startsWith('--'))) {
+  const m = await import(`../../src/missions/${id}.ts`) as { build(b: LevelBuilder): void }, b = new LevelBuilder(); if (holes) closed(b); m.build(b); b.finish(); const physics = new Physics(buildCollision(b)), nav = new Nav(physics).build(Object.values(b.marks).map((k) => new Vector3(...k.pos))), l = { b, physics, nav };
+  const finds: Find[] = [...measure(b), ...ducts(b), ...drops(l), ...fronts(l), ...width(l), ...(holes ? await leaks(b, SEE[id], nav) : [])]; let fault = '';
+  if (!still) { const r = spawnSync('npx', ['tsx', 'tools/sim.ts', id, '--plan', "import('./checks/game.mts').then((m) => m.default(g))"], { cwd: here, encoding: 'utf8', maxBuffer: 1 << 28 }), a = r.stdout.split('\n').find((q) => q.startsWith('FINDS ')); if (a) finds.push(...JSON.parse(a.slice(6)) as Find[]); else fault = `the simulation did not answer: ${(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' | ')}`; }
+  const wrong = finds.filter((f) => !meant(id, f)), fine = finds.length - wrong.length; if (wrong.length || fault) bad = 1;
+  console.log(`${id}: ${fault || (wrong.length ? `${wrong.length} outside the limits` : 'passes')}${fine ? `, ${fine} meant to be so` : ''}${still ? ' (without rounds and door leaves)' : ''}`);
+  for (const f of wrong) console.log(`  ${f.kind.padEnd(6)}${f.at ? `at ${f.at.map((v) => v.toFixed(1)).join()}: ` : ''}${f.text}`);
+}
+process.exit(bad);

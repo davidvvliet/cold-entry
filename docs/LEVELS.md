@@ -73,3 +73,15 @@ Measured with `node tools/test-rules.mjs`. Standing / crouched:
 - Submarine pen: the ropes from the casing (`src/missions/m4/dress.ts`, "moorings") end in the air between the two posts of each bollard. Let them go round one post; both looks.
 - Pen, workshop: `dress.ts` lays the same torpedo twice at -15.9, -9.3 (as the load of the trolley and once more 2.5 cm higher). Take out the single `torpedo`; nothing refers to it (searched 24 Dec).
 - Embassy, ballroom: the curtains of `sash()` (`m3/kit.ts`, called in `house.ts`) cut through the window sill and the skirting and end in a stair-stepped edge. Hang them in front of the sill (at least 6 cm clear of the wall) and let them end 2 cm above the floor.
+
+## The decisive second
+
+What the player came for must be SEEN. In the second in which a mission is decided:
+
+1. There is light on the thing itself (candle, desk lamp, pen torch, a spot), even where darkness protects the player around it.
+2. The gun does not cover it: check with the gun raised and aimed, from every place the guide names, standing and crouching.
+3. Within one second something moves or sounds that can only mean this. A miss is as clear as a hit.
+4. If it happens out of sight by design (poison, a flood), the place where the player waits shows or lets him hear it: a cry, a light going out, a bell, dogs. The ending shows the result.
+5. No cloth, post, rail or shelf stands between. Measure it with rays from eye height over at least two metres of standing room.
+
+Proof: a row of ten pictures, one a second, from a robot run that won.

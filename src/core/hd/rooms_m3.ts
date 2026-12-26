@@ -12,6 +12,9 @@ function hang(b: LevelBuilder) {
 }
 /** The ways: soot in the flue, sheet lead on the roof, the backs of the walls in the loft. */
 const SWAP: [string, RegExp, string, number][] = [['flue', /^brick_(c|soot|soot_b)$/, 'lon_soot', 1.8], ['roof', /^asphalt_wet$/, 'lon_lead', 2.9], ['loft', /^castle_wood_b$/, 'lon_lath', 1.2]];
+/** Bricks at their true size: a set of 2.7 m has 36 courses of 75 mm. The classic pictures behind these names cover less, so the courses came out 40 to 55 mm high. A flat ceiling of brick cannot stand: the cellar's are plastered and limewashed. */
+const BRICK: [RegExp, string][] = [[/^brick_painted(_b)?$/, 'lon_brick'], [/^brick_b$/, 'brick_stock']];
+function bricks(b: LevelBuilder) { for (const f of b.faces) { const q = BRICK.find((r) => r[0].test(f.mat)); if (!q) continue; const [to, size] = f.n[1] < -0.7 && q[1] === 'lon_brick' ? ['lon_plaster', 3] : [q[1], 2.7], k = matInfo(f.mat).size / size; f.mat = to; f.uv = f.uv.map((c) => [c[0] * k, c[1] * k]) as typeof f.uv; } }
 function ways(b: LevelBuilder) { for (const f of b.faces) { if (!SWAP.some((q) => q[1].test(f.mat))) continue; const v = b.volAt([0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3), w = SWAP.find((q) => q[1].test(f.mat) && q[0] === v?.o.name); if (!w) continue; const k = matInfo(f.mat).size / w[3]; f.mat = w[2]; f.uv = f.uv.map((q) => [q[0] * k, q[1] * k]) as typeof f.uv; } }
 /** The loft: studs, the lead cable of 1920 on cleats, dust along the walls. */
 function loft(b: LevelBuilder, m: MeshBuilder, r: Rng) {
@@ -65,8 +68,20 @@ function dress(b: LevelBuilder, m: MeshBuilder, r: Rng, v: Room, kind: Kind, o: 
     }
   }
 }
+/** The servants' stair: brown-green gloss to 1.3 m along every flight and landing, a dark line, limewash above. Its share of the light is in reflect.ts (ROOMS), for the bake. */
+function dado(m: MeshBuilder) {
+  const [X0, X1, Z0, Z1, B, L1, L2, F] = [26.6, 29.6, 4.6, 10.7, -3.6, -1.8, 2.2, 4.4], H = 1.3, G = 'lon_dado', e = 0.0009, W: [number, number, number, number][] = [], E: typeof W = [], N: typeof W = [], S: typeof W = []; // along the wall from, its floor; to, its floor
+  W.push([4.6, L1, 6, L1], [6, L1, 9.2, B], [9.2, B, 9.39, B], [10.51, B, Z1, B], [4.6, L2, 6, L2], [6, L2, 9.2, 0], [9.2, 0, Z1, 0], [9.2, F, 9.39, F], [10.51, F, Z1, F]);
+  E.push([Z0, B, Z1, B], [4.6, L1, 6, L1], [6, L1, 9.2, 0], [9.2, 0, Z1, 0], [4.6, L2, 6, L2], [6, L2, 9.2, F], [9.2, F, Z1, F]); for (const y of [B, L1, L2]) N.push([X0, y, X1, y]); S.push([X0, B, X1, B], [X0, 0, 27.84, 0], [28.96, 0, X1, 0], [X0, F, X1, F]);
+  for (const [list, at, turn] of [[W, (u: number, y: number): V3 => [X0 + e, y, u], true], [E, (u: number, y: number): V3 => [X1 - e, y, u], false], [N, (u: number, y: number): V3 => [u, y, Z0 + e], false], [S, (u: number, y: number): V3 => [u, y, Z1 - e], true]] as [typeof W, (u: number, y: number) => V3, boolean][]) for (const [u0, y0, u1, y1] of list) {
+    const n = Math.max(1, Math.round((u1 - u0) / 0.8)); for (let i = 0; i < n; i++) for (const [lo, hi, mat, tint] of [[0, H, G, 1], [H, H + 0.014, G, 0.3]] as [number, number, string, number][]) {
+      const [p, q] = [i / n, (i + 1) / n].map((k) => [u0 + (u1 - u0) * k, y0 + (y1 - y0) * k]), c = [[p[0], p[1] + lo], [q[0], q[1] + lo], [q[0], q[1] + hi], [p[0], p[1] + hi]]; if (turn) c.reverse();
+      const P = c.map((k) => at(k[0], k[1])); m.quad(mat, P[0], P[1], P[2], P[3], { tint, uv: c.map((k) => [k[0] / 2.7, k[1] / 2.7]) as [V2, V2, V2, V2] });
+    }
+  }
+}
 export function embassy(b: LevelBuilder, m: MeshBuilder) {
-  hang(b); ways(b); const r = new Rng(1982), V = (n: string) => b.vols.find((v) => v.o.name === n)! as Room, wall = (n: string, i: 0 | 1 | 2 | 3, fn: (u: (x: number, z: number) => number, l: number) => void, floor?: number) => { const v = V(n), w = walls(floor === undefined ? v : { min: [v.min[0], floor, v.min[2]], max: v.max })[i]; on(m, w, () => fn((x, z) => w.u([x, 0, z]), w.l)); }; // walls: 0 north, 1 south, 2 west, 3 east
+  hang(b); ways(b); bricks(b); dado(m); const r = new Rng(1982), V = (n: string) => b.vols.find((v) => v.o.name === n)! as Room, wall = (n: string, i: 0 | 1 | 2 | 3, fn: (u: (x: number, z: number) => number, l: number) => void, floor?: number) => { const v = V(n), w = walls(floor === undefined ? v : { min: [v.min[0], floor, v.min[2]], max: v.max })[i]; on(m, w, () => fn((x, z) => w.u([x, 0, z]), w.l)); }; // walls: 0 north, 1 south, 2 west, 3 east
   dress(b, m, r, V('ballroom'), 'grand', { skirt: 0.036, sw: ['ball_a', 'dine_ball'], dirt: 0.2 }); dress(b, m, r, V('hall'), 'grand', { skirt: 0.036, sw: ['ball_a'], dirt: 0.26 });
   dress(b, m, r, V('chancery'), 'office', { sw: ['chancery', 'telex'], dado: 0.92 }); dress(b, m, r, V('telex'), 'office', { sw: ['telex'], dirt: 0.2 }); dress(b, m, r, V('visa'), 'office', { sw: ['visa'], dado: 0.86 }); dress(b, m, r, V('dining'), 'grand', { sw: ['dine_hall'] });
   dress(b, m, r, V('study'), 'grand', { sw: ['study_a'], dirt: 0.18 }); dress(b, m, r, V('corridor'), 'grand', { sw: ['bed'], heels: false }); dress(b, m, r, V('bedroom'), 'grand', { sw: ['bed'], heels: false });

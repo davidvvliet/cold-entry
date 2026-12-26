@@ -49,11 +49,26 @@ RULES.banquet_set = (o, l) => [{ name: 'banquet_table', o: (o.l ?? 6) === 6 ? {}
 RULES.pine_tree = (o, l) => { const p = [...l.parts].find(([k]) => k.startsWith('bark'))![1].pos; let h = 0, w = 0, foot = 9; for (let i = 1; i < p.length; i += 3) h = Math.max(h, p[i]); for (const [k, q] of l.parts) if (/pine_branch/.test(k)) for (let i = 0; i < q.pos.length; i += 3) { w = Math.max(w, Math.hypot(q.pos[i], q.pos[i + 2])); foot = Math.min(foot, q.pos[i + 1]); } const k = (o.kind as number) ?? (w / h < 0.235 ? 1 : foot > 0.2 ? 2 : 0); return [{ name: 'pine_tree', o: { kind: k }, m: at(0, 0, 0, h / 8.85) }]; };
 /** Things of winter that are one shape each (tools/hd-land): stretched to exactly the box of the classic one, which differs with its seed, so that a man meets what he sees. The numbers are the box of each look, `lo` then `hi`. */
 const WINTER: Record<string, number[][]> = { rock: [[-0.83, -0.2185, -0.56, 0.5593, 0.9617, 0.69], [-0.83, -0.2185, -0.56, 0.56, 0.9894, 0.69], [-0.83, -0.2187, -0.56, 0.5599, 0.8978, 0.6881]], bush: [[-0.62, -0.0662, -0.62, 0.62, 0.8845, 0.62], [-0.6805, -0.0657, -0.7151, 0.6364, 0.8654, 0.62], [-0.62, -0.0656, -0.6791, 0.62, 0.963, 0.62]], snow_drift: [[-1.25, -0.05, -0.75, 1.25, 0.4157, 0.75], [-1.25, -0.05, -0.75, 1.25, 0.4406, 0.75], [-1.25, -0.05, -0.75, 1.25, 0.4781, 0.75], [-1.25, -0.05, -0.75, 1.25, 0.4426, 0.75]] };
+/** The same boulders and dead trees without a cap of snow (tools/hd-props/bare.py), for the wet countries. */
+const BARE: Record<string, { to: string; box: number[][] }> = { rock: { to: 'rock_bare', box: [[-0.83, -0.2185, -0.56, 0.5593, 0.8685, 0.69], [-0.8299, -0.2185, -0.56, 0.56, 0.8685, 0.69], [-0.83, -0.2187, -0.56, 0.5599, 0.87, 0.6881]] }, dead_tree: { to: 'dead_tree_bare', box: [[-1.8033, -0.1642, -1.57, 1.5009, 6.1774, 1.3763], [-2.3567, -0.1396, -1.1548, 1.1826, 6.1202, 2.6633]] } };
+const bare: Rule = (o, l) => { const { to, box } = BARE[o.bare as string], q = empty(); for (const p of l.parts.values()) for (let i = 0; i < p.pos.length; i += 3) grow(q, [p.pos[i], p.pos[i + 1], p.pos[i + 2]]); const n = Math.abs((o.seed as number) ?? 0) % box.length, w = box[n], k = [0, 1, 2].map((e) => (q[1][e] - q[0][e]) / (w[e + 3] - w[e])); return [{ name: to, o: { look: n }, m: new Matrix4().makeScale(k[0], k[1], k[2]).setPosition(q[0][0] - w[0] * k[0], q[0][1] - w[1] * k[1], q[0][2] - w[2] * k[2]) }]; };
 /** Heaps out on the lake lie round a boulder, bare on the lee side; one in four is snow alone, and so are those on the battlements. */
 const HEAPED = [[-0.17, 0.6, 0.78], [0.1, 0.68, 0.8], [0.2, 0.5, 0.7]];
 for (const [name, looks] of Object.entries(WINTER)) RULES[name] = (o, l) => { const q = empty(); for (const p of l.parts.values()) for (let i = 0; i < p.pos.length; i += 3) grow(q, [p.pos[i], p.pos[i + 1], p.pos[i + 2]]); const n = ((o.look as number) ?? ((o.seed as number) ?? 0)) % looks.length, w = looks[n], k = [0, 1, 2].map((e) => (q[1][e] - q[0][e]) / (w[e + 3] - w[e])); const put = (what: string, i: number, lo: number[], hi: number[]) => { const g = WINTER[what][i], f = [0, 1, 2].map((e) => (hi[e] - lo[e]) / (g[e + 3] - g[e])); return { name: what, o: { look: i }, m: new Matrix4().makeScale(f[0], f[1], f[2]).setPosition(lo[0] - g[0] * f[0], lo[1] - g[1] * f[1], lo[2] - g[2] * f[2]) }; };
   if (name === 'snow_drift' && o.stone && HEAPED[n]) { const [cx, ww, dd] = HEAPED[n], W = q[1][0] - q[0][0], D = q[1][2] - q[0][2], mx = (q[0][0] + q[1][0]) / 2 + cx * W, mz = (q[0][2] + q[1][2]) / 2; return [put('rock', n, [mx - W * ww / 2, q[0][1] - 0.12, mz - D * dd / 2], [mx + W * ww / 2, q[1][1], mz + D * dd / 2]), put('snow_drift', n, q[0], [q[1][0], q[0][1] + (q[1][1] - q[0][1]) * 0.62, q[1][2]])]; }
   return [{ name, o: { look: n }, m: new Matrix4().makeScale(k[0], k[1], k[2]).setPosition(q[0][0] - w[0] * k[0], q[0][1] - w[1] * k[1], q[0][2] - w[2] * k[2]) }]; };
+/** The table alone is one piece; chairs, vase and candelabra stand where the classic function puts them. */
+RULES.dining_table_set = (_, l) => [{ name: 'dining_table_set', o: { part: 'table' }, m: new Matrix4() }, ...l.kids];
+/** Two heaps, a small one of concrete and a wide one of stone and tile; the size the mission gives stretches the nearer one. */
+RULES.rubble = (o) => { const R = (o.r as number) ?? 0.9, r = R < 0.65 ? 0.55 : 0.8; return [{ name: 'rubble', o: { r }, m: new Matrix4().makeScale(R / r, R / r, R / r) }]; };
+RULES.wooden_shutter = (o) => (o.open ? [] : [{ name: 'wooden_shutter', o, m: new Matrix4() }]);
+/** The tower's tea corner: the cupboard, and the machine, mugs and radio that stand on it. */
+RULES.m7_coffee = () => { const put = (name: string, o: Opts, x: number, z: number, a: number) => ({ name, o, m: new Matrix4().makeRotationY(a).setPosition(x, 0.822, z) });
+  return [{ name: 'm7_coffee', o: {}, m: new Matrix4() }, put('coffee_maker', {}, -0.2, 0, 0), ...[0, 1, 2].map((i) => put('mug', { seed: i }, 0.1 + i * 0.12, 0.05 + (i % 2) * 0.08, i)), put('radio_transistor', {}, 0.3, -0.12, -0.3)]; };
+/** Tower library: three bays that look different, by their seed. */
+RULES.m7_tapes = (o) => { const look = Math.abs((o.seed as number) ?? 0) % 3; return [{ name: 'm7_tapes', o: look ? { look } : {}, m: new Matrix4() }]; };
+/** Bar shelf: real bottles on its two boards, a few places empty. */
+RULES.m7_bottles = () => [{ name: 'm7_bottles', o: {}, m: new Matrix4() }, ...Array.from({ length: 24 }, (_, i) => ({ name: 'bottle', o: [{ kind: 'whisky' }, {}, { kind: 'spirit' }, {}, { kind: 'whisky' }][(i * 7) % 5], m: at(-0.85 + (i % 12) * 0.15 + (i > 11 ? 0.04 : 0), i > 11 ? 2.63 : 2.23, 0.095) })).filter((_, i) => ![3, 9, 14, 20].includes(i))];
 /** Shelves are packed differently, chosen by the number the mission gives them; its own number (seed) does not name a file. */
 RULES.steel_shelving = (o) => { const { seed, ...q } = o as Opts & { seed?: number }, w = (q.w as number) ?? 1, n = w === 1 ? 4 : w === 1.2 ? 2 : 1, look = Math.abs(seed ?? 0) % n; return [{ name: 'steel_shelving', o: { ...q, ...(look ? { look } : {}) }, m: new Matrix4() }]; };
 /** What stands on the guard's console comes from the classic function, but not its keyboard's place for a monitor: those belong to the console. */
@@ -101,6 +116,9 @@ const ARMY: Record<string, [string, Opts, number, number, number][]> = {
   truck_military: [...[2.35, -1.35, -2.6].map((z) => ['truck_wheel', {}, 0.98, 0.55, z] as [string, Opts, number, number, number]), ...[-1.35, -2.6].map((z) => ['truck_wheel', { inner: true }, 0.66, 0.55, z] as [string, Opts, number, number, number])], jeep: [1.08, -1.05].map((z) => ['jeep_wheel', {}, 0.68, 0.368, z]),
 };
 for (const n of Object.keys(ARMY)) RULES[n] = (o) => [{ name: n, o, m: new Matrix4() }, ...ARMY[n].flatMap(([name, q, x, y, z], i) => [1, -1].map((s) => ({ name, o: q, m: new Matrix4().makeRotationY(s > 0 ? 0 : Math.PI).multiply(new Matrix4().makeRotationX(((i * 3 + (s > 0 ? 0 : 1)) % 4) * Math.PI / 2)).setPosition(s * x, y, z) })))];
+/** Long cable trays: lengths of 5 m, with a 9 and a 2 m one for 11 m, joined end to end as trays are. */
+const TRAY: Record<number, number[]> = { 10: [5, 5], 11: [9, 2], 15: [5, 5, 5], 20: [5, 5, 5, 5] }, ONLY: Record<string, (o: Opts) => boolean> = { cable_tray: (o) => (o.l as number) in TRAY };
+RULES.cable_tray = (o) => { let x = -(o.l as number) / 2; return TRAY[o.l as number].map((l) => { const { l: _, ...q } = o, m = at(x + l / 2, 0, 0); x += l; return { name: 'cable_tray', o: l === 2 ? q : { ...q, l }, m }; }); };
 for (const n of ['control_desk', 'radar_console', 'coffee_table', 'm7_console', 'm7_desk']) RULES[n] = (o, l) => [{ name: n, o, m: new Matrix4() }, ...l.kids];
 
 export type Box = [number[], number[]];
@@ -120,8 +138,8 @@ function pick<V extends Sized>(name: string, vs: V[], o0: Opts, was: Box | null)
 }
 /** The pieces for one placed prop, or null if there are none of that name. `o` holds the seed the mission gives. */
 export function choose<V extends Sized>(name: string, o: Opts, have: (n: string) => V[] | undefined): Choice<V> | null {
-  if (o.snow === false && (name === 'rock' || name === 'dead_tree')) return null; // those files carry snow; a wet country keeps the classic shape
-  const rule = classic[name] ? RULES[name] : undefined; if (!rule) { const vs = have(name); if (!vs) return null; const { variant, off } = pick(name, vs, o, outline(name, o)); return { pieces: [{ name, o, variant, m: new Matrix4() }], off }; }
+  const dry = o.snow === false && !!BARE[name] && !!have(BARE[name].to); if (o.snow === false && BARE[name] && !dry) return null; // the other files carry snow
+  const rule = dry ? (((q, l) => bare({ ...q, bare: name }, l)) as Rule) : classic[name] && (ONLY[name]?.(o) ?? true) ? RULES[name] : undefined; if (!rule) { const vs = have(name); if (!vs) return null; const { variant, off } = pick(name, vs, o, outline(name, o)); return { pieces: [{ name, o, variant, m: new Matrix4() }], off }; }
   const l = new Listener((n) => !!have(n)); classic[name](l, o); const pieces: Piece<V>[] = [], off = l.lacks.map((n) => `no ${n}`), old = outline(name, o)!, whole = empty(), v = new Vector3(); let turned = false;
   for (const p of rule(o, l)) {
     const q = have(p.name); if (!q) { off.push(`no ${p.name}`); continue; } const own = p.name !== name && !p.o.part, { variant, off: d } = pick(p.name, q, p.o, own ? outline(p.name, p.o) : null), e = p.m.elements; pieces.push({ ...p, variant }); if (Math.abs(e[8]) + Math.abs(e[1]) > 0.02) turned = true;

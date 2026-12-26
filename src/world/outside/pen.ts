@@ -15,7 +15,8 @@ export class Pen {
   readonly fine: boolean;
   constructor(readonly big: MeshBuilder, readonly flat: MeshBuilder, /** below 1 for houses seen from further off: round things get fewer sides; 0.5 and less: so far off that the realistic picture is built as coarsely as classic */ readonly sided = 1) { this.fine = big.fine && sided > 0.5; }
   /** 0..1, fixed by the place it is asked for. */ h(a: number, b = 0) { return hash(Math.round(a * 100) * 0.129 + Math.round(b * 100) * 0.782 + 1.7); }
-  at(pos: V3, rot: V3, fn: () => void) { const two = this.flat !== this.big; this.big.push(pos, rot); if (two) this.flat.push(pos, rot); try { fn(); } finally { this.big.pop(); if (two) this.flat.pop(); } return this; }
+  /** what has been painted straight on the wall that is being dressed, x and y as the wall has them: marks laid by rule keep clear of it */ log: [number, number, number, number][] | null = null; /** runs hung on such a wall by hand: middle, height, width, length. The sheet of marks draws them with the others */ hung: [number, number, number, number][] | null = null; private deep = 0;
+  at(pos: V3, rot: V3, fn: () => void) { const two = this.flat !== this.big; this.deep++; this.big.push(pos, rot); if (two) this.flat.push(pos, rot); try { fn(); } finally { this.deep--; this.big.pop(); if (two) this.flat.pop(); } return this; }
   private m(o?: Ink) { return o?.flat ? this.flat : this.big; }
   private world(m: MeshBuilder, p: V3): V3 { _p.set(p[0], p[1], p[2]).applyMatrix4(m.m); return [_p.x, _p.y, _p.z]; }
   /** Four corners, counter-clockwise from the front. The picture runs on from the wall behind unless `own`. */
@@ -76,7 +77,7 @@ export class Pen {
   pot(mat: Mat, prof: V2[], pos: V3, o: Ink & { seg?: number; rot?: V3 } = {}) { this.round(mat, Math.max(...prof.map((q) => q[0])), o, () => { this.m(o).lathe(mat, prof, pos, { seg: this.fine ? this.sides(o.seg ?? 18) : Math.min(8, o.seg ?? 8), tint: o.tint, tess: 9, rot: o.rot }); }); return this; }
   /** Field of a picture with clear parts, laid on the wall. f: [x, y, w, h] in 0..1 from the top left. rep: so many times along x. */
   decal(mat: Mat, f: readonly [number, number, number, number], x: number, y: number, w: number, h: number, o: { flip?: boolean; rep?: number; z?: number; tint?: number; u?: number } = {}) {
-    if (w < 0.02 || h < 0.02) return this; const [a, b, c, d] = f, e = 0.0015, v0 = 1 - (b + d - e), v1 = 1 - (b + e), z = o.z ?? (this.fine ? 0.0025 : 0.012), n = this.fine ? 1 : Math.max(1, Math.ceil(w / 4)), U = (t: number) => (o.rep ? (o.u ?? 0) + t * o.rep : o.flip ? a + c - e - (c - 2 * e) * t : a + e + (c - 2 * e) * t);
+    if (w < 0.02 || h < 0.02) return this; if (this.log && this.deep === 1) this.log.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]); const [a, b, c, d] = f, e = 0.0015, v0 = 1 - (b + d - e), v1 = 1 - (b + e), z = o.z ?? (this.fine ? 0.0025 : 0.012), n = this.fine ? 1 : Math.max(1, Math.ceil(w / 4)), U = (t: number) => (o.rep ? (o.u ?? 0) + t * o.rep : o.flip ? a + c - e - (c - 2 * e) * t : a + e + (c - 2 * e) * t);
     for (let i = 0; i < n; i++) { const s = i / n, t = (i + 1) / n; this.flat.quad(mat, [x + w * (s - 0.5), y - h / 2, z], [x + w * (t - 0.5), y - h / 2, z], [x + w * (t - 0.5), y + h / 2, z], [x + w * (s - 0.5), y + h / 2, z], { uv: [[U(s), v0], [U(t), v0], [U(t), v1], [U(s), v1]], tint: o.tint }); } return this;
   }
 }

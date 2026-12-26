@@ -47,6 +47,7 @@ export const WHEELS: { id: WheelId; pos: V3; yaw: number; a: Mark; b: Mark; name
   { id: 'upper', pos: [2.55, 9.0, 2.9], yaw: 90, a: 7, b: 11, name: 'upper inlet' },
 ];
 export const OUTLET: V3 = [10.6, 13.05, -2.55], GATES: V3 = [13.2, 13.05, -2.55];
+/** Outside the breach in the east wall of the church, on the bed: at the edge of the lake's floodlight, in full view of the winch and clear of every rail. */ export const BREACH: V3 = [-0.8, 5, -19.4]; /** Seconds the colonel keeps his head up there once he has lost the ground. */ export const HOLDS = 12;
 export const LAUNCH: V3 = [19, 8, 1.2];
 /** Doors of the cells: middle of the leaf, who sits behind. */
 export const CELLS: { id: string; x: number; z: number; n: number }[] = [{ id: 'cell1', x: -21.1, z: 6.9, n: 2 }, { id: 'cell2', x: -18.3, z: 6.9, n: 1 }, { id: 'cell3', x: -15.5, z: 6.9, n: 2 }];

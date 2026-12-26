@@ -26,6 +26,8 @@ function tier(b: LevelBuilder) {
       bx(STUCCO, L + 0.04, 0.16, 0.16, 0, H - 0.16); bx(GOLD, L + 0.02, 0.045, 0.12, 0, H - 0.205); const n = Math.round(L / 0.2); for (let k = 0; k < n; k++) bx(STUCCO, 0.09, 0.07, 0.1, -L / 2 + (k + 0.5) * L / n, H - 0.275);
       // a pilaster at the left end of every bay
       if (i !== 10) { bx(STUCCO, 0.3, 0.98, 0.12, -L / 2, 0); bx(STUCCO, 0.24, H - 0.98 - 0.5, 0.095, -L / 2, 0.98); for (const q of [-0.06, 0.06]) bx(GOLD, 0.02, H - 1.75, 0.105, -L / 2 + q, 1.15); bx(GOLD, 0.3, 0.06, 0.125, -L / 2, H - 0.52); bx(GOLD, 0.34, 0.16, 0.13, -L / 2, H - 0.45); bx(GOLD, 0.4, 0.05, 0.16, -L / 2, H - 0.29); }
+      // the one beside the way to the foyer stands half over the opening: from there one looks at its back, which is open (drawn outside the bake, like `mend` in build.ts)
+      if (i === 9) b.outer.at([mx, C, mz], [0, Math.atan2(nx, nz), 0], () => { for (const [m, w, y0, y1] of [[STUCCO, 0.15, 0, 0.98], [STUCCO, 0.12, 0.98, H - 0.52], [GOLD, 0.17, H - 0.52, H - 0.29], [GOLD, 0.2, H - 0.29, H - 0.24]] as [string, number, number, number][]) b.outer.quad(m, [-L / 2, y0, 0.001], [-L / 2 - w, y0, 0.001], [-L / 2 - w, y1, 0.001], [-L / 2, y1, 0.001]); });
       if (door) { // a door to the corridor of the parterre, shut during the act
         d.quad(X.boxdoor, [-0.47, 0, 0.035], [0.47, 0, 0.035], [0.47, 2.1, 0.035], [-0.47, 2.1, 0.035], { uv: [[0, 0], [1, 0], [1, 1], [0, 1]], tess: 3 }); for (const q of [-1, 1]) bx(STUCCO, 0.12, 2.16, 0.12, q * 0.53, 0); bx(STUCCO, 1.3, 0.16, 0.14, 0, 2.14); bx(GOLD, 1.42, 0.05, 0.19, 0, 2.3);
         d.sphere('brass', [0.028, 0.028, 0.028], [0.38, 1.0, 0.07], { seg: 6, rings: 4 }); d.box('brass', [0.16, 0.06, 0.012], [0, 1.72, 0.045]); d.quad(STUCCO, [-0.68, 2.35, 0.1], [0.68, 2.35, 0.1], [0, 2.7, 0.1], [0, 2.7, 0.1]); for (const q of [-1, 1]) d.tube(GOLD, [[q * 0.71, 2.35, 0.09], [0, 2.72, 0.09]], 0.03, { seg: 5 }); d.sphere(GOLD, [0.07, 0.07, 0.03], [0, 2.47, 0.1], { seg: 8, rings: 4 });
@@ -52,10 +54,17 @@ function stair(b: LevelBuilder) {
 /** Working lights: a tin shade on a cable, a bulb, a pool of light on the boards and dust in the cone. They hang so low that the house never sees them. */
 export const RIGS: { id: string; at: V3; hang: number; reach: number; power: number }[] = [
   { id: 'rope', at: [-10.75, F + 2.35, -5.0], hang: 1.1, reach: 2.3, power: 11 }, { id: 'rope2', at: [-10.75, F + 2.35, -9.4], hang: 1.1, reach: 2.3, power: 9 }, { id: 'eastg', at: [10.75, F + 2.35, -5.6], hang: 1.1, reach: 2.3, power: 10 }, { id: 'eastg2', at: [10.75, F + 2.35, -10.4], hang: 1.1, reach: 2.3, power: 8 }, { id: 'bridge', at: [-3.6, F + 2.35, -12.45], hang: 1.1, reach: 2.3, power: 8 }, { id: 'bridge2', at: [4.2, F + 2.35, -12.45], hang: 1.1, reach: 2.3, power: 8 },
-  { id: 'wing1', at: [-9.3, S + 3.2, -6.6], hang: 3.5, reach: 3.1, power: 15 }, { id: 'wing2', at: [-9.0, S + 3.2, -11.4], hang: 3.5, reach: 3.1, power: 13 }, { id: 'wing3', at: [9.3, S + 3.2, -6.4], hang: 3.5, reach: 3.1, power: 15 }, { id: 'wing4', at: [8.8, S + 3.2, -11.6], hang: 3.5, reach: 3.1, power: 13 }, { id: 'props', at: [8.6, S + 2.7, -2.55], hang: 4.0, reach: 1.8, power: 9 }, { id: 'behind', at: [0.2, S + 3.2, -12.3], hang: 3.5, reach: 3.1, power: 12 },
+  { id: 'wing1', at: [-9.15, S + 3.2, -6.6], hang: 3.5, reach: 3.1, power: 15 }, { id: 'wing2', at: [-9.15, S + 3.2, -11.4], hang: 3.5, reach: 3.1, power: 13 }, { id: 'wing3', at: [8.8, S + 3.2, -6.4], hang: 3.5, reach: 3.1, power: 15 }, { id: 'wing4', at: [8.8, S + 3.2, -11.6], hang: 3.5, reach: 3.1, power: 13 }, { id: 'props', at: [8.8, S + 2.7, -2.55], hang: 4.0, reach: 1.8, power: 9 }, { id: 'behind', at: [0.2, S + 3.2, -12.3], hang: 3.5, reach: 3.1, power: 12 },
+  // workplaces: the bench where the round is changed, the table of the band
+  { id: 'band', at: [-9.3, U + 1.95, -3.8], hang: 0.81, reach: 1.9, power: 8 },
+  { id: 'bench', at: [9.1, U + 1.85, -1.85], hang: 0.91, reach: 1.8, power: 9 },
 ];
 function rigs(b: LevelBuilder) {
-  const d = b.detail; for (const r of RIGS) {
+  const d = b.detail; // what the wing lights hang on: a pipe on each side, two lines each up to the gridiron
+  for (const [x, z0, z1] of [[-9.15, -11.9, -6.1], [8.8, -12.1, -2.0]] as const) { d.tube('galvanised', [[x, 6.96, z0], [x, 6.96, z1]], 0.028, { seg: 7 }); for (const z of [z0 + 0.6, z1 - 0.6]) d.cyl('hull_black', 0.01, 0.01, 3.86, [x, 8.89, z], { seg: 4, caps: false }); } d.tube('galvanised', [[-0.5, 6.96, -12.3], [0.9, 6.96, -12.3]], 0.028, { seg: 7 });
+  // the first pipe, straight behind the curtain, on four lines from the gridiron
+  d.tube('galvanised', [[-6.4, 6.96, -1.0], [6.4, 6.96, -1.0]], 0.028, { seg: 7 }); for (const x of [-6, -2, 2, 6]) d.cyl('hull_black', 0.01, 0.01, 3.54, [x, 8.73, -1.0], { seg: 5 });
+  for (const r of RIGS) {
     const [x, y, z] = r.at; d.cyl('suit_black', 0.012, 0.012, r.hang, [x, y + 0.24 + r.hang / 2, z], { seg: 4, caps: false }); d.lathe('painted_metal_green', [[0.03, 0.26], [0.05, 0.2], [0.21, 0.02], [0.215, 0]], [x, y, z], { seg: 10 }); d.lathe('plastic_white', [[0.205, 0.004], [0.045, 0.19]], [x, y, z], { seg: 10 }); d.sphere('plastic_white#glow1', [0.035, 0.045, 0.035], [x, y + 0.07, z], { seg: 6, rings: 4 });
     b.light({ id: 'rig_' + r.id, type: 'spot', pos: [x, y + 0.02, z], dir: [0, -1, 0], angle: 46, color: [1, 0.82, 0.56], power: r.power, radius: 0.1, group: 'back', breakable: false });
     for (const a of [0.4, 0.4 + Math.PI / 2]) { const c = Math.cos(a), s = Math.sin(a), R = r.reach * 0.62; b.noshadow.quad('light_cone#add#two#glow0.08', [x - c * 0.2, y, z - s * 0.2], [x + c * 0.2, y, z + s * 0.2], [x + c * R, y - r.reach, z + s * R], [x - c * R, y - r.reach, z - s * R], { uv: [[0.4, 1], [0.6, 1], [1, 0], [0, 0]] }); }

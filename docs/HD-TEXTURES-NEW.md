@@ -6,7 +6,7 @@ The coaches of Night Express are painted by the script on that map's own branch 
 |---|---|---|---|
 | The Third Act | `venice_hd.py` | `build.py venice` | 27 |
 | Dead Air | `tv_hd.py` | `build.py tv` | 24 |
-| Flashpoint | `rig_hd.py`, `rig_more_hd.py` (enamels, gelcoat, stainless, doors) | `build.py rig rig_more` | 15 and 15 |
+| Flashpoint | `rig_hd.py`, `rig_more_hd.py` (enamels, gelcoat, stainless, doors) | `build.py rig rig_more` | 16 and 15 |
 | High Water | `dam_hd.py`, `dam_more_hd.py` (second part: villa, church, works hall) | `build.py dam dam_more` | 15 and 9 |
 | The buildings' outsides | `outside_hd.py` | `build.py outside` | 10 |
 | Falls of plaster, laid as single marks on any wall | `falls_hd.py` | `build.py falls` | 1 |
@@ -49,23 +49,18 @@ python3 check.py ; python3 docs.py        # at the end
 - `reflect` in `save()` is the share of light a surface gives back; without it the renderer takes the brightness of the classic picture. A new or changed number means the light of that mission must be baked again, so ask first. Thunder ignores it (`src/core/hd/reflect.ts`). The Third Act has it only for `opera_terrazzo`.
 - After every new classic picture (`public/tex/*.png`): `npx tsx tools/hd-means.ts`, and commit `src/core/hd/means.json` with it. Without it the picture is shown as drawn while the light bake uses the classic tone. A name with no classic picture is baked as a middle grey of about 0.17.
 - Each line of the output gives the time for drawing and for encoding. `HD_SLOW=1` encodes with the old, slower settings.
+- A colour map that is suddenly three to four times its old size fell back to UASTC, because the small format shifted its hue. `hdlib.py` now tries the slow settings first; if a file still jumps, compare it with the old one before you commit it. Surfaces that were halved for the castle stand in `LOW` and `LOW_RELIEF`, so painting them again keeps them small.
+- Damp and algae: `noise` with an exponent of about 1.5 and a wide `ss`, never short blotches with a sharp rim: those read as camouflage.
 
-## The PC's list, 25 December
-In this order, from this branch. Make the lit pictures first (`HD_SKETCH=1`) and look at them, then the game files.
-
-| Order | Surface | What matters |
+## Who paints what, 25 December
+| Map | On the Mac (tex-new) | On the PC (pc-tex) |
 |---|---|---|
-| 1 | canal_red, canal_ochre, canal_rose | Drawn anew and not run yet. Large calm walls: few falls (they come on top as `wall_falls`), nothing bound to a height (the wet foot is a layer of its own), no patch that comes back every few metres. 1024 px |
-| 2 | canal_steps, canal_steps_low | under the player's nose; dark wet edge at the waterline; 2048 px |
-| 3 | stage_boards | grazing light: joints and screw heads; 2048 px |
-| 4 | gridiron | one walks on it; the gaps are painted dark, there is no alpha |
-| 5 | opera_ceiling | seen from 9 to 12 m; 15 m across, now 2048 px |
-| 6 | opera_gilt | gold with a metalness of about 0.4, or it goes black in the dark house (now so in `gild()`) |
-| 7 | canal_shutter, water_gate | |
-| 8 | m7_cyc | first of Dead Air, today it shows as blue fur; should be smooth painted cloth |
-| 9 | m7_carpet, m7_alu, m7_acoustic, m7_veneer, m7_laminate, m7_floorgrid | by area; the holes of the floorgrid must stay as open as in the classic picture |
+| The Third Act | everything still missing: front_marks, canal_steps, canal_steps_low, stage_boards, opera_gilt, opera_ceiling, canal_shutter, gridiron | nothing |
+| Dead Air | everything but the leatherette | m7_leatherette |
+| High Water | m8_dam, dam_concrete, dam_tide, dam_moss, dam_steel, dam_marks, m8_board, m8_gauge, m8_plate, m8_label, m8_oil, m8_lime, m8_church_wall | the rest: villa_*, river_mud, jungle_ground, m8_church_plaster, road, frond, farbank, puddle |
+| The rig | the paints, inox, door, module, inner walls, foil | rig_wall, rig_deck, rig_deck_b |
 
-m7_enamel and m7_terrazzo wait. No `reflect` numbers for The Third Act. istria, opera_stucco, opera_stucco_low, opera_plaster, canal_brick, the rig and `wall_falls` are painted on the Mac.
+No `reflect` numbers for The Third Act. Anything that belongs to a height (lines of water, damp foot, runs, falls of plaster) is a mark on a sheet of its own (`wall_falls`, `front_marks`, `dam_marks`) and never part of a repeating picture. The fields of each sheet stand in the first line of its recipe; marks read relief, roughness and occlusion.
 
 ## Sizes
 - The canvas is always square, `at(name, 2048)`. `SIZES` at the top of each file gives metres: one number for a repeating tile, a pair (width, height) for one picture that is not repeated. They must equal `size` and `fit` in the builder's `src/core/materials.json`.

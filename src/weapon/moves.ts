@@ -85,10 +85,12 @@ export const KNIFE_MOVES: Record<string, Move> = {
   drawKnife: { dur: 0.3, weapon: (r) => [W(0, OFFR), W(0.17, hk([0.165, -0.15, -0.255], 0, 22, 56)), W(0.3, r)] },
 };
 // ---------------------------------------------------------------- nothing in the hands
-/** The arms hang and the hands are low at the edge of the picture, palms toward each other, the right one a little lower. That one is kept as the frame of a knife that is not there, so that both go the same ways. */
-export const NFREE = leftFrame([-0.158, -0.192, -0.3], 6, 10, 34);
-export const NIDLE = mul(wristFrame([0.166, -0.2, -0.292], 6, 10, 36), HOLD);
-export const NPOSE = pose([-3, 16, 24, 12], [-1, 21, 28, 14], [2, 27, 32, 16], [6, 32, 36, 18], [30, 24, 14, 10]);
+/** A man without a weapon lets his arms hang: the hands are below the picture. In quick steps they swing up to its lower edge in turn, loosely closed, thumbs ahead. Within reach of a man's back both come up, half open and close together. */
+const both = (p: V3, dev: number, ext: number, turn: number): [Fr, Fr] => [wristFrame(p, dev, ext, turn), leftFrame([-p[0], p[1], p[2]], dev, ext, turn)];
+export const BARE = { hang: both([0.2, -0.47, -0.17], 4, -6, 24), ahead: both([0.158, -0.212, -0.315], 4, 4, 42), behind: both([0.2, -0.4, -0.15], 4, -4, 30), ready: both([0.108, -0.192, -0.31], 4, 26, 52) };
+/** a hand in the frame of the knife that is not there, so that both go the same ways */
+export const asKnife = (f: Fr): Fr => mul(f, HOLD);
+export const LOOSE = pose([-2, 40, 52, 28], [0, 46, 56, 30], [2, 50, 58, 30], [5, 52, 58, 30], [26, 26, 16, 14]), HALF = pose([2, 26, 26, 13], [0, 30, 28, 14], [-2, 35, 31, 16], [-3, 40, 35, 18], [24, 22, 14, 10]);
 /** thumb and first finger closed on the edge of a cuff */
 const NIP = pose([-4, 39, 75, 40], [2, 62, 60, 30], [5, 70, 64, 30], [9, 74, 66, 30], [8, 31, -15, 0]);
 const SHOWN = { l: leftFrame([-0.118, -0.088, -0.315], 20, 12, 76), r: wristFrame([0.126, -0.094, -0.31], 20, 11, 74) }, OVERT = { l: leftFrame([-0.112, -0.092, -0.305], -12, -10, -52), r: wristFrame([0.12, -0.098, -0.3], -12, -10, -50) };

@@ -3,7 +3,7 @@ import type { LevelBuilder } from '../world/builder';
 import { DT, type Game, type MissionInfo } from '../game';
 import type { Bot } from '../bot';
 import { build as train } from './m6/build';
-import { P } from './m6/plan';
+import { LOOSE_CUT, P } from './m6/plan';
 import { People } from './m6/people';
 import { rng } from '../core/rng';
 import { rules } from './m6/rules';
@@ -20,13 +20,13 @@ export const info: MissionInfo = {
     'A courier called Rehm is carrying a list over the border tonight: the names of forty of our people. The case never leaves his coach, or his sight. The train does not stop before the border, at 02:30.',
     'You are in the mail van behind the engine. Rehm travels at the other end, in the last coach. Between you and him are a bolted mail coach, the sleepers, the dining car and a coach full of his guards. The baggage master sits in the van with you. Every few minutes he walks through the hold with a torch: crouch behind the crates until he is back at his desk.',
     'The timetable of the tunnels is in your notebook. In a tunnel nobody hears a door, a scuffle or a shot. But outside there are thirty centimetres between the train and the rock. On the roof or on the footboard a tunnel kills you. Lying low on the bellows between two coaches, or in the pocket beside them, it passes over you.',
-    'Rehm is at supper until ten to two, with the case in the cloakroom behind him, and his own coach stands empty. Then he goes to bed and chains it to the frame. The light of the dining car hangs on a panel at the front end of the kitchen coach, behind the sleepers. In the dark he will not sit that long. His coach can also be uncoupled from the rest of the train, with him in it.',
+    'Rehm is at supper until ten to two, with the case in the cloakroom behind him, and his own coach stands empty. Then he goes to bed and chains it to the frame. The telephone in his parlour would call him home sooner. The light of the dining car hangs on a panel at the front end of the kitchen coach, behind the sleepers. In the dark he will not sit that long. His coach can also be uncoupled from the rest of the train, with him in it.',
     'You leave where the train climbs. On the ramps it goes at walking pace, for less than a minute at a time. Jump into the snow there, or let the last coach roll out and step off.',
   ],
-  tip: 'Look at the notebook before every climb: the watch is at the top and the next tunnels are under it. Wait for the end of one tunnel, then go. Between two coaches you are safe. Cross the roofs to the last coach while Rehm is at supper and climb in at its first window, which stands open. Loosen the ring under his bed, wait behind the bedroom curtain until he sleeps, take the case, and jump on the next ramp.',
+  tip: 'Look at the notebook before every climb: the watch is at the top and the next tunnels are under it. Wait for the end of one tunnel, then go. Between two coaches you are safe. Cross the roofs to the last coach while Rehm is at supper and climb in at its first window, which stands open. Loosen the ring under his bed. Then lift the telephone in his parlour: it rings in the dining car, and he comes home. Wait behind the bedroom curtain, still, until he sleeps and Kolb has looked in. Take the case, go out to the tail platform, and jump on the next ramp, or pull the brake valve there.',
   strictNote: 'At 02:30 the train is over the border and the names are lost.',
   expertNote: 'The train is running late, and nobody knows by how much. The notebook has the kilometre of every tunnel. White boards beside the line show the kilometre. Read one, look at the watch, and correct the rest yourself.',
-  fog: { color: '#0b1019', near: 45, far: 230, max: 0.9 }, grade: { sat: 0.95, contrast: 1.06, tint: [0.98, 1, 1.04] }, sky: { top: '#050912', horizon: '#1a2436', ground: '#141b28', stars: 0.8, moon: [-0.3, 0.66, -0.78], clouds: 0.35, curved: true } as never, weather: 'snow', weatherAmount: 0.35, cold: 0.5,
+  fog: { color: '#0b1019', near: 45, far: 230, max: 0.9 }, grade: { sat: 0.95, contrast: 1.06, tint: [0.98, 1, 1.04] }, sky: { top: '#050912', horizon: '#1a2436', ground: '#141b28', stars: 0.8, moon: [-0.3, 0.66, -0.78], clouds: 0.35, curved: true, apart: LOOSE_CUT } as never, weather: 'snow', weatherAmount: 0.35, cold: 0.5,
   pistol: { mags: [8, 8], chambered: true, suppressor: 'good', jams: 0.6 }, start: 'start', par: 780,
 };
 export function build(b: LevelBuilder) { train(b); }

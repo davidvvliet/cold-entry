@@ -19,7 +19,7 @@ export type PistolEvent =
   | { type: 'eject'; live: boolean }
   | { type: 'state'; state: string };
 export type Jam = 'stovepipe' | 'dud' | 'ftf';
-export type ActionKind = 'reload' | 'reloadEmpty' | 'magcheck' | 'rack' | 'release' | 'presscheck' | 'slidelock';
+export type ActionKind = 'reload' | 'reloadEmpty' | 'magcheck' | 'rack' | 'release' | 'presscheck' | 'slidelock' | /* only for show (longView.ts) */ 'slap' | 'turn';
 /** 'spent': fired with the slide locked, the case is still in the chamber. 'dry': closed on nothing. */
 export type PistolState = 'ready' | 'empty' | 'dry' | 'spent' | Jam | ActionKind;
 export interface Action {

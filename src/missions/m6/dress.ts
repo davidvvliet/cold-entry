@@ -1,7 +1,8 @@
 /** Furniture. Every piece is a named prop, so that the realistic picture can have its own model of it. */
 import type { LevelBuilder } from '../../world/builder';
-import { CORZ, GAP, IN, P, PART, TAIL, X, BODY, STEP } from './plan';
-import { DOORS, SWINGS, type Room, type Swing } from './build';
+import { COR0, COR1, CORTOP, CORZ, GAP, IN, P, PART, TAIL, X, BODY, STEP } from './plan';
+import '../m3/kit'; // shelves of a larder
+import { DOORS, DUCTS, SWINGS, type Room, type Swing } from './build';
 
 export function dress(b: LevelBuilder) {
   const at = (n: string, i: number, u: number, z: number, yaw = 0, o: Record<string, unknown> = {}, y = 0) => b.prop(n, X(i, u), y, z, yaw, o);
@@ -24,18 +25,20 @@ export function dress(b: LevelBuilder) {
   // WCs
   for (const i of [2, 3, 6]) { at('toilet', i, 1.42, 0.9, 90); at('basin', i, 2.72, 1.05, -90); }
   // 4 kitchen
-  at('kitchen_range', 4, 6.3, 1.0, 180, { dressed: true, on: true, flue: false }); at('train_counter', 4, 9.6, IN, 180, { w: 1.8 }); at('steel_shelving', 4, 11.6, 1.18, 180, { w: 1.4 }); at('train_counter', 4, 4.95, IN, 180, { w: 0.9 }); at('steel_shelving', 4, 4.25, 0.2, 90, { w: 1.0 }); for (const u of [8.65, 10.2, 12.0]) at('train_counter', 4, u, PART + 0.02, 0, { w: 1.0 });
+  at('kitchen_range', 4, 6.3, 1.0, 180, { dressed: true, on: true, flue: false }); at('train_counter', 4, 9.6, IN, 180, { w: 1.8 }); at('m3_shelf', 4, 11.55, 1.2, 180, { kind: 'tins', w: 1.4, seed: 4 }); at('train_counter', 4, 4.95, IN, 180, { w: 0.9 }); at('m3_shelf', 4, 4.21, 0.2, 90, { kind: 'crockery', w: 1.2 }); for (const u of [8.65, 10.2, 12.0]) at('train_counter', 4, u, PART + 0.02, 0, { w: 1.0 });
   berth(4, 3.52, { made: false }); at('lockers', 4, 1.64, 1.0, 90, { n: 2 }); at('steel_shelving', 4, 12.8, 1.18, 180, { w: 0.45 }); at('mail_sacks', 4, 13.75, 0.9, -90, { n: 1 });
   // 5 dining car
-  at('train_counter', 5, 2.8, IN, 180, { w: 2.2, bar: true }); at('train_diner', 5, 2.8, -IN, 0, { seats: 2 }); for (const u of [4.9, 7, 9.1, 11.2]) { at('train_diner', 5, u, -IN, 0, { seats: 2, set: u !== 9.1 }); at('train_diner', 5, u, IN, 180, { seats: 4 }); }
+  at('train_counter', 5, 2.8, IN, 180, { w: 2.2, bar: true }); /* bottles stand as people put them down: by kind, not in a row */ for (const [u, z, k, y] of [[-0.9, 0.12, 'wine', 20], [-0.8, 0.17, 'wine', -35], [-0.71, 0.1, 'wine', 65], [-0.42, 0.13, 'whisky', 8], [-0.3, 0.16, 'spirit', -20], [0.34, 0.11, 'spirit', 30], [0.46, 0.15, 'whisky', -12], [0.72, 0.13, 'wine', 40], [0.83, 0.18, 'beer', 0], [0.92, 0.12, 'beer', 25]] as const) at('bottle', 5, 2.8 + u, IN - z, 180 + y, { kind: k }, 0.935); for (const [u, z] of [[-0.12, 0.14], [-0.02, 0.2], [0.09, 0.13]]) at('tumbler', 5, 2.8 + u, IN - z, 0, {}, 0.935); at('train_diner', 5, 2.8, -IN, 0, { seats: 2 }); for (const u of [4.9, 7, 9.1, 11.2]) { at('train_diner', 5, u, -IN, 0, { seats: 2, set: u !== 9.1 }); at('train_diner', 5, u, IN, 180, { seats: 4 }); }
   at('train_luggage_rack', 5, 13.2, IN, 180, { w: 1.5, bags: true }, 1.65); at('coat_stand', 5, 12.72, 1.12, 0, { coat: true, hat: true }); at('train_bench', 5, 13.35, 1.18, 180, { w: 1.1 }); b.dynProp('casecloak', 'courier_case', X(5, 13.35), 0.46, 1.14, 180, {}, false);
   // 6 guards
   berth(6, 3.21, { made: false }); berth(6, 4.8, { upper: true, made: false }); at('train_flap_table', 6, 6.65, IN, 180, { dressed: true }); at('train_fold_seat', 6, 5.3, 0.6, 90); at('playing_cards', 6, 6.6, 1.15, 0, {}, 0.75); at('gun_rack', 6, 7.4, 1.1, -90); berth(6, 8.11, { made: false }); berth(6, 10.56, { made: true, upper: true }); at('train_washstand', 6, 12.54, 0.9, -90); at('steel_shelving', 6, 12.85, 1.18, 180, { w: 0.45 });
   // 7 saloon
   at('toilet', 7, 1.42, 0.9, 90); at('basin', 7, 3.5, 0.2, -90); berth(7, 4.42, { made: false }); at('clothes_niche', 7, 8.6, -0.09, -90); at('side_table_lamp', 7, 3.95, -0.2, 0, { }); at('persian_rug', 7, 6.5, 0.5, 0, { w: 2.4, d: 1.3 }); at('armchair', 7, 6.98, 1.02, 200); at('train_flap_table', 7, 6.2, IN, 180, { dressed: true });
-  b.dynProp('casebed', 'courier_case', X(7, 5.02), 0.02, 1.1, 90, { chain: 0.42 }, false); b.dynProp('chainkey', 'keys_ring', X(7, 6.05), 0.75, 1.2, 0, {}, false); b.dynProp('casedesk', 'courier_case', X(7, 10.9), 0.78, 1.05, 180, {}, false);
+  b.dynProp('casebed', 'courier_case', X(7, 5.02), 0.02, 1.1, 90, { chain: 0.42 }, false); b.dynProp('chainkey', 'keys_ring', X(7, 6.05), 0.75, 1.2, 0, {}, false); b.dynProp('casedesk', 'courier_case', X(7, 10.9), 0.78, 1.05, 180, {}, false); b.dynProp('phone7', 'telephone', X(7, 11.78), 0.78, 1.06, 180, {}); b.dynProp('tailvalve', 'guard_valve', X(7, 13.31), 1.12, -0.72, 90, {});
   at('ornate_desk', 7, 11.3, 1.0, 180); at('dining_chair', 7, 12.2, 0.5, 210); at('sofa', 7, 10.3, -1.0, 0, { seats: 2 }); at('persian_rug', 7, 10.9, -0.1, 0, { w: 3.2, d: 1.6 }); at('grandfather_clock', 7, 12.9, 1.15, -90); at('drinks_trolley', 7, 12.6, -1.05, -90); at('brake_wheel', 7, 14.6, 1.05, 0);
   at('breaker_panel', 4, 1.34, 0.84, -90, { open: true }, 1.05); // the dining car's light: rules.ts
+  // the ducts' sheets, about a metre long, clear of louvres and hatches: one feels how far one has crawled
+  for (const i of DUCTS) b.dynProp(`seams${i}`, 'duct_seams', X(i), CORTOP + 0.04, (COR0 + COR1) / 2, 0, { at: [2.7, 3.8, 4.95, 5.95, 7.1, 8.15, 9.15, 10.1, 11, 12.2], w: COR1 - COR0, h: 3.07 - CORTOP - 0.04 }, false);
   // what tells the coaches apart: enamel plates at both ends, notices, heaters under the windows, snow at the bellows
   for (let i = 0; i < 8; i++) {
     if (i !== 1) { if (i > 0) at('coach_plate', i, 0.7, -IN + 0.001, 0, { n: i }, 1.95); if (i < 7) { at('coach_plate', i, 14.7, -IN + 0.001, 0, { n: i }, 1.95); at('coach_notice', i, 14.7, IN - 0.001, 180, { n: 6 }, 1.95); } if (i > 0) at('coach_notice', i, 0.7, IN - 0.001, 180, { n: 4 }, 1.95); }

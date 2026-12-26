@@ -17,8 +17,6 @@ export function arrival(g: Game) {
   // each piece for itself: the hull and the rope have better shapes in the realistic picture, the oar is only drawn here
   const piece = (fn: (b: MeshBuilder) => void, prop?: string, to: THREE.Object3D = boat) => { const b = new MeshBuilder(); fn(b); const o = toDynamic(b, fn); if (prop) o.userData.prop = { name: prop }; to.add(o); L.lightObj(o, light); return o; };
   piece((b) => props['op_gondola'](b, { seed: 4 }), 'op_gondola'); piece((b) => b.tube('castle_wood_b', [[-0.16, 2.2, -2.45], [-0.9, 0.75, -3.3], [-1.75, -0.65, -4.3]], 0.024, { seg: 6 }));
-  // floor boards right up to her sides: beside the flat floor of the plain shape one looked down on the water
-  piece((b) => { for (let i = 0; i < 12; i++) { const z = (k: number) => -2.12 + k * 4.05 / 12, w = (k: number) => 0.92 * (0.005 + 0.625 * Math.sin(Math.PI * ((z(k) + 4.42) / 8.62) ** 1.08)); b.quad('castle_wood_b', [-w(i + 1), 0.053, z(i + 1)], [w(i + 1), 0.053, z(i + 1)], [w(i), 0.053, z(i)], [-w(i), 0.053, z(i)]); } }).userData.classicOnly = true;
   // the well is closed towards bow and stern: under the decks one saw through to the canal
   piece((b) => { for (const [z, w, y, u] of [[1.955, 0.512, 0.47, 0.46], [-2.155, 0.455, 0.49, 0.415]]) { const q = z > 0 ? 1 : -1; b.quad('hull_black#spec0.6', [q * u, 0.03, z], [-q * u, 0.03, z], [-q * w, y, z], [q * w, y, z]); } });
   // the painter, coiled on the foredeck, which rises towards the stem

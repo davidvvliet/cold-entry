@@ -68,7 +68,7 @@ const DO: Record<string, () => void> = {
   stovepipe: () => gun.force('stovepipe' as Jam), dud: () => gun.force('dud'), ftf: () => gun.force('ftf'), takedown: () => vm.action('takedown'), throw: () => vm.action('throw'), interact: () => vm.action('interact'), interactHeld: () => vm.action('interact', { dur: 2 }), interactEnd: () => vm.action('interactEnd'), inspect: () => vm.action('inspect', { trick: false }), trick: () => vm.action('inspect', { trick: true }), inspectEnd: () => vm.action('inspectEnd'), stow: () => { vm.stow(true); }, unstow: () => { vm.stow(false); }, slash: () => vm.action('slash'), stab: () => vm.action('stab'), knifeKill: () => vm.action('knifeKill'), knife: () => { vm.equip('knife'); }, pistol: () => { vm.equip('pistol'); },
   mode: () => { inp.lockPressed = true; }, burst: () => { inp.firePressed = inp.fireHeld = true; }, stop: () => { inp.fireHeld = false; }, long: () => { vm.equip('long'); }, pick: () => vm.action('pick'),
   climb: () => climb(num('rise', 0.95), num('dur', 0.8), false), over: () => climb(num('rise', 0.95), num('dur', 1.1), true), drag: () => vm.action('drag'), dragEnd: () => vm.action('dragEnd'), holster: () => vm.action('holster'), draw: () => vm.action('draw'),
-  book: () => vm.setNotebook((tex0 ??= book())), bookoff: () => vm.setNotebook(null), reach: () => { vm.reach = !vm.reach; }, none: () => {},
+  book: () => vm.setNotebook((tex0 ??= book())), bookoff: () => vm.setNotebook(null), reach: () => { vm.reach = !vm.reach; }, grasp: () => { vm.grasp = !vm.grasp; }, none: () => {},
 };
 /** one of the above, or a rare movement by name: 'trick:catch' */
 const perform = (d: string) => { if (d.startsWith('trick:')) vm.action('inspect', { trick: d.slice(6) }); else DO[d](); };

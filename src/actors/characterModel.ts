@@ -12,8 +12,8 @@ import { WOUNDS } from './charWounds';
 export type Outfit = 'office_guard' | 'soldier' | 'winter' | 'castle' | 'officer' | 'suit' | 'suit_grey' | 'king' | 'waiter' | 'gunman' | 'engineer' | 'hostage_m' | 'hostage_f' | 'guest_m' | 'guest_f' | 'priest' | /** helmet, goggles, life vest */ 'naval';
 export const OUTFITS: Outfit[] = ['office_guard', 'soldier', 'winter', 'castle', 'officer', 'suit', 'suit_grey', 'king', 'waiter', 'gunman', 'engineer', 'hostage_m', 'hostage_f', 'guest_m', 'guest_f', 'priest', 'naval'];
 export interface CharacterLook { outfit: Outfit; face?: number; /** see charGeo.ts BodyLook */ head?: string; hair?: number; build?: number; hat?: boolean; weapon?: 'smg' | 'pistol' | 'none' | 'mp5' | 'akms' | 'aks74u' | 'skorpion' | 'uzi' | 'p1'; torch?: boolean; seed?: number; /** left-handed: every movement the other way round, the clothes as on anybody */ left?: boolean }
-export type Pose = 'stand' | 'sit' | 'sit_desk' | 'type' | 'eat' | 'drink' | 'smoke' | 'lean' | 'phone' | 'radio' | 'read' | 'kneel' | 'pray' | 'cuffed' | 'cower' | 'warm_hands' | 'piss' | 'clipboard' | 'binoculars' | 'sleep_chair' | 'operate' | /** over a glass at a laid table */ 'table';
-export const POSES: Pose[] = ['stand', 'sit', 'sit_desk', 'type', 'eat', 'drink', 'smoke', 'lean', 'phone', 'radio', 'read', 'kneel', 'pray', 'cuffed', 'cower', 'warm_hands', 'piss', 'clipboard', 'binoculars', 'sleep_chair', 'operate', 'table'];
+export type Pose = 'stand' | 'sit' | 'sit_desk' | 'type' | 'eat' | 'drink' | 'smoke' | 'lean' | 'phone' | 'radio' | 'read' | 'kneel' | 'pray' | 'cuffed' | 'cower' | 'warm_hands' | 'piss' | 'clipboard' | 'binoculars' | 'sleep_chair' | 'operate' | /** over a glass at a laid table */ 'table' | /** arms open, to the last row */ 'sing';
+export const POSES: Pose[] = ['stand', 'sit', 'sit_desk', 'type', 'eat', 'drink', 'smoke', 'lean', 'phone', 'radio', 'read', 'kneel', 'pray', 'cuffed', 'cower', 'warm_hands', 'piss', 'clipboard', 'binoculars', 'sleep_chair', 'operate', 'table', 'sing'];
 export interface CharacterState { /** forward, m/s */ speed: number; /** sideways, m/s, right positive */ strafe?: number; turnRate?: number; pose: Pose; /** head, relative to the body; left and up positive */ lookYaw: number; lookPitch: number; /** 0 relaxed .. 1 weapon shouldered */ alert: number; aimPitch: number; searching?: boolean; hurt?: number; torchOn?: boolean }
 export { charactersReady } from './charGeo';
 
@@ -58,7 +58,7 @@ export class CharacterModel {
     const bones = BONES.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
     this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); this.sk.update = () => { }; // matrices are written directly
     this.attachBody(); this.body.ready?.then((b) => { if (!this.gone && b !== this.body) { this.body = b; this.rig = new Rig(b.rig, w, h); this.attachBody(); if (this.dead) this.limpT = 0; else this.first = true; } });
-    if (this.gun_) { this.gunMat = materialFromKey(GUN_MAT, 'dynamic'); this.mats.push(this.gunMat); this.gun = new THREE.Mesh(gunGeometry(this.gun_), this.gunMat); this.gun.name = 'gun:' + this.gun_; this.group.add(this.gun); }
+    if (this.gun_) this.makeGun(this.gun_);
     if (look.torch) { this.torch = new THREE.Mesh(gear('torch'), this.gm()); this.group.add(this.torch); const lm = psMaterial({ tex: gearAtlas(), glow: 1, color: 0xfff4d0 }); this.lens = new THREE.Mesh(new THREE.CircleGeometry(0.024, 8).rotateY(Math.PI).translate(0, 0, -0.1185), lm); this.lens.visible = false; this.torch.add(this.lens); }
     for (let i = 0; i < 2; i++) this.feet.push({ x: 0, y: 0, z: 0, yaw: 0, sw: false, s: 0, dur: 0.3, fx: 0, fy: 0, fz: 0, fyaw: 0, pitch: 0, lift: 0, auto: false, jx: 0, jz: 0, ja: 0, fp: 0 });
     const mw = this.m.w; mw[M.alert] = 9; mw[M.speed] = 14; mw[M.pose] = 5.5; for (const k of [M.wx, M.wy, M.wz, M.wp, M.wyaw, M.wr]) mw[k] = 11; mw[M.gripR] = 9; mw[M.gripL] = 9; mw[M.lookYaw] = 11; mw[M.lookPitch] = 11; mw[M.bodyYaw] = 4; mw[M.blade] = 8; mw[M.aim] = 10; mw[M.crouch] = 7;
@@ -77,7 +77,7 @@ export class CharacterModel {
   }
 
   /** For the realistic clothes (hdPeople.ts), read only: joints in the group's space, how far each hand (left, right) is closed and how firmly it holds the gun. */
-  get joints() { const x = this.m.x; return { P: this.P, O: this.O, scale: this.rig.scale, rest: this.rig.rest, grip: [this.dead ? 0 : x[this.left ? M.gripR : M.gripL], this.dead ? 0 : x[this.left ? M.gripL : M.gripR]], curl: this.curls, left: this.left, gun: this.gun_, mesh: this.gun, dropped: this.dead }; }
+  get joints() { const x = this.m.x; return { P: this.P, O: this.O, scale: this.rig.scale, rest: this.rig.rest, grip: [this.dead ? 0 : x[this.left ? M.gripR : M.gripL], this.dead ? 0 : x[this.left ? M.gripL : M.gripR]], curl: this.curls, left: this.left, gun: this.wk === 'none' ? null : this.gun_, mesh: this.gun, dropped: this.dead }; }
   get bounds() { return this.bs; }
   get clock() { return this.time; }
   private curls = [0.42, 0.42];
@@ -91,6 +91,10 @@ export class CharacterModel {
   handPosL(out = V()) { return this.toWorld(out.copy(this.P[B.handL])); }
   handPos(out = V()) { return this.toWorld(out.copy(this.rig.handR.fwd).multiplyScalar(0.08).applyQuaternion(this.O[B.handR]).add(this.P[B.handR])); }
   /** his gun once he is dead: on the floor, on his chest or at his belt */ get loose() { return this.dead ? this.gun : null; }
+  private makeGun(n: GunName) { this.gunMat = materialFromKey(GUN_MAT, 'dynamic'); this.mats.push(this.gunMat); this.gun = new THREE.Mesh(gunGeometry(n), this.gunMat); this.gun.name = 'gun:' + n; this.group.add(this.gun); }
+  /** An actor's pistol. It is only seen: he counts as unarmed as before, looks as before, and nobody can take it from him. Not there until `stageGun`. */
+  actor(n: GunName) { if (this.gun_) return; this.gun_ = n; this.spec = GUN[n]; this.wk = 'none'; this.makeGun(n); this.gun!.visible = false; }
+  stageGun(on: boolean) { if (!this.gun || this.wk === 'smg') return; this.gun.visible = on; this.wk = on ? 'pistol' : 'none'; }
   /** Somebody has taken it. */ takeGun() { this.gun?.removeFromParent(); this.gun = null; }
   muzzle(out = V()) { if (!this.gun) return this.handPos(out); return this.toWorld(out.fromArray(this.spec!.muzzle).applyQuaternion(this.gun.quaternion).add(this.gun.position)); }
   torchPose(p: THREE.Vector3, d: THREE.Vector3) {
@@ -129,7 +133,7 @@ export class CharacterModel {
     q1.setFromAxisAngle(a1.set(0, 1, 0), -side * 1.15); O[B.head].premultiply(q1); q1.setFromAxisAngle(a1.set(0, 0, 1), -side * 0.42); O[B.head].premultiply(q1);
     const fore = P[l.c].clone().sub(P[l.b]), hand = P[l.c + 1].clone().sub(P[l.c]), up = P[l.b].clone().sub(P[l.a]); const u = way(l.a, l.b, side, -0.35, 0.12).clone(); O[l.a].premultiply(u); P[l.b].copy(P[l.a]).add(up.applyQuaternion(u)); const f = q1.setFromUnitVectors(a1.copy(fore).normalize(), a2.set(side * 0.16, -0.1, 1).normalize()).clone(); O[l.b].premultiply(f); P[l.c].copy(P[l.b]).add(fore.applyQuaternion(f)); O[l.c].premultiply(f); O[l.c + 1].premultiply(f); P[l.c + 1].copy(P[l.c]).add(hand.applyQuaternion(f)); this.write();
   }
-  /** He died on a chair: he goes over the table in front of him, or, where there is none, off the chair to the side. */ private sat = false; private posed: Pose = 'stand';
+  /** He died on a chair: he goes over the table in front of him, or, where there is none, off the chair to the side. */ private sat = false; /** the way he goes over from a chair, in the world (x, z), where a mission needs him to be seen; else by chance */ over: [number, number] | null = null; private posed: Pose = 'stand';
   /** Height of whatever stands in front of a seated man between his lap and his chin, or 0. */
   private table(fx: number, fz: number): number {
     if (!this.collide) return 0; const g = this.group.position, p = a7; for (let y = 1.02; y > 0.5; y -= 0.03) for (const far of [0.42, 0.56]) { p.set(g.x + fx * far, g.y + y, g.z + fz * far); const x = p.x, z = p.z; this.collide(p, 0.03); if (Math.hypot(p.x - x, p.z - z) > 0.004 || Math.abs(p.y - g.y - y) > 0.004) return y + 0.03; } return 0;
@@ -265,15 +269,17 @@ export class CharacterModel {
   private arm(side: 0 | 1, x: Float64Array, p: Float64Array, pw: number, ph: number, wb: number, run: number, fl: number, fwd: number, wpn: string | undefined) {
     const { P, O, rig } = this, l: Limb = side ? rig.armR : rig.armL, sg = side ? 1 : -1, hand = side ? rig.handR : rig.handL, k = side ? C.rw - C.lw : 0, S = P[l.a], ch = O[B.chest];
     // hanging and swinging
-    const sw = (side ? 1 : -1) * Math.cos(ph) * fwd, th = 0.06 + sw * mix(0.36, 0.62, run) * wb * fl - run * 0.1, el = mix(0.24 + Math.max(0, sw) * 0.3 * wb, 1.5, run) + 0.05, out = mix(0.085, 0.2, run);
+    const sw = (side ? 1 : -1) * Math.cos(ph) * fwd, th = 0.06 + sw * mix(0.36, 0.62, run) * wb * fl - run * 0.1, el = mix(0.24 + Math.max(0, sw) * 0.3 * wb, 1.5, run) + 0.05, wide = this.look.outfit === 'guest_f' ? 0.34 : 0 /* a gown is as wide as a hand hangs far: her arms fall outside it, a little before it */, out = mix(0.085, 0.2, run) + wide;
     a1.set(sg * Math.sin(out) * l.l1 - sg * run * 0.03, -Math.cos(th) * l.l1, -Math.sin(th) * l.l1); a1.x += sg * 0.01 - sg * Math.max(0, sw) * 0.08 * l.l2 * wb; a1.y -= Math.cos(th + el) * l.l2; a1.z -= Math.sin(th + el) * l.l2;
-    q1.copy(ch).slerp(O[0], 0.45); a1.applyQuaternion(q1).add(S); pole.set(sg * 0.12, -0.1, 1).applyQuaternion(ch);
+    q1.copy(ch).slerp(O[0], 0.45); a1.applyQuaternion(q1).add(S); pole.set(sg * (0.12 + wide * 2), -0.1, 1).applyQuaternion(ch);
     let flex = 0.1, dev = 0, roll = 0.0, curl = 0.42 + run * 0.45;
     // posed
     if (pw > 0.001) {
       const w = pw * clamp(p[C.lw + k], 0, 1), sc = rig.scale; a2.set(p[C.lx + k] * sc.x, p[C.ly + k] * sc.y, p[C.lz + k] * sc.z); a3.copy(a2).sub(rig.rest[B.chest]).applyQuaternion(ch).add(P[B.chest]); a3.lerp(a2, clamp(p[C.lSpace + k], 0, 1));
       a1.lerp(a3, w); a4.set(p[C.lex + k], p[C.ley + k], p[C.lez + k]).applyQuaternion(ch); pole.lerp(a4, w); flex = mix(flex, p[C.lFlex + k], w); dev = p[C.lDev + k] * w; roll = p[C.lRoll + k] * w; curl = mix(curl, p[C.lCurl + k], w);
     }
+    // a lady who waits folds her hands before her waist
+    const fw = wide ? (1 - pw) * clamp(1 - wb * 2.5, 0, 1) : 0; if (fw > 0.001) { a3.set(sg * 0.035, side ? 1.045 : 1.03, side ? -0.235 : -0.262).multiply(rig.scale).sub(rig.rest[B.chest]).applyQuaternion(q1).add(P[B.chest]); a1.lerp(a3, fw); a4.set(sg * 0.9, -0.5, 0.35).applyQuaternion(ch); pole.lerp(a4, fw); curl = mix(curl, 0.5, fw); flex = mix(flex, 0.05, fw); roll = mix(roll, 0.75, fw); }
     // torch held low in the left hand
     const tw = side ? 0 : x[M.ltorch]; if (tw > 0.001) { a3.set(-0.2, 1.17 + Math.cos(2 * ph) * 0.008 * wb, -0.3).multiply(rig.scale).sub(rig.rest[B.chest]).applyQuaternion(q1).add(P[B.chest]); a1.lerp(a3, tw); a4.set(-0.5, -0.8, 0.5).applyQuaternion(ch); pole.lerp(a4, tw); curl = mix(curl, 0.85, tw); }
     // or a thumb hooked in the belt
@@ -437,7 +443,7 @@ export class CharacterModel {
     { const to = k === 'choke' ? a + rnd() * 1.4 : a + rnd() * 0.5; d.topple = [-Math.sin(to), -Math.cos(to)];
       if (this.sat) { // a chair holds the hips: only the trunk goes, and it goes where there is something to lie on, or nothing at all
         const free = (side: number) => { a7.set(g.position.x - fwz * side * 0.5, g.position.y + 0.3, g.position.z + fwx * side * 0.5); const x = a7.x, z = a7.z; this.collide?.(a7, 0.15); return Math.hypot(a7.x - x, a7.z - z) < 0.02; }, side = free(lead ? 1 : -1) ? (lead ? 1 : -1) : lead ? -1 : 1, high = this.table(fwx, fwz), desk = high > 0, bar = high > 0.92 /* a counter as high as his chest only catches his chin: he goes over sideways and hangs there, where one still sees him from outside */; d.seat = desk;
-        d.topple = bar ? [fwx * 0.45 - fwz * side, fwz * 0.45 + fwx * side] : desk ? [fwx - fwz * side * 0.5, fwz + fwx * side * 0.5] /* a little askew: nobody sits like that, from behind either */ : [fwx * 0.35 - fwz * side, fwz * 0.35 + fwx * side]; } }
+        d.topple = bar ? [fwx * 0.45 - fwz * side, fwz * 0.45 + fwx * side] : desk ? [fwx - fwz * side * 0.5, fwz + fwx * side * 0.5] /* a little askew: nobody sits like that, from behind either */ : [fwx * 0.35 - fwz * side, fwz * 0.35 + fwx * side]; if (this.over) d.topple = this.over; } }
     d.dist(R.anL, R.anR, 0.12, 9, 0.6); if (k === 'choke') d.damp = 2.2;
     this.blendQ = O.map((q) => g.quaternion.clone().multiply(q)); this.rootOff.copy(P[0]); this.toWorld(this.rootOff); d.get(R.hipL, a1); d.get(R.hipR, a2); this.rootOff.sub(a1.add(a2).multiplyScalar(0.5)); this.deathTime = Math.max(this.deathTime, 1e-4); this.limpT = 0; d.pin = this.anchor;
     // hinge axes as posed, in the world

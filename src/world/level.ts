@@ -12,7 +12,7 @@ import { url } from '../core/assets';
 import { props } from '../props/index';
 
 interface Layer { name: string; max: number; mono: boolean; runs: Uint8Array; data: Uint8Array; count: number; w: number }
-export interface SkyDef { top: string; horizon: string; ground?: string; stars?: number; moon?: V3; clouds?: number; glow?: string; glowDir?: V3; /** 0..1: the animated light in the sky comes from glowDir (a fire) and not from everywhere (lightning) */ flashFrom?: number; /** the picture bends far ahead (G.uBend): a train on its line */ curved?: boolean }
+export interface SkyDef { top: string; horizon: string; ground?: string; stars?: number; moon?: V3; clouds?: number; glow?: string; glowDir?: V3; /** 0..1: the animated light in the sky comes from glowDir (a fire) and not from everywhere (lightning) */ flashFrom?: number; /** the picture bends far ahead (G.uBend): a train on its line */ curved?: boolean; /** at this x a train can come apart (scene.userData.apart) */ apart?: number }
 
 /** Which built leaf (tools/hd-props/sets/doors.py) the realistic picture shows for a door finish; the classic picture does not use it. */
 const LEAF: Record<string, string> = { door_office: 'leaf_office', door_steel: 'leaf_steel', door_steel_b: 'leaf_steel_b', painted_metal_grey: 'leaf_metal', painted_metal_grey_b: 'leaf_metal', painted_door: 'leaf_painted', painted_door_b: 'leaf_painted_b', painted_door_c: 'leaf_painted_c', castle_door: 'leaf_castle' };
@@ -84,7 +84,7 @@ export class Grate {
     this.box = dynBox([w / 2, h / 2, 0.03], 'metal', { sight: false, bullet: false, tag: this }); this.box.m.copy(this.group.matrixWorld); this.box.inv.copy(this.box.m).invert();
   }
   /** Slide aside and hang by one corner. */
-  setOpen() { this.open = true; this.box.on = false; const n = new THREE.Vector3(...this.d.n), side = Math.abs(n.y) > 0.5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(n.z, 0, -n.x), s = this.d.flip ? -1 : 1; this.group.position.addScaledVector(side, this.d.size[0] * 0.86 * s).addScaledVector(n, this.d.out ?? 0.03); if (Math.abs(n.y) < 0.5) this.group.rotateZ(0.12 * s); else this.group.rotateZ(0.5 * s); this.group.updateMatrixWorld(true); }
+  setOpen() { this.open = true; this.box.on = false; if (this.d.up) { const h = this.d.size[1] / 2; this.group.position.addScaledVector(tmpD.set(...this.d.n), h).add(tmpD.set(0, h - 0.03, 0)); this.group.rotateX(-Math.PI / 2); this.group.updateMatrixWorld(true); return; } const n = new THREE.Vector3(...this.d.n), side = Math.abs(n.y) > 0.5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(n.z, 0, -n.x), s = this.d.flip ? -1 : 1; this.group.position.addScaledVector(side, this.d.size[0] * 0.86 * s).addScaledVector(n, this.d.out ?? 0.03); if (Math.abs(n.y) < 0.5) this.group.rotateZ(0.12 * s); else this.group.rotateZ(0.5 * s); this.group.updateMatrixWorld(true); }
 }
 
 export class Lamp {

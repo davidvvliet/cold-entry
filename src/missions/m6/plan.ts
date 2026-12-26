@@ -25,13 +25,14 @@ WAYS PAST A COACH, and what makes each tense
   corridor    quick and warm. 0.92 wide: whoever comes towards you cannot be passed. You need a compartment or a WC to step into, in time.
   roof        10 s crouched, 4 s running (heard below). Nobody sees you; only the timetable matters. The gap is the island.
   footboard   along the windows, head below the sill, slow. You can look in. Same timetable, longer way: the most nerve, the best view.
-  crawlspace  over the corridor of 3 and 6. Safe from the tunnel, but sheet metal: you are heard when the train runs quietly.
-  The conductor walks the whole train, 0 to 6 and back, about six minutes. He opens every compartment that is not bolted.
+  air duct    over the corridor of 3 and 6, from end platform to end platform, with openings over the washroom and the last room too. The only way past the guards
+              that asks neither the timetable nor the lookout. Tense: the grille hangs over Dressler's door, he comes out to smoke, and there are 24 seconds.
+  The conductor walks the whole train, 0 to 6 and back, about six minutes. He opens every compartment that is not bolted. While Rehm eats he turns round in the dining car (5).
 
 THE THREE WAYS
   SWAP      01:40-01:50 and 02:02-02:08 he sits in the dining car and the case is in the cloakroom, 2 m behind his bodyguard, who looks round.
             You carry its double (from the hold). Tense: his glances, the half-door that creaks, one tunnel to do it in. If it works nobody ever knows.
-  SLEEP     from about 01:52 he lies in the bedroom of 7. The key of the case chain is on the night table. The chain rattles: do it in a tunnel.
+  SLEEP     from about 01:52 he lies in the bedroom of 7. The key of the case chain is on the night table. The chain rattles: do it in a tunnel, or lay it down link by link, each while he breathes out.
             Tense: the light goes, you hear him breathe, and the tunnel is shorter than you would like.
   UNCOUPLE  in the pocket between 6 and 7: shut both air cocks, part the hose, slack the screw, lift the hook. An open cock when the hose parts
             means both halves brake: alarm. The hose bangs, the screw squeals: work in tunnels, wait between them. Then the coach rolls out
@@ -76,6 +77,7 @@ export const BEND = 420;
 export const COR0 = -1.42, COR1 = -0.5, PART = -0.44, CORZ = -0.96, NAVZ = -1.05, CORTOP = 2.06;
 export const NOSE = -15.4, TAIL = 7 * PITCH + BODY;
 export const X = (i: number, u = 0) => i * PITCH + u;
+/** where coach 7 comes apart from the rest */ export const LOOSE_CUT = X(6, BODY) - 0.001;
 export const P = (i: number, u: number, y: number, z: number): V3 => [X(i, u), y, z];
 /** Which coach is this, and is it a gap (then the coach in front of the gap)? */
 export const where = (x: number) => { const i = Math.floor(x / PITCH), u = x - i * PITCH; return { i, u, gap: u > BODY }; };

@@ -1,6 +1,7 @@
 /** THE WINTER KING's castle from outside: dressings of pale stone on walls of rubble, everything a mason of about 1390 or his heir of 1880 would have put there, with the snow that lies on it. */
 import { Pen, outside, part, stone, top, type House } from '../../world/outside';
 import type { LevelBuilder } from '../../world/builder';
+import { hangers, risers } from '../../world/outside/hangers';
 import type { V2 } from '../../core/mesh';
 import { nz2 } from './kit';
 import { Y1, Y3 } from './castle';
@@ -88,4 +89,8 @@ export function outsides(b: LevelBuilder) {
     for (const s of [-1, 0, 1]) P.bar(B, [s * 0.9, 2.05, -1.15], [s * 0.9, 1.88, 1.2], 0.07, 0.1); P.bar(B, [-1.12, 1.93, 1.13], [1.12, 1.93, 1.13], 0.03, 0.15); top.flue(P, 0.62, -0.55, 2.0, 2.95, { r: 0.055 });
   });
   for (const x of [9.6, 14.5, 19, 23.5, 28]) P.at([x, 0, 0], [0, 0, 0], () => stone.buttressCap(P, S, 0.9, 1.5, 1, 15.6, { snow: true })); for (const z of [-21.8, -26.8]) P.at([-1.4, 0, z], [0, -T, 0], () => stone.buttressCap(P, S, 0.9, 1.3, 6, 15, { snow: true }));
+  // kitchen: the pipes' rods reach the ceiling, and the rack of pans hangs from the vault on two irons, not from the air
+  hangers(b, 6.2, [[14, 5.95, -11.6, 0, 3], [22, 5.95, -11.6, 0, 3]]); for (const x of [14, 22]) risers(b, 6.2, x, 5.95, -11.6, 0); for (const s of [-1, 1]) { for (const q of [-1, 1]) b.outer.tube('suit_black', [[24.6 + q * 0.132, 5.24, -6.4 + s * 0.55], [24.6, 5.55, -6.4 + s * 0.55]], 0.007, { seg: 5 }); b.outer.tube('suit_black', [[24.6, 5.54, -6.4 + s * 0.55], [24.6, 7.62, -6.4 + s * 0.55]], 0.011, { seg: 6 }); b.outer.box('suit_black', [0.14, 0.014, 0.14], [24.6, 7.593, -6.4 + s * 0.55], { skip: 'py' }); }
+  // the two ranges' stove pipes ended below the vault: a bend and a collar into the flue in the east wall
+  for (const z of [-6.68, -4.68]) { b.outer.tube('hull_black', [[26.98, 6.04, z], [26.98, 6.22, z], [27.0, 6.31, z], [27.06, 6.37, z], [27.14, 6.39, z], [27.23, 6.39, z]], 0.09, { seg: 10 }); b.outer.cyl('hull_black', 0.15, 0.15, 0.02, [27.19, 6.39, z], { rot: [0, 0, Math.PI / 2], seg: 14 }); }
 }

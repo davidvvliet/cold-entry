@@ -4,6 +4,7 @@
 // Prints lines for longHolds.ts and longWays.ts. Distances come from a grid of the real triangles, kept in WAYS_CACHE.
 import * as THREE from 'three'; import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Solid, pads, sleeveAt, soup, spread } from './touch'; import { digit, handCapsules, type HandPose } from '../src/weapon/hands'; import { LongModel, longMat } from '../src/weapon/longModel'; import { HOLDS, type Hold } from '../src/weapon/longHolds'; import { WAYS } from '../src/weapon/longWays'; import { alongFrames, fr, inv, mixPose, type Fr, type Key } from '../src/weapon/motion'; import type { GunName } from '../src/weapon/guns';
+import { HIGH } from '../src/weapon/longView';
 const V = THREE.Vector3, Q = THREE.Quaternion, D = Math.PI / 180, R = () => Math.random() * 2 - 1, argv = process.argv.slice(2), opt = (k: string, d: number) => { const i = argv.indexOf(k); return i < 0 ? d : +argv.splice(i, 2)[1]; }, runs = opt('-n', 4), tries = opt('-i', 6000), gun = argv[0] as GunName, CACHE = process.env.WAYS_CACHE ?? '/tmp/ways'; mkdirSync(CACHE, { recursive: true });
 const m = new LongModel(gun, longMat()); m.setLever(1); m.root.updateMatrixWorld(true);
 /** distances on a grid, metres; `o` says where the piece stands now */
@@ -70,7 +71,7 @@ function climb(p0: number[], step: number[], cost: (p: number[]) => number, runs
 }
 const OPEN = [-5, 10, 14, 8, 0, 14, 18, 10, 3, 18, 22, 12, 8, 22, 26, 14, 44, 6, 4, 4].map((x) => x * D);
 interface State { f: Fr; pose: HandPose; s: Scene }
-function state(n: string): State { if (n === 'high' || n === 'low') { const a = state('slap@1up'), f = a.f; return { f: { p: f.p.clone().add(n === 'high' ? new V(-0.012, 0.085, 0.02) : new V(-0.022, -0.05, 0.004)), q: f.q }, pose: a.pose, s: n === 'high' ? a.s : { h: 0, up: 0, mag: true } }; } const [name, at = '0'] = n.split('@'), s: Scene = { h: parseFloat(at), up: +at.endsWith('up'), mag: true }, H = get(name); return { f: shift(H.f, s, name), pose: H.pose, s }; }
+function state(n: string): State { if (n === 'high' || n === 'low') { const a = state('slap@1up'), f = a.f; return { f: { p: f.p.clone().add(n === 'high' ? HIGH : new V(-0.022, -0.05, 0.004)), q: f.q }, pose: a.pose, s: n === 'high' ? a.s : { h: 0, up: 0, mag: true } }; } const [name, at = '0'] = n.split('@'), s: Scene = { h: parseFloat(at), up: +at.endsWith('up'), mag: true }, H = get(name); return { f: shift(H.f, s, name), pose: H.pose, s }; }
 /** `via` places between the two. The pieces stand as at the start; `h2`: the handle is already there on the way */
 /** from rest to rest, as in the game */
 const still = (k: Key[]): Key[] => { const e = k[k.length - 1]; return [[-1, k[0][1], k[0][2]], ...k, [2, e[1], e[2]]]; };

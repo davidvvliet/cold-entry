@@ -25,4 +25,7 @@ export function flight(b: LevelBuilder, x: number, y: number, z: number, dir: nu
   // the ramp for the feet, exactly the one of b.stairs
   const len = Math.hypot(rise, run), th = 0.3, a = Math.atan2(rise, run), M = new Matrix4().makeTranslation(x, y, z).multiply(new Matrix4().makeRotationY(yr)).multiply(new Matrix4().makeTranslation(0, rise / 2 + r * 0.5, -run / 2)).multiply(new Matrix4().makeRotationX(a)).multiply(new Matrix4().makeTranslation(0, -th / 2, 0));
   b.clips.push({ m: M, half: [W, th / 2, len / 2 + 0.12], surface: matInfo(o.mat).surface, sight: true, bullet: true, move: true });
+  // that ramp ends half a step above the landing, a lip the walking grid does not cross: it stops a little sooner, and a thin piece leads onto the landing (as in m4 and m8). Without it no man changes storey
+  const l = b.clips[b.clips.length - 1], k = run - 0.07, e = l.m.elements; l.half[2] -= 0.145; for (const i of [0, 1, 2]) e[12 + i] += e[8 + i] * 0.145;
+  b.clipBox([w, 0.1, 0.26], [x - Math.sin(yr) * k, y + rise - 0.036, z - Math.cos(yr) * k], dir, { surface: l.surface });
 }

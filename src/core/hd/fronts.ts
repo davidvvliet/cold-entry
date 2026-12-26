@@ -9,10 +9,10 @@ export type Rect = [number, number, number, number];
 /** A flat piece of cut stone, `out` before the wall. `under`: something juts out above it, and black runs hang from the `joints` of that; `soot`: dirty from above, as every stone below a ledge; `edge`: rain beats on it and washes it white; `tide`: its foot stands in the water. */
 export interface Face { r: Rect; out: number; is: 'under' | 'edge' | 'tide' | 'soot'; /** where water comes through, u */ joints?: number[] }
 export interface Front {
-  /** the middle of the front at height 0, and the way it looks */ at: V3; yaw: number; w: number; /** where the plaster begins and ends */ foot: number; top: number;
+  /** the middle of the front at height 0, and the way it looks */ at: V3; /** marks somebody painted by hand: the rule keeps away from them. A front with this list also takes part in the draw which walls stay clean */ busy?: Rect[]; /** `at` is its left end instead, and the middle this far to the right */ mid?: number; /** 0 new, 1 forty winters without paint (that is what is meant if it is not given) */ wear?: number; yaw: number; w: number; /** where the plaster begins and ends */ foot: number; top: number;
   /** false: brick or fine stucco. It gets wet, but nothing falls off */ plaster: boolean; /** the wall begins with stone, so no damp foot to be seen */ dry?: boolean;
   /** glass, shutters, doors: never a mark on them, and a fall keeps away */ holes: Rect[]; /** stone that stands out: marks go behind it */ stone: Rect[];
-  /** undersides of sills: middle, height, width */ sills: V3[]; /** undersides of string courses and eaves */ ledges: number[]; /** faces of stone that take marks of their own */ faces?: Face[]; /** where a downpipe stands: damp climbs higher beside it */ pipes?: number[]; /** middle of the door on the water */ door?: number; /** plinth and its cap (classic: one long box each), which the realistic picture lays in blocks: heights, how far they stand out, joints */ plinth?: { y: [number, number, number]; out: [number, number]; w: number; joints: number[] };
+  /** undersides of sills: middle, height, width */ sills: V3[]; /** runs somebody hung there by hand: middle, height, width, length */ hung?: Rect[]; /** undersides of string courses and eaves */ ledges: number[]; /** faces of stone that take marks of their own */ faces?: Face[]; /** where a downpipe stands: damp climbs higher beside it */ pipes?: number[]; /** middle of the door on the water */ door?: number; /** plinth and its cap (classic: one long box each), which the realistic picture lays in blocks: heights, how far they stand out, joints */ plinth?: { y: [number, number, number]; out: [number, number]; w: number; joints: number[] };
 }
 /** The stone round an arch over an opening of half width r (outside), as boxes that stay inside it. */
 export const arched = (u: number, v: number, r: number, rise = 1.15): Rect[] => [0.2, 0.42, 0.62, 0.8, 0.94].map((q, i, a) => { const x = r * Math.sqrt(1 - q * q); return [u - x, v + (i ? a[i - 1] : 0) * r * rise, u + x, v + q * r * rise]; });
@@ -20,7 +20,7 @@ export const arched = (u: number, v: number, r: number, rise = 1.15): Rect[] => 
 /** Fields of the sheet, in points of 2048 for 4 metres: x, y from the top, width, height. */
 const SHEET = 2048, PT = 512, F = { foot: [0, 1344, 2048, 512], tide: [0, 1856, 2048, 192], crust: [0, 576, 768, 256], wash: [768, 576, 512, 256], fall_foot: [0, 832, 1280, 512], fall_cornice: [1280, 0, 768, 576], fall_free: [1280, 576, 768, 768], sill_a: [0, 0, 640, 576], sill_b: [640, 0, 640, 576] } as const;
 type Field = keyof typeof F;
-interface Mark { f: Field; r: Rect; flip: boolean; run?: number }
+interface Mark { f: Field; r: Rect; flip: boolean; run?: number; /** damp comes and goes along the wall, from here in its wave */ phase?: number }
 const hits = (a: Rect, b: Rect, gap = 0) => a[0] < b[2] + gap && a[2] > b[0] - gap && a[1] < b[3] + gap && a[3] > b[1] - gap, IN = 0.012;
 
 /** What is left of a rectangle between the things that stand before it. */
@@ -36,32 +36,38 @@ const area = (l: Rect[]) => l.reduce((s, q) => s + (q[2] - q[0]) * (q[3] - q[1])
 export function marksOf(f: Front, n: number, turn: Record<string, number> = {}): Mark[] {
   let s = (n * 7349 + 1931) % 233280; const R = () => (s = (s * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 5; i++) R();
   const h = f.w / 2, all = [...f.holes, ...f.stone], out: Mark[] = [], falls: { f: Field; r: Rect }[] = [], flip = (k: Field) => (turn[k] = (turn[k] ?? Math.floor(R() * 2)) + 1) % 2 === 0, clip = ([a, b, c, d]: Rect): Rect => [Math.max(a, -h), Math.max(b, f.foot), Math.min(c, h), Math.min(d, f.top)];
-  if (f.plaster) {
+  // every wall has had its own forty years: a third of them stayed clean, on the others damp comes up in places
+  const own = f.busy !== undefined || f.mid !== undefined, clean = own && R() < 0.4 - 0.12 * (f.wear ?? 1), few = clean ? 0.22 : own ? 0.55 + R() * 0.6 : 1, busy = f.busy ?? [], phase = own ? R() * 20 : undefined;
+  if (f.plaster && !clean) {
     // where a fall would show best: much of it to be seen, little of it at an opening, near corners and water, never two alike side by side
     const best = (k: Field, spots: () => [number, number][], like: (u: number, v: number) => number) => {
       const [, , w, t] = F[k], q = 0.86 + R() * 0.3, W = w / PT * q, T = t / PT * q; let top = -1, r: Rect | null = null;
       for (const [u, v] of spots()) { const e: Rect = k === 'fall_foot' ? [u - W / 2, v, u + W / 2, v + T] : k === 'fall_cornice' ? [u - W / 2, v - T, u + W / 2, v] : [u - W / 2, v - T / 2, u + W / 2, v + T / 2], c = clip(e), all0 = W * T, see = area(cut(c, all)) / all0, bad = 1 - area(cut(c, f.holes)) / Math.max(1e-6, area([c]));
-        if (see < 0.42 || bad > (k === 'fall_foot' ? 0.12 : 0.02) || falls.some((p) => hits(p.r, e, 0.5) || (Math.abs(p.r[1] - e[1]) < 0.9 && Math.abs(p.r[0] + p.r[2] - e[0] - e[2]) < 7))) continue; const g = see + like(u, v) + R() * 0.55; if (g > top) { top = g; r = e; } }
+        if (see < 0.42 || busy.some((p) => hits(p, e)) || bad > (k === 'fall_foot' ? 0.12 : 0.02) || falls.some((p) => hits(p.r, e, 0.5) || (Math.abs(p.r[1] - e[1]) < 0.9 && Math.abs(p.r[0] + p.r[2] - e[0] - e[2]) < 7))) continue; const g = see + like(u, v) + R() * 0.55 - (own && falls.some((p) => Math.abs(p.r[0] + p.r[2] - e[0] - e[2]) < 2.6) ? 0.5 : 0) /* not one above the other */; if (g > top) { top = g; r = e; } }
       if (r) { falls.push({ f: k, r }); out.push({ f: k, r, flip: flip(k) }); } return !!r;
     };
-    const across = (step: number) => { const l: number[] = []; for (let u = -h + 0.2; u <= h - 0.2; u += step) l.push(u); return l; }, corner = (u: number) => (Math.abs(u) > h - 1.1 ? 0.16 : 0), big = f.w * (f.top - f.foot) > 105, want = big ? 2 + Math.floor(R() * 2) : 1 + Math.floor(R() * 1.6);
+    const across = (step: number) => { const l: number[] = []; for (let u = -h + 0.2; u <= h - 0.2; u += step) l.push(u); return l; }, corner = (u: number) => (Math.abs(u) > h - 1.1 ? 0.16 : 0), big = f.w * (f.top - f.foot) > 105, want = R() > (f.wear ?? 1) * 1.15 ? 0 : big ? 2 + Math.floor(R() * 2) : 1 + Math.floor(R() * 1.6);
     const foot = () => best('fall_foot', () => across(0.1).map((u) => [u, f.foot]), corner), under = () => best('fall_cornice', () => f.ledges.flatMap((v) => across(0.15).map((u): [number, number] => [u, v])), (u, v) => corner(u) - 0.03 * (v - f.foot)), free = () => best('fall_free', () => { const l: [number, number][] = []; for (let v = f.foot + 0.8; v < f.top - 0.8; v += 0.2) for (const u of across(0.2)) l.push([u, v]); return l; }, (u, v) => corner(u) - 0.03 * (v - f.foot));
     const order = R() < 0.72 ? [foot, under, free, foot] : [free, under, foot, free]; for (const g of order) if (falls.length < want) g();
   }
-  const wet: Rect[] = [], streak = (k: Field, u: number, v: number, w: number, t: number) => { const r: Rect = [u - w / 2, v - t, u + w / 2, v]; if (wet.some((q) => hits(q, r)) || area(cut(clip(r), all)) < 0.3) return; wet.push(r); out.push({ f: k, r, flip: R() < 0.5 }); };
+  const wet: Rect[] = [], streak = (k: Field, u: number, v: number, w: number, t: number) => { const r: Rect = [u - w / 2, v - t, u + w / 2, v]; if (R() > (f.wear ?? 1) * 1.1 * few || busy.some((q) => hits(q, r)) || wet.some((q) => hits(q, r)) || area(cut(clip(r), all)) < 0.3) return; wet.push(r); out.push({ f: k, r, flip: R() < 0.5 }); };
+  for (const [u, y, w, l] of f.hung ?? []) { const v = f.ledges.find((q) => q >= y - 0.05 && q < y + 0.7) ?? y, t = l * (0.6 + R() * 0.3), W = Math.max(w * (0.8 + R() * 0.35), t * 0.62), r: Rect = [u - W / 2, v - t, u + W / 2, v]; wet.push(r); out.push({ f: R() < 0.5 ? 'sill_a' : 'sill_b', r, flip: R() < 0.5 }); }
   for (const [u, v, w] of f.sills) { const p = R(), k: Field = R() < 0.5 ? 'sill_a' : 'sill_b', t = 1.125 * (0.85 + R() * 0.5); if (p < (v > f.foot + 2 ? 0.66 : 0.45)) streak(k, u, v, w - 0.04, t); }
   for (const v of f.ledges) for (let i = 0; i < f.w / 6; i++) if (R() < 0.6) streak(R() < 0.6 ? 'sill_b' : 'sill_a', -h + 0.8 + R() * (f.w - 1.6), v, 1.25 * (0.85 + R() * 0.35), 1.125 * (0.85 + R() * 0.5));
-  if (!f.dry) out.push({ f: 'foot', r: [-h, f.foot, h, f.foot + 1.0 + R() * 0.2], flip: R() < 0.5, run: R() * 4 });
+  if (!f.dry && !clean) out.push({ f: 'foot', r: [-h, f.foot, h, f.foot + (own ? 0.55 + 0.6 * R() * (f.wear ?? 1) : 1.0 + R() * 0.2)], flip: R() < 0.5, run: R() * 4, phase });
   return out;
 }
+
+/** Work in a front's own measure. */
+const stand = (m: MeshBuilder, f: Front, fn: () => void) => m.at(f.at, [0, f.yaw, 0], () => { if (f.mid) m.at([f.mid, 0, 0], [0, 0, 0], fn); else fn(); });
 
 /** All marks of all fronts, as one part of the picture. */
 export function dressFronts(m: MeshBuilder, l: readonly Front[], mat = 'front_marks#blend', proud = 0.008) {
   const turn: Record<string, number> = {}; let n = 0;
-  l.forEach((f, i) => m.at(f.at, [0, f.yaw, 0], () => { const all = [...f.holes, ...f.stone]; for (const q of marksOf(f, i, turn)) {
+  l.forEach((f, i) => stand(m, f, () => { const all = [...f.holes, ...f.stone]; for (const q of marksOf(f, i, turn)) {
     const [x, y, w, h] = F[q.f], e = q.run === undefined ? 1.5 : 0, [a, b, c, d] = q.r, U = (u: number) => { if (q.run !== undefined) return (q.flip ? -1 : 1) * (u - a) * PT / SHEET + q.run / 4; const t = (u - a) / (c - a); return (x + e + (q.flip ? 1 - t : t) * (w - 2 * e)) / SHEET; }, V = (v: number) => 1 - (y + h - 1.5 - (v - b) / (d - b) * (h - 3)) / SHEET;
     if (q.run !== undefined) { // damp climbs higher at corners and beside a downpipe, in a long soft rise
-      const near = (u: number, c: number, far: number) => { const t = Math.max(0, 1 - Math.abs(u - c) / far); return t * t * (3 - 2 * t); }, hi = (u: number) => (d - b) * (1 + 0.24 * near(u, -f.w / 2, 1.7) + 0.24 * near(u, f.w / 2, 1.7) + (f.pipes ?? []).reduce((s, c) => s + 0.16 * near(u, c, 1.1), 0)), n0 = Math.ceil(f.w / 0.45);
+      const near = (u: number, c: number, far: number) => { const t = Math.max(0, 1 - Math.abs(u - c) / far); return t * t * (3 - 2 * t); }, hi = (u: number) => (d - b) * (1 + 0.24 * near(u, -f.w / 2, 1.7) + 0.24 * near(u, f.w / 2, 1.7) + (f.pipes ?? []).reduce((s, c) => s + 0.16 * near(u, c, 1.1), 0)) * (q.phase === undefined ? 1 : Math.max(0.02, Math.min(1, 0.52 + 0.62 * Math.sin(u / 2.3 + q.phase) + 0.3 * Math.sin(u / 0.83 + q.phase * 2.7)))), n0 = Math.ceil(f.w / 0.45);
       for (let i = 0; i < n0; i++) { const p0 = -f.w / 2 + f.w * i / n0, p1 = p0 + f.w / n0; for (const [u0, v0, u1, v1] of cut([p0, b, p1, b + Math.max(hi(p0), hi(p1))], all)) { const y0 = [Math.min(v0, b + hi(u0)), Math.min(v0, b + hi(u1))], y1 = [Math.min(v1, b + hi(u0)), Math.min(v1, b + hi(u1))]; if (Math.max(y1[0] - y0[0], y1[1] - y0[1]) < 1e-3) continue; const W = (u: number, v: number) => 1 - (y + h - 1.5 - (v - b) / hi(u) * (h - 3)) / SHEET; MeshBuilder.prototype.quad.call(m, mat, [u0, y0[0], proud], [u1, y0[1], proud], [u1, y1[1], proud], [u0, y1[0], proud], { uv: [[U(u0), W(u0, y0[0])], [U(u1), W(u1, y0[1])], [U(u1), W(u1, y1[1])], [U(u0), W(u0, y1[0])]], tess: 99 }); n++; } }
       continue;
     }
@@ -75,7 +81,7 @@ export function dressFronts(m: MeshBuilder, l: readonly Front[], mat = 'front_ma
  */
 export function dressStone(m: MeshBuilder, l: readonly Front[], mat = 'front_marks#blend', proud = 0.005) {
   let s = 4711, n = 0, turn = 0; const R = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-  for (const f of l) m.at(f.at, [0, f.yaw, 0], () => { for (const q of f.faces ?? []) {
+  for (const f of l) stand(m, f, () => { for (const q of f.faces ?? []) {
     const [a, b, c, d] = q.r, W = c - a, H = d - b;
     if (q.is === 'tide') { const g = R() * 4; for (const p of cut([a, b, c, b + 0.375 * (0.9 + R() * 0.25)], [])) stoneMark(m, 'tide', [[p[0], p[1]], [p[2], p[1]], [p[2], p[3]], [p[0], p[3]]], q.out + proud, g, false, mat); n++; continue; }
     if (q.is === 'under') { for (const u of q.joints ?? []) if (R() < 0.55) { drip(m, u + (R() - 0.5) * 0.05, () => d, H, q.out + proud, turn++ * 3 + Math.floor(R() * 2), 0.8 + R() * 0.4, R() < 0.5, mat); n++; } continue; }

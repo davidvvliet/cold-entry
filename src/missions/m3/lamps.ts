@@ -34,6 +34,9 @@ export function lamps(b: LevelBuilder) {
   // ---- outside. Two police masts across the road throw the window shapes; the moon and the sky do the roof
   const flood = (id: string, x: number, y: number, z: number, to: V3, power: number, angle: number, group = 'police', real = 1) => b.light({ id, real, type: 'spot', pos: [x, y, z], dir: [to[0] - x, to[1] - y, to[2] - z], angle, color: [0.82, 0.92, 1], power, radius: 0.16, range: 60, breakable: false, group });
   flood('mast1', 9.5, 8.2, 33.6, [5, 1.2, 14], 250, 24, 'police', 0.75); flood('mast2', 21.0, 8.4, 33.6, [23.5, 4.6, 16], 210, 26, 'police', 0.75);
+  // the second head of the west mast stands on the front door: police light the way out first, and porch and balcony throw their own shadow. One head on each mast spills down on the street, tilted so that the terrace behind it gets no hot spot
+  flood('door', 9.7, 8.2, 33.6, [15.5, 1.6, 22], 150, 14, 'police', 0.75);
+  for (const [i, x] of [9.5, 21].entries()) flood('spill' + i, x, 8.1, 33.6, [x, 0, 30.3], 30, 38, 'police', 0.75);
   flood('white', 15.5, 2.6, 31, [15.5, 1.4, 14], 520, 18, 'white').on = false;
   b.light({ id: 'moon', type: 'sun', pos: [0, 0, 0], dir: [0.45, -0.8, 0.42], color: [0.5, 0.62, 0.9], power: 0.09, breakable: false, group: 'police' });
   // the helicopter's lamp: an animated layer that comes and goes with it
@@ -43,10 +46,10 @@ export function lamps(b: LevelBuilder) {
   flood('up1', 9, 0.6, 27, [10, 9.8, 21.6], 60, 44, 'police', 0.35); flood('up2', 22, 0.6, 27, [21, 9.8, 21.6], 60, 44, 'police', 0.35);
   // stray light in the ways nobody was meant to use
   const leak = (x: number, y: number, z: number, p: number, c: V3 = [0.5, 0.62, 0.85]) => b.light({ pos: [x, y, z], color: c, power: p, radius: 0.1, breakable: false, group: 'leak', range: 5 });
-  leak(16.65, 8.75, 6.65, 0.35); leak(FLUE.high, 9.95, 4.2, 0.22); leak(FLUE.high, 7.0, FLUE.z, 0.12); leak(FLUE.low - 0.1, 1.65, 3.85, 0.1, [0.9, 0.6, 0.35]); /* the air brick of the visa office */ leak(FLUE.low, -2.4, 3.9, 0.12, [0.9, 0.5, 0.25]); /* round the ash door */ leak(24.2, DUCT_Y, FLUE.z, 0.14); leak(16.7, 1.4, 0.3, 0.12); leak(23, 6.4, 12, 0.1, [1, 0.6, 0.35]);
+  leak(16.65, 8.75, 6.65, 0.7); /* slipped slates: one more over each arm of the loft */ leak(8.2, 8.35, 6.65, 0.35); leak(10.42, 8.35, 17.6, 0.35); leak(FLUE.high, 9.95, 4.2, 0.9); leak(FLUE.high, 7.0, FLUE.z, 0.5); leak(FLUE.low, 4.6, FLUE.z, 0.3); leak(FLUE.low - 0.1, 1.65, 3.85, 0.1, [0.9, 0.6, 0.35]); /* the air brick of the visa office */ leak(FLUE.low, -2.4, 3.9, 0.12, [0.9, 0.5, 0.25]); /* round the ash door */ leak(24.2, DUCT_Y, FLUE.z, 0.14); leak(16.7, 1.4, 0.3, 0.12); leak(23, 6.4, 12, 0.22, [1, 0.6, 0.35]); /* the coal grating over the larder */ leak(10.6, B + 2.3, 1.7, 0.3);
   // night sky between the piers of the flue's mouth: a pale line down the wall with the irons; and the moon once more on the stack alone, so that its west edge stands out from the roof
-  b.light({ id: 'mouth', type: 'spot', pos: [FLUE.high - 0.36, FLUE.top + 0.12, FLUE.z - 0.3], dir: [0.17, -1, 0.05], angle: 9, color: [0.55, 0.68, 0.95], power: 3.2, radius: 0.04, range: 9, breakable: false, group: 'leak' });
-  b.light({ id: 'edge', type: 'spot', pos: [15.5, 19.5, -5.5], dir: [9.9, -9.2, 9.1], angle: 9, color: [0.5, 0.62, 0.9], power: 95, radius: 0.1, range: 26, breakable: false, group: 'police' });
+  b.light({ id: 'mouth', type: 'spot', pos: [FLUE.high - 0.36, FLUE.top + 0.12, FLUE.z - 0.3], dir: [0.17, -1, 0.05], angle: 9, color: [0.55, 0.68, 0.95], power: 7, radius: 0.04, range: 9, breakable: false, group: 'leak' });
+  b.light({ id: 'edge', type: 'spot', pos: [15.5, 19.5, -5.5], dir: [9.9, -9.2, 9.1], angle: 9, color: [0.5, 0.62, 0.9], power: 140, radius: 0.1, range: 26, breakable: false, group: 'police' });
   // ---- battery circuit
   const red = (id: string, x: number, y: number, z: number, yaw: number, p = 3) => b.lamp('emergency', x, y, z, { id, yaw, power: p, on: false, group: 'red', po: { uk: true } });
   red('r_hall', 12.02, 3.1, 16.8, 90, 4.5); red('r_land', 17.2, F + 2.1, 9.02, 0, 3.6); red('r_gal', 18.98, F + 1.9, 15.2, -90, 2.8); red('r_chan', 20.42, 2.2, 11.4, 90, 2.4); red('r_visa', 26.18, 2.2, 8.6, -90, 2.4);

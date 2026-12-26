@@ -56,7 +56,7 @@ export function signs(g: Game) {
     const m = psMaterial({ tex: s.pic ?? tex, light: 'dynamic', color: s.tone }), o = new THREE.Group(); o.add(new THREE.Mesh(geo, m)); o.position.set(...s.at); o.rotation.y = s.yaw * Math.PI / 180; o.name = 'sign'; o.userData.mats = [m]; L.scene.add(o); mine.push(o); L.lightObj(o, s.lit ? new THREE.Vector3(...s.lit) : new THREE.Vector3(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)).multiplyScalar(0.35).add(o.position));
   }
   // two overalls on a rail beside the lockers: blue cloth, empty, on hangers
-  const fn = (b: MeshBuilder) => { b.box('castle_wood_b', [0.9, 0.09, 0.022], [0, 1.78, 0.011], { tess: 9 }); for (const [x, turn] of [[-0.22, 0.1], [0.23, -0.16]]) overall(b, x, turn); }, b = new MeshBuilder(); fn(b); const o = toDynamic(b, fn); o.position.set(-14.4, C, -16.75); o.rotation.y = Math.PI / 2; L.scene.add(o); L.lightObj(o, new THREE.Vector3(-13.9, C + 1.2, -16.75));
+  const fn = (b: MeshBuilder) => { b.box('castle_wood_b', [0.9, 0.09, 0.022], [0, 1.78, 0.011], { tess: 9 }); for (const [x, turn] of [[-0.22, 0.1], [0.23, -0.16]]) overall(b, x, turn); }, b = new MeshBuilder(); fn(b); const o = toDynamic(b, fn); o.userData.prop = { name: 'op_overalls' }; o.position.set(-14.4, C, -16.75); o.rotation.y = Math.PI / 2; L.scene.add(o); L.lightObj(o, new THREE.Vector3(-13.9, C + 1.2, -16.75));
   g.every(0.1, () => { const p = g.player.pos, q = g.cam.position; for (const m of [...mine, o]) m.visible = Math.min(m.position.distanceToSquared(p), m.position.distanceToSquared(q)) < 400; }, 0);
 }
 

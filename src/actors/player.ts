@@ -16,7 +16,7 @@ export class Player {
   crouchT = 0; prevCrouch = 0; lean = 0; prevLean = 0; grounded = true; surface: Surface = 'concrete'; inVent = false; speed = 0; eyeLag = 0; prevEyeLag = 0; private lagV = 0;
   dist = 0; foot = 0; events: PlayerEvent[] = []; hp = 1; hurtT = 0; dead = false; still = 0;
   /** Pulling himself up: from, the top of the edge, and through a window also the floor behind it. */
-  mantle: { from: THREE.Vector3; to: THREE.Vector3; over?: THREE.Vector3 | null; t: number; dur: number; low?: number; /** missing: moved by a script, up a ladder, and he stands still at the end */ slope?: number } | null = null; mustCrouch = false; private onSill = false; private easy = 0;
+  mantle: { from: THREE.Vector3; to: THREE.Vector3; over?: THREE.Vector3 | null; t: number; dur: number; low?: number; /** missing: moved by a script, up a ladder, and he stands still at the end */ slope?: number; /** share of the way per whole duration he already has when it begins: no stop before a swing */ enter?: number } | null = null; mustCrouch = false; private onSill = false; private easy = 0;
   private air = 0;
   /** Hanging on rungs. `key`: the direction kept while W stays down after he stepped on, 0 until he lets go of the key once: on stepping on, and at a way out. */
   hang: { c: ClimbDef; y: number; v: number; key: 0 | -1 | null; way: number; /** which way the stick was pushed when `key` was set */ was: number } | null = null; private off = false; private rung = 0;
@@ -42,8 +42,8 @@ export class Player {
   step(dt: number, m: MoveCmd): void {
     const ph = this.level.physics; this.prev.copy(this.pos); this.prevCrouch = this.crouchT; this.prevLean = this.lean; this.prevEyeLag = this.eyeLag;
     if (this.dead) return this.deadStep(dt);
-    if (this.mantle) return this.climb(dt);
-    if (this.hang || this.grab(m)) return this.rungs(dt, m);
+    if (this.mantle) { this.reach(m); return this.climb(dt); }
+    this.reach(m); if (this.hang || this.grab(m)) return this.mantle ? this.climb(dt) : this.rungs(dt, m);
     // stance
     const want = m.crouch || this.mustCrouch; let c = this.crouchT + (want ? 1 : -1) * dt * (want ? 6.5 : this.easy > 0 ? 2.4 : 5); c = Math.max(0, Math.min(1, c)); this.easy -= dt;
     // off a window sill: he straightens up once he is down, not with his head in the lintel
@@ -87,6 +87,13 @@ export class Player {
     if (g) { this.dist += d; const stride = this.inVent ? 0.62 : this.crouchT > 0.5 ? 0.68 : m.walk ? 0.78 : 1.28 + this.speed * 0.06; if (this.dist > stride) { this.dist = 0; this.foot ^= 1; const soft = m.walk || this.crouchT > 0.5; this.events.push({ type: 'step', surface: this.surface, soft, vent: this.inVent, loud: (this.inVent ? (m.walk ? 1.2 : 3.6) : m.walk ? (this.crouchT > 0.5 ? 0.6 : 1.3) : this.crouchT > 0.5 ? 2.4 : 9) * (this.inVent ? 1 : NOISE[this.surface] ?? 1) }); } }
     if (this.hurtT > 0) { this.hurtT -= dt; if (this.hurtT <= 0) this.hp = 1; }
   }
+  /** The iron he takes hold of to swing across a shaft: the hand is on its way before he reaches the edge, closes round it as he lets go of the floor, and leaves it when he stands on the far side. */
+  iron: { at: THREE.Vector3; side: 1 | -1; /** the hand is closed */ held: boolean } | null = null;
+  private reach(m: MoveCmd) {
+    const p = this.pos, hx = -Math.sin(this.yaw), hz = -Math.cos(this.yaw); if (this.mantle) { if (this.iron && Math.hypot(this.iron.at.x - p.x, this.iron.at.z - p.z) > 0.85) this.iron = null; return; } this.iron = null; if (this.hang || !this.grounded || m.f <= 0.1 || this.pitch <= -0.3 || this.speed < 0.3) return;
+    for (const c of this.level.b.climbs) { if (!c.cross || !c.irons) continue; const y0 = c.path[0][1]; if (p.y < y0 || p.y > c.path[c.path.length - 1][1] + 0.3) continue; const q = railAt(c, p.y), dx = q[0] - p.x, dz = q[2] - p.z, on = dx * hx + dz * hz; if (on < 0.3 || on > 0.5 + this.speed * 0.4 || Math.hypot(dx - hx * on, dz - hz * on) > 0.4) continue;
+      if (!c.exits.some((e) => Math.abs(e.at - p.y) < 0.4 && (e.to[0] - p.x) * hx + (e.to[2] - p.z) * hz > on + 0.4)) continue; const [a, s, far] = c.irons, y = y0 + a + Math.round((p.y + 0.66 - y0 - a) / s) * s; this.iron = { at: new THREE.Vector3(q[0] + c.n[0] * far, y, q[2] + c.n[1] * far), side: -hz * c.n[0] + hx * c.n[1] > 0 ? 1 : -1, held: false }; return; }
+  }
   /** Does he get hold of rungs? In the air always, on his feet only when he walks towards them. */
   private grab(m: MoveCmd): boolean {
     const all = this.level.b.climbs; if (!all.length) return false; if (m.f <= 0.1) this.off = false;
@@ -96,6 +103,10 @@ export class Player {
       // after loading he counts as standing, though he hangs in a shaft: upright in the bend, one tick of collision would push him through the wall
       const stands = this.grounded && !!this.level.physics.floor(p, 0.25, 0.4);
       if (stands && (this.off || m.f <= 0.1 || d > 0.42 || p.y > hi - 0.4 || -Math.sin(this.yaw) * c.n[0] - Math.cos(this.yaw) * c.n[1] < 0.55)) continue;
+      if (c.cross && !stands && m.f > 0.1 && this.pitch > -0.3 /* who lowers his eyes to the hole wants to look or to climb down, not to swing */) for (const e of c.exits) {
+        const dx = e.to[0] - p.x, dz = e.to[2] - p.z, D = Math.hypot(dx, dz); if (Math.abs(e.at - p.y) > 0.4 || D < 0.6 || D > 2 || (-Math.sin(this.yaw) * dx - Math.cos(this.yaw) * dz) / D < 0.72) continue;
+        const dur = 0.3 + D * 0.36, pace = Math.max(0, Math.min(2, (this.vel.x * dx + this.vel.z * dz) / D)); this.mantle = { from: p.clone(), to: new THREE.Vector3(e.to[0], e.to[1] + 0.01, e.to[2]), over: null, t: 0, dur, low: this.crouchT, slope: Math.min(2.6, EXIT * dur / D), enter: pace * dur / D }; if (this.iron) this.iron.held = true; this.vel.set(0, 0, 0); this.grounded = true; this.air = 0; this.events.push({ type: 'step', surface: c.surface ?? 'metal', soft: true, vent: false, loud: m.walk ? 0.9 : 2.2 }); return true;
+      }
       const fell = Math.max(-2.2, Math.min(0.8, this.vel.y)); this.hang = { c, y: Math.max(lo, Math.min(hi, p.y)), v: this.grounded ? 0 : fell, key: stands || m.f <= 0.1 ? null : p.y > hi - 0.6 ? -1 : 0, way: c.exits.findIndex((e) => Math.abs(e.at - p.y) < 0.5), was: Math.sign(m.f) }; this.rung = 0; this.off = true; return true;
     }
     return false;
@@ -119,7 +130,7 @@ export class Player {
     h.v += (v - h.v) * Math.min(1, dt * (want ? 9 : 13)); const y0 = h.y; h.y = Math.max(lo, Math.min(hi, h.y + h.v * dt * (1 - 0.16 * Math.cos((h.y - lo) / RUNG * Math.PI))));
     if (h.way >= 0 && Math.abs(c.exits[h.way].at - h.y) > 0.4) h.way = -1;
     if (want && Math.abs(end - h.y) < 0.012) { const i = c.exits.findIndex((e) => e.at === end); if (i >= 0 && i !== h.way) { h.way = i; h.y = end; h.v = 0; h.key = 0; h.was = Math.sign(m.f); } }
-    const q = railAt(c, h.y), k = 1 - Math.exp(-dt * 9), sway = Math.sin((h.y - lo) / RUNG * Math.PI) * 0.014; q[0] -= c.n[1] * sway; q[2] += c.n[0] * sway; this.pos.set(this.pos.x + (q[0] - this.pos.x) * k, h.y, this.pos.z + (q[2] - this.pos.z) * k); this.vel.set(0, 0, 0); this.grounded = true; this.air = 0;
+    const q = railAt(c, h.y + (c.tight ? 0.45 : 0)) /* in a shaft that bends the middle of the body keeps to the middle of it: with the feet there, the eyes were through the wall */, k = 1 - Math.exp(-dt * 9), sway = Math.sin((h.y - lo) / RUNG * Math.PI) * 0.014; q[0] -= c.n[1] * sway; q[2] += c.n[0] * sway; this.pos.set(this.pos.x + (q[0] - this.pos.x) * k, h.y, this.pos.z + (q[2] - this.pos.z) * k); this.vel.set(0, 0, 0); this.grounded = true; this.air = 0;
     const low = c.tight || m.crouch || this.mustCrouch ? 1 : 0; this.crouchT += Math.max(-dt * 3, Math.min(dt * 5, low - this.crouchT)); const o = Math.abs(h.y - y0); this.speed += (o / dt - this.speed) * Math.min(1, dt * 14); this.still = this.speed < 0.15 ? this.still + dt : 0;
     this.rung += o; if (this.rung > RUNG * 2) { this.rung = 0; this.surface = c.surface ?? 'metal'; this.foot ^= 1; this.events.push({ type: 'step', surface: this.surface, soft: true, vent: false, loud: m.walk ? 0.9 : 2.2 }); }
     if (this.hurtT > 0) { this.hurtT -= dt; if (this.hurtT <= 0) this.hp = 1; }
@@ -153,13 +164,13 @@ export class Player {
   }
   /** One movement: the arms take the weight, up, forward and, through a window, down on the other side. Every part starts and ends softly. */
   private climb(dt: number) {
-    const q = this.mantle!; q.t = Math.min(1, q.t + dt / q.dur); const t = q.t;
+    const q = this.mantle!, late = Math.max(0, q.t + dt / q.dur - 1) * q.dur; q.t = Math.min(1, q.t + dt / q.dur); const t = q.t;
     if (q.slope === undefined) { const u = sm(Math.min(1, t * 1.7)), f = sm(Math.max(0, (t - 0.38) / 0.62)); this.crouchT = Math.min(1, this.crouchT + dt * 5); this.pos.set(q.from.x + (q.to.x - q.from.x) * f, q.from.y + (q.to.y - q.from.y) * u, q.from.z + (q.to.z - q.from.z) * f); this.vel.set(0, 0, 0); if (t >= 1) { this.mantle = null; this.grounded = true; } return; }
-    const low = q.low ?? 0, up = ease((t + 0.02) / (q.over ? 0.46 : 0.62)), x = Math.max(0, (t - 1 + FORE) / FORE), fore = x * x * (3 - 2 * x) + q.slope * (x * x * x - x * x), l1 = Math.hypot(q.to.x - q.from.x, q.to.z - q.from.z), l2 = q.over ? Math.hypot(q.over.x - q.to.x, q.over.z - q.to.z) : 0, s = fore * (l1 + l2);
+    const low = q.low ?? 0, up = ease((t + 0.02) / (q.over ? 0.46 : 0.62)), x = q.enter !== undefined ? t : Math.max(0, (t - 1 + FORE) / FORE), fore = x * x * (3 - 2 * x) + q.slope * (x * x * x - x * x) + (q.enter ?? 0) * (x * x * x - 2 * x * x + x), l1 = Math.hypot(q.to.x - q.from.x, q.to.z - q.from.z), l2 = q.over ? Math.hypot(q.over.x - q.to.x, q.over.z - q.to.z) : 0, s = fore * (l1 + l2);
     if (s <= l1 || !q.over) this.pos.copy(q.from).lerp(q.to, l1 > 1e-4 ? Math.min(1, s / l1) : 1); else this.pos.copy(q.to).lerp(q.over, (s - l1) / l2);
     const down = q.over ? ease((t - 0.56) / 0.44) : 0; this.pos.y = q.from.y + (q.to.y - q.from.y) * up + (q.over ? (q.over.y - q.to.y) * down : 0);
     this.crouchT = low + (1 - low) * ease((t + 0.06) / (q.over ? 0.44 : 0.56)); if (q.over) this.crouchT -= 0.5 * ease((t - 0.6) / 0.4); this.vel.set(0, 0, 0); this.lean *= Math.max(0, 1 - dt * 10);
-    if (t < 1) return; const e = q.over ?? q.to, k = EXIT / Math.max(0.01, Math.hypot(e.x - q.from.x, e.z - q.from.z)); this.vel.set((e.x - q.from.x) * k, 0, (e.z - q.from.z) * k); this.mantle = null; this.grounded = true; this.easy = 0.45;
+    if (t < 1) return; const e = q.over ?? q.to, k = EXIT / Math.max(0.01, Math.hypot(e.x - q.from.x, e.z - q.from.z)); this.vel.set((e.x - q.from.x) * k, 0, (e.z - q.from.z) * k); if (q.enter !== undefined) this.pos.addScaledVector(this.vel, late); /* the rest of this tick: else one short step at the end */ this.mantle = null; this.grounded = true; this.easy = 0.45;
     if (q.over) { this.onSill = false; const f = this.level.physics.floor(this.pos, 0.35, 0.4); if (f) this.surface = f.surface; this.events.push({ type: 'land', speed: 2.8, surface: this.surface }); }
   }
   /** 0 to 1 and back while climbing, for the camera. */

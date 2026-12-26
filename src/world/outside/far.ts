@@ -23,7 +23,7 @@ export function tower(P: Pen, t: TowerSpec): Box {
   for (const sd of (t.sides ?? 'nsew') as Iterable<Side>) {
     const f = frame(b, sd), L = f.L, m = Math.max(2, Math.round(L / (t.bay ?? (flats ? 3.3 : 1.6)))), w = L / m, side = 'nsew'.indexOf(sd), rnd = (i: number, k: number) => P.h(i * 1.37 + t.seed * 5.1 + side * 11, k * 2.11 + t.seed), blank = flats && L < Math.max(t.w, t.d) - 1, u = (k: number, v: number) => L * k / m + v;
     P.at(f.pos, f.rot, () => {
-      const q = (M: Mat, x0: number, x1: number, y0: number, y1: number, zz: number, tint = 1) => P.quad(M, [x0, y0, zz], [x1, y0, zz], [x1, y1, zz], [x0, y1, zz], { own: true, tint, flat: true });
+      const q = (M: Mat, x0: number, x1: number, y0: number, y1: number, zz: number, tint = 1) => { if (!P.fine && zz < 0.1) zz *= 3.5; /* a hundred metres off classic cannot tell 3 cm of depth: lit windows broke into splinters */ P.quad(M, [x0, y0, zz], [x1, y0, zz], [x1, y1, zz], [x0, y1, zz], { own: true, tint, flat: true }); };
       P.quad(blank ? F : G, [0, 0, 0], [L, 0, 0], [L, H, 0], [0, H, 0]);
       if (blank) { // gable of a slab: joints of its panels and one strip of bathroom windows
         for (let k = 1; k < n; k++) { q(BLACK, 0, L, k * h - 0.04, k * h + 0.04, 0.03); q(rnd(k, 3) < odds * 1.4 ? HOME[Math.floor(rnd(k, 9) * 5)] : dim('glass_dark', g * 0.4), L / 2 - 0.45, L / 2 + 0.45, k * h + 1.0, k * h + 1.9, 0.05); } for (const v of [L / 3, L * 2 / 3]) q(BLACK, v - 0.03, v + 0.03, 0, H, 0.03); return;
@@ -38,8 +38,10 @@ export function tower(P: Pen, t: TowerSpec): Box {
             if (P.fine) { q(dim('plastic_white', g), u(i, mid - 0.04), u(i, mid + 0.04), y0, y1, 0.07); if (c > 0.6) q('curtain_net#glow0.12', u(i, v), u(i, v + 0.5), y0, y1, 0.06); }
           } else if (y < (t.lobby ?? 0)) { if (r < 0.12) q('wallpaper_cream#glow0.5', u(i, 0.06), u(i, w - 0.06), y + 0.1, y1, 0.32); else q(dim('glass_dark', g * 0.2), u(i, 0), u(i, w), y, y + h, 0.31, 0.5);
           } else if (full || r < odds) {
-            const d = full ? 0.28 * c : rnd(Math.floor(i / 3) + 90, k * 1.7); /* three bays are one firm and have the same lamps */ q((t.light === 'warm' ? WARM : t.light === 'cold' ? COLD : OFFICE)[Math.floor(d * (t.light ? 3 : OFFICE.length))], u(i, 0.06), u(i, w - 0.06), curtain ? y + 0.42 : y0, y1, 0.03, 0.7 + 0.4 * c);
-            if (P.fine) { q(t.light === 'warm' ? 'plastic_cream#glow1.0' : 'lamp_panel_on#glow1.1', u(i, w * 0.2), u(i, w * 0.8), y1 - 0.32, y1 - 0.2, 0.045); if (c > 0.45) q(BLACK, u(i, w * 0.15), u(i, w * (0.35 + 0.3 * c)), y0, y0 + 0.5 + 0.5 * c, 0.045); }
+            const d = full ? 0.28 * c : rnd(Math.floor(i / 3) + 90, k * 1.7) /* three bays are one firm and have the same lamps */, M = (t.light === 'warm' ? WARM : t.light === 'cold' ? COLD : OFFICE)[Math.floor(d * (t.light ? 3 : OFFICE.length))], y2 = curtain ? y + 0.42 : y0, x0 = u(i, 0.06), x1 = u(i, w - 0.06), o = rnd(i * 2.3 + 7, k * 1.3 + 5);
+            // what one sees of a room at night: mostly the light of a corridor through an open door; some are lit, and then the lamp's line shows under the ceiling, and desks stand dark before the wall; here and there a blind is down
+            if (!full && o < 0.5) q(M, x0, x1, y2, y1, 0.03, 0.16 + 0.2 * c); else if (o < 0.62) { q(M, x0, x1, y2, y1, 0.03, 0.42); if (P.fine) for (let j = 1; j < 6; j++) q(BLACK, x0, x1, y2 + (y1 - y2) * j / 6 - 0.012, y2 + (y1 - y2) * j / 6 + 0.012, 0.045, 0.5); }
+            else { q(M, x0, x1, y2, y1, 0.03, 0.55 + 0.3 * c); if (P.fine) { q(M, x0, x1, y1 - 0.42, y1, 0.04, 0.38); q(t.light === 'warm' ? 'plastic_cream#glow1.0' : 'lamp_panel_on#glow1.1', x0 + w * 0.12, x1 - w * 0.12, y1 - 0.4, y1 - 0.33, 0.045); q(BLACK, x0, x1, y2, y2 + 0.16 + 0.22 * rnd(i, k + 3), 0.045); } }
           }
         }
         if (flats) for (let i = t.seed & 1; i < m; i += 2) { // balconies: slab, coloured panel, its unlit inside, washing
@@ -55,7 +57,7 @@ export function tower(P: Pen, t: TowerSpec): Box {
 /** Kerb, lift house or cooling plant, water tank, aerials, mast, red lamps. */
 function roofOf(P: Pen, t: TowerSpec, b: Box, F: Mat, g: number) {
   const [x, z] = t.at, R = dim('concrete_wall_c', g), S = dim('hull_black', g * 0.4), Y = t.y1, H = Y - t.y0, k = P.h(t.seed, 3), flat = (M: Mat, x0: number, z1: number, w: number, d: number, y: number) => P.at([x0, y, z1], [-Math.PI / 2, 0, 0], () => P.quad(M, [0, 0, 0], [w, 0, 0], [w, d, 0], [0, d, 0]));
-  flat(dim('asphalt', g * 0.6), b[0], b[5], b[3] - b[0], b[5] - b[2], Y + 0.1); around(P, b, (L) => P.block(F, 0, L, H - 0.2, H + 0.9, -0.3, 0.32, { skip: 'lr', ch: 0 }));
+  flat(dim('asphalt', g * 0.6), b[0], b[5], b[3] - b[0], b[5] - b[2], Y + 0.1); around(P, b, (L) => { P.block(F, 0, L, H - 0.2, H + 0.9, -0.3, 0.32, { skip: 'lr', ch: 0 }); /* its inner face, seen across the roof from higher up */ P.quad(F, [L - 0.3, H, -0.3], [0.3, H, -0.3], [0.3, H + 0.9, -0.3], [L - 0.3, H + 0.9, -0.3], { flat: true, tint: 0.55 }); });
   if (t.plant !== 'none') {
     const pw = t.w * (0.34 + 0.2 * k), pd = Math.min(t.d * 0.6, 9), px = x + (k - 0.5) * t.w * 0.3, ph = 3 + 2.4 * k, B: Box = [px - pw / 2, Y, z - pd / 2, px + pw / 2, Y + ph, z + pd / 2], T = Y + ph, flats = t.kind === 'flats';
     around(P, B, (L) => {

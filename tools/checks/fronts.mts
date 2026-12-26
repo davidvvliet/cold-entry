@@ -1,0 +1,18 @@
+// Does everything he stands on show its front? From the eye height of every place one can walk on, straight down: what the eye meets first must be drawn from above. A floor that is upside down is not drawn at all, and one looks through it.
+import { isAlphaName } from '../../src/core/alpha'; import type { Find, Ground } from './limits.mts';
+export default function fronts(g: Ground): Find[] {
+  const b = g.b, nav = g.nav, col = new Map<string, { m: string; t: number[] }[]>(), at = new Map<string, number[]>(), S = 1;
+  for (let n = 0; n < nav.x.length; n++) { const k = `${Math.floor((nav.x[n] + 0.013) / S)},${Math.floor((nav.z[n] + 0.017) / S)}`, l = at.get(k); if (l) l.push(n); else at.set(k, [n]); }
+  const put = (m: string, t: number[]) => { const x = [t[0], t[3], t[6]], z = [t[2], t[5], t[8]], up = (z[1] - z[0]) * (x[2] - x[0]) - (x[1] - x[0]) * (z[2] - z[0]); if (Math.abs(up) < 1e-7) return; for (let i = Math.floor(Math.min(...x) / S); i <= Math.floor(Math.max(...x) / S); i++) for (let k = Math.floor(Math.min(...z) / S); k <= Math.floor(Math.max(...z) / S); k++) { const key = `${i},${k}`; if (!at.has(key)) continue; const l = col.get(key); if (l) l.push({ m, t: [...t, up] }); else col.set(key, [{ m, t: [...t, up] }]); } };
+  for (const mb of [b.detail, b.noshadow, b.outer, b.outerFlat]) for (const [k, p] of mb.parts) { if (/#blend|#add|#two/.test(k)) continue; const idx = mb === b.detail || mb === b.noshadow ? b.seen(mb === b.noshadow, k, p.idx) : p.idx; for (let i = 0; i < idx.length; i += 3) put(k, [0, 1, 2].flatMap((j) => p.pos.slice(idx[i + j] * 3, idx[i + j] * 3 + 3))); }
+  for (const f of b.faces) { put(f.mat, [...f.a, ...f.b, ...f.c]); put(f.mat, [...f.a, ...f.c, ...f.d]); }
+  const hits: { m: string; n: number; h: number }[] = [];
+  for (const [k, l] of at) for (const n of l) {
+    const x = nav.x[n] + 0.013, y = nav.y[n], z = nav.z[n] + 0.017; let best = -99, m = '', up = 1; let over = 99, lid = 0; const lids: { h: number; m: string }[] = []; const seen: { h: number; up: number; m: string }[] = [];
+    for (const { m: q, t } of col.get(k) ?? []) { const s = (a: number, c: number) => (t[c] - t[a]) * (z - t[a + 2]) - (x - t[a]) * (t[c + 2] - t[a + 2]), u = s(0, 3), v = s(3, 6), w = s(6, 0), sum = u + v + w; if (Math.abs(sum) < 1e-9 || u * sum < 0 || v * sum < 0 || w * sum < 0) continue; const h = (v * t[1] + w * t[4] + u * t[7]) / sum; if (h > y + 1.6) { if (h < over) { over = h; lid = t[9]; } if (t[9] > 0) lids.push({ h, m: q }); continue; } if (h < y - 3) continue; seen.push({ h, up: t[9], m: q }); if (h > best) { best = h; m = q; up = t[9]; } }
+    if (best > y + 0.4 && (lid > 0 || lids.some((l) => l.m === m && l.h - best < 0.9))) continue; // a top lies just over the eye: the eye is inside a step, a slat or a hull, where nobody's eye can be
+    if (best < -98 || up > 0 || isAlphaName(m) || m.includes('#two') || best < y - 0.4) continue; if (seen.some((s) => s.up > 0 && best - s.h < 0.03)) continue; hits.push({ m, n, h: best - y });
+  }
+  const out: Find[] = [], left = new Set(hits); for (const h of hits) { if (!left.has(h)) continue; left.delete(h); const q = [h], l = [h]; while (q.length) { const a = q.pop()!; for (const e of left) if (e.m === a.m && Math.hypot(nav.x[e.n] - nav.x[a.n], (nav.y[e.n] - nav.y[a.n]) * 2, nav.z[e.n] - nav.z[a.n]) < 0.8) { left.delete(e); q.push(e); l.push(e); } } if (l.length < 2 && h.h > 0.05) continue; out.push({ kind: 'front', at: [nav.x[h.n], nav.y[h.n], nav.z[h.n]], text: `${h.m} is drawn from below only, ${h.h > 0.05 ? h.h.toFixed(2) + ' m above the floor' : 'the floor itself'}, at ${l.length} places` }); }
+  return out;
+}

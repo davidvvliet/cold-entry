@@ -53,6 +53,8 @@ export const LOCKER: V3 = [-14.1, C, -18.2], TAILS: V3 = [-9.5, U, -1.35], JACKE
 export const COAT: V3 = [13.3, C + 1.3, 26.7], MIC: V3 = [-7.05, S + 1.12, -1.75];
 /** A stool at the rail of the west gallery. */
 export const STOOL: V3 = [-10.75, F, -7.9];
+/** The flyman's opera glasses, on a cord over the rail beside the stool: he watches the stage for his cues. */
+export const GLASSES: V3 = [-9.95, F + 0.685, -8.35];
 export const TABLE: V3 = [8.6, S, -2.4], LINE: V3 = [-10.05, F, -6.0], DESK: V3 = [-7.6, S, -1.7], TRAY: V3 = [-10.9, B, 29.4], ROSE: V3 = [0, G_, 9.6], GONDOLA: V3 = [-6.6, -1.75, -22.3], BLANKS: V3 = [9.2, U, -1.5];
 
 /** Middles of the seat rows of the parterre, five seats each, two blocks and an aisle between them. */

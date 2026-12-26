@@ -3,9 +3,11 @@ import type { LevelBuilder } from '../../world/builder';
 import type { V3, V2, Mat } from '../../core/mesh';
 import { near } from './world';
 import { exY, chain, sag, Rng } from '../../props/kit';
-import { banked, outcrop, ST, RUBBLE, vault, shaft, pillar, barrel, stairTower, flue, crenel, gable, spire, turret, lancet, buttress, ground, nz2 } from './kit';
+import { arch, corbel, banked, outcrop, ST, RUBBLE, vault, shaft, pillar, barrel, stairTower, flue, scaffoldLadder, damper, crenel, gable, spire, turret, lancet, buttress, ground, nz2 } from './kit';
 
 export const Y0 = 3.5, Y1 = 8, Y2 = 12.5, Y3 = 17;
+/** The kitchen chimney, and the chain beside it that shuts the hearth's smoke out of it. */
+export const KITCHEN: V2 = [13.06, -10.55], DAMPER: V3 = [14.05, Y0 + 1.45, -9.94];
 export const SEAT: V3 = [12.55, Y1 + 0.18, -5.6], CHAND: V3 = [13.1, 13.0, -5.6];
 /** Dressed stone for ribs, limewash for the webs between them. */
 const RIB: Mat = 'marble_wall_c', LIME: Mat = 'plaster_cracked_c';
@@ -57,13 +59,19 @@ function under(b: LevelBuilder) {
   b.air(9.2, y, -11.3, 10.6, 5.9, -8.9, { ...RUBBLE }, { space: 'corridor' });
   // servants' passage
   b.air(9.2, y, -13.2, 28.9, 6.2, -11.2, { ...RUBBLE }, { space: 'corridor', name: 'servants' });
-  for (let x = 11.5; x < 28; x += 3.3) b.detail.tube('castle_stone', [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => { const u = i / 4 - 1; return [x, y + 1.9 + 0.75 * Math.sqrt(1 - u * u), -12.2 + u * 0.98] as V3; }), 0.14, { seg: 5 });
+  for (let x = 11.5; x < 28; x += 3.3) { b.detail.tube('castle_stone', [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => { const u = i / 4 - 1; return [x, y + 1.9 + 0.75 * Math.sqrt(1 - u * u), -12.2 + u * 0.98] as V3; }), 0.14, { seg: 5 }); for (const s of [-1, 1]) corbel(b, 'castle_stone', x, y + 1.92, -12.2 + s * 1.0, 0.17); }
   // larder
   b.air(14, y, -17, 20, 6.2, -13.6, { wall: 'castle_stone_b', floor: 'castle_floor_b', ceil: 'castle_wood' }, { space: 'smallroom', name: 'larder' });
   b.door('larder', 17, y, -13.4, 'x', { mat: 'castle_door', wall: 0.4, frame: 'castle_beam', floor: 'castle_floor_b' });
   // kitchen
   b.air(12, y, -10, 27.2, 7.6, -1.2, { wall: LIME, floor: 'castle_floor', ceil: LIME }, { space: 'stonehall', name: 'kitchen' });
-  vault(b, 12, 27.2, -10, -1.2, 5.2, 7.5, { nx: 4, nz: 2, mat: LIME, rib: 'castle_stone', r: 0.1, c: 0.1, n: 8 }); for (const x of [15.8, 19.6, 23.4]) pillar(b, x, y, -5.6, 5.3, 0.24);
+  vault(b, 12, 27.2, -10, -1.2, 5.2, 7.5, { nx: 4, nz: 2, mat: LIME, rib: 'castle_stone', r: 0.1, c: 0.1, n: 8 , rests: (x, z) => Math.abs(x - 23.4) < 0.1 && z < -9 /* the door is there */ }); for (const x of [15.8, 19.6, 23.4]) pillar(b, x, y, -5.6, 5.3, 0.24);
+  // Three ribs came down in the middle of the kitchen's doorway and ended in the air. Their lowest pieces stay for the baked light only; what one sees rests on a corbel cut from the lintel, 2.2 m above the floor
+  { const X = 23.4, Z = -10, T = y + 2.42, h = (t: number) => 5.2 + 2.3 * arch(t * 2 - 1, 0.1) - 0.03, t = 1 / 14, o = b.outer; b.clear('castle_stone', [X - 0.45, 4.9, Z - 0.16], [X + 0.45, h(t) - 0.06, Z + 0.5]);
+    for (const [dx, r] of [[-3.8, 0.1], [0, 0.135], [3.8, 0.1]]) o.tube('castle_stone', [[X, T - 0.03, Z + 0.03], [X + dx * t, h(t), Z + 4.4 * t], [X + dx * t * 1.15, h(t * 1.15), Z + 4.4 * t * 1.15]], r * 1.01, { seg: 5 });
+    b.clear(LIME, [X - 0.44, 5.0, Z - 0.02], [X + 0.44, h(1 / 8) - 0.05, Z + 0.5]); { const w = 3.8 / 8, v = 4.4 / 8, H = h(1 / 8) + 0.03; for (const q of [-1, 1]) { const P: V3[] = [[X, T - 0.05, Z + 0.004], [X + q * w, H, Z + 0.004], [X + q * w, H, Z + v], [X, H, Z + v]]; o.quad(LIME, ...((q < 0 ? [P[1], P[0], P[3], P[2]] : P) as [V3, V3, V3, V3])); } } // the web between them likewise
+    o.box('castle_stone', [1.86, 0.27, 0.26], [X, y + 2.285, Z - 0.02], { bevel: 0.015 }); o.box('castle_stone', [1.94, 0.05, 0.32], [X, y + 2.445 - 0.02, Z - 0.02], { bevel: 0.012 }); for (const s of [-1, 1]) o.box('castle_stone', [0.3, 0.22, 0.2], [X + s * 0.79, y + 2.04, Z - 0.02], { bevel: 0.02 });
+    o.lathe('castle_stone', [[0.001, -0.25], [0.07, -0.245], [0.09, -0.22], [0.15, -0.14], [0.21, -0.08], [0.235, -0.065], [0.235, -0.015], [0.21, 0], [0.001, 0]], [X, T + 0.01, Z + 0.02], { seg: 14 }); }
   b.door('kitchen', 23.4, y, -10.6, 'x', { mat: 'castle_door', wall: 1.2, w: 1.1, frame: 'castle_beam', floor: 'castle_floor', shut: false, open: true });
   b.door('cellar', 11.4, y, -3, 'z', { mat: 'castle_door', wall: 1.2, frame: 'castle_beam', floor: 'castle_floor_b' });
   // boot room, postern, east lobby
@@ -84,9 +92,9 @@ function under(b: LevelBuilder) {
   // ways for thin people: the drain, two chimneys, the bone crawl
   const du = { mat: 'castle_stone_b' as Mat };
   b.duct([[2.2, y, 0.4], [2.2, y, -1.6]], { ...du, name: 'drain' }); b.grate('drain', [2.2, y + 0.5, 0.03], [0, 0, 1]);
-  flue(b, -1.05, -5.0, 'z', Y0, 8, 'west flue');
+  flue(b, 'west', -1.05, -5.54, Y0, 16.2, Y2, [Y0, Y1, Y2].map((at) => ({ at, to: [1.0, 0] as V2 })), 'west flue');
   for (const [yy, id] of [[Y0, 'f_cellar'], [Y1, 'f_robe'], [Y2, 'f_bed']] as [number, string][]) { b.opening(-0.3, yy, -5.54, 'z', 0.96, 0.96, 0.62, { wall: 'brick_b', floor: 'castle_floor_b', ceil: 'brick_b' }, { space: 'vent' }); b.grate(id, [-0.03, yy + 0.5, -5.54], [1, 0, 0], undefined, undefined, /* the bed post stands on the usual side, and there is panelling */ id === 'f_bed', id === 'f_cellar' ? undefined : 0.13); }
-  flue(b, 13.6, -10.55, 'x', Y0, 8, 'kitchen flue');
+  flue(b, 'kitchen', 13.06, -10.55, Y0, 18.2, Y2, [{ at: Y0, to: [0, 0.95] }, { at: Y1, to: [0, 0.95] }, { at: Y2, to: [0.85, -0.07] }, { at: Y2, to: [-0.85, -0.07] }], 'kitchen flue');
   b.opening(13.06, Y0, -10.05, 'x', 0.96, 0.96, 0.14, { wall: 'brick_b', floor: 'castle_floor_b', ceil: 'brick_b' }, { space: 'vent' }); b.grate('f_kitchen', [13.06, Y0 + 0.5, -9.97], [0, 0, 1]);
   b.opening(13.06, Y1, -10.05, 'x', 0.96, 0.96, 0.14, { wall: 'brick_b', floor: 'castle_floor_b', ceil: 'brick_b' }, { space: 'vent' }); b.grate('f_hall', [13.06, Y1 + 0.5, -9.97], [0, 0, 1], undefined, undefined, true);
   b.duct([[0.5, 4.5, -8.0], [-1.2, 4.5, -8.0], [-1.2, 4.5, -18.6], [0.5, 4.5, -18.6]], { ...du, name: 'bone crawl' }); b.grate('b_cellar', [0.03, 5.0, -8.0], [1, 0, 0]); b.grate('b_crypt', [0.03, 5.0, -18.6], [1, 0, 0]);
@@ -105,12 +113,12 @@ function under(b: LevelBuilder) {
   for (let i = 0; i < 6; i++) { const x = 15.6 + (i % 3) * 0.75, z = -14.7 - Math.floor(i / 3) * 1.1, l = R.range(0.55, 0.8); b.detail.box('hull_black', [0.02, 0.35, 0.02], [x, 6.05, z]); b.detail.sphere(i % 2 ? 'fur' : 'leather_brown', [0.14, l / 2, 0.11], [x, 5.85 - l / 2, z], { seg: 8, rings: 6 }); }
   b.detail.tube('hull_black', [[15.2, 6.1, -14.7], [17.6, 6.1, -14.7]], 0.02, { seg: 4 }); b.detail.tube('hull_black', [[15.2, 6.1, -15.8], [17.6, 6.1, -15.8]], 0.02, { seg: 4 });
   // kitchen
-  const hearth = (x: number, z: number, yaw: number) => { b.prop('fireplace_stone', x, y, z, yaw); }; hearth(17.7, -10, 0);
+  const hearth = (x: number, z: number, yaw: number) => { b.prop('fireplace_stone', x, y, z, yaw); }; hearth(17.7, -10, 0); damper(b, DAMPER);
   b.prop('kitchen_range', 26.75, y, -7.4, -90); b.prop('kitchen_range', 26.75, y, -5.4, -90); b.prop('hanging_pans', 24.6, y + 1.75, -6.4, 90);
   b.prop('kitchen_table_set', 21.5, y, -3.4, 0); b.prop('kitchen_table_set', 24.6, y, -6.4, 90); table(b, 17.6, y, -5.0, 2); b.prop('log_pile', 14.9, y, -9.7, 0); b.prop('crate', 12.6, y, -7.5, 90); b.prop('barrel', 12.5, y, -8.6, 0); b.prop('steel_shelving', 12.35, y, -5.4, 90); b.prop('basin', 14.2, y, -1.25, 180); b.prop('kitchenette', 17.4, y, -1.25, 180); b.prop('steel_shelving', 26.8, y, -2.4, -90); b.prop('radio_transistor', 17.4, y + 0.92, -1.45, 170);
   b.prop('plate', 20.9, y + 0.81, -3.3); b.prop('plate', 21.3, y + 0.81, -3.6); b.prop('plate', 22.0, y + 0.81, -3.3); b.prop('bottle', 17.1, y + 0.81, -5.1); b.prop('mug', 17.9, y + 0.81, -4.8); b.prop('newspaper', 18.1, y + 0.81, -5.1, 20);
   // boot room: coats, skis, a guard's supper
-  b.prop('gun_rack', 35.95, y + 0.4, -6.2, -90); b.prop('stove', 29.4, y, -6.0, 90); table(b, 34.0, y, -4.4, 90); b.prop('visitor_chair', 34.9, y, -4.3, -85); b.prop('plate', 34.0, y + 0.81, -4.1); b.prop('mug', 33.75, y + 0.81, -4.6); b.prop('playing_cards', 34.1, y + 0.81, -4.9, 30); b.prop('log_pile', 29.3, y, -4.4, 90); b.prop('lockers', 35.7, y, -8.1, -90); b.prop('telephone', 34.3, y + 0.81, -5.2, -60); b.prop('sledge', 31.0, y, -8.4, 80); b.prop('wall_clock', 32.4, y + 2.4, -8.98, 0);
+  b.prop('gun_rack', 35.95, y + 0.4, -6.2, -90); b.prop('stove', 29.4, y, -6.0, 90); table(b, 34.0, y, -4.4, 90); b.prop('visitor_chair', 34.9, y, -4.3, -85); b.prop('plate', 34.0, y + 0.81, -4.1); b.prop('mug', 33.75, y + 0.81, -4.6); b.prop('playing_cards', 34.1, y + 0.81, -4.9, 30); b.prop('log_pile', 29.3, y, -4.4, 90); b.prop('lockers', 35.7, y, -8.1, -90); b.prop('telephone', 34.3, y + 0.81, -5.2, -60); b.prop('sledge', 29.14, y, -7.24, 3); b.prop('wall_clock', 32.4, y + 2.4, -8.98, 0);
   for (let i = 0; i < 4; i++) b.detail.box(i % 2 ? 'painted_metal_red' : 'castle_wood_b', [0.075, 1.9, 0.02], [30.6 + i * 0.16, y + 0.96, -1.32], { rot: [0.1, 0, R.range(-0.04, 0.04)] });
   b.prop('chapel_pew', 31.8, y, -8.6, 0); b.prop('ski_rack', 33.9, y, -8.6, 0); for (const [x, z, a] of [[31.2, -8.3, 10], [31.7, -8.35, -5], [32.2, -8.25, 14], [29.5, -7.0, 80], [34.9, -1.7, 190]]) b.prop('boots', x, y, z, a); b.prop('notice_board', 28.84, y + 1.3, -7.6, 90); b.prop('kitbag', 35.6, y, -2.0, 20); b.prop('crate', 35.4, y, -1.7 - 5.2, 80); b.prop('lantern', 35.4, y + 0.6, -6.9); b.prop('helmet', 33.4, y + 0.82, -4.9, 60); b.prop('bottle', 34.35, y + 0.82, -3.9); b.prop('mop_bucket', 29.4, y, -8.5, 30); b.detail.tube('hull_black', [[31.0, y + 2.1, -1.32], [34.6, y + 2.1, -1.32]], 0.02, { seg: 4 });
   // west lobby below: a guard's chair and lamp by the iron door
@@ -118,14 +126,21 @@ function under(b: LevelBuilder) {
   // crypt: tombs, bones, and the bolt-hole he has prepared: camp bed, field telephone, tins
   const tomb = (x: number, z: number, yaw: number) => b.detail.at([x, y, z], [0, yaw * Math.PI / 180, 0], () => { b.detail.box('castle_stone', [1.0, 0.75, 2.2], [0, 0.375, 0], { bevel: 0.03 }); b.detail.box('marble_wall', [1.16, 0.14, 2.36], [0, 0.82, 0], { bevel: 0.04 }); b.detail.sphere('marble_wall', [0.2, 0.13, 0.75], [0, 0.95, 0.1], { seg: 8, rings: 6 }); b.detail.sphere('marble_wall', [0.12, 0.12, 0.14], [0, 1.0, -0.8], { seg: 8, rings: 5 }); b.detail.box('marble_wall', [0.5, 0.1, 0.32], [0, 0.93, -0.84], { bevel: 0.03 }); b.detail.collide([1.1, 0.95, 2.3], [0, 0.47, 0], { surface: 'stone' }); });
   tomb(1.7, -21.8, 0); tomb(6.3, -21.8, 0); tomb(1.7, -26.0, 0); tomb(6.4, -26.2, 0);
-  b.prop('barrack_bed', 1.3, y, -29.6, 0); b.prop('crate_stack', 7.0, y, -30.1, 0); b.prop('radio_set', 4.3, y + 0.79, -30.4, 0); b.prop('desk', 4.3, y, -30.5, 0); b.prop('visitor_chair', 4.2, y, -29.6, 170); b.prop('generator', 6.9, y, -18.0, 90); b.prop('jerry_can', 5.6, y, -17.3, 20); b.prop('altar', 4, y, -24.0 + 0.1, 0);
+  b.prop('barrack_bed', 1.3, y, -29.6, 0); b.prop('crate_stack', 7.0, y, -30.1, 0); b.prop('radio_set', 4.3, y + 0.79, -30.4, 0); b.prop('desk', 4.3, y, -30.5, 0); b.prop('visitor_chair', 4.2, y, -29.6, 170); 
+  { // the generator along the east wall, clear of the door: its exhaust goes up into an old flue in the wall, its cable to the panel by the door and out above it
+    const G = -19.35, W = 8, k = b.detail; b.prop('generator', 7.42, y, G, 90); b.prop('jerry_can', 7.35, y, -17.75, 20); b.prop('breaker_panel', W - 0.01, y + 1.0, -17.45, -90);
+    k.tube('rust_metal', [[7.57, y + 1.5, G + 0.42], [7.57, y + 2.45, G + 0.42], [7.63, y + 2.6, G + 0.42], [W + 0.05, y + 2.72, G + 0.42]], 0.045, { seg: 8 }); k.cyl('rust_metal', 0.13, 0.13, 0.025, [W - 0.012, y + 2.71, G + 0.42], { rot: [0, 0, Math.PI / 2], seg: 12 }); k.box('rust_metal', [0.2, 0.02, 0.03], [W - 0.1, y + 2.2, G + 0.42], { rot: [0, 0, -0.35] });
+    k.tube('hull_black', [[7.5, y + 0.3, G - 0.95], [7.72, y + 0.04, G - 0.9], [W - 0.05, y + 0.03, G - 0.6], [W - 0.05, y + 0.03, -17.6], [W - 0.04, y + 0.2, -17.45], [W - 0.04, y + 1.02, -17.45]], 0.016, { seg: 5 });
+    k.tube('hull_black', [[W - 0.04, y + 1.88, -17.45], [W - 0.04, y + 2.75, -17.45], [W - 0.06, y + 2.85, -17.3], [W - 0.06, y + 2.85, -16.78]], 0.016, { seg: 5 }); for (const h of [2.1, 2.5]) k.box('galvanised', [0.03, 0.02, 0.05], [W - 0.02, y + h, -17.45]);
+  }
+  b.prop('altar', 4, y, -24.0 + 0.1, 0);
 }
 
 // ---------------------------------------------------------------- L1: hall, robing room, long gallery, guard room, chapel
 function hallFloor(b: LevelBuilder) {
   const y = Y1, d = b.detail;
   b.air(10, y, -10, 28, 18.7, -1.2, { wall: 'castle_stone', floor: 'castle_floor', ceil: 'castle_stone' }, { space: 'stonehall', name: 'hall', density: 3 });
-  vault(b, 10, 28, -10, -1.2, 13.4, 18.5, { nx: 4, mat: LIME, rib: RIB, r: 0.16, c: 0.4, n: 14 });
+  vault(b, 10, 28, -10, -1.2, 13.4, 18.5, { nx: 4, mat: LIME, rib: RIB, r: 0.16, c: 0.4, n: 14 , rests: (x) => x > 11 && x < 27 });
   for (const x of [14.5, 19, 23.5]) { shaft(b, x, y, -9.88, 13.5, 0.13, RIB); shaft(b, x, y, -1.32, 13.5, 0.13, RIB); }
   b.solid(10, y, -10, 14.1, y + 0.18, -1.2, { wall: 'castle_beam', floor: 'castle_wood_b' }); // dais
   for (const x of [12.25, 16.75, 21.25, 25.75]) lancet(b, x, x > 24 ? Y2 + 1.1 : 10.5, -0.6, 'x', x > 24 ? 1.2 : 1.7, x > 24 ? 3.4 : 5.6, 1.2, { lit: 1.0 });
@@ -140,8 +155,11 @@ function hallFloor(b: LevelBuilder) {
   b.prop('throne', SEAT[0] - 0.12, SEAT[1], SEAT[2], 90); b.prop('banquet_table', 16.75, y, -5.6, 90, { seats: 1.1 });
   for (const x of [14.55, 15.65, 16.75, 17.85, 18.95]) for (const s of [1, -1]) b.prop('banquet_chair', x, y, -5.6 + s * 0.98, s > 0 ? 180 : 0); b.prop('banquet_chair', 20.55, y, -5.6, -78);
   b.prop('fireplace_stone', 16.75, y, -10, 0);
-  d.lathe('castle_stone', [[1.75, 0], [1.6, 0.25], [0.95, 2.6], [0.8, 3.2], [0.8, 5.6]], [16.75, y + 2.55, -10.15], { seg: 4, flat: true, rot: [0, Math.PI / 4, 0] });
-  b.prop('trophy_head', 16.75, y + 3.4, -9.05, 0); b.prop('log_pile', 19.35, y, -9.6, 0); b.prop('bearskin', 16.75, y, -7.9, 90);
+  { // over the breast of the fireplace the stack goes on up: front and two cheeks that end in the wall. Behind that wall runs the shelf passage, and nothing of it may stand in there
+    const H = [[1.24, 3.2, -9.45], [0.76, 5.5, -9.53], [0.58, 6.1, -9.56], [0.58, 8.15, -9.56]], X = 16.75, W = -10.1; for (let i = 1; i < H.length; i++) { const [w0, h0, z0] = H[i - 1], [w1, h1, z1] = H[i], y0 = y + h0, y1 = y + h1, q = (a: V3, c: V3, e: V3, f: V3) => d.quad('castle_stone', a, c, e, f, { tess: 1 });
+      q([X - w0, y0, z0], [X + w0, y0, z0], [X + w1, y1, z1], [X - w1, y1, z1]); q([X - w0, y0, W], [X - w0, y0, z0], [X - w1, y1, z1], [X - w1, y1, W]); q([X + w0, y0, z0], [X + w0, y0, W], [X + w1, y1, W], [X + w1, y1, z1]); }
+  }
+  b.prop('trophy_head', 16.75, y + 3.75, -9.46, 0); b.prop('log_pile', 19.35, y, -9.6, 0); b.prop('bearskin', 16.75, y, -7.9, 90);
   b.prop('tapestry', 21.25, y + 2.5, -9.97, 0, { i: 1 }); b.prop('tapestry', 10.03, y + 2.3, -5.6, 90, { i: 2 }); b.prop('tapestry', 10.03, y + 2.3, -3.0, 90, { i: 0 });
   b.prop('console_table', 11.0, y + 0.18, -1.55, 180); b.prop('decanter_tray', 10.8, y + 1.03, -1.55, 180); b.prop('console_table', 22.4, y, -9.65, 0); b.prop('gramophone', 22.6, y + 0.85, -9.65, 0); b.prop('book_stack', 22.0, y + 0.85, -9.65);
   for (const [x, z, a] of [[10.5, -9.4, 45], [23.9, -1.75, 180]]) b.prop('suit_of_armour', x, y + (x < 14 ? 0.18 : 0), z, a);
@@ -158,7 +176,7 @@ function hallFloor(b: LevelBuilder) {
   // robing room: where the two of them change places
   b.air(0, y, -9, 8.4, 11.8, -1.2, { wall: 'wallpaper_red', floor: 'parquet', ceil: 'castle_wood' }, { space: 'smallroom', name: 'robing' });
   for (const x of [1.4, 4.2, 7.0]) d.box('castle_beam', [0.26, 0.3, 7.8], [x, 11.62, -5.1], { skip: 'py' }); panel(b, 0, 8.4, -9, -1.2, y, 1.5, [[6.4, -9], [8.4, -7.6], [0, -5.54]]);
-  b.door('dais', 9.2, y, -7.6, 'z', { mat: 'castle_door', wall: 1.6, w: 1.1, frame: 'castle_beam', floor: 'castle_floor', shut: false });
+  b.door('dais', 9.2, y, -7.6, 'z', { swing: -1, /* into the robing room: on the other side the dais stands higher than the sill */ mat: 'castle_door', wall: 1.6, w: 1.1, frame: 'castle_beam', floor: 'castle_floor', shut: false });
   lancet(b, 2.4, y + 1.1, -0.6, 'x', 0.9, 2.2, 1.2, { lit: 0.72 }); lancet(b, 6.0, y + 1.1, -0.6, 'x', 0.9, 2.2, 1.2, { lit: 0.72 });
   b.prop('persian_rug', 4.2, y, -5.0, 0); b.prop('mirror', 5.2, y + 0.5, -8.93, 0); b.prop('mirror', 4.4, y + 0.5, -8.93, 0); b.prop('coat_stand', 3.3, y, -8.4, 0); b.prop('wardrobe', 1.0, y, -8.62, 0); b.prop('chaise', 4.2, y, -1.9, 180); b.prop('armchair', 7.4, y, -2.4, -120); b.prop('coffee_table', 6.0, y, -3.4, 10); b.prop('ashtray', 6.1, y + 0.43, -3.4); b.prop('decanter_tray', 5.8, y + 0.43, -3.3, 30); b.prop('painting', 8.37, y + 1.7, -5.0, -90, { i: 0 }); b.prop('bust', 7.9, y, -6.3, -90); b.prop('newspaper', 4.0, y + 0.46, -1.9, 20); b.prop('console_table', 4.8, y, -8.75, 0); mask(b, 4.55, y + 0.89, -8.7, 10); mask(b, 5.05, y + 0.89, -8.7, -12); b.prop('candelabra', 4.8, y + 0.85, -8.82); b.prop('tapestry', 0.03, y + 0.9, -3.0, 90, { i: 4 });
   // west lobby on this floor
@@ -182,7 +200,7 @@ function hallFloor(b: LevelBuilder) {
 
   // chapel
   b.air(0, y, -31.8, 8, 17.3, -16.8, { wall: 'castle_stone', floor: 'castle_floor', ceil: 'castle_stone' }, { space: 'stonehall', name: 'chapel', density: 3 });
-  vault(b, 0, 8, -31.8, -16.8, 12.4, 17.1, { nz: 3, mat: 'painted_metal_blue', rib: RIB, r: 0.14, c: 0.45, n: 14 }); for (const z of [-21.8, -26.8]) { d.at([0, 0, z], [0, Math.PI / 2, 0], () => { }); shaft(b, 0.14, y, z, 12.5, 0.12, RIB); shaft(b, 7.86, y, z, 12.5, 0.12, RIB); }
+  vault(b, 0, 8, -31.8, -16.8, 12.4, 17.1, { nz: 3, mat: 'painted_metal_blue', rib: RIB, r: 0.14, c: 0.45, n: 14 , rests: (_, z) => z > -31 && z < -17 }); for (const z of [-21.8, -26.8]) { d.at([0, 0, z], [0, Math.PI / 2, 0], () => { }); shaft(b, 0.14, y, z, 12.5, 0.12, RIB); shaft(b, 7.86, y, z, 12.5, 0.12, RIB); }
   b.door('chapel', 6.4, y, -16.1, 'x', { mat: 'castle_door', wall: 1.4, w: 1.1, h: 2.3, frame: 'castle_beam', floor: 'castle_floor', shut: false });
   for (const z of [-19.3, -24.3, -29.3]) lancet(b, -0.7, 10.0, z, 'z', 1.5, 5.0, 1.4, { glass: 'stained_glass#blend#two#glow0.4', bars: 5, lit: 0.6, out: -1, litMat: 'stained_glass#glow' }); lancet(b, 4, 10.4, -32.6, 'x', 2.0, 5.6, 1.6, { glass: 'stained_glass#blend#two#glow0.55', bars: 6 });
   b.solid(0, y, -31.8, 8, y + 0.32, -28.6, { wall: 'castle_stone', floor: 'marble_floor_b' }); b.solid(2.2, y, -31.8, 5.8, y + 0.5, -30.2, { wall: 'castle_stone', floor: 'marble_floor_b' }); b.prop('altar', 4, y + 0.5, -31.0, 0); d.quad('velvet_red', [2.5, y + 0.6, -31.74], [5.5, y + 0.6, -31.74], [5.5, y + 2.35, -31.74], [2.5, y + 2.35, -31.74]);
@@ -229,10 +247,9 @@ function royalFloor(b: LevelBuilder) {
   for (const x of [11.8, 14.3, 16.8, 19.3, 21.8]) d.box('castle_beam', [0.24, 0.28, 4.7], [x, 16.24, -13.55], { skip: 'py' });
   for (const x of [13.2, 14.65, 16.1, 17.55, 19.0, 20.45, 21.9, 23.2]) b.prop('bookcase_old', x, y, -11.42, 180); b.prop('bookcase_old', 9.65, y, -14.9, 90); for (const x of [10.4, 13.4, 16.4, 19.4, 22.8]) b.prop('bookcase_old', x, y, -15.68, 0);
   for (const x of [11.9, 14.9, 17.9, 21.1]) lancet(b, x, y + 0.9, -16.25, 'x', 0.9, 2.5, 0.72, { lit: 0.55, out: -1 });
-  b.prop('ornate_desk', 13.6, y, -13.9, 90); b.prop('exec_chair', 12.7, y, -13.9, 90); b.prop('paper_pile', 13.5, y + 0.77, -14.2, 80); b.prop('folder', 13.8, y + 0.77, -13.8, 100); b.prop('pen_pot', 13.9, y + 0.77, -14.5); b.prop('telephone_ornate', 13.5, y + 0.77, -14.6, 80); b.prop('globe', 16.2, y, -14.8, 20); b.prop('chess_table', 18.4, y, -13.4, 0); b.prop('armchair', 17.4, y, -13.4, 90); b.prop('armchair', 19.4, y, -13.4, -90); b.prop('persian_rug', 18.4, y, -13.4, 0); b.prop('persian_rug', 13.4, y, -13.7, 90); b.prop('console_table', 22.4, y, -13.0, 200); b.prop('decanter_tray', 22.4, y + 0.85, -13.0, 200); b.prop('ladder_step', 20.9, y, -11.95, 180); b.prop('book_stack', 18.0, y + 0.0, -14.6, 20); b.prop('side_table_lamp', 20.3, y, -14.9, 0);
+  b.prop('ornate_desk', 13.6, y, -13.9, 90); b.prop('exec_chair', 12.7, y, -13.9, 90); b.prop('paper_pile', 13.5, y + 0.77, -14.2, 80); b.prop('folder', 13.8, y + 0.77, -13.8, 100); b.prop('pen_pot', 13.9, y + 0.77, -14.5); b.prop('telephone_ornate', 13.5, y + 0.77, -14.6, 80); b.prop('globe', 16.2, y, -14.8, 20); b.prop('chess_table', 18.4, y, -13.4, 0); b.prop('armchair', 17.4, y, -13.4, 90); b.prop('armchair', 19.4, y, -13.4, -90); b.prop('persian_rug', 18.4, y, -13.4, 0); b.prop('persian_rug', 13.4, y, -13.7, 90); b.prop('console_table', 22.4, y, -13.0, 200); b.prop('decanter_tray', 22.4, y + 0.85, -13.0, 200); b.prop('ladder_step', 20.9, y, -12.08, 180); b.prop('book_stack', 18.0, y + 0.0, -14.6, 20); b.prop('side_table_lamp', 20.3, y, -14.9, 0);
   // passage behind the shelves, with squints into the hall
   b.air(10.9, y, -11.05, 25.9, y + 1.95, -10.2, { wall: 'castle_stone_b', floor: 'castle_wood_b', ceil: 'castle_stone_b' }, { space: 'vent', name: 'shelf passage', damp: 1 });
-  b.air(13.6, y - 0.6, -11.0, 14.68, y + 1.34, -10.1, { wall: 'brick_b', floor: 'castle_floor_b', ceil: 'castle_stone_b' }, { space: 'vent' }); b.solid(13.6, y - 1.3, -11.0, 14.68, y - 1.125, -10.1, { wall: 'brick_b', floor: 'castle_floor_b', ceil: 'brick_b' }); b.air(13.6, y - 1.125, -11.0, 14.68, y - 0.4, -10.1, { wall: 'brick_b', floor: 'castle_floor_b' }, { space: 'vent' });
   b.opening(11.7, y, -11.12, 'x', 0.96, 0.96, 0.3, { wall: 'castle_beam', floor: 'castle_wood_b', ceil: 'castle_beam' }, { space: 'vent' }); b.grate('shelf', [11.7, y + 0.5, -11.22], [0, 0, -1], [0.96, 0.96], 'book_old');
   b.opening(25.2, y, -10.1, 'x', 0.96, 0.96, 0.3, { wall: 'castle_beam', floor: 'castle_wood_b', ceil: 'castle_beam' }, { space: 'vent' }); b.grate('panel', [25.2, y + 0.5, -9.98], [0, 0, 1], [0.96, 0.96], 'wainscot');
   for (const x of [12.25, 21.25]) b.opening(x, y + 1.05, -10.1, 'x', 0.62, 0.62, 0.24, { wall: 'castle_stone', floor: 'castle_stone', ceil: 'castle_stone' });
@@ -278,7 +295,7 @@ function outside(b: LevelBuilder) {
   slab(2.4, 11.6, 1.0, 1.0, 1.6); slab(3.0, 9.4, 1.35, 1.35, 1.9); slab(1.9, 7.2, 1.3, 1.75, 2.2); slab(2.9, 4.9, 1.4, 2.35, 2.8); slab(2.2, 1.9, 1.95, 3.42, 3.8); slab(-1.5, 3.2, 1.6, 1.9, 2.6); slab(6.6, 3.4, 1.5, 2.1, 2.6); slab(9.5, 2.6, 1.6, 3.4, 3.2);
   for (const [i, [x, z, a]] of [[-2, 21, 0], [6.5, 18.6, 50], [11, 17.8, 10], [24, 14.6, 130], [38, 17, 20], [43, 12, 70], [-13, 6, 30]].entries()) b.prop('rock', x, land(x, z) - 0.15, z, a, { look: i % 3 });
   for (const [x, z, a] of [[-14, 3, 0], [-12, -3, 60], [-9, 4.5, 130], [-14.5, 9, 200], [44, 6, 10], [47, 0, 90], [42.5, -4, 160], [48, 11, 45], [43, 16, 220], [50, 17, 300]]) b.prop('pine_tree', x, land(x, z) - 0.2, z, a, { seed: 5 + a });
-  for (const [i, [x, z, a]] of [[8, 9.2, 0], [16.5, 7.5, 40], [22, 6.4, 90], [35, 9, 20]].entries()) b.prop('bush', x, land(x, z) - 0.05, z, a, { look: i % 3 }); b.prop('dead_tree', 17.8, land(17.8, 5) - 0.1, 5, 30, { look: 0 }); b.prop('dead_tree', 37.5, land(37.5, 11), 11, 200, { look: 1 });
+  for (const [i, [x, z, a]] of [[8, 9.2, 0], [16.5, 7.5, 40], [22, 6.4, 90], [35, 9, 20]].entries()) b.prop('bush', x, land(x, z) - 0.05, z, a, { look: i % 3 }); b.prop('dead_tree', 17.8, land(17.8, 5) - 0.32, 5, 30, { look: 0 }); b.prop('dead_tree', 37.5, land(37.5, 11) - 0.3, 11, 200, { look: 1 });
   // lake: drifts to hide behind, a fishing hut, the stakes of the summer jetty
   for (const [i, [x, z, a]] of [[13, 50.6, 10], [16.2, 47.4, 80], [8.5, 44, 160], [22, 39, 20], [12, 34, 100], [3.5, 30.5, 30], [18, 28, 60], [27, 30, 140], [9, 23.5, 15], [31, 22, 70]].entries()) b.prop('snow_drift', x, -0.05, z, a, { look: i % 4, stone: true });
   d.at([18.6, 0, 50.2], [0, -0.35, 0], () => { const W = 1.9, H = 2.0; for (const [w, h, t, x, z] of [[W, H, 0.05, 0, -0.9], [0.05, H, 1.8, -W / 2, 0], [0.05, H, 1.8, W / 2, 0]] as number[][]) { d.box('castle_wood_c', [w, h, t], [x, h / 2, z]); d.collide([w, h, Math.max(t, 0.06)], [x, h / 2, z]); } d.box('snow', [W + 0.4, 0.14, 2.3], [0, H + 0.05, 0], { rot: [0.1, 0, 0], bevel: 0.05 }); d.box('castle_wood', [W + 0.3, 0.05, 2.2], [0, H - 0.04, 0], { rot: [0.1, 0, 0] }); }); b.prop('sledge', 16.6, 0, 51.4, 60); b.prop('crate', 18.4, 0, 49.9, 20); b.prop('lantern', 18.4, 0.6, 49.9, 0);
@@ -287,12 +304,12 @@ function outside(b: LevelBuilder) {
   b.solid(-13.6, 0, 11.6, -5.8, 3.1, 19.4, { wall: 'castle_wood_c', floor: 'snow', ceil: 'castle_wood' }, { density: 2.4 }); b.air(-13.3, 0.15, 11.9, -6.1, 3.1, 19.1, { wall: 'castle_wood_b', floor: 'floorboards', ceil: 'none' }, { space: 'smallroom', name: 'boathouse' }); b.air(-13.3, 3.05, 11.9, -6.1, 5.4, 19.1, { wall: 'none', floor: 'none', ceil: 'none' }, { space: 'smallroom' });
   b.hull(() => gable(b, -14, -5.4, 11.2, 19.8, 3.0, 5.6, 'z', { mat: 'castle_wood', ends: 'castle_wood_c' })); b.shape((m) => { m.quad('castle_wood#two', [-13.4, 3.05, 19.2], [-9.7, 5.35, 19.2], [-9.7, 5.35, 11.8], [-13.4, 3.05, 11.8]); m.tri('castle_wood_c', [-13.4, 3.05, 11.88], [-6.0, 3.05, 11.88], [-9.7, 5.35, 11.88]); m.tri('castle_wood_c', [-6.0, 3.05, 19.12], [-13.4, 3.05, 19.12], [-9.7, 5.35, 19.12]); m.quad('castle_wood#two', [-9.7, 5.35, 19.2], [-6.0, 3.05, 19.2], [-6.0, 3.05, 11.8], [-9.7, 5.35, 11.8]); }); for (const z of [13.2, 15.5, 17.8]) d.box('castle_beam', [7.4, 0.2, 0.2], [-9.7, 3.0, z]);
   b.opening(-9.7, 0.1, 19.25, 'x', 2.8, 2.5, 0.5, { wall: 'castle_beam', floor: 'floorboards', ceil: 'castle_beam' }); b.opening(-5.95, 0.15, 15.6, 'z', 1.1, 2.1, 0.5, { wall: 'castle_beam', floor: 'floorboards', ceil: 'castle_beam' }); b.opening(-13.45, 1.2, 14.5, 'z', 0.9, 0.8, 0.5, { wall: 'castle_beam', floor: 'castle_beam', ceil: 'castle_beam' });
-  d.at([-10.6, 0.15, 15.2], [0, 0.1, 0], () => { d.extrude('castle_wood', [[-0.75, 0.75], [-0.45, 0.12], [0.45, 0.12], [0.75, 0.75], [0.68, 0.75], [0.4, 0.2], [-0.4, 0.2], [-0.68, 0.75]], 3.6, [0, 0.15, 0]); for (const z of [-1, 0.4]) d.box('castle_wood_b', [1.2, 0.05, 0.3], [0, 0.7, z]); d.collide([1.4, 0.8, 3.7], [0, 0.45, 0]); }); // rowing boat laid up for winter
+  d.at([-10.6, 0.15, 15.2], [0, 0.1, 0], () => { d.extrude('castle_wood', [[-0.75, 0.75], [-0.45, 0.12], [0.45, 0.12], [0.75, 0.75], [0.68, 0.75], [0.4, 0.2], [-0.4, 0.2], [-0.68, 0.75]], 3.6, [0, 0.15, 0]); for (const z of [-1, 0.4]) d.box('castle_wood_b', [1.2, 0.05, 0.3], [0, 0.7, z]); /* it stands on two trestles */ for (const z of [-1.1, 1.1]) { d.box('castle_beam', [1.1, 0.1, 0.12], [0, 0.23, z]); for (const q of [-0.42, 0.42]) d.box('castle_beam', [0.1, 0.19, 0.12], [q, 0.095, z]); } d.collide([1.4, 0.8, 3.7], [0, 0.45, 0]); }); // rowing boat laid up for winter
   b.prop('workbench_set', -12.9, 0.15, 13.4, 90); b.prop('tool_board', -13.27, 1.3, 13.4, 90); b.prop('stove', -7.0, 0.15, 12.5, 0); b.prop('visitor_chair', -7.9, 0.15, 13.2, 30); b.prop('crate_stack', -7.2, 0.15, 18.2, 90); b.prop('sledge', -12.4, 0.15, 17.6, 170); b.prop('barrel', -11.9, 0.15, 12.4, 0); b.prop('mooring_rope', -8.4, 0.15, 17.6, 20); b.prop('jerry_can', -12.7, 0.15, 15.2, 50); b.prop('keys_ring', -8.6, 1.5, 11.95, 0); b.prop('lantern', -12.9, 1.05, 13.0);
   if (better(b, 'snow')) { const y = (x: number, z: number) => Math.max(land(x, z), drift(x, z)); b.shape((m) => { banked(m, [-13.6, 19.4], [-5.8, 19.4], y, 0.3, 1, [[2.3, 5.5]]); banked(m, [-5.8, 19.4], [-5.8, 11.6], y, 0.46, 2, [[3.0, 4.6]]); banked(m, [-5.8, 11.6], [-13.6, 11.6], y, 0.42, 3); banked(m, [-13.6, 11.6], [-13.6, 19.4], y, 0.26, 4); }); } // snow against the boards
   // masons' scaffold on the east wall: five lifts of planks
   const poles: V2[] = [[37.8, -8.4], [37.8, -5], [37.8, -1.6], [39.3, -8.4], [39.3, -5], [39.3, -1.6]]; for (const [x, z] of poles) d.cyl('galvanised', 0.03, 0.03, 13, [x, 9.6, z], { seg: 5, caps: false }); 
-  [5.35, 7.2, 9.05, 10.9, 12.75].forEach((h, i) => { const z0 = i % 2 ? -5.1 : -8.5, z1 = i % 2 ? -1.5 : -4.9; b.shape((m) => m.box('castle_wood_b', [1.5, 0.07, z1 - z0], [38.55, h - 0.035, (z0 + z1) / 2]), { sight: false }); for (const z of [-8.4, -5, -1.6]) d.tube('galvanised', [[37.6, h - 0.1, z], [39.4, h - 0.1, z]], 0.025, { seg: 4 }); d.tube('galvanised', [[39.3, h + 1.0, z0], [39.3, h + 1.0, z1]], 0.022, { seg: 4 }); d.box('snow', [1.3, 0.035, 1.1], [38.6, h + 0.015, i % 2 ? -2.3 : -7.7]); }); b.prop('tool_chest', 39.0, 7.2, -1.9, -90); d.quad('tarpaulin#two', [39.35, 5.4, -1.6], [39.35, 5.4, -5], [39.35, 10.6, -5], [39.35, 10.9, -1.6]);
+  [5.35, 7.2, 9.05, 10.9, 12.75].forEach((h, i) => { const z0 = i % 2 ? -5.1 : -8.5, z1 = i % 2 ? -1.5 : -4.9; b.shape((m) => m.box('castle_wood_b', [1.5, 0.07, z1 - z0], [38.55, h - 0.035, (z0 + z1) / 2]), { sight: false }); for (const z of [-8.4, -5, -1.6]) d.tube('galvanised', [[37.6, h - 0.1, z], [39.4, h - 0.1, z]], 0.025, { seg: 4 }); d.tube('galvanised', [[39.3, h + 1.0, z0], [39.3, h + 1.0, z1]], 0.022, { seg: 4 }); d.box('snow', [1.3, 0.035, 1.1], [38.6, h + 0.015, i % 2 ? -2.3 : -7.7]); }); [3.4, 5.35, 7.2, 9.05, 10.9].forEach((h, i) => scaffoldLadder(b, 'ladder' + i, i % 2 ? 38.2 : 38.9, i % 2 ? -5.1 : -4.9, h, [5.35, 7.2, 9.05, 10.9, 12.75][i], i % 2 ? 1 : -1)); b.prop('tool_chest', 39.0, 7.2, -1.9, -90); d.quad('tarpaulin#two', [39.35, 5.4, -1.6], [39.35, 5.4, -5], [39.35, 10.6, -5], [39.35, 10.9, -1.6]);
   // court
   b.solid(9.2, 0, -33, 36.8, y, -16.6, { floor: 'castle_floor_c', wall: better(b, 'walls') ? 'rock_b#ashlar' : 'snow_stone' }, { density: 2 });
   b.air(21.4, y, -36.4, 25.4, 11.6, -32.9, { wall: 'castle_stone', floor: 'castle_floor_c', ceil: 'castle_stone' }, { space: 'corridor', name: 'gate' }); b.prop('portcullis', 23.4, y + 1.9, -34.6, 0);
@@ -349,7 +366,7 @@ function roofs(b: LevelBuilder) {
   for (const s of [-0.85, 0.85]) d.tube('hull_black', sag([34.65 + s, Y3 + 2.92, -3.7], [34.65 + s * 1.5 + 10, 7, 70], 3.4, 14), 0.03, { seg: 4 });
   // wires stapled to the stone, 1950s work
   d.tube('hull_black', sag([9.4, 16.8, -11.5], [28.2, 19.2, -11.4], 0.5, 10), 0.012, { seg: 3 });
-  for (const [i, [x, yy]] of [[14, 17.6], [21, 17.6], [25.5, 17.6], [31, 16.2]].entries()) b.prop('icicles', x, yy, 0.2, 0, { look: i % 3 });
+  for (const [i, [x, yy]] of [[14, 17.6], [21, 17.6], [25.5, 17.6], [31, 16.2]].entries()) b.prop('icicles', x, yy, 0.09, 0, { look: i % 3 });
 }
 export function brazier(b: LevelBuilder, x: number, y: number, z: number) {
   const d = b.detail; d.lathe('rust_metal', [[0.2, 0.5], [0.3, 0.55], [0.38, 0.95]], [x, y, z], { seg: 10 }); d.lathe('rust_metal', [[0.18, 0.52], [0.34, 0.95]], [x, y, z], { seg: 10, inside: true }); d.cyl('embers#glow', 0.34, 0.34, 0.03, [x, y + 0.88, z], { seg: 10 }); for (let i = 0; i < 3; i++) { const a = i * 2.1; d.tube('rust_metal', [[x + Math.cos(a) * 0.36, y, z + Math.sin(a) * 0.36], [x + Math.cos(a) * 0.2, y + 0.6, z + Math.sin(a) * 0.2]], 0.02, { seg: 4 }); } b.clipBox([0.6, 0.95, 0.6], [x, y + 0.47, z], 0, { surface: 'metal', sight: false });

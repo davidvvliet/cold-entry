@@ -17,8 +17,8 @@ export function castOff(g: Game, reason: string) {
   g.last(SEC, (t, _dt, s) => {
     n++;
     if (t < CUT) { // aboard, over her bow: she swings free, slides to the edge and goes over
-      const k = t / CUT, z = start.z + (12.6 - start.z) * k * k * (0.35 + 0.65 * k); place(start.x, z); s.at(0.05, () => g.sound('metal_groan', undefined, 0.7)); s.at(1.35, () => g.sound('thunder_near', undefined, 0.5)); if (n % 5 === 0) spray(1, start.x, surface(z + 2.7), z + 2.7, 0.5 + k);
-      if (boat) { lift.set(0, 1.62, 1.0).applyEuler(boat.rotation).add(boat.position); const d = surface(z + 9); s.view([lift.x, lift.y, lift.z], [start.x, d + 0.9 + (1 - k) * 0.6, z + 10], 66); } return;
+      const k = t / CUT, z = start.z + (12 - start.z) * k * k * (0.35 + 0.65 * k); place(start.x, z); s.at(0.05, () => g.sound('metal_groan', undefined, 0.7)); s.at(1.35, () => g.sound('thunder_near', undefined, 0.5)); if (n % 5 === 0) spray(1, start.x, surface(z + 2.7), z + 2.7, 0.5 + k);
+      if (boat) { const low = Math.max(0, (k - 0.55) / 0.45); /* she ducks under the footbridge */ lift.set(0, 1.62 - 0.4 * low, 1.0).applyEuler(boat.rotation).add(boat.position); const d = surface(z + 9); s.view([lift.x, lift.y, lift.z], [start.x, d + 0.9 + (1 - k) * 0.6 - 0.9 * low, z + 10], 66); } return;
     }
     // from her stern, down the river: what he leaves behind
     const q = t - CUT, z = 22.4 + 7.1 * (1 - (1 - q / (SEC - CUT)) ** 1.7), x = 19.5; place(x, z + 3.2); s.at(CUT, () => { g.sound('water_splash', undefined, 1); spray(9, x, 0, z - 1.5, 1); });

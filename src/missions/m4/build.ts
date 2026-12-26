@@ -3,7 +3,7 @@ import { MeshBuilder, matInfo, type V3 } from '../../core/mesh';
 import { props } from '../../props/index';
 import { railing } from '../../props/dock';
 import { dress } from './dress';
-import { F, L1, L2, BOAT, SPRING, CROWN, TORP, WELL } from './plan';
+import { F, L1, L2, BOAT, SPRING, CROWN, TORP, WELL, STAND } from './plan';
 
 const SOD: V3 = [1, 0.6, 0.24], COLD: V3 = [0.78, 0.92, 1], WARM: V3 = [1, 0.76, 0.46], TUBE: V3 = [0.8, 1, 0.88];
 
@@ -27,9 +27,19 @@ function steps(b: LevelBuilder, x: number, y: number, z: number, dir: number, w:
   const a = dir * Math.PI / 180, dx = -Math.sin(a), dz = -Math.cos(a), px = Math.cos(a), pz = -Math.sin(a);
   for (const s of sides) railing(b.detail, [[x + px * s * w / 2, y, z + pz * s * w / 2], [x + px * s * w / 2 + dx * run, y + rise, z + pz * s * w / 2 + dz * run]], { kick: false });
 }
+/** Where a duct goes up: one straight shaft with a fitter's rungs in it. `n`: the wall that carries them, `out0` and `out1`: where the duct goes on at the foot and at the top. */
+function riser(b: LevelBuilder, id: string, x: number, z: number, y0: number, y1: number, n: [number, number], out0: [number, number], out1: [number, number]) {
+  const d = b.detail, G = 'galvanised', wx = x + n[0] * 0.5, wz = z + n[1] * 0.5, P = (a: number, out: number, y: number): V3 => [wx - n[0] * out - n[1] * a, y, wz - n[1] * out + n[0] * a], sz = (a: number, t: number, h: number): V3 => (n[0] ? [t, h, a] : [a, h, t]);
+  b.air(x - 0.5, y0, z - 0.5, x + 0.5, y1 + 1.0, z + 0.5, { wall: 'vent_metal_c', floor: 'vent_metal_c', ceil: 'vent_metal_c' }, { space: 'vent', damp: 1, density: 5 });
+  for (let y = y0 + 0.3; y < y1 + 0.95; y += 0.3) { d.tube(G, [P(-0.18, 0, y), P(-0.18, 0.13, y), P(-0.15, 0.15, y), P(0.15, 0.15, y), P(0.18, 0.13, y), P(0.18, 0, y)], 0.012, { seg: 6 }); for (const s of [-1, 1]) d.box(G, sz(0.05, 0.006, 0.05), P(s * 0.18, 0.004, y)); }
+  // angle iron over the folds of the sheets, all round
+  for (let y = Math.ceil(y0 + 0.3); y < y1 + 0.8; y++) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) d.box('painted_metal_grey', a ? [0.022, 0.035, 1] : [1, 0.035, 0.022], [x + a * 0.489, y, z + c * 0.489]);
+  const edge = (o: [number, number], y: number) => d.box('painted_metal_grey', o[0] ? [0.04, 0.03, 1] : [1, 0.03, 0.04], [x + o[0] * 0.52, y, z + o[1] * 0.52], { tess: 3 }); edge(out1, y1 + 0.012); edge(out0, y0 + 0.985);
+  b.climb({ id: 'riser_' + id, path: [[x + n[0] * 0.05, y0, z + n[1] * 0.05], [x + n[0] * 0.05, y1, z + n[1] * 0.05]], n, tight: true, exits: [{ at: y0, to: [x + out0[0], y0, z + out0[1]] }, { at: y1, to: [x + out1[0], y1, z + out1[1]] }] });
+}
 /** Fixed grille in a duct floor: you can look and shoot through it. */
 function floorGrille(b: LevelBuilder, x: number, z: number, y0: number, y1: number, s = 0.8) {
-  b.air(x - s / 2, y0, z - s / 2, x + s / 2, y1, z + s / 2, { wall: 'vent_metal', floor: 'vent_metal', ceil: 'vent_metal' }, { space: 'vent' });
+  b.air(x - s / 2, y0, z - s / 2, x + s / 2, y1, z + s / 2, { wall: 'vent_metal_c', floor: 'vent_metal_c', ceil: 'vent_metal_c' }, { space: 'vent' });
   b.detail.quad('vent_grate#two', [x - s / 2, y1 - 0.01, z + s / 2], [x + s / 2, y1 - 0.01, z + s / 2], [x + s / 2, y1 - 0.01, z - s / 2], [x - s / 2, y1 - 0.01, z - s / 2], { uv: [[0, 0], [1.4, 0], [1.4, 1.4], [0, 1.4]] });
   b.clipBox([s, 0.04, s], [x, y1 - 0.02, z], 0, { surface: 'metal', sight: false, bullet: false });
 }
@@ -95,10 +105,10 @@ function shell(b: LevelBuilder) {
   // ribs and piers
   for (const z of [-20.4, -10, 0, 10, 20]) {
     b.shape((m) => { for (let i = 0; i < N; i++) { const s = (k: number, d: number): [number, number] => { const a = Math.PI - k / N * Math.PI; return [(12.5 - d) * Math.cos(a), SPRING + (CROWN - SPRING - d) * Math.sin(a)]; }; const [ax, ay] = s(i, 0.55), [bx, by] = s(i + 1, 0.55), [cx, cy] = s(i, 0), [dx, dy] = s(i + 1, 0), h = 0.45; m.quad('pen_concrete', [ax, ay, z - h], [bx, by, z - h], [bx, by, z + h], [ax, ay, z + h]); m.quad('pen_concrete', [cx, cy, z + h], [ax, ay, z + h], [bx, by, z + h], [dx, dy, z + h]); m.quad('pen_concrete', [ax, ay, z - h], [cx, cy, z - h], [dx, dy, z - h], [bx, by, z - h]); } }, { collide: false });
-    for (const s of [-1, 1]) { b.detail.box('pen_concrete', [0.5, 0.5, 0.9], [s * 12.25, SPRING - 0.25, z], { tess: 1 }); }
+    for (const s of [-1, 1]) b.detail.box('pen_concrete', [0.5, 0.2, 0.9], [s * 12.25, SPRING - 0.1, z], { tess: 1 }); // the impost each rib stands on, flat enough that nobody on the gantry has his eyes in it
   }
-  // crane rails
-  for (const s of [-1, 1]) { b.detail.box('rust_metal', [0.3, 0.34, 34], [s * 11.6, SPRING - 0.2, 12], { tess: 2 }); b.detail.box('galvanised_b', [0.07, 0.09, 34], [s * 11.2, SPRING + 0.02, 12], { tess: 2 }); for (let z = -4; z < 29; z += 2.4) b.detail.box('rust_metal', [1.3, 0.12, 0.2], [s * 11.85, SPRING - 0.42, z], { tess: 2 }); }
+  // crane rails, from the pier at the end of the gantry to the sea gate: the crane never comes nearer than z 8, and nobody up there walks into its girder
+  for (const s of [-1, 1]) { b.detail.box('rust_metal', [0.3, 0.34, 29], [s * 11.6, SPRING - 0.2, 14.5], { tess: 2 }); b.detail.box('galvanised_b', [0.07, 0.09, 29], [s * 11.2, SPRING + 0.02, 14.5], { tess: 2 }); for (let z = 0.8; z < 29; z += 2.4) b.detail.box('rust_metal', [1.3, 0.12, 0.2], [s * 11.85, SPRING - 0.42, z], { tess: 2 }); }
 }
 
 function dock(b: LevelBuilder) {
@@ -110,6 +120,7 @@ function dock(b: LevelBuilder) {
   b.air(-7.1, F, 9.4, -5.5, 0, 18, { wall: 'algae_concrete', floor: 'concrete_stained_b' }, { space: 'hangar', name: 'dockstair' });
   b.air(-5.6, F, 16.6, -4.4, -2.5, 18, { wall: 'algae_concrete', floor: 'concrete_stained_b' }, { space: 'hangar' });
   b.stairs(-6.3, F, 16.9, 0, 1.58, -F, 7.4, { mat: 'concrete_stained', side: 'algae_concrete' });
+  railing(b.detail, [[-5.54, -2.48, 13.2], [-5.54, 0.02, 9.5]], { kick: false }); // where the stair runs open along the dock
   boat(b);
   // keel blocks
   const keel = (z: number) => { const st: [number, number][] = [[-19, -1.95], [-15.5, -2.75], [-11, -3.25], [-5, -3.38], [9, -3.38], [14, -3.23], [17.5, -2.77]]; let i = 0; while (i < st.length - 2 && z > st[i + 1][0]) i++; const k = (z - st[i][0]) / (st[i + 1][0] - st[i][0]); return BOAT + st[i][1] + (st[i + 1][1] - st[i][1]) * k; };
@@ -217,17 +228,17 @@ function cabin(b: LevelBuilder) {
 }
 
 function ducts(b: LevelBuilder) {
-  b.duct([[-13.4, 1.2, -33], [-15, 1.2, -33], [-15, 2.35, -33], [-16.5, 2.35, -33], [-16.5, 3.5, -33], [-18, 3.5, -33], [-18, 4.7, -33], [-18, 4.7, -24.4]]);
-  b.duct([[-18, 4.7, -28], [-20.2, 4.7, -28], [-20.2, 4.7, -7], [-20.2, 3.1, -7], [-20.2, 3.1, -2], [-13.0, 3.1, -2]]);
+  b.duct([[-13.4, 1.2, -33], [-18, 1.2, -33]], { mat: 'vent_metal_c' }); riser(b, 'west', -18, -33, 1.2, 4.7, [-1, 0], [1, 0], [0, 1]); b.duct([[-18, 4.7, -33], [-18, 4.7, -24.4]], { mat: 'vent_metal_c' });
+  b.duct([[-18, 4.7, -28], [-20.2, 4.7, -28], [-20.2, 4.7, -7]], { mat: 'vent_metal_c' }); riser(b, 'down', -20.2, -7, 3.1, 4.7, [-1, 0], [0, 1], [0, -1]); b.duct([[-20.2, 3.1, -7], [-20.2, 3.1, -2], [-13.0, 3.1, -2]], { mat: 'vent_metal_c' });
   b.grate('stairduct', [-12.9, 1.7, -33], [1, 0, 0]); b.grate('l1duct', [-12.5, 3.6, -2], [1, 0, 0]);
   floorGrille(b, -20.2, -16.4, 4.4, 4.7); floorGrille(b, -20.2, -10.5, 4.4, 4.7); floorGrille(b, -17.1, -2, 2.8, 3.1);
   // cable loft
   b.air(-18.6, L2, -25, -12.9, 8.1, -20.6, { wall: 'concrete_wall_b', floor: 'concrete_stained_b', ceil: 'concrete_wall_b' }, { space: 'smallroom', name: 'loft' });
-  b.door('loft', -12.7, L2, -22.9, 'z', { mat: 'door_steel_b', metal: true, wall: 0.4, frame: 'painted_metal_grey' }); b.opening(-12.7, L2 + 1.0, -21.5, 'z', 0.9, 0.5, 0.42, { wall: 'pen_concrete', floor: 'pen_concrete', ceil: 'pen_concrete' });
+  b.door('loft', -12.7, L2, -22.9, 'z', { swing: -1, /* inwards: outside the vault is lower than its top edge */ mat: 'door_steel_b', metal: true, wall: 0.4, frame: 'painted_metal_grey' }); b.opening(-12.7, L2 + 1.0, -21.5, 'z', 0.9, 0.5, 0.42, { wall: 'pen_concrete', floor: 'pen_concrete', ceil: 'pen_concrete' });
   // divers' store to the chapel, behind the icon wall
-  b.duct([[-17.2, 0.9, 11.1], [-17.2, 0.9, 12.5]]); b.grate('chapelduct', [-17.2, 1.4, 13], [0, 0, 1]); b.grate('diversduct', [-17.2, 1.4, 10.6], [0, 0, -1]);
+  b.duct([[-17.2, 0.9, 11.1], [-17.2, 0.9, 12.5]], { mat: 'vent_metal_c' }); b.grate('chapelduct', [-17.2, 1.4, 13], [0, 0, 1]); b.grate('diversduct', [-17.2, 1.4, 10.6], [0, 0, -1]);
   // plant room, over the duty office, to the lower walk north of the cabin
-  b.duct([[15.6, 1.5, 7.5], [15.6, 1.5, 6.6], [15.6, 2.3, 6.6], [15.6, 2.3, 5.4], [15.6, 3.1, 5.4], [15.6, 3.1, -8.6], [13.0, 3.1, -8.6]]);
+  b.duct([[15.6, 1.5, 7.5], [15.6, 1.5, 5.8]], { mat: 'vent_metal_c' }); riser(b, 'east', 15.6, 5.8, 1.5, 3.1, [1, 0], [0, 1], [0, -1]); b.duct([[15.6, 3.1, 5.8], [15.6, 3.1, -8.6], [13.0, 3.1, -8.6]], { mat: 'vent_metal_c' });
   b.grate('plantduct', [15.6, 2.0, 8], [0, 0, 1]); b.grate('eastduct', [12.5, 3.6, -8.6], [-1, 0, 0]); floorGrille(b, 15.6, -1.4, 2.7, 3.1);
 }
 
@@ -245,6 +256,9 @@ function lights(b: LevelBuilder) {
   rk('r1', 12.3, 13, -90, [-0.86, -0.52, -0.42], 230, 20); rk('r2', -12.3, -2.5, 90, [0.86, -0.52, 0.42], 230, 20); rk('r3', 12.3, -10, -90, [-0.8, -0.56, -0.5], 150, 28);
   // dock wall bulkheads
   for (const [i, x, z] of [[1, 1, -13.5], [2, 1, -3.5], [3, -1, 6], [4, 1, 17.5], [5, 1, 25]]) b.lamp('cage', x * 5.5, -0.62, z, { id: 'b' + i, yaw: -x * 90, pos: [x * 5.34, -0.62, z], color: WARM, power: 2.2, range: 12, group: 'dockwall' });
+  // the way out: one in the passage from the divers' well, two low on the west wall under the quay. Between them it stays dark
+  b.lamp('cage', -9.3, WELL + 1.62, 5.46, { id: 'q1', yaw: 0, pos: [-9.3, WELL + 1.62, 5.62], color: WARM, power: 1.5, range: 8 });
+  for (const [i, z] of [[1, -7.6], [2, -18.4]]) b.lamp('cage', -5.5, -1.2, z, { id: 'q' + (i + 1), yaw: 90, pos: [-5.34, -1.2, z], color: WARM, power: 1.5, range: 10, group: 'dockwall' });
   const cage = (id: string, x: number, y: number, z: number, yaw: number, power = 3.6, o: object = {}) => { const a = yaw * Math.PI / 180; b.lamp('cage', x, y, z, { id, yaw, color: WARM, power, range: 13, pos: [x + Math.sin(a) * 0.2, y, z + Math.cos(a) * 0.2], ...o }); };
   cage('c1', -12.5, 2.2, -2.9, 90); cage('c3', 12.5, 2.4, 4.9, -90, 3.2); cage('c4', 12.5, 2.5, 21, -90); cage('c5', -10.4, 2.5, -30, 0, 3.4); cage('c6', 9.6, 2.5, -30, 0, 2.6); cage('c7', -12.5, 7.9, -20.4, 90, 1.5); cage('c8', 12.5, 7.7, -16, -90, 2.6);
   // below
@@ -256,7 +270,8 @@ function lights(b: LevelBuilder) {
   // mess, divers, chapel
   b.light({ id: 'm1', pos: [-17.1, 1.72, -3.4], color: WARM, power: 4.4, range: 11, fixture: { prop: 'pendant_office', pos: [-17.1, 2.8, -3.4], yaw: 0, o: { drop: 0.85 } } }); b.lamp('batten', -19.4, 2.8, 0.6, { id: 'm2', color: TUBE, power: 4.5, range: 9 });
   b.lamp('emergency', -15.9, 2.35, 4.3, { id: 'd1', yaw: 0, power: 0.7, range: 8 });
-  b.prop('candle_stand', -17.3, 0, 14.6, 0, { on: false }); b.lamp('candle', -17.3, 0, 17.4, { id: 'h2', power: 2.6, range: 9 }); // the stand by the crawlway has burnt out b.light({ id: 'h3', pos: [-17.6, 1.9, 16], color: [1, 0.5, 0.22], power: 1.0, range: 7, radius: 0.05, fixture: { prop: 'lantern', pos: [-17.6, 2.12, 16], yaw: 0, o: { hang: true } } });
+  // the Commodore prays at the step: the altar candles light him and the open carpet from the side the crawlway looks from, and the stand behind him goes over when he falls into it (people.ts)
+  b.light({ id: 'h3', pos: [-17.26, 1.52, 15.5], color: [1, 0.62, 0.28], power: 2.4, range: 9, breakable: false, radius: 0.08 }); b.light({ id: 'h2', pos: [STAND[0], 1.38, STAND[2]], color: [1, 0.62, 0.28], power: 1.5, range: 8, breakable: false, radius: 0.05 });
   // east rooms
   cage('t1', 19.6, 3.2, -18, -90, 3.8); cage('t2', 16.2, 3.0, -11, 180, 3); cage('t3', 19.6, 2.9, -12.3, -90, 3.4);
   b.lamp('fluoro', 16.4, 2.7, 1, { id: 'u1', power: 6, range: 10 }); b.lamp('desk', 14, 0.74, -2.4, { id: 'u2', yaw: 90 });
@@ -273,6 +288,7 @@ function machines(b: LevelBuilder) {
   b.dynProp('load', 'm4_load', -8.8, 2.55, 20.4, 0, {}, false);
   b.dynProp('torp', 'torpedo', TORP.x, TORP.y - 0.27, TORP.z, 0, { collide: false }, false);
   b.dynProp('cart', 'm4_cart', 16.23, 0, -21.9, 0, {}, true);
+  b.dynProp('stand', 'candle_stand', ...STAND, 20, {}, true); b.dynProp('standout', 'candle_stand', ...STAND, 20, { on: false }, false);
   b.dynProp('set', 'm4_set', -16.3, 0.46, 7.1, 0, {}, false);
   b.dynProp('pane', 'm4_pane', 7.275, 4.45, -3.89, 0, {}, true);
   for (const z of [-10, -6]) b.prop('m4_hoist', TORP.x, 5.2, z, 90, { drop: 1.15 });
@@ -286,11 +302,11 @@ function marks(b: LevelBuilder) {
   const M: [string, number, number, number, number][] = [
     ['start', 3, F, -57.5, 180],
     // Varga
-    ['v_cabin', 8.2, L1, -3.95, 90], ['v_gantry', 0.4, L2, -12.5, 180], ['v_mess', -16.45, 0, -3.4, 90], ['v_chapel', -15.75, 0, 15.2, 118], ['v_land', -8.8, 0, 11.4, 180], ['v_brow', -7.2, 0, -8, -90], ['v_deck', 0.2, 0.95, -7.2, 180], ['v_safe', 16.4, 0, -2.4, 180],
+    ['v_cabin', 8.2, L1, -3.95, 90], ['v_gantry', 0.4, L2, -12.5, 180], ['v_mess', -16.45, 0, -3.4, 90], ['v_chapel', -16.0, 0, 15.7, 108], ['v_land', -8.8, 0, 11.4, 180], ['v_brow', -7.2, 0, -8, -90], ['v_deck', 0.2, 0.95, -7.2, 180], ['v_safe', 16.4, 0, -2.4, 180],
     // Sorin
     ['s_cabin', 11.8, L1, 0.4, 180], ['s_gantry', -8.6, L2, -12.5, 90], ['s_mess', -11.6, 0, -0.9, -90], ['s_chapel', -13.3, 0, 14.75, -90], ['s_land', -10.9, 0, 12.2, -90], ['s_brow', -8.9, 0, -6.4, 0], ['s_safe', 13.6, 0, 2.4, 90],
     // everyone else
-    ['harju', 8.5, L1, -5.8, 90], ['harju2', 10.3, L1, -6.4, -90], ['lund1', -9.2, 0, -26.4, -90], ['lund2', -8.6, 0, -17.6, 90], ['lund3', -9.9, 0, 3, -90], ['lund4', -8.4, 0, 21.5, -90],
+    ['harju', 8.6, L1, -5.75, 90], ['harju2', 10.4, L1, -6.08, 0], ['lund1', -9.2, 0, -26.4, -90], ['lund2', -8.6, 0, -17.6, 90], ['lund3', -9.9, 0, 3, -90], ['lund4', -8.4, 0, 21.5, -90],
     ['belov1', -8.5, 0, -4.4, 125], ['belov2', -10.45, 0, -4.75, 45], ['dragan1', -11.8, L2, -19.2, -90], ['dragan2', -2, L2, -12.5, 180], ['dragan3', 11.8, L2, -14.5, 90], ['ilic1', -11.8, L1, -14.0, -90], ['ilic2', -11.8, L1, 2.9, -90],
     ['oksa1', 7.4, 0, -25, 90], ['oksa2', 15.0, 0, -17.2, -90], ['oksa3', 16.9, 0, -12.4, 0], ['oksa4', 7.6, 0, 6.4, 90], ['petar1', -3, 0, 28.4, 0], ['petar2', 8.6, 0, 24, 90], ['petar3', 9.4, 0, 11.6, 90],
     ['toma', -14.6, 0, -18.8, 0], ['toma2', -16.4, 0, -17.6, 180], ['mirek', -19.9, 0, -9.6, 90], ['yanko', -4.0, -3.6, -41.1, 0], ['yanko2', -10.2, -3.6, -37.4, 90], ['yanko3', -3.0, -3.6, -38.8, 180],

@@ -3,12 +3,14 @@
  * Drawn with the level's own builder after the level is done: no download, no collision, no shadow, nothing of it in the light bake; light comes from the grid. All pieces of one material in one room are one draw.
  * Everything stays within 3 cm of its wall, floor or ceiling, apart from what hangs on pipes that are there already.
  */
+import { dressFronts, dressStone } from './fronts';
 import type { LevelBuilder } from '../../world/builder';
 import { FineBuilder } from './fine';
 import { matInfo, MeshBuilder, type V2, type V3 } from '../mesh';
 import { Rng } from '../rng';
 import { fitout, type Kit } from './fitout';
 import { tableOf } from './roomtables';
+import { grain } from './repaint';
 
 const PAINT = 'pipe_b', STEEL = 'galvanised_b', SCREW = 'silver', CREAM = 'plastic_cream', BLACK = 'plastic_black', RAIL = 'enamel_white', D = Math.PI / 180;
 /** A wall, looked at from the room: x runs to the right from its left end, y up, z out of it. */
@@ -251,4 +253,4 @@ export function trim(b: LevelBuilder, m: MeshBuilder) {
   }
 }
 /** Called once, when the realistic level has been declared and before it is made. Adds parts only, never faces: the light map's layout comes from these. old: the classic level, for the furniture. */
-export function rooms(mission: string, b: LevelBuilder, old: LevelBuilder = b): Kit | null { const t = tableOf(mission); if (!t) return null; if (mission !== 'm3_embassy') twoTone(b); const m = new FineBuilder(), k = fitout(b, m, t, old); trim(b, m); b.noshadow.add(m); return k; }
+export function rooms(mission: string, b: LevelBuilder, old: LevelBuilder = b): Kit | null { const t = tableOf(mission); if (!t) return null; if (mission !== 'm3_embassy') twoTone(b); grain(b); const m = new FineBuilder(), k = fitout(b, m, t, old); if (b.fronts) { dressFronts(m, b.fronts); dressStone(m, b.fronts); } trim(b, m); b.noshadow.add(m); return k; }

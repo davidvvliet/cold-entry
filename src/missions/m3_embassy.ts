@@ -78,7 +78,7 @@ export const info: MissionInfo = {
   tip: 'Look round the service rooms first and use a telephone: whoever answers turns his back on the room. Clip the timer to the mains board in the basement, wind it to 60 and be in place at one of the three rooms when the lamps go out. Then aim for heads only, the man who faces you first. Between two rooms, wait until Mercer has had his answers.',
   expertNote: 'A second and a half. One dead hostage ends it. They call every 70 seconds, and one gunman sits among the hostages.',
 };
-export function build(b: LevelBuilder) { house(b); dress(b); lamps(b); marks(b); outsides(b); }
+export function build(b: LevelBuilder) { house(b); dress(b); lamps(b); marks(b); outsides(b); b.prop('m3_stand', 26.7, F, 18.1, 20); /* under the candle by the washroom door; last, so that no other prop changes its number */ }
 function marks(b: LevelBuilder) {
   const k = (n: string, x: number, y: number, z: number, yaw = 0) => b.mark(n, x, y, z, yaw);
   k('start', 16.1, ROOF, 10.6, 160);

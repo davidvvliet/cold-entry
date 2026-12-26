@@ -4,6 +4,8 @@ import type { Lamp } from '../../world/level';
 import type { HdLevel } from './hdlevel';
 import { curve } from './bend';
 import { FR, MAX_PROBES } from './wgsl';
+import type { Vol } from '../../world/builder';
+import type { V3 } from '../mesh';
 import { Pass, smp, T, target, tex, type N } from './gpu';
 import { surfaceLib } from './shade';
 import { G } from '../psmaterial';
@@ -21,13 +23,16 @@ const gatherFn = /* wgsl */`fn gather(A: texture_2d_array<f32>, s: sampler, uv: 
 
 export class Probes {
   env = target(ENV, ENV, THREE.HalfFloatType, { name: 'env', layers: KEEP * ENV_LODS }); private faces = target(FACE, FACE, THREE.HalfFloatType, { name: 'faces', layers: 6 }); private g: THREE.RenderTarget; private gd = new THREE.DepthTexture(FACE, FACE, THREE.FloatType); private cam = new THREE.PerspectiveCamera(); private scene = new THREE.Scene(); private gather: Pass; private rough = T.uniform(0);
-  private rooms: Room[] = []; private job: { room: Room; face: number; key: string } | null = null; private stamp = 0; private frame = 0; private calm = 0; shots = 0;
+  private rooms: Room[] = []; /** too small for a picture of their own, but not outdoors either */ private hollows: { min: number[]; max: number[]; bits: number }[] = []; private job: { room: Room; face: number; key: string } | null = null; private stamp = 0; private frame = 0; private calm = 0; shots = 0;
   constructor() {
     this.gd.compareFunction = null as never; this.gd.magFilter = this.gd.minFilter = THREE.NearestFilter; this.g = target(FACE, FACE, THREE.HalfFloatType, { count: 5, depth: this.gd, filter: THREE.NearestFilter, names: ['albedo', 'normal', 'surface', 'light', 'velocity'] }); this.g.textures[0].type = this.g.textures[2].type = THREE.UnsignedByteType; this.g.textures[4].format = THREE.RGFormat;
     this.cam.coordinateSystem = THREE.WebGPUCoordinateSystem; this.cam.matrixAutoUpdate = false; this.scene.matrixWorldAutoUpdate = false; const A = tex(this.faces.texture); this.gather = new Pass('room picture', gatherFn, { A, s: smp(A), uv: T.uv(), rough: this.rough }, { includes: [surfaceLib] });
   }
   setLevel(l: HdLevel) {
-    this.job = null; this.stamp++; const v = l.b.vols.filter((q) => q.air && q.max[0] - q.min[0] > 1.6 && q.max[2] - q.min[2] > 1.6 && q.max[1] - q.min[1] > 1.7);
+    this.job = null; this.stamp++; const own = (q: Vol) => { const [x, y, z] = [0, 1, 2].map((k) => q.max[k] - q.min[k]); return Math.min(x, z) > 0.8 && y > 0.85 && x * y * z > 3.5; }, v = l.b.vols.filter((q) => q.air && own(q)) /* a crawl space or the side corridor of a coach is a room as well */;
+    const open = (p: number[]) => !!l.b.volAt(p as V3)?.o.sky, skies = v.filter((q) => q.o.sky);
+    this.hollows = l.b.vols.filter((q) => { if (!q.air || q.o.sky || own(q)) return false; const m = q.min.map((x, k) => (x + q.max[k]) / 2); return l.b.volAt(m as V3) === q && skies.some((s) => m.every((x, k) => x > s.min[k] && x < s.max[k])); }).map((q) => {
+      let bits = 0; for (let f = 0; f < 6; f++) { const k = f >> 1, i = (k + 1) % 3, j = (k + 2) % 3; let n = 0; for (const [a, c] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]]) { const p = [0, 0, 0]; p[k] = f & 1 ? q.max[k] + 0.12 : q.min[k] - 0.12; p[i] = q.min[i] + (q.max[i] - q.min[i]) * a; p[j] = q.min[j] + (q.max[j] - q.min[j]) * c; if (open(p)) n++; } if (n > 2) bits |= 1 << f; } return { min: [...q.min], max: [...q.max], bits }; });
     this.rooms = v.map((q) => { const top = q.o.sky ? Math.min(q.max[1], q.min[1] + 12) : q.max[1], min = [...q.min], max = [q.max[0], top, q.max[2]], at = new THREE.Vector3((min[0] + max[0]) / 2, min[1] + Math.min(1.7, (top - min[1]) * 0.6), (min[2] + max[2]) / 2); return { min, max, at: q.o.sky ? this.wide(l, at, min, max) : this.clear(l, at, min, max), out: !!q.o.sky, layer: -1, seen: '', lamps: l.level.lamps.filter((k) => !k.d.flash && k.d.type !== 'sun' && k.d.pos.every((x, i) => x > min[i] - 9 && x < max[i] + 9)), used: 0, size: (max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]) }; });
   }
   /** One picture serves a whole yard or lake, as if everything in it were far away: take it where the view is widest, not beside a rock that would then be mirrored everywhere. */
@@ -53,14 +58,15 @@ export class Probes {
       if (!this.job) { const t = todo.shift(); if (!t) break; if (t.r.layer < 0) t.r.layer = this.slot(); this.job = { room: t.r, face: 0, key: key(t.r) }; } if (!baked) { bake(); baked = true; }
       const j = this.job; this.shoot(s, j.room.at, j.face, j.room.out); if (++j.face === 6) { for (let i = 0; i < ENV_LODS; i++) { this.rough.value = i / (ENV_LODS - 1) * 0.9; this.gather.render(s.r, this.env, j.room.layer * ENV_LODS + i); } j.room.seen = lit ? j.key + '!' : j.key; this.job = null; }
     }
-    const d = s.data, ok = near.filter((q) => q.r.seen).slice(0, MAX_PROBES).sort((a, b) => a.r.size - b.r.size); d[FR.COUNTS * 4 + 2] = ok.length; ok.forEach(({ r }, i) => { d.set([...r.min, 1, ...r.max, r.out ? 1 : 0, r.at.x, r.at.y, r.at.z, r.layer], (FR.PROBES + i * FR.PROBE_STRIDE) * 4); }); return baked;
+    const d = s.data, ok = near.filter((q) => q.r.seen).slice(0, MAX_PROBES).sort((a, b) => a.r.size - b.r.size); d[FR.COUNTS * 4 + 2] = ok.length; ok.forEach(({ r }, i) => { d.set([...r.min, 1, ...r.max, r.out ? 1 : 0, r.at.x, r.at.y, r.at.z, r.layer], (FR.PROBES + i * FR.PROBE_STRIDE) * 4); });
+    const far = (h: { min: number[]; max: number[] }) => [0, 1, 2].reduce((t, k) => t + Math.max(0, h.min[k] - eye.getComponent(k), eye.getComponent(k) - h.max[k]) ** 2, 0), hol = this.hollows.map((h) => ({ h, d: far(h) })).sort((a, b) => a.d - b.d).slice(0, FR.HOLLOW_MAX); d.fill(0, FR.HOLLOWS * 4, (FR.HOLLOWS + FR.HOLLOW_MAX * 2) * 4); hol.forEach(({ h }, i) => d.set([...h.min, 1, ...h.max, h.bits], (FR.HOLLOWS + i * 2) * 4)); return baked;
   }
   /** frames a picture has waited for the sky to go dark */ private held = 0;
   private slot() { const used = new Set(this.rooms.map((r) => r.layer)); for (let i = 0; i < KEEP; i++) if (!used.has(i)) return i; const old = this.rooms.filter((r) => r.layer >= 0 && r.used < this.frame).sort((a, b) => a.used - b.used)[0] ?? this.rooms.find((r) => r.layer >= 0)!; const l = old.layer; old.layer = -1; old.seen = ''; return l; }
   private shoot(s: Shooter, p: THREE.Vector3, f: number, out: boolean) {
     const { r, data: d } = s, keep = d.slice(), c = this.cam, [z, u] = AXES[f], near = 0.05, far = out ? 160 : 60, t = TAN * near; c.near = near; c.far = far; c.projectionMatrix.makePerspective(-t, t, t, -t, near, far, THREE.WebGPUCoordinateSystem); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); const x = new THREE.Vector3().crossVectors(z, u).normalize(), y = new THREE.Vector3().crossVectors(x, z); c.matrixWorld.makeBasis(x, y, z.clone().negate()).setPosition(p); c.matrixWorldInverse.copy(c.matrixWorld).invert();
     const vp = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), inv = vp.clone().invert(); for (const k of [FR.VP, FR.PREV_VP, FR.VP_J, FR.GVP, FR.GPREV_VP, FR.GVP_J]) vp.toArray(d, k * 4); inv.toArray(d, FR.INV_VP * 4); inv.toArray(d, FR.GINV_VP * 4);
-    d.set([p.x, p.y, p.z], FR.CAM * 4); d.set([FACE, FACE], FR.SIZE * 4); d.set([x.x * TAN, x.y * TAN, x.z * TAN, 0, y.x * TAN, y.y * TAN, y.z * TAN, 0, z.x, z.y, z.z, 0, near, far, 1 / TAN, 0], FR.RIGHT * 4); d.fill(0, FR.COUNTS * 4, FR.COUNTS * 4 + 4); d.fill(0, FR.SUN_COL * 4, FR.SUN_COL * 4 + 4); d.fill(0, FR.PT_COL * 4, FR.PT_COL * 4 + 4); d.fill(0, FR.SPOTS * 4, FR.PROBES * 4); d.fill(0, FR.BEND * 4, FR.BEND * 4 + 8); d[FR.MISC * 4] = 1; s.touch();
+    d.set([p.x, p.y, p.z], FR.CAM * 4); d.set([FACE, FACE], FR.SIZE * 4); d.set([x.x * TAN, x.y * TAN, x.z * TAN, 0, y.x * TAN, y.y * TAN, y.z * TAN, 0, z.x, z.y, z.z, 0, near, far, 1 / TAN, 0], FR.RIGHT * 4); d.fill(0, FR.COUNTS * 4, FR.COUNTS * 4 + 4); d.fill(0, FR.SUN_COL * 4, FR.SUN_COL * 4 + 4); d.fill(0, FR.PT_COL * 4, FR.PT_COL * 4 + 4); d.fill(0, FR.SPOTS * 4, FR.PROBES * 4); d.fill(0, FR.BEND * 4, FR.BEND * 4 + 8); d[FR.PART * 4] = -1e6; d[FR.MISC * 4] = 1; s.touch();
     this.scene.children = s.solid; r.setMRT(s.mrt); r.setRenderTarget(this.g); r.setClearColor(0, 0); const ac = r.autoClear; r.autoClear = true; r.render(this.scene, c); r.setMRT(null); r.autoClear = ac; s.repoint(this.g, this.gd); s.light.render(r, this.faces, f); s.back(); d.set(keep); s.touch(); this.shots++;
   }
   dispose() { for (const t of [this.env, this.faces, this.g]) t.dispose(); }

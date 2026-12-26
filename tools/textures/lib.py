@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'public', 'tex')
-RAW = os.environ.get('TEX_RAW', '')
+RAW = os.environ.get('TEX_RAW', ''); ONLY = os.environ.get('TEX_ONLY', '').split()   # TEX_ONLY="name name": only these pictures of a module
 MATERIALS = {}   # name -> entry, filled by save()
 ORIGIN = {}      # name -> list of source ids ([] = generated in code)
 _used = []
@@ -205,6 +205,7 @@ def quantise(rgb, colors, dither):
 def save(name, img, surface, metres, px=128, py=None, alpha=None, colors=48, dither=.8, sharp=.6, cool=.12, fit=None, tile=True, alevels=16):
     """px = width, py = height of the final texture"""
     global _used
+    if ONLY and name not in ONLY: _used = []; return
     py = py or px; img = resize(clip(img), py, px) if tile else arr(pil(img).resize((px, py), Image.LANCZOS))
     if sharp: img = clip(img + sharp * (img - blur(img, .8)) * 1.0)
     if cool:  # one shared grade: cold shadows, slightly sour highlights, a touch less colour

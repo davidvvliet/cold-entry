@@ -1,6 +1,6 @@
 /** The embassy itself: rooms, stairs, flues, ducts, doors, windows. Furniture is in dress.ts, lamps in lamps.ts. */
 import type { LevelBuilder, DoorDef } from '../../world/builder';
-import type { V3 } from '../../core/mesh';
+import type { MeshBuilder, V3 } from '../../core/mesh';
 import { rail, sash, trim, type Room } from './kit';
 import * as fine from '../../core/hd/joinery';
 
@@ -16,6 +16,14 @@ export const ROOMS = {
 type Mats = Parameters<LevelBuilder['air']>[6]; type Opts = Parameters<LevelBuilder['air']>[7];
 const room = (b: LevelBuilder, r: Room, m: Mats, o: Opts) => b.air(r.x0, r.y0, r.z0, r.x1, r.y1, r.z1, m, o);
 
+/** Leaf of the jib door in the realistic picture: the corridor's paper runs on over it without a step in the pattern, and rail and skirting with it; a small knob and the crack give it away. Boards on the closet's side. */
+function jibLeaf(d: MeshBuilder, w: number, h: number) {
+  const z = -0.0355, X = 24.6 - w / 2, Y = F + 0.008, P = 'plastic_white', B = 'brass#spec0.6';
+  d.box('castle_wood_b', [w, h, z * -1 + 0.02], [w / 2, h / 2, (0.02 + z) / 2], { skip: 'nz', bevel: 0.001 }); for (const y of [0.3, h - 0.3]) d.box('castle_wood_b', [w - 0.12, 0.1, 0.018], [w / 2, y, 0.029], { bevel: 0.002, tint: 0.9 });
+  d.quad('wallpaper_cream', [w, 0, z], [0, 0, z], [0, h, z], [w, h, z], { uv: [[-(X + w), Y], [-X, Y], [-X, Y + h], [-(X + w), Y + h]] }); // in the wall's own measure, see addChart
+  for (const [y, prof] of [[0.92, fine.PROFILE.dado], [0.004, fine.skirting(0.166, 0.034, false)]] as const) d.at([w - 0.002, y - (y > 0.5 ? 0.008 : 0), z], [0, Math.PI, 0], () => fine.along(d, P, prof, w - 0.004, null, 1, { seed: -(X + w) })); // cut back at the hinge, or it would not open
+  for (const [q, yaw] of [[z, Math.PI], [0.02, 0]]) { const s = yaw ? -1 : 1; d.at([0, 0, q], [0, yaw, 0], () => d.at([s * (w - 0.055), 1.06, 0], [Math.PI / 2, 0, 0], () => d.lathe(B, [[0.017, 0], [0.017, 0.002], [0.0075, 0.004], [0.0065, 0.014], [0.0125, 0.02], [0.0145, 0.026], [0.0115, 0.032], [0.0003, 0.034]], [0, 0, 0], { seg: 20, tint: 2.4 }))); }
+}
 export function house(b: LevelBuilder) {
   const { hall, ball, chancery, telex, strong, visa, dining, pantry, study, wash, closet, corridor, bed, linen, stairs, kitchen, larder, below, boiler } = ROOMS;
   b.ambient = [0.0035, 0.0042, 0.006]; b.sky = [0.012, 0.015, 0.024]; b.density = 4;
@@ -57,6 +65,8 @@ export function house(b: LevelBuilder) {
   const st = { wall: 'concrete_stained', floor: 'concrete_floor_b', ceil: 'concrete_stained' };
   b.solid(26.6, -2.1, 4.6, 29.6, -1.8, 6, st); b.solid(26.6, -0.3, 9.2, 29.6, 0, 10.7, st); b.solid(26.6, 1.9, 4.6, 29.6, 2.2, 6, st); b.solid(26.6, 4.1, 9.2, 29.6, F, 10.7, st);
   const fl = { mat: 'concrete_stained', solid: false }; b.stairs(27.3, B, 9.2, 0, 1.4, 1.8, 3.2, fl); b.stairs(28.9, -1.8, 6, 180, 1.4, 1.8, 3.2, fl); b.stairs(27.3, 0, 9.2, 0, 1.4, 2.2, 3.2, fl); b.stairs(28.9, 2.2, 6, 180, 1.4, 2.2, 3.2, fl);
+  // under the last step of each flight a hand's breadth was open towards the landing: the lamp shone through it onto the wall. `outer`: throws a shadow, is not in the bake
+  if (b.detail.fine) for (const [x, y, z] of [[27.3, -1.8, 6.016], [28.9, 0, 9.184], [27.3, 2.2, 6.016], [28.9, F, 9.184]]) b.outer.box('concrete_stained', [1.4, 0.15, 0.03], [x, y - 0.355, z], { bevel: 0 });
   // ---- basement
   room(b, kitchen, { wall: 'bathroom_tile', floor: 'castle_floor_b', ceil: 'plaster_cracked_c' }, { space: 'office', name: 'kitchen' });
   room(b, larder, { wall: 'brick_painted', floor: 'castle_floor_b', ceil: 'brick_painted' }, { space: 'smallroom', name: 'larder' });
@@ -74,16 +84,16 @@ export function house(b: LevelBuilder) {
   };
   pair('ball', 11.8, 0, 16.6, 'z', 0.85, 2.5, 0.4); pair('study', 19.7, F, 17.2, 'z', 0.8, 2.35, 1.4, {}, -0.56); pair('front', 15.5, 0, 21.8, 'x', 0.85, 2.7, 0.4, { locked: true, guardsUse: false, mat: 'painted_door_c', fineLeaf: undefined });
   const wood = { frame: 'desk_wood_b', fineLeaf: fine.panelled };
-  b.door('gallery', 11.8, F, 13.4, 'z', { wall: 0.4, ...wood }); b.door('dine_ball', 3, 0, 8.8, 'x', { wall: 0.4, ...wood }); b.door('dine_hall', 12.55, 0, 8.8, 'x', { wall: 0.4, open: true, shut: false, ...wood }); b.door('dine_pantry', 13.4, 0, 3.4, 'z', { wall: 0.4, mat: 'painted_door_b', frame: 'painted_door_b', open: true, shut: false });
+  b.door('gallery', 11.8, F, 13.4, 'z', { wall: 0.4, ...wood }); b.door('dine_ball', 3, 0, 8.8, 'x', { wall: 0.4, ...wood }); b.door('dine_hall', 12.55, 0, 8.8, 'x', { hinge: 'hi', /* the sofa stands on the other side */ wall: 0.4, open: true, shut: false, ...wood }); b.door('dine_pantry', 13.4, 0, 3.4, 'z', { wall: 0.4, mat: 'painted_door_b', frame: 'painted_door_b', open: true, shut: false });
   b.door('pantry_hall', 17.2, 0, 8.8, 'x', { wall: 0.4, hinge: 'hi', mat: 'painted_door_b', frame: 'painted_door_b' }); b.opening(19.7, 0, 11.9, 'z', 1.5, 2.4, 1.42, { wall: 'desk_wood_b', ceil: 'desk_wood_b', floor: 'marble_floor_b' });
   b.door('telex', 23.4, 0, 13, 'x', { ...wood }); b.door('strong', 27.3, 0, 14.2, 'z', { mat: 'door_steel_b', metal: true, frame: 'painted_metal_green', open: true, shut: false, hinge: 'hi' }); b.door('visa', 24.6, 0, 10.8, 'x', { mat: 'door_office', open: true, shut: false, ...wood });
   b.door('chan_stair', 28.4, 0, 10.8, 'x', { hinge: 'hi', mat: 'painted_door', frame: 'painted_door' }); b.door('corr_stair', 26.5, F, 9.95, 'z', { hinge: 'hi', mat: 'painted_door', frame: 'painted_door' }); b.door('base_stair', 26.5, B, 9.95, 'z', { hinge: 'hi', mat: 'painted_door', frame: 'painted_door', open: true, shut: false });
   b.opening(19.1, F, 9.85, 'z', 1.3, 2.3, 0.22, { wall: 'desk_wood_b', ceil: 'desk_wood_b', floor: 'carpet_exec' }); b.opening(27.3, F, 19.4, 'z', 0.95, 2.1, 0.22, { wall: 'desk_wood_b', ceil: 'desk_wood_b', floor: 'marble_wall' });
-  b.door('bedroom', 13, F, 8.8, 'x', { wall: 0.4, ...wood, open: true, shut: false }); b.door('linen', 17.3, F, 8.8, 'x', { wall: 0.4, mat: 'painted_door_b', frame: 'painted_door_b' });
+  b.door('bedroom', 13, F, 8.8, 'x', { hinge: 'hi', wall: 0.4, ...wood, open: true, shut: false }); b.door('linen', 17.3, F, 8.8, 'x', { wall: 0.4, mat: 'painted_door_b', frame: 'painted_door_b' });
   b.door('kitchen', 19.5, B, 9.6, 'z', { mat: 'painted_door_b', frame: 'painted_door_b', open: true, shut: false }); b.door('boiler', 22.2, B, 8.6, 'x', { mat: 'painted_door', frame: 'painted_door' }); b.opening(12.9, B, 3.6, 'z', 1.1, 2.0, 0.22, { wall: 'brick_painted', ceil: 'brick_painted', floor: 'castle_floor_b' });
   // the jib door: from the corridor it is only a panel that does not quite meet
   b.opening(24.6, F - 0.1, 11.2, 'x', 0.86, 2.1, 1.02, { wall: 'plaster_cracked_b', ceil: 'castle_wood_b', floor: 'floorboards' });
-  b.doors.push({ id: 'jib', pos: [24.6, F, 10.74], axis: 'x', w: 0.85, h: 1.98, t: 0.04, mat: 'wallpaper_cream', hinge: 'lo', swing: 1, guardsUse: false, shut: false });
+  b.doors.push({ id: 'jib', pos: [24.6, F, 10.74], axis: 'x', w: 0.85, h: 1.98, t: 0.04, mat: 'wallpaper_cream', hinge: 'lo', swing: 1, guardsUse: false, shut: false, fineLeaf: jibLeaf });
   b.opening(23.8, F + 1.1, 13.5, 'x', 1.6, 1.1, 0.24, { wall: 'plaster_cracked_b', ceil: 'castle_wood_b', floor: 'castle_wood_b' }); // behind the mirror
 
   // ---- windows on the street

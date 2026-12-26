@@ -17,7 +17,11 @@ def deck():
     for name, col in (('rig_deck', '#3f5146'), ('rig_deck_b', '#6e2f22')):
         seam = mask(N_, lambda p: [p.line([(0, 0), (N_, 0)], 1, 5), p.line([(N_ / 2, 0), (N_ / 2, N_)], 1, 4)], wrap=True, soft=.8); near = clip(blur(seam, 9) * 6); n = noise(N_, 9, 110, .75, name + 'c')
         im = mul(flat(col, N_), (1 + .015 * noise(N_, 1, 5, 1.1, name + 'l')) * (1 + .13 * noise(N_, 90, 250, .1, name + 'g'))); im = lerp(im, C(col) * 1.35, .18 * ss(1.2, 2.2, noise(N_, 6, 90, .6, name + 's', ax=1, ay=5)))
-        ch = ss(1.35, 1.6, n) * near + ss(3.1, 3.3, n); im = lerp(im, C('#5b3018'), .5 * ss(1.0, 1.35, n) * near); im = lerp(im, rust(N_, name), clip(ch)); im = mul(im, 1 - .25 * seam); save(name, im, 'metal', 2.4, 256, colors=48, dither=.5)
+        ch = ss(1.35, 1.6, n) * near + ss(3.1, 3.3, n); im = lerp(im, C('#5b3018'), .5 * ss(1.0, 1.35, n) * near); im = lerp(im, rust(N_, name), clip(ch)); im = mul(im, 1 - .25 * seam)
+        if name == 'rig_deck_b':  # the walkway by the mud pits: trodden through to the primer in patches, and mud carried on by boots, dried pale at its edges
+            w = noise(N_, 2, 40, .9, 'dbw') + .5 * noise(N_, 30, 200, .3, 'dbx'); im = lerp(im, C('#7d6a5c') * (1 + .1 * noise(N_, 60, 250, .1, 'dby'))[..., None], .55 * ss(.75, 1.5, w)); im = lerp(im, C('#4a4b4a'), .7 * ss(1.55, 2.0, w))
+            m = noise(N_, 3, 90, .75, 'dbm'); im = lerp(im, C('#8b7f6c'), .45 * ss(.75, 1.0, m) * (1 - ss(1.0, 1.25, m))); im = lerp(im, C('#4b4032') * (1 + .12 * noise(N_, 80, 250, .1, 'dbn'))[..., None], .82 * ss(1.0, 1.3, m)); im = mul(im, 1 - .28 * clip(scratches(N_, 90, 'dbs', length=.12, width=1.6)))
+        save(name, im, 'metal', 2.4, 256, colors=48, dither=.5)
 def cladding():
     """2.4 m, tiles: corrugated sheet, dull grey. Rust begins at the screws, at the laps and nowhere else, and runs down from there"""
     X, Y = grid(N_); W = 24; c = .5 + .5 * np.cos(X * W * 2 * np.pi); im = mul(flat('#8d938f', N_), (1 + .02 * noise(N_, 40, 200, .3, 'cl1')) * (1 + .02 * noise(N_, 2, 60, .5, 'cl2', ax=1, ay=12))); r = rng('clad'); src = np.zeros((N_, N_)); heads = np.zeros((N_, N_)); k = N_ / W
@@ -129,5 +133,21 @@ def board():
     im = pipe(im, [(-.6, -.105), (-.6, -.05), (.4, -.05), (.4, -.105)], '#a8661c'); im = pipe(im, [(-.06, -.05), (-.06, -.105)], '#a8661c'); im = pipe(im, [(.4, -.105), (.4, .19), (.22, .19), (.22, .13)]); im = pipe(im, [(.4, .19), (.62, .19), (.62, .13)]); im = pipe(im, [(.42, .19), (.42, .13)]); im = pipe(im, [(.36, .19), (.36, .245)]); im = pipe(im, [(-.6, -.05), (-.68, .1), (-.72, .36)], '#9c2219', 7)
     for t, (x, y, a, b) in ROOMS.items(): p, q = P(x - a, y + b), P(x + a, y - b); im = rect(im, p[0], p[1], q[0], q[1], ink); im = rect(im, p[0] + 4, p[1] + 4, q[0] - 4, q[1] - 4, '#e6e1cd'); im = text(im, P(x, y)[0], P(0, y - b + .018)[1], t, fit_(t, 21, a * 2 * s - 16, 'narrow'), ink, 'narrow')
     im = text(im, P(-.72, 0)[0], P(0, .4)[1], 'HARROW DEEP   GAS AND AIR', 34, ink, 'sans', 'lm'); im = text(im, P(-.68, 0)[0], P(0, .33)[1], 'FLARE', 21, '#9c2219', 'narrow', 'lm'); im = text(im, P(.432, 0)[0], P(0, .165)[1], 'DAMPER', 19, '#3b6a8c', 'narrow', 'lm'); im = text(im, P(-.72, 0)[0], P(0, -.41)[1], 'GREEN CLEAN     AMBER SMELL     RED BURNS', 21, ink, 'narrow', 'lm'); save('m9_board', im, 'metal', 1.52, 760, 440, tile=False, colors=48, fit=(1.52, .88))
+def panel():
+    """2.4 m: walls of the quarters, melamine on steel in panels of 1.2 m with a screwed aluminium strip over every joint; smooth, a little yellowed, wiped, scuffed"""
+    im = mul(flat('#cbc6b2', N_), 1 + .02 * noise(N_, 1, 7, 1.1, 'pn1') + .008 * noise(N_, 90, 250, .1, 'pn2')); im = lerp(im, C('#a99c78'), .16 * ss(.6, 2.2, noise(N_, 2, 30, 1.0, 'pn3', ax=1, ay=4)))
+    im = mul(im, 1 - .10 * clip(scratches(N_, 60, 'pn4', length=.10, width=1.2))); w = .022 * N_
+    for x in (.25 * N_, .75 * N_):
+        sh = mask(N_, lambda p: p.rrect([(x - w * 1.5, -8), (x + w * 1.5, N_ + 8)], 0), soft=2.5); im = mul(im, 1 - .20 * sh); s_ = mask(N_, lambda p: p.rrect([(x - w, -8), (x + w, N_ + 8)], 0), soft=.6)
+        im = lerp(im, C('#a3a6a3') * (1 + .06 * noise(N_, 2, 200, .3, 'pn5', ax=8, ay=1))[..., None], s_); im = mul(im, 1 + .35 * mask(N_, lambda p: p.line([(x - w * .62, 0), (x - w * .62, N_)], 1, 3), wrap=True) - .3 * mask(N_, lambda p: p.line([(x + w * .8, 0), (x + w * .8, N_)], 1, 3), wrap=True))
+        for i in range(8): im = lerp(im, C('#5a5d5c'), .8 * mask(N_, lambda p: p.ell(x, (i + .5) * N_ / 8, w * .3), wrap=True))
+    save('rig_panel_quarter', im, 'metal', 2.4, 256, colors=48)
+def lampplate():
+    """0.22 x 0.11 m: engraved brass, screwed up beside every flame lamp by the tool pusher, who was a miner once"""
+    h, w = 512, 1024; im = mul(flat('#a8803a', h, w), 1 + .07 * noise(h, 2, 160, .4, 'lp1', w, ax=6, ay=1)); im = lerp(im, C('#5d4a24'), .35 * ss(.6, 1.8, noise(h, 2, 40, .9, 'lp2', w))); b = mask(h, lambda p: [p.line([(30, 30), (w - 30, 30), (w - 30, h - 30), (30, h - 30), (30, 30)], 1, 6)], w); im = lerp(im, C('#33260f'), .8 * b)
+    for t, y, z in (("HARLE'S LAMP", 130, 118), ('WEARBY COLLIERY 1934', 245, 66), ('BLUE CAP: GET OUT', 385, 104)): im = text(im, w / 2, y, t, fit_(t, z, w - 130, 'serif'), '#2a1f0c', 'serif')
+    for x in (52, w - 52):
+        for y in (52, h - 52): im = lerp(im, C('#d8b668'), mask(h, lambda p: p.ell(x, y, 13), w)); im = lerp(im, C('#3a2c12'), mask(h, lambda p: p.line([(x - 9, y), (x + 9, y)], 1, 4), w))
+    save('m9_lampplate', im, 'metal', 1, 256, 128, tile=False, colors=32)
 def build():
-    for f in (enamel, inox, door, deck, cladding, grating, chequer, wall, plain, steel, inner, foil, module, mud, leg, helideck, signs, board): f()
+    for f in (panel, lampplate, enamel, inox, door, deck, cladding, grating, chequer, wall, plain, steel, inner, foil, module, mud, leg, helideck, signs, board): f()

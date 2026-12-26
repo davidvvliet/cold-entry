@@ -53,6 +53,8 @@ GUARD LOOPS  see people.ts: each patrol is 45 to 75 s, no two west-quay men look
 export const F = -5.1, L1 = 2.9, L2 = 5.7, BOAT = -0.6, SPRING = 7.6, CROWN = 11.9;
 /** Sill of the divers' well where it opens in the dock wall. */
 export const WELL = -2.9;
+/** The candle stand behind the Commodore in the chapel, as one sees him from the crawlway: he falls into it. */
+export const STAND: [number, number, number] = [-15.68, 0, 16.65];
 export const TORP = { x: -7.2, y: 3.5, z: -8 }, LAND = { x: -8.8, z: 11 }, LOAD_TOP = 4.0;
 export const BELLS = [240, 480, 660], SAIL = 720;
 /** Water surface against the mission clock. */

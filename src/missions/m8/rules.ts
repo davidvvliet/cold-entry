@@ -64,6 +64,7 @@ export function rules(g: Game, w: Water, pp: People) {
   g.on('alarm', () => { if (v.out) return; g.after(20, () => { if (g.over || v.out || g.get('paz')!.dead || (v.level as number) > 7) return; setGoal(7, 'control'); v.flooded = true; g.note('The control room is flooding the cells. At 4 metres they fill. A wheel can bring the water down again.'); }); });
 
   // ---- Expert: the rain. The lowest ways close one after another
+  /* the five walk out through the gallery and do not go into a metre of water: once the drains have lost, nobody comes out any more. It has to be said and to end there, or he plays on in a mission that cannot be won */ if (g.skill.expert) g.every(0.5, () => { if (!v.out && !g.over && ((v.floor as number) ?? 0) >= 1 && (v.level as number) > 0.9) g.fail('The rain has closed the drain gallery. The prisoners were still inside, and there is no other way out for them.'); });
   if (g.skill.expert) g.every(1, () => { const t = g.time, f = t < 240 ? 0 : t < 420 ? 1 : t < 660 ? 3 : 7.2; if (f !== ((v.floor as number) ?? 0)) { v.floor = f; g.sound('thunder_far', undefined, 1); g.note(f === 1 ? 'The rain is winning. The drains no longer keep the gallery below 1 metre.' : f === 3 ? 'The water will not go below 3 metres any more.' : 'The water will not go below 7 metres any more.'); } });
   return { setGoal, secondsTo: (m: Mark) => Math.abs(Y[m] - (v.level as number)) / RATE };
 }

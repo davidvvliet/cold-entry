@@ -1,6 +1,7 @@
 /** The Moravan embassy, its neighbours and the terrace opposite, from outside: Alder Mews, stucco of 1846, soot of every year since. */
 import type { LevelBuilder } from '../../world/builder';
 import { Pen, far, outside, part, puddle, top, type House } from '../../world/outside';
+import { post, selfLit, townhouse, type Front } from '../../world/outside/street';
 import { CITY } from './kit';
 
 const F = 4.4, ROOF = 8.9, G = 0.06; // the pavement lies 6 cm under the ground floor
@@ -50,6 +51,25 @@ function terrace(i: number): House {
 }
 for (let i = 0; i < 7; i++) house['terrace' + i] = terrace(i);
 
+/** Beyond the cordon: Alder Mews runs on for three houses each way and ends at a street across. East of it a public house looks down the street, west a carriage arch leads to a mews. s: 1 east, -1 west. */
+function streetEnd(b: LevelBuilder, s: 1 | -1) {
+  const x0 = s > 0 ? 36 : -6, X = (u: number) => x0 + s * u, lamps = [{ at: [X(20.6), 5.3, 24.4] as [number, number, number], k: 2.4 }, { at: [X(25.6), 5.3, 36.6] as [number, number, number], k: 2.2 }], box = (u0: number, u1: number, z0: number, z1: number, h: number): [number, number, number, number, number, number] => [Math.min(X(u0), X(u1)), -0.2, z0, Math.max(X(u0), X(u1)), h, z1], q = s > 0 ? 0 : 10;
+  const D = ['painted_door', 'painted_metal_red', 'hull_black', 'painted_metal_blue', 'painted_door_b'], f = (i: number, top: number, o: Partial<Front> = {}): Front => ({ skin: i % 4 === 2 ? STUCCO : STOCK, trim: STUCCO, top, seed: i + q, door: D[(i + q) % 5], ...o });
+  selfLit(b, lamps, (P) => {
+    for (let i = 0; i < 3; i++) { townhouse(P, box(i * 6, i * 6 + 6, 34.4, 42, 11.5), 'n', f(i + 1, 11.5)); townhouse(P, box(i * 6, i * 6 + 6, 14.6, 22, i === 1 ? 9.6 : 8.92), 's', f(i + 4, i === 1 ? 9.6 : 8.92, { storeys: i === 1 ? 3 : 2, odds: 0.09 })); }
+    // the street across: a terrace that closes the view, its middle house looks down ours
+    const side = s > 0 ? 'w' : 'e'; let z = -2; [6, 6, 6.2, 6.2, 9.2, 6.2, 6, 6, 6].forEach((w, i) => { const mid = i === 4, h = mid ? 10.6 : 11 + 0.5 * ((i * 7 + q) % 3); townhouse(P, box(27, 35, z, z + w, h), side, f(i + 7, h, { ...(mid ? { kind: s > 0 ? 'pub' as const : 'arch' as const, skin: s > 0 ? STOCK : STUCCO, base: s > 0 ? 'castle_wood_b' : STUCCO, odds: 0.26, bays: 4 } : {}) })); z += w; });
+    // road, pavements with their kerbs, the crown of the crossing a little wet; posts of the two lamps
+    const R = 'asphalt_damp', K = 'concrete_stained', flat = (m: string, u0: number, u1: number, za: number, zb: number, y: number) => { const a = Math.min(X(u0), X(u1)), c = Math.max(X(u0), X(u1)); P.quad(m, [a, y, zb], [c, y, zb], [c, y, za], [a, y, za]); }, slab = (u0: number, u1: number, za: number, zb: number) => P.box(K, [Math.abs(u1 - u0), 0.16, zb - za], [X((u0 + u1) / 2), -0.14, (za + zb) / 2], { bevel: 0.02 });
+    flat(R, 0, 19.5, 24.6, 33.1, -0.2); flat(R, 19.5, 25.2, -14, 62, -0.2); slab(0, 19.5, 22, 24.6); slab(0, 19.5, 33.1, 34.5); slab(18, 19.5, -14, 22); slab(18, 19.5, 34.4, 62); slab(25.2, 27, -14, 62);
+    post(P, X(19.1), -0.06, 24.0, s, 0); post(P, X(26.2), -0.06, 36.6, -s, 0);
+  });
+}
+/** Dark ground under the town: seen from the roof the houses beyond stood in the sky. */
+function ground(b: LevelBuilder) {
+  selfLit(b, [], (P) => { const g = (xa: number, za: number, xc: number, zc: number) => P.quad('asphalt', [xa, -0.34, zc], [xc, -0.34, zc], [xc, -0.34, za], [xa, -0.34, za], { flat: true }); g(-150, -175, 175, -4.2); g(-150, 36.2, 175, 190); g(-150, -4.2, -6.2, 36.2); g(36.2, -4.2, 175, 36.2); }, { glow: 0.03, air: 0.8, tess: 24 });
+}
+
 /** The estates behind: put round the boxes that kit.ts leaves for them. x, z, width, depth, height, balconies, seen from */
 const BLOCKS: [number, number, number, number, number, string, string][] = [[-46, -128, 20, 14, 52, 'office_panel', 'se'], [4, -150, 17, 17, 66, 'painted_metal_yellow', 's'], [62, -120, 24, 12, 44, 'concrete_wall_b', 'sw'], [-60, 150, 22, 14, 48, 'painted_metal_red', 'ne'], [30, 165, 18, 18, 72, 'concrete_wall_c', 'n'], [92, 140, 26, 14, 40, 'painted_metal_blue', 'nw'], [132, -10, 14, 26, 50, 'painted_metal_green', 'wsn'], [-118, 30, 14, 24, 46, 'painted_metal_yellow', 'esn']];
 export function outsides(b: LevelBuilder) {
@@ -64,6 +84,7 @@ export function outsides(b: LevelBuilder) {
     for (const s of [-1, 1]) { const q = s < 0 ? x + 0.01 : x + w - 0.03, z0 = zc + s * 4, z1 = zc - s * 4; P.poly(B, [[q, h, z0], [q, h, z1], [q, e, zc]], { flat: true }); }
   }
   BLOCKS.forEach(([x, z, w, d, h, panel, sides], i) => far.tower(P, { at: [x, z], w, d, y0: -8, y1: h, kind: i === 4 || i === 2 ? 'grid' : 'flats', bay: i === 4 ? 2.6 : i === 2 ? 2.0 : 3.3, frame: i === 2 ? 'concrete_wall_b' : undefined, sides, panel, seed: i + 3, odds: 0.17, dim: 0.045, out: 0.3, stair: sides[0] as 'n', plant: 'house' }));
+  streetEnd(b, 1); streetEnd(b, -1); ground(b);
   // coping on the walls round the leads, and pots in their beds of cement
   const cap = (x0: number, z0: number, x1: number, z1: number, y: number, m = 'concrete_stained') => { const alongX = x1 - x0 > z1 - z0, L = alongX ? x1 - x0 : z1 - z0, n = Math.round(L / 0.9); for (let i = 0; i < n; i++) { const c = (i + 0.5) / n, h = P.h(i, y + x0); P.box(m, alongX ? [L / n - 0.008, 0.075, z1 - z0 + 0.1] : [x1 - x0 + 0.1, 0.075, L / n - 0.008], [alongX ? x0 + L * c : (x0 + x1) / 2, y + 0.037 + 0.004 * h, alongX ? (z0 + z1) / 2 : z0 + L * c], { bevel: 0.012, tint: 0.7 + 0.3 * h, own: true }); } };
   cap(-0.4, -0.34, 30, 0.0, ROOF + 0.8); cap(-0.74, 0, -0.4, 21.7, ROOF + 1.0); cap(30, 0, 30.34, 21.7, ROOF + 0.9);

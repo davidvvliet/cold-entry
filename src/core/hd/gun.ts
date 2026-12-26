@@ -7,13 +7,14 @@ import type { ViewModel } from '../../weapon/viewmodel';
 import { url } from '../assets';
 import { common } from './wgsl';
 import { smp, T, tex } from './gpu';
+import { slotOf } from './stream';
 import { lastPlace, surface, type Shared } from './materials';
 import { KIND, type TextureLibrary } from './textures';
 
-const pieceFn = T.wgslFn(/* wgsl */`fn piece(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, uv: vec2f, P: vec3f, Ng: vec3f, front: f32, touched: f32, b: vec4f, dye: vec4f, wear: vec4f, G: vec3f, ga: vec4f, gk: vec4f, gd: vec4f, cur: vec4f, prv: vec4f) -> vec4f {
+const pieceFn = T.wgslFn(/* wgsl */`fn piece(F: texture_2d<f32>, mA: texture_2d<f32>, mN: texture_2d<f32>, mO: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, uv: vec2f, P: vec3f, Ng: vec3f, front: f32, touched: f32, b: vec4f, dye: vec4f, wear: vec4f, G: vec3f, ga: vec4f, gk: vec4f, gd: vec4f, cur: vec4f, prv: vec4f, sl: f32) -> vec4f {
   // b: normal map (1 xyz, 2 two channels), sheen, kind, how much darker than painted; dye: other clothes, colour and how much of it; wear: how much of the painted light and dark stays, of the relief, roughness of it, how far a white shirt cuff shows; G: place in the resting hand
-  let bias = fr(F, MISC).x; let dx = dpdx(uv) * bias; let dy = dpdy(uv) * bias; var A = textureSampleGrad(mA, s, uv, dx, dy).rgb; var o = textureSampleGrad(mO, s, uv, dx, dy).rgb;
-  let n0 = normalize(Ng) * select(-1., 1., front > .5); let fm = frame(n0, P, uv); var cut = b.w; var m = bumps(textureSampleGrad(mN, s, uv, dx, dy), b.x);
+  let bias = fr(F, MISC).x; let dx = dpdx(uv) * bias; let dy = dpdy(uv) * bias; let p = fineOf(F, sl); var A = finer(mA, s, uv, dx, dy, p).rgb; var o = finer(mO, s, uv, dx, dy, p).rgb;
+  let n0 = normalize(Ng) * select(-1., 1., front > .5); let fm = frame(n0, P, uv); var cut = b.w; var m = bumps(finer(mN, s, uv, dx, dy, p), b.x);
   if (dye.a > 0.) { let l = clamp(dot(A, vec3f(.3, .5, .2)) / select(.0395, .0162, b.w > 0.), .25, 2.2); let shirt = step(G.z, wear.w); A = mix(mix(A, dye.rgb * mix(1., l, wear.x), dye.a), vec3f(.68, .67, .64) * mix(1., l, .12), shirt); o.g = mix(o.g, mix(wear.z, .8, shirt), .75); o.b = 0.; cut = 0.; m = vec3f(m.xy * mix(wear.y, .4, shirt), m.z); }
   let n = normalize(fm * vec3f(m.xy, max(m.z, .1)));
   let nx = dpdx(n); let ny = dpdy(n); let rough = clamp(sqrt(o.g * o.g + min((dot(nx, nx) + dot(ny, ny)) * .35, .12)), .045, 1.);
@@ -37,9 +38,9 @@ const HIS = { amb: T.uniform(new THREE.Vector4()), key: T.uniform(new THREE.Vect
 function material(sh: Shared, sheet: SheetName, maps: HdMaps, skinned: boolean): THREE.NodeMaterial {
   const m = new THREE.NodeMaterial(); m.name = 'gun ' + sheet; m.lights = m.fog = m.toneMapped = false; m.blending = THREE.NoBlending;
   const F = tex(sh.F), mA = tex(maps.map), mN = tex(maps.normal), mO = tex(maps.orm), clip = T.wgslFn('fn clipGun(F: texture_2d<f32>, p: vec3f, i: i32) -> vec4f { return frm(F, i) * vec4f(p, 1.); }', [common]), W = T.positionWorld;
-  const out = ['gN', 'gM', 'gL', 'gV'].map((k) => T.expression(k, 'vec4')), b = T.uniform(new THREE.Vector4((maps as { normalXY?: boolean }).normalXY ? 2 : 1, sheet === 's' ? 0.09 : sheet === 'g' ? 0.02 : 0, sheet === 's' ? KIND.cloth : KIND.plain, sheet === 'g' ? 0.5 : 0)); // gloves: a choice of look. The hands are often a metre under a lamp and get several times the floor's light; as painted they turn pale there and pass for skin. In a dark room they would be lost against it, so there they keep their painted tone
+  const sl = T.uniform(slotOf(maps.map)), out = ['gN', 'gM', 'gL', 'gV'].map((k) => T.expression(k, 'vec4')), b = T.uniform(new THREE.Vector4((maps as { normalXY?: boolean }).normalXY ? 2 : 1, sheet === 's' ? 0.09 : sheet === 'g' ? 0.02 : 0, sheet === 's' ? KIND.cloth : KIND.plain, sheet === 'g' ? 0.5 : 0)); // gloves: a choice of look. The hands are often a metre under a lamp and get several times the floor's light; as painted they turn pale there and pass for skin. In a dark room they would be lost against it, so there they keep their painted tone
   m.fragmentNode = T.outputStruct(pieceFn({ F, mA, mN, mO, s: smp(mA), C: sh.lit, D: sh.dir, Ls: smp(sh.lit), uv: T.uv(), P: W, Ng: T.normalWorldGeometry ?? T.normalWorld, front: T.select(T.frontFacing, T.float(1), T.float(0)), touched: skinned ? T.attribute('contact', 'float').toVarying() : T.float(1), b, dye: (sheet === 'g' || sheet === 's' ? worn[sheet] : PLAIN)[0], wear: (sheet === 'g' || sheet === 's' ? worn[sheet] : PLAIN)[1], G: T.varying(T.positionGeometry),
-    ga: HIS.amb, gk: HIS.key, gd: HIS.dir, cur: clip({ F, p: W, i: T.int(16) }).toVarying(), prv: clip({ F, p: lastPlace().mul(T.vec4(T.positionPrevious, 1)).xyz, i: T.int(20) }).toVarying() }), ...out); m.userData.maps = [mA, mN, mO]; return m;
+    ga: HIS.amb, gk: HIS.key, gd: HIS.dir, cur: clip({ F, p: W, i: T.int(16) }).toVarying(), prv: clip({ F, p: lastPlace().mul(T.vec4(T.positionPrevious, 1)).xyz, i: T.int(20) }).toVarying(), sl }), ...out); m.userData.maps = [mA, mN, mO, sl]; return m;
 }
 /** Three corners in one point, with the same attributes as the parts of a captured gun (tools/hd-guns/held.py): whatever is drawn with it once needs nothing new later. */
 function speck(): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]] as const) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n).fill(k === 'normal' ? 1 : 0), n)); g.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1)); return g; }
@@ -49,12 +50,12 @@ export class HdGun {
   /** One material for every captured gun, made while loading with the pistol's pictures in it and drawn once on a speck; when the gun arrives only the pictures change, so nothing has to be compiled in play. */
   private slots = new Map<string, THREE.Mesh>(); private jobs: (THREE.Texture | THREE.Mesh)[] = [];
   /** While a mission is made ready everything is shown for a moment, guns he does not have too: nothing may be fetched for that. */ asleep = false;
-  private held = new HdHeld((f, c) => this.lib.load(f, c), (maps, gun) => this.fill(this.slot(gun), maps) as never, (meshes, maps) => { this.jobs.push(...maps, ...meshes as unknown as THREE.Mesh[]); });
+  private held = new HdHeld((f, c) => this.lib.load(f, c, this.lib.stream.lasting(f, 0.5, 0.6)), (maps, gun) => this.fill(this.slot(gun), maps) as never, (meshes, maps) => { this.jobs.push(...maps, ...meshes as unknown as THREE.Mesh[]); });
   constructor(private lib: TextureLibrary, private sh: Shared, private upload: (t: THREE.Texture) => void) {}
   private slot(gun: string): THREE.Mesh { let q = this.slots.get(gun); if (!q) { q = new THREE.Mesh(speck(), material(this.sh, 'a', { ...this.pistol!, normalXY: true } as HdMaps, false)); q.name = 'hd_slot_' + gun; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = q.frustumCulled = false; this.slots.set(gun, q); } return q; }
-  private fill(q: THREE.Mesh, maps: HdMaps) { const m = q.material as THREE.NodeMaterial, [a, n, o] = m.userData.maps as { value: unknown }[]; a.value = maps.map; n.value = maps.normal; o.value = maps.orm; return m; }
+  private fill(q: THREE.Mesh, maps: HdMaps) { const m = q.material as THREE.NodeMaterial, [a, n, o, sl] = m.userData.maps as { value: unknown }[]; sl.value = slotOf(maps.map); a.value = maps.map; n.value = maps.normal; o.value = maps.orm; return m; }
   async load() {
-    if (this.w) return; try { this.w = await HdWeapon.load(this.lib.ktx, url('hd/weapon/'), (sheet, maps, skinned) => { for (const t of [maps.map, maps.normal, maps.orm]) this.lib.weigh(t); if (sheet === 'a') this.pistol = maps; return material(this.sh, sheet, maps, skinned) as never; }); } catch (e) { console.warn('realistic pistol missing, using the classic one', e); return; } this.w.wanted = (g) => this.soon(g);
+    if (this.w) return; try { this.w = await HdWeapon.load({ loadAsync: (u) => { const f = u.slice(url('').length), k = f.split('/').pop()![0] === 'k'; /* the knife is mostly in its sheath */ return this.lib.raw(f, this.lib.stream.lasting(f, k ? 0.2 : 0.4, k ? 30 : 0.6)); } }, url('hd/weapon/'), (sheet, maps, skinned) => { for (const t of [maps.map, maps.normal, maps.orm]) this.lib.weigh(t); if (sheet === 'a') this.pistol = maps; return material(this.sh, sheet, maps, skinned) as never; }); } catch (e) { console.warn('realistic pistol missing, using the classic one', e); return; } this.w.wanted = (g) => this.soon(g);
   }
   /** Before the mission starts: `names` are the guns its guards carry. Only the one he already has with him is fetched, also after a saved game; the others take 3 to 4 MB each and most are never picked up. */
   async fetch(names: Iterable<string>, view: THREE.Scene) {

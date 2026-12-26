@@ -28,7 +28,7 @@ export function guide(g: Game, r: Rules) {
     }
     if (p.y > K - 0.3 && p.y < T - 0.3) { if (s.cords.D2 === 'V1') seen = true; if (out) return 'He is outside. The grille in the south-east corner of the room opens from below.'; { const k = g.get('kubat'), at = k?.alive && k.mode === 'routine' && s.cords.D2 !== 'V1' ? k.d.route[k.stop]?.p : ''; if (at === 'k_vtr') return 'He is at the first recorder, taping the empty corridor. He will carry it to the patch bay in the west: there is a grille beside it too.'; } return (v.wallOff ?? 0) > g.time ? 'His monitors are dark. He will go to the fuses in the plant.' : seen ? 'He has put a tape of the empty corridor on the guards\' monitor. Wait until he is outside, or switch off his monitor wall: the breaker beside the grille.' : 'East, under the apparatus room. Look up through the grille: the engineer wants to smoke, and there is a camera in his way.'; }
     { const h = g.get('straka'); if (h?.alive && p.y > S - 1.2 && p.x < -13.6) return p.y > R - 0.6 ? 'Down the outside stair, slowly. The general comes to his balcony to smoke.' : 'Wait below the rail, out of the light, until he stands at the balcony.'; if (h?.alive && p.y > R - 0.4 && p.y < P - 0.5) return 'The outside stair is in the west. It leads down past the general\'s balcony, and he comes out to smoke. The man in here walks along the windows.'; }
-    if (p.y > DT_ - 0.2 && p.y < S - 0.4) return 'You are above the lower corridor. The grille in the west leads down to it.';
+    if (p.y > DT_ - 0.2 && p.y < S - 0.4) return 'You are above the lower corridor. The grille in the west leads down to it. The one in the north looks into the transmitter hall. When the man there sits down at his desk he turns his back to it.';
     return null;
   });
 }

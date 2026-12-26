@@ -507,13 +507,25 @@
    "class": "scan",
    "map": "tex/ph_print_air.ktx2"
   },
+  "ph_print_dam": {
+   "class": "scan",
+   "map": "tex/ph_print_dam.ktx2"
+  },
   "ph_print_opera": {
    "class": "scan",
    "map": "tex/ph_print_opera.ktx2"
   },
+  "ph_print_playbill": {
+   "class": "scan",
+   "map": "tex/ph_print_playbill.ktx2"
+  },
   "ph_print_rig": {
    "class": "scan",
    "map": "tex/ph_print_rig.ktx2"
+  },
+  "ph_print_train": {
+   "class": "scan",
+   "map": "tex/ph_print_train.ktx2"
   },
   "ph_rubber_boots_dirty": {
    "class": "scan",
@@ -917,6 +929,38 @@
       7122,
       3037,
       1300
+     ],
+     "mats": [
+      "concrete_wall",
+      "metal",
+      "paint",
+      "lacquer",
+      "glow",
+      "decal"
+     ]
+    },
+    {
+     "opts": {
+      "guy": 1.8,
+      "h": 9
+     },
+     "file": "antenna_mast.3.glbz",
+     "bytes": 68874,
+     "node": "antenna_mast.3",
+     "lo": [
+      -1.1,
+      0,
+      -1.7588
+     ],
+     "hi": [
+      2,
+      10.6,
+      1.7588
+     ],
+     "tris": [
+      6860,
+      2934,
+      1191
      ],
      "mats": [
       "concrete_wall",
@@ -1347,6 +1391,36 @@
      ],
      "mats": [
       "plain"
+     ]
+    }
+   ]
+  },
+  "bench_outdoor": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "bench_outdoor.0.glbz",
+     "bytes": 52577,
+     "node": "bench_outdoor.0",
+     "lo": [
+      -0.8,
+      -0.0013,
+      -0.3371
+     ],
+     "hi": [
+      0.8,
+      0.8862,
+      0.297
+     ],
+     "tris": [
+      6798,
+      2872,
+      1320
+     ],
+     "mats": [
+      "metal",
+      "castle_wood_b"
      ]
     }
    ]
@@ -2788,6 +2862,118 @@
       "plain",
       "metal"
      ]
+    },
+    {
+     "opts": {
+      "drop": 0.12
+     },
+     "file": "cable_tray.5.glbz",
+     "bytes": 32466,
+     "node": "cable_tray.5",
+     "lo": [
+      -1.0004,
+      -0.2,
+      -0.19
+     ],
+     "hi": [
+      1.0006,
+      0,
+      0.19
+     ],
+     "tris": [
+      6244,
+      2620,
+      888
+     ],
+     "mats": [
+      "galvanised",
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "l": 5
+     },
+     "file": "cable_tray.6.glbz",
+     "bytes": 59529,
+     "node": "cable_tray.6",
+     "lo": [
+      -2.5002,
+      -0.38,
+      -0.19
+     ],
+     "hi": [
+      2.5008,
+      0,
+      0.19
+     ],
+     "tris": [
+      6798,
+      2854,
+      1176
+     ],
+     "mats": [
+      "galvanised",
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "l": 3.2
+     },
+     "file": "cable_tray.7.glbz",
+     "bytes": 47606,
+     "node": "cable_tray.7",
+     "lo": [
+      -1.6004,
+      -0.38,
+      -0.19
+     ],
+     "hi": [
+      1.6012,
+      0,
+      0.19
+     ],
+     "tris": [
+      7190,
+      3018,
+      1034
+     ],
+     "mats": [
+      "galvanised",
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "drop": 0.02
+     },
+     "file": "cable_tray.8.glbz",
+     "bytes": 32446,
+     "node": "cable_tray.8",
+     "lo": [
+      -1.0003,
+      -0.1,
+      -0.19
+     ],
+     "hi": [
+      1.0005,
+      0,
+      0.19
+     ],
+     "tris": [
+      6244,
+      2620,
+      944
+     ],
+     "mats": [
+      "galvanised",
+      "plain",
+      "metal"
+     ]
     }
    ]
   },
@@ -3361,6 +3547,36 @@
     }
    ]
   },
+  "cassette_player": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "cassette_player.0.glbz",
+     "bytes": 14905,
+     "node": "cassette_player.0",
+     "lo": [
+      -0.0801,
+      0.0002,
+      -0.1271
+     ],
+     "hi": [
+      0.0825,
+      0.0551,
+      0.1295
+     ],
+     "tris": [
+      2127,
+      952,
+      322
+     ],
+     "mats": [
+      "plain",
+      "metal"
+     ]
+    }
+   ]
+  },
   "ceiling_pipes": {
    "on": "ceiling",
    "variants": [
@@ -3507,6 +3723,241 @@
       "metal",
       "paint"
      ]
+    },
+    {
+     "opts": {
+      "l": 10,
+      "n": 3
+     },
+     "file": "ceiling_pipes.5.glbz",
+     "bytes": 80515,
+     "node": "ceiling_pipes.5",
+     "lo": [
+      -5,
+      -0.285,
+      -0.245
+     ],
+     "hi": [
+      5,
+      0,
+      0.245
+     ],
+     "tris": [
+      7490,
+      3200,
+      1254
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "l": 10,
+      "n": 4,
+      "valve": true
+     },
+     "file": "ceiling_pipes.6.glbz",
+     "bytes": 78861,
+     "node": "ceiling_pipes.6",
+     "lo": [
+      -5,
+      -0.3218,
+      -0.315
+     ],
+     "hi": [
+      5,
+      0,
+      0.315
+     ],
+     "tris": [
+      7379,
+      3201,
+      1128
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "l": 11,
+      "n": 4,
+      "valve": true
+     },
+     "file": "ceiling_pipes.7.glbz",
+     "bytes": 84501,
+     "node": "ceiling_pipes.7",
+     "lo": [
+      -5.5,
+      -0.3218,
+      -0.315
+     ],
+     "hi": [
+      5.5,
+      0,
+      0.315
+     ],
+     "tris": [
+      7845,
+      3499,
+      1331
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "l": 3.4,
+      "n": 2
+     },
+     "file": "ceiling_pipes.8.glbz",
+     "bytes": 53551,
+     "node": "ceiling_pipes.8",
+     "lo": [
+      -1.7,
+      -0.285,
+      -0.175
+     ],
+     "hi": [
+      1.7,
+      0,
+      0.175
+     ],
+     "tris": [
+      6810,
+      2863,
+      995
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "l": 5.6,
+      "n": 4,
+      "valve": true
+     },
+     "file": "ceiling_pipes.9.glbz",
+     "bytes": 70594,
+     "node": "ceiling_pipes.9",
+     "lo": [
+      -2.8,
+      -0.3218,
+      -0.315
+     ],
+     "hi": [
+      2.8,
+      0,
+      0.315
+     ],
+     "tris": [
+      6917,
+      2926,
+      1076
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "l": 5.8,
+      "n": 4
+     },
+     "file": "ceiling_pipes.10.glbz",
+     "bytes": 66322,
+     "node": "ceiling_pipes.10",
+     "lo": [
+      -2.9,
+      -0.285,
+      -0.315
+     ],
+     "hi": [
+      2.9,
+      0,
+      0.315
+     ],
+     "tris": [
+      6803,
+      2853,
+      865
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "l": 7.6,
+      "n": 2
+     },
+     "file": "ceiling_pipes.11.glbz",
+     "bytes": 66137,
+     "node": "ceiling_pipes.11",
+     "lo": [
+      -3.8,
+      -0.285,
+      -0.175
+     ],
+     "hi": [
+      3.8,
+      0,
+      0.175
+     ],
+     "tris": [
+      6802,
+      2972,
+      869
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "l": 9,
+      "n": 2
+     },
+     "file": "ceiling_pipes.12.glbz",
+     "bytes": 68339,
+     "node": "ceiling_pipes.12",
+     "lo": [
+      -4.5,
+      -0.285,
+      -0.175
+     ],
+     "hi": [
+      4.5,
+      0,
+      0.175
+     ],
+     "tris": [
+      6860,
+      2909,
+      892
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint"
+     ]
     }
    ]
   },
@@ -3559,6 +4010,33 @@
       9803,
       4260,
       792
+     ],
+     "mats": [
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "drop": 2.7
+     },
+     "file": "chain_hoist.2.glbz",
+     "bytes": 103850,
+     "node": "chain_hoist.2",
+     "lo": [
+      -0.156,
+      -3.1101,
+      -0.096
+     ],
+     "hi": [
+      0.1559,
+      -0.0057,
+      0.1732
+     ],
+     "tris": [
+      11056,
+      4671,
+      210
      ],
      "mats": [
       "metal",
@@ -4319,6 +4797,35 @@
     }
    ]
   },
+  "column_classical": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "column_classical.0.glbz",
+     "bytes": 138261,
+     "node": "column_classical.0",
+     "lo": [
+      -0.32,
+      0,
+      -0.32
+     ],
+     "hi": [
+      0.32,
+      3.2,
+      0.32
+     ],
+     "tris": [
+      16776,
+      7091,
+      2637
+     ],
+     "mats": [
+      "marble_wall_c"
+     ]
+    }
+   ]
+  },
   "computer_desktop": {
    "on": "floor",
    "variants": [
@@ -4644,6 +5151,36 @@
       2772,
       1192,
       422
+     ],
+     "mats": [
+      "cork_board",
+      "desk_wood",
+      "decal",
+      "plain",
+      "photo_b"
+     ]
+    },
+    {
+     "opts": {
+      "w": 0.8
+     },
+     "file": "cork_board.2.glbz",
+     "bytes": 11087,
+     "node": "cork_board.2",
+     "lo": [
+      -0.426,
+      -0.026,
+      0.001
+     ],
+     "hi": [
+      0.426,
+      0.926,
+      0.0303
+     ],
+     "tris": [
+      1620,
+      708,
+      314
      ],
      "mats": [
       "cork_board",
@@ -5107,6 +5644,340 @@
       "decal",
       "marks"
      ]
+    },
+    {
+     "opts": {
+      "d": 0.85,
+      "h": 1.95,
+      "w": 1.2
+     },
+     "file": "crate.14.glbz",
+     "bytes": 74472,
+     "node": "crate.14",
+     "lo": [
+      -0.6007,
+      0,
+      -0.4332
+     ],
+     "hi": [
+      0.6069,
+      1.9587,
+      0.4332
+     ],
+     "tris": [
+      6816,
+      3044,
+      1376
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.9,
+      "h": 2.1,
+      "w": 1.5
+     },
+     "file": "crate.15.glbz",
+     "bytes": 75036,
+     "node": "crate.15",
+     "lo": [
+      -0.7513,
+      0,
+      -0.4582
+     ],
+     "hi": [
+      0.7569,
+      2.1087,
+      0.4582
+     ],
+     "tris": [
+      6818,
+      3112,
+      1302
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.9,
+      "h": 1.45,
+      "w": 1.1
+     },
+     "file": "crate.16.glbz",
+     "bytes": 59743,
+     "node": "crate.16",
+     "lo": [
+      -0.5518,
+      0,
+      -0.4582
+     ],
+     "hi": [
+      0.5569,
+      1.4587,
+      0.4582
+     ],
+     "tris": [
+      5316,
+      2614,
+      1074
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.52,
+      "h": 0.65,
+      "kind": "wood",
+      "w": 0.56
+     },
+     "file": "crate.17.glbz",
+     "bytes": 42791,
+     "node": "crate.17",
+     "lo": [
+      -0.2805,
+      0,
+      -0.2682
+     ],
+     "hi": [
+      0.2869,
+      0.6587,
+      0.2682
+     ],
+     "tris": [
+      3908,
+      2152,
+      748
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.7,
+      "h": 0.42,
+      "kind": "wood",
+      "w": 0.74
+     },
+     "file": "crate.18.glbz",
+     "bytes": 37909,
+     "node": "crate.18",
+     "lo": [
+      -0.3712,
+      0,
+      -0.3508
+     ],
+     "hi": [
+      0.3769,
+      0.446,
+      0.3508
+     ],
+     "tris": [
+      4226,
+      1788,
+      624
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.8,
+      "h": 0.6,
+      "kind": "wood",
+      "w": 0.86
+     },
+     "file": "crate.19.glbz",
+     "bytes": 50407,
+     "node": "crate.19",
+     "lo": [
+      -0.4317,
+      0,
+      -0.4082
+     ],
+     "hi": [
+      0.4369,
+      0.6087,
+      0.4082
+     ],
+     "tris": [
+      5464,
+      2308,
+      800
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.8,
+      "h": 0.65,
+      "kind": "wood",
+      "w": 0.86
+     },
+     "file": "crate.20.glbz",
+     "bytes": 50738,
+     "node": "crate.20",
+     "lo": [
+      -0.4316,
+      0,
+      -0.4082
+     ],
+     "hi": [
+      0.4369,
+      0.6587,
+      0.4082
+     ],
+     "tris": [
+      5612,
+      2370,
+      820
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.5,
+      "h": 0.45,
+      "w": 0.6
+     },
+     "file": "crate.21.glbz",
+     "bytes": 38850,
+     "node": "crate.21",
+     "lo": [
+      -0.3019,
+      0,
+      -0.2508
+     ],
+     "hi": [
+      0.3069,
+      0.47,
+      0.2508
+     ],
+     "tris": [
+      4088,
+      1730,
+      604
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.7,
+      "h": 0.7,
+      "w": 0.9
+     },
+     "file": "crate.22.glbz",
+     "bytes": 51327,
+     "node": "crate.22",
+     "lo": [
+      -0.4517,
+      0,
+      -0.3582
+     ],
+     "hi": [
+      0.4569,
+      0.7087,
+      0.3582
+     ],
+     "tris": [
+      5848,
+      2470,
+      854
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.75,
+      "h": 0.8,
+      "w": 1.1
+     },
+     "file": "crate.23.glbz",
+     "bytes": 55141,
+     "node": "crate.23",
+     "lo": [
+      -0.5515,
+      0,
+      -0.3832
+     ],
+     "hi": [
+      0.5569,
+      0.8087,
+      0.3832
+     ],
+     "tris": [
+      6378,
+      2692,
+      930
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "d": 0.7,
+      "h": 1.4,
+      "w": 0.82
+     },
+     "file": "crate.24.glbz",
+     "bytes": 57803,
+     "node": "crate.24",
+     "lo": [
+      -0.411,
+      0,
+      -0.3582
+     ],
+     "hi": [
+      0.4169,
+      1.4087,
+      0.3582
+     ],
+     "tris": [
+      5314,
+      2476,
+      1052
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "marks"
+     ]
     }
    ]
   },
@@ -5142,6 +6013,37 @@
       20580,
       9622,
       3615
+     ],
+     "mats": [
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 2,
+      "open": [
+       0.2,
+       0.8
+      ]
+     },
+     "file": "cubicle.1.glbz",
+     "bytes": 119404,
+     "node": "cubicle.1",
+     "lo": [
+      -0.976,
+      0,
+      -0.7475
+     ],
+     "hi": [
+      0.976,
+      1.973,
+      0.7613
+     ],
+     "tris": [
+      17852,
+      8411,
+      2940
      ],
      "mats": [
       "plain",
@@ -5204,6 +6106,96 @@
       "metal",
       "curtain_red"
      ]
+    },
+    {
+     "opts": {
+      "h": 2.7,
+      "mat": "curtain_net",
+      "open": 0.6,
+      "pelmet": false,
+      "w": 1.7
+     },
+     "file": "curtain.2.glbz",
+     "bytes": 80945,
+     "node": "curtain.2",
+     "lo": [
+      -1.062,
+      0.0108,
+      0
+     ],
+     "hi": [
+      1.062,
+      2.7241,
+      0.1252
+     ],
+     "tris": [
+      7140,
+      5463,
+      2073
+     ],
+     "mats": [
+      "metal",
+      "curtain_net"
+     ]
+    },
+    {
+     "opts": {
+      "h": 2.35,
+      "open": 0.8,
+      "w": 2.9
+     },
+     "file": "curtain.3.glbz",
+     "bytes": 87612,
+     "node": "curtain.3",
+     "lo": [
+      -1.662,
+      0.0132,
+      0
+     ],
+     "hi": [
+      1.662,
+      2.3741,
+      0.139
+     ],
+     "tris": [
+      8080,
+      6003,
+      2287
+     ],
+     "mats": [
+      "metal",
+      "curtain_red"
+     ]
+    },
+    {
+     "opts": {
+      "h": 2.72,
+      "mat": "curtain_green",
+      "open": 0.02,
+      "w": 3.3
+     },
+     "file": "curtain.4.glbz",
+     "bytes": 166840,
+     "node": "curtain.4",
+     "lo": [
+      -1.862,
+      0.0112,
+      0
+     ],
+     "hi": [
+      1.862,
+      2.7441,
+      0.1445
+     ],
+     "tris": [
+      16861,
+      13629,
+      6322
+     ],
+     "mats": [
+      "metal",
+      "curtain_green"
+     ]
     }
    ]
   },
@@ -5231,6 +6223,1000 @@
       545
      ],
      "mats": [
+      "metal"
+     ]
+    }
+   ]
+  },
+  "dam_bars": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_bars.0.glbz",
+     "bytes": 50667,
+     "node": "dam_bars.0",
+     "lo": [
+      -0.511,
+      0,
+      -0.019
+     ],
+     "hi": [
+      0.504,
+      2.1,
+      0.0273
+     ],
+     "tris": [
+      7220,
+      3055,
+      1139
+     ],
+     "mats": [
+      "rust_metal",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "w": 0.7,
+      "h": 0.8
+     },
+     "file": "dam_bars.1.glbz",
+     "bytes": 22602,
+     "node": "dam_bars.1",
+     "lo": [
+      -0.35,
+      0,
+      -0.019
+     ],
+     "hi": [
+      0.355,
+      0.8,
+      0.019
+     ],
+     "tris": [
+      3676,
+      1852,
+      599
+     ],
+     "mats": [
+      "rust_metal"
+     ]
+    },
+    {
+     "opts": {
+      "w": 0.55,
+      "h": 0.8
+     },
+     "file": "dam_bars.2.glbz",
+     "bytes": 17337,
+     "node": "dam_bars.2",
+     "lo": [
+      -0.275,
+      0,
+      -0.019
+     ],
+     "hi": [
+      0.275,
+      0.8,
+      0.019
+     ],
+     "tris": [
+      2548,
+      1332,
+      620
+     ],
+     "mats": [
+      "rust_metal"
+     ]
+    },
+    {
+     "opts": {
+      "w": 2.3,
+      "h": 6.7
+     },
+     "file": "dam_bars.3.glbz",
+     "bytes": 88990,
+     "node": "dam_bars.3",
+     "lo": [
+      -1.15,
+      0,
+      -0.075
+     ],
+     "hi": [
+      1.15,
+      6.7,
+      0.0225
+     ],
+     "tris": [
+      12020,
+      4807,
+      1624
+     ],
+     "mats": [
+      "rust_metal"
+     ]
+    }
+   ]
+  },
+  "dam_bell": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_bell.0.glbz",
+     "bytes": 120536,
+     "node": "dam_bell.0",
+     "lo": [
+      -0.955,
+      -0.0505,
+      -0.4535
+     ],
+     "hi": [
+      0.955,
+      1.054,
+      0.4535
+     ],
+     "tris": [
+      9464,
+      4095,
+      1786
+     ],
+     "mats": [
+      "metal",
+      "ph_deal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "dam_board": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_board.0.glbz",
+     "bytes": 112575,
+     "node": "dam_board.0",
+     "lo": [
+      -1.3067,
+      0,
+      -0.003
+     ],
+     "hi": [
+      1.3067,
+      2.003,
+      0.407
+     ],
+     "tris": [
+      9239,
+      4314,
+      1580
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_dam",
+      "glass",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "dam_dials": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_dials.0.glbz",
+     "bytes": 82285,
+     "node": "dam_dials.0",
+     "lo": [
+      -0.45,
+      -0.3295,
+      -0.006
+     ],
+     "hi": [
+      0.45,
+      0.5,
+      0.0781
+     ],
+     "tris": [
+      9828,
+      4245,
+      1602
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "paint",
+      "ph_print_dam",
+      "plain",
+      "glass"
+     ]
+    }
+   ]
+  },
+  "dam_flap": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_flap.0.glbz",
+     "bytes": 103414,
+     "node": "dam_flap.0",
+     "lo": [
+      -1,
+      -0.0327,
+      0
+     ],
+     "hi": [
+      1,
+      2.488,
+      0.2007
+     ],
+     "tris": [
+      9365,
+      4543,
+      1586
+     ],
+     "mats": [
+      "rust_metal",
+      "rust_metal_b",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "dam_gate": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_gate.0.glbz",
+     "bytes": 144944,
+     "node": "dam_gate.0",
+     "lo": [
+      -1.7,
+      -0.022,
+      -0.1394
+     ],
+     "hi": [
+      1.7,
+      3.897,
+      0.1723
+     ],
+     "tris": [
+      12965,
+      6673,
+      2472
+     ],
+     "mats": [
+      "rust_metal",
+      "ph_deal",
+      "metal",
+      "rust_metal_b",
+      "mud_b",
+      "leather_brown",
+      "ph_print_dam",
+      "plain",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "dam_gauge": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "n": 0
+     },
+     "file": "dam_gauge.0.glbz",
+     "bytes": 7217,
+     "node": "dam_gauge.0",
+     "lo": [
+      -0.17,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.1715,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      627,
+      346,
+      126
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 1
+     },
+     "file": "dam_gauge.1.glbz",
+     "bytes": 7376,
+     "node": "dam_gauge.1",
+     "lo": [
+      -0.17,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.1724,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      626,
+      350,
+      128
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 2
+     },
+     "file": "dam_gauge.2.glbz",
+     "bytes": 7410,
+     "node": "dam_gauge.2",
+     "lo": [
+      -0.17,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.17,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      633,
+      350,
+      129
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3
+     },
+     "file": "dam_gauge.3.glbz",
+     "bytes": 7342,
+     "node": "dam_gauge.3",
+     "lo": [
+      -0.17,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.1732,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      622,
+      348,
+      124
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 4
+     },
+     "file": "dam_gauge.4.glbz",
+     "bytes": 7262,
+     "node": "dam_gauge.4",
+     "lo": [
+      -0.1704,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.1711,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      630,
+      348,
+      126
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 5
+     },
+     "file": "dam_gauge.5.glbz",
+     "bytes": 7294,
+     "node": "dam_gauge.5",
+     "lo": [
+      -0.1729,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.17,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      634,
+      352,
+      130
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 6
+     },
+     "file": "dam_gauge.6.glbz",
+     "bytes": 7194,
+     "node": "dam_gauge.6",
+     "lo": [
+      -0.1712,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.17,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      628,
+      348,
+      126
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 7
+     },
+     "file": "dam_gauge.7.glbz",
+     "bytes": 7020,
+     "node": "dam_gauge.7",
+     "lo": [
+      -0.17,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.1732,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      624,
+      350,
+      126
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 8
+     },
+     "file": "dam_gauge.8.glbz",
+     "bytes": 7084,
+     "node": "dam_gauge.8",
+     "lo": [
+      -0.1717,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.17,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      632,
+      350,
+      125
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 9
+     },
+     "file": "dam_gauge.9.glbz",
+     "bytes": 7023,
+     "node": "dam_gauge.9",
+     "lo": [
+      -0.17,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.1726,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      621,
+      346,
+      124
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 10
+     },
+     "file": "dam_gauge.10.glbz",
+     "bytes": 6950,
+     "node": "dam_gauge.10",
+     "lo": [
+      -0.17,
+      0.0008,
+      0
+     ],
+     "hi": [
+      0.17,
+      0.9992,
+      0.0157
+     ],
+     "tris": [
+      629,
+      348,
+      124
+     ],
+     "mats": [
+      "plain",
+      "ph_print_dam",
+      "marks",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "dam_handpump": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_handpump.0.glbz",
+     "bytes": 75096,
+     "node": "dam_handpump.0",
+     "lo": [
+      -0.25,
+      0,
+      -0.17
+     ],
+     "hi": [
+      0.7825,
+      1.1085,
+      0.2777
+     ],
+     "tris": [
+      9038,
+      3869,
+      1379
+     ],
+     "mats": [
+      "castle_wood_b",
+      "paint",
+      "metal",
+      "plain",
+      "castle_wood"
+     ]
+    }
+   ]
+  },
+  "dam_hoist": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_hoist.0.glbz",
+     "bytes": 109653,
+     "node": "dam_hoist.0",
+     "lo": [
+      -0.5,
+      0,
+      -0.3114
+     ],
+     "hi": [
+      0.5,
+      1.3864,
+      0.311
+     ],
+     "tris": [
+      11505,
+      7604,
+      3105
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "ph_print_dam",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "dam_inlet": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_inlet.0.glbz",
+     "bytes": 95740,
+     "node": "dam_inlet.0",
+     "lo": [
+      -0.65,
+      -0.65,
+      0
+     ],
+     "hi": [
+      0.65,
+      0.65,
+      0.7408
+     ],
+     "tris": [
+      7759,
+      5020,
+      2503
+     ],
+     "mats": [
+      "rust_metal",
+      "plain",
+      "metal",
+      "mud_b"
+     ]
+    }
+   ]
+  },
+  "dam_junction": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_junction.0.glbz",
+     "bytes": 44711,
+     "node": "dam_junction.0",
+     "lo": [
+      -0.13,
+      -0.12,
+      -0.007
+     ],
+     "hi": [
+      0.13,
+      0.42,
+      0.124
+     ],
+     "tris": [
+      5112,
+      2272,
+      946
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_dam"
+     ]
+    }
+   ]
+  },
+  "dam_launch": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_launch.0.glbz",
+     "bytes": 233486,
+     "node": "dam_launch.0",
+     "lo": [
+      -0.9795,
+      -0.0359,
+      -2.79
+     ],
+     "hi": [
+      0.9795,
+      2.005,
+      2.928
+     ],
+     "tris": [
+      22272,
+      12846,
+      4864
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "ph_deal",
+      "rust_metal",
+      "ph_print_dam",
+      "plain",
+      "ph_canvas",
+      "glass",
+      "canvas_olive"
+     ]
+    }
+   ]
+  },
+  "dam_lever": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_lever.0.glbz",
+     "bytes": 13802,
+     "node": "dam_lever.0",
+     "lo": [
+      -0.04,
+      -0.026,
+      -0.04
+     ],
+     "hi": [
+      0.04,
+      0.61,
+      0.0402
+     ],
+     "tris": [
+      1964,
+      1542,
+      491
+     ],
+     "mats": [
+      "metal",
+      "paint"
+     ]
+    }
+   ]
+  },
+  "dam_needle": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_needle.0.glbz",
+     "bytes": 7450,
+     "node": "dam_needle.0",
+     "lo": [
+      -0.0175,
+      -0.02,
+      -0.0068
+     ],
+     "hi": [
+      0.0175,
+      0.1797,
+      0.0092
+     ],
+     "tris": [
+      944,
+      394,
+      132
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "dam_rattan": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_rattan.0.glbz",
+     "bytes": 103148,
+     "node": "dam_rattan.0",
+     "lo": [
+      -0.33,
+      -0.0095,
+      -0.3497
+     ],
+     "hi": [
+      0.3306,
+      1.0003,
+      0.304
+     ],
+     "tris": [
+      17215,
+      7812,
+      4020
+     ],
+     "mats": [
+      "plain",
+      "ph_canvas"
+     ]
+    }
+   ]
+  },
+  "dam_rotor": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_rotor.0.glbz",
+     "bytes": 375533,
+     "node": "dam_rotor.0",
+     "lo": [
+      -1.6,
+      0,
+      -1.2
+     ],
+     "hi": [
+      1.607,
+      2.75,
+      1.2
+     ],
+     "tris": [
+      39103,
+      20901,
+      7812
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "leather_black",
+      "plain",
+      "paint",
+      "ph_print_dam"
+     ]
+    }
+   ]
+  },
+  "dam_turbine": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_turbine.0.glbz",
+     "bytes": 810983,
+     "node": "dam_turbine.0",
+     "lo": [
+      -2.2,
+      0,
+      -2.2
+     ],
+     "hi": [
+      2.2,
+      5.4,
+      2.2
+     ],
+     "tris": [
+      73103,
+      38780,
+      14072
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "ph_print_dam",
+      "plain",
+      "rust_metal",
+      "mud_b",
+      "glass",
+      "tread_plate"
+     ]
+    }
+   ]
+  },
+  "dam_wheel": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_wheel.0.glbz",
+     "bytes": 74839,
+     "node": "dam_wheel.0",
+     "lo": [
+      -0.3,
+      0,
+      -0.45
+     ],
+     "hi": [
+      0.3,
+      1.3599,
+      0.328
+     ],
+     "tris": [
+      7550,
+      4353,
+      1589
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "ph_print_dam",
+      "glass",
+      "rust_metal"
+     ]
+    }
+   ]
+  },
+  "dam_wheel_rim": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dam_wheel_rim.0.glbz",
+     "bytes": 22333,
+     "node": "dam_wheel_rim.0",
+     "lo": [
+      -0.37,
+      -0.37,
+      -0.025
+     ],
+     "hi": [
+      0.37,
+      0.37,
+      0.025
+     ],
+     "tris": [
+      4066,
+      1827,
+      793
+     ],
+     "mats": [
+      "paint",
       "metal"
      ]
     }
@@ -5295,6 +7281,71 @@
      "mats": [
       "bark",
       "snow"
+     ],
+     "far": [
+      8,
+      26
+     ]
+    }
+   ]
+  },
+  "dead_tree_bare": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "look": 0
+     },
+     "file": "dead_tree_bare.0.glbz",
+     "bytes": 137546,
+     "node": "dead_tree_bare.0",
+     "lo": [
+      -1.8033,
+      -0.1642,
+      -1.57
+     ],
+     "hi": [
+      1.5009,
+      6.1774,
+      1.3763
+     ],
+     "tris": [
+      12606,
+      7276,
+      1212
+     ],
+     "mats": [
+      "bark"
+     ],
+     "far": [
+      8,
+      26
+     ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "dead_tree_bare.1.glbz",
+     "bytes": 137387,
+     "node": "dead_tree_bare.1",
+     "lo": [
+      -2.3567,
+      -0.1396,
+      -1.1548
+     ],
+     "hi": [
+      1.1826,
+      6.1202,
+      2.6633
+     ],
+     "tris": [
+      12606,
+      7204,
+      1224
+     ],
+     "mats": [
+      "bark"
      ],
      "far": [
       8,
@@ -5383,6 +7434,62 @@
       6009,
       2640,
       1082
+     ],
+     "mats": [
+      "ph_metal_office_desk",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "style": "metal",
+      "w": 1.4
+     },
+     "file": "desk.2.glbz",
+     "bytes": 44567,
+     "node": "desk.2",
+     "lo": [
+      -0.7,
+      0,
+      -0.38
+     ],
+     "hi": [
+      0.7,
+      0.7412,
+      0.39
+     ],
+     "tris": [
+      6006,
+      2636,
+      1082
+     ],
+     "mats": [
+      "ph_metal_office_desk",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "style": "metal",
+      "w": 1.7
+     },
+     "file": "desk.3.glbz",
+     "bytes": 45028,
+     "node": "desk.3",
+     "lo": [
+      -0.85,
+      0,
+      -0.38
+     ],
+     "hi": [
+      0.85,
+      0.7412,
+      0.39
+     ],
+     "tris": [
+      6005,
+      2636,
+      1170
      ],
      "mats": [
       "ph_metal_office_desk",
@@ -5597,6 +7704,70 @@
     }
    ]
   },
+  "dining_chair": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dining_chair.0.glbz",
+     "bytes": 42432,
+     "node": "dining_chair.0",
+     "lo": [
+      -0.2229,
+      -0.0022,
+      -0.2982
+     ],
+     "hi": [
+      0.2229,
+      0.9906,
+      0.2204
+     ],
+     "tris": [
+      5596,
+      2440,
+      838
+     ],
+     "mats": [
+      "desk_wood_b",
+      "ph_velvet",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "dining_table_set": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "dining_table_set.0.glbz",
+     "bytes": 87204,
+     "node": "dining_table_set.0",
+     "lo": [
+      -1.35,
+      0.0005,
+      -0.575
+     ],
+     "hi": [
+      1.35,
+      0.8028,
+      0.575
+     ],
+     "tris": [
+      8986,
+      4796,
+      2346
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "metal",
+      "banquet_cloth",
+      "ph_deal"
+     ]
+    }
+   ]
+  },
   "dock_ladder": {
    "on": "floor",
    "variants": [
@@ -5798,6 +7969,125 @@
       6860,
       2968,
       1442
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "l": 3,
+      "s": 1.1
+     },
+     "file": "duct_run.2.glbz",
+     "bytes": 43118,
+     "node": "duct_run.2",
+     "lo": [
+      -0.579,
+      -0.029,
+      -1.502
+     ],
+     "hi": [
+      0.579,
+      1.129,
+      1.5058
+     ],
+     "tris": [
+      6580,
+      2764,
+      958
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "grille": true,
+      "hang": 0.1,
+      "l": 5,
+      "mat": "rig_duct",
+      "s": 0.7
+     },
+     "file": "duct_run.3.glbz",
+     "bytes": 73025,
+     "node": "duct_run.3",
+     "lo": [
+      -0.425,
+      -0.864,
+      -2.502
+     ],
+     "hi": [
+      0.425,
+      0,
+      2.5058
+     ],
+     "tris": [
+      6797,
+      2931,
+      1104
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "hang": 0.05,
+      "l": 6,
+      "mat": "rig_duct",
+      "s": 0.5
+     },
+     "file": "duct_run.4.glbz",
+     "bytes": 72675,
+     "node": "duct_run.4",
+     "lo": [
+      -0.325,
+      -0.614,
+      -3.002
+     ],
+     "hi": [
+      0.325,
+      0,
+      3.0058
+     ],
+     "tris": [
+      6802,
+      2870,
+      980
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "hang": 0.1,
+      "l": 8,
+      "mat": "rig_duct",
+      "s": 0.6
+     },
+     "file": "duct_run.5.glbz",
+     "bytes": 72177,
+     "node": "duct_run.5",
+     "lo": [
+      -0.375,
+      -0.764,
+      -4.002
+     ],
+     "hi": [
+      0.375,
+      0,
+      4.0058
+     ],
+     "tris": [
+      6856,
+      2866,
+      1090
      ],
      "mats": [
       "metal",
@@ -6232,6 +8522,34 @@
       5355,
       2908,
       1334
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "s": 2
+     },
+     "file": "fan_large.1.glbz",
+     "bytes": 81320,
+     "node": "fan_large.1",
+     "lo": [
+      -1,
+      0,
+      0
+     ],
+     "hi": [
+      1,
+      2,
+      0.336
+     ],
+     "tris": [
+      7568,
+      4016,
+      1438
      ],
      "mats": [
       "paint",
@@ -7220,6 +9538,37 @@
     }
    ]
   },
+  "floor_lamp": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "floor_lamp.0.glbz",
+     "bytes": 36443,
+     "node": "floor_lamp.0",
+     "lo": [
+      -0.2316,
+      0,
+      -0.2316
+     ],
+     "hi": [
+      0.2316,
+      1.6406,
+      0.2316
+     ],
+     "tris": [
+      4997,
+      2111,
+      970
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "glow"
+     ]
+    }
+   ]
+  },
   "floor_safe": {
    "on": "floor",
    "variants": [
@@ -7283,6 +9632,33 @@
       "marks",
       "plain",
       "decal"
+     ]
+    },
+    {
+     "opts": {},
+     "file": "floor_safe.2.glbz",
+     "bytes": 50999,
+     "node": "floor_safe.2",
+     "lo": [
+      -0.3022,
+      0,
+      -0.28
+     ],
+     "hi": [
+      0.314,
+      0.8521,
+      0.3845
+     ],
+     "tris": [
+      5345,
+      2423,
+      1011
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "marks",
+      "plain"
      ]
     }
    ]
@@ -7375,6 +9751,65 @@
       "paint",
       "glow",
       "plain"
+     ]
+    },
+    {
+     "opts": {
+      "drop": 0.4,
+      "shade": true
+     },
+     "file": "fluoro_batten.3.glbz",
+     "bytes": 31640,
+     "node": "fluoro_batten.3",
+     "lo": [
+      -0.643,
+      -0.499,
+      -0.13
+     ],
+     "hi": [
+      0.643,
+      0,
+      0.13
+     ],
+     "tris": [
+      5296,
+      2222,
+      753
+     ],
+     "mats": [
+      "metal",
+      "paint",
+      "glow",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "shade": true
+     },
+     "file": "fluoro_batten.4.glbz",
+     "bytes": 26667,
+     "node": "fluoro_batten.4",
+     "lo": [
+      -0.643,
+      -0.099,
+      -0.13
+     ],
+     "hi": [
+      0.643,
+      0,
+      0.13
+     ],
+     "tris": [
+      4316,
+      1810,
+      612
+     ],
+     "mats": [
+      "paint",
+      "glow",
+      "plain",
+      "metal"
      ]
     }
    ]
@@ -9770,6 +12205,38 @@
       "tread_plate",
       "decal"
      ]
+    },
+    {
+     "opts": {
+      "span": 14.4,
+      "trolley": 1.5
+     },
+     "file": "gantry_crane.1.glbz",
+     "bytes": 178261,
+     "node": "gantry_crane.1",
+     "lo": [
+      -7.4,
+      -0.125,
+      -1.35
+     ],
+     "hi": [
+      7.4,
+      1.8959,
+      1.385
+     ],
+     "tris": [
+      20460,
+      8863,
+      3330
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "warning_stripe",
+      "plain",
+      "tread_plate",
+      "decal"
+     ]
     }
    ]
   },
@@ -10335,6 +12802,62 @@
      "mats": [
       "metal"
      ]
+    },
+    {
+     "opts": {
+      "drop": 1.9
+     },
+     "file": "hanging_pans.1.glbz",
+     "bytes": 155420,
+     "node": "hanging_pans.1",
+     "lo": [
+      -0.7241,
+      -2.4049,
+      -0.3
+     ],
+     "hi": [
+      0.7,
+      0,
+      0.2986
+     ],
+     "tris": [
+      15295,
+      8368,
+      5606
+     ],
+     "mats": [
+      "metal"
+     ]
+    }
+   ]
+  },
+  "hat": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "hat.0.glbz",
+     "bytes": 21916,
+     "node": "hat.0",
+     "lo": [
+      -0.1485,
+      0.0032,
+      -0.1675
+     ],
+     "hi": [
+      0.1485,
+      0.115,
+      0.1674
+     ],
+     "tris": [
+      2715,
+      1653,
+      757
+     ],
+     "mats": [
+      "ph_wool",
+      "plain"
+     ]
     }
    ]
   },
@@ -10882,6 +13405,37 @@
       8148,
       4597,
       2582
+     ],
+     "mats": [
+      "metal",
+      "ember",
+      "plain",
+      "enamel_white"
+     ]
+    },
+    {
+     "opts": {
+      "dressed": true,
+      "flue": false,
+      "on": true
+     },
+     "file": "kitchen_range.2.glbz",
+     "bytes": 74357,
+     "node": "kitchen_range.2",
+     "lo": [
+      -0.93,
+      0,
+      -0.39
+     ],
+     "hi": [
+      0.93,
+      1.5996,
+      0.4564
+     ],
+     "tris": [
+      8444,
+      4877,
+      2606
      ],
      "mats": [
       "metal",
@@ -11770,7 +14324,7 @@
       "h": 2.085
      },
      "file": "leaf_steel.0.glbz",
-     "bytes": 71016,
+     "bytes": 67488,
      "node": "leaf_steel.0",
      "lo": [
       -0.0143,
@@ -11783,9 +14337,9 @@
       0.0799
      ],
      "tris": [
-      10528,
-      4451,
-      1548
+      10526,
+      4450,
+      1563
      ],
      "mats": [
       "door_steel",
@@ -11801,7 +14355,7 @@
       "h": 2.085
      },
      "file": "leaf_steel.1.glbz",
-     "bytes": 71559,
+     "bytes": 66527,
      "node": "leaf_steel.1",
      "lo": [
       -0.0143,
@@ -11814,9 +14368,9 @@
       0.0799
      ],
      "tris": [
-      10536,
-      4630,
-      1549
+      10535,
+      4628,
+      1551
      ],
      "mats": [
       "door_steel",
@@ -11832,7 +14386,7 @@
       "h": 2.085
      },
      "file": "leaf_steel.2.glbz",
-     "bytes": 71003,
+     "bytes": 67603,
      "node": "leaf_steel.2",
      "lo": [
       -0.0143,
@@ -11845,9 +14399,9 @@
       0.0799
      ],
      "tris": [
-      10528,
-      4633,
-      1549
+      10527,
+      4632,
+      1566
      ],
      "mats": [
       "door_steel",
@@ -11868,7 +14422,7 @@
       "h": 2.085
      },
      "file": "leaf_steel_b.0.glbz",
-     "bytes": 72108,
+     "bytes": 69488,
      "node": "leaf_steel_b.0",
      "lo": [
       -0.0143,
@@ -11882,8 +14436,8 @@
      ],
      "tris": [
       10555,
-      4460,
-      1702
+      4459,
+      1686
      ],
      "mats": [
       "door_steel_b",
@@ -11899,7 +14453,7 @@
       "h": 2.085
      },
      "file": "leaf_steel_b.1.glbz",
-     "bytes": 72195,
+     "bytes": 69434,
      "node": "leaf_steel_b.1",
      "lo": [
       -0.0143,
@@ -11912,9 +14466,9 @@
       0.0891
      ],
      "tris": [
-      10542,
-      4457,
-      1764
+      10541,
+      4455,
+      1781
      ],
      "mats": [
       "door_steel_b",
@@ -13620,6 +16174,36 @@
     }
    ]
   },
+  "m3_stand": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m3_stand.0.glbz",
+     "bytes": 36932,
+     "node": "m3_stand.0",
+     "lo": [
+      -0.145,
+      0,
+      -0.1974
+     ],
+     "hi": [
+      0.2248,
+      1.0286,
+      0.1974
+     ],
+     "tris": [
+      5263,
+      2209,
+      976
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain"
+     ]
+    }
+   ]
+  },
   "m3_table": {
    "on": "floor",
    "variants": [
@@ -14659,6 +17243,43 @@
     }
    ]
   },
+  "m7_bar": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "w": 3.8
+     },
+     "file": "m7_bar.0.glbz",
+     "bytes": 32430,
+     "node": "m7_bar.0",
+     "lo": [
+      -1.9,
+      0,
+      -0.29
+     ],
+     "hi": [
+      1.9,
+      1.07,
+      0.37
+     ],
+     "tris": [
+      5614,
+      2481,
+      961
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "office_panel_b",
+      "marks",
+      "glass",
+      "marble_wall_b",
+      "metal"
+     ]
+    }
+   ]
+  },
   "m7_bay": {
    "on": "wall",
    "variants": [
@@ -14695,6 +17316,1111 @@
     }
    ]
   },
+  "m7_bench": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_bench.0.glbz",
+     "bytes": 70386,
+     "node": "m7_bench.0",
+     "lo": [
+      -0.968,
+      0,
+      -0.5422
+     ],
+     "hi": [
+      0.971,
+      1.21,
+      0.5422
+     ],
+     "tris": [
+      11604,
+      4966,
+      1682
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "desk_wood_b",
+      "desk_wood"
+     ]
+    }
+   ]
+  },
+  "m7_boom": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_boom.0.glbz",
+     "bytes": 71938,
+     "node": "m7_boom.0",
+     "lo": [
+      -0.2589,
+      -0.0026,
+      -1.0612
+     ],
+     "hi": [
+      0.5,
+      2.5057,
+      2.569
+     ],
+     "tris": [
+      9153,
+      3942,
+      1698
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m7_bottles": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_bottles.0.glbz",
+     "bytes": 10493,
+     "node": "m7_bottles.0",
+     "lo": [
+      -0.95,
+      2.157,
+      0.0008
+     ],
+     "hi": [
+      0.95,
+      2.6655,
+      0.196
+     ],
+     "tris": [
+      1092,
+      456,
+      198
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m7_camera": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "n": 1,
+      "live": true
+     },
+     "file": "m7_camera.0.glbz",
+     "bytes": 110681,
+     "node": "m7_camera.0",
+     "lo": [
+      -0.4406,
+      0,
+      -1.5134
+     ],
+     "hi": [
+      1.5902,
+      1.674,
+      0.5715
+     ],
+     "tris": [
+      12429,
+      5286,
+      2190
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_air",
+      "glow"
+     ]
+    },
+    {
+     "opts": {
+      "n": 2
+     },
+     "file": "m7_camera.1.glbz",
+     "bytes": 110384,
+     "node": "m7_camera.1",
+     "lo": [
+      -0.4406,
+      0,
+      -1.5134
+     ],
+     "hi": [
+      1.5902,
+      1.674,
+      0.5715
+     ],
+     "tris": [
+      12327,
+      5208,
+      2213
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_air"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3
+     },
+     "file": "m7_camera.2.glbz",
+     "bytes": 109830,
+     "node": "m7_camera.2",
+     "lo": [
+      -0.4406,
+      0,
+      -1.5134
+     ],
+     "hi": [
+      1.5902,
+      1.674,
+      0.5715
+     ],
+     "tris": [
+      12338,
+      5218,
+      2150
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_air"
+     ]
+    }
+   ]
+  },
+  "m7_cassette": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_cassette.0.glbz",
+     "bytes": 5422,
+     "node": "m7_cassette.0",
+     "lo": [
+      -0.1602,
+      0,
+      -0.104
+     ],
+     "hi": [
+      0.1602,
+      0.0557,
+      0.1025
+     ],
+     "tris": [
+      562
+     ],
+     "mats": [
+      "plain",
+      "m7_label",
+      "marks",
+      "ph_print_air"
+     ]
+    }
+   ]
+  },
+  "m7_cctv": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {
+      "tilt": 0.25
+     },
+     "file": "m7_cctv.0.glbz",
+     "bytes": 24080,
+     "node": "m7_cctv.0",
+     "lo": [
+      -0.0675,
+      -0.0764,
+      -0.2974
+     ],
+     "hi": [
+      0.0675,
+      0.2,
+      0.1099
+     ],
+     "tris": [
+      2702,
+      1508,
+      647
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "h": 0.15,
+      "tilt": 0.25
+     },
+     "file": "m7_cctv.1.glbz",
+     "bytes": 24402,
+     "node": "m7_cctv.1",
+     "lo": [
+      -0.0675,
+      -0.0764,
+      -0.2974
+     ],
+     "hi": [
+      0.0675,
+      0.15,
+      0.1099
+     ],
+     "tris": [
+      2709,
+      1658,
+      645
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m7_check": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_check.0.glbz",
+     "bytes": 43993,
+     "node": "m7_check.0",
+     "lo": [
+      -0.1575,
+      -0.7,
+      0.0003
+     ],
+     "hi": [
+      0.2085,
+      0.28,
+      0.6073
+     ],
+     "tris": [
+      4699,
+      2032,
+      883
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "ph_print_air"
+     ]
+    }
+   ]
+  },
+  "m7_clock": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_clock.0.glbz",
+     "bytes": 18768,
+     "node": "m7_clock.0",
+     "lo": [
+      -0.182,
+      -0.182,
+      0.001
+     ],
+     "hi": [
+      0.182,
+      0.182,
+      0.063
+     ],
+     "tris": [
+      2801,
+      1327,
+      501
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "glass"
+     ]
+    }
+   ]
+  },
+  "m7_coffee": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_coffee.0.glbz",
+     "bytes": 13087,
+     "node": "m7_coffee.0",
+     "lo": [
+      -0.45,
+      0,
+      -0.225
+     ],
+     "hi": [
+      0.45,
+      0.8234,
+      0.253
+     ],
+     "tris": [
+      1384,
+      622,
+      272
+     ],
+     "mats": [
+      "desk_wood_b",
+      "paint",
+      "plain",
+      "desk_wood",
+      "metal",
+      "marks",
+      "ph_canvas"
+     ]
+    }
+   ]
+  },
+  "m7_console": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "n": 6
+     },
+     "file": "m7_console.0.glbz",
+     "bytes": 157864,
+     "node": "m7_console.0",
+     "lo": [
+      -1.603,
+      0,
+      -0.52
+     ],
+     "hi": [
+      1.603,
+      1.96,
+      0.543
+     ],
+     "tris": [
+      16070,
+      7363,
+      2787
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "metal",
+      "paint",
+      "ph_print_air",
+      "glow",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3,
+      "big": false
+     },
+     "file": "m7_console.1.glbz",
+     "bytes": 133241,
+     "node": "m7_console.1",
+     "lo": [
+      -0.928,
+      0,
+      -0.4549
+     ],
+     "hi": [
+      0.928,
+      1.33,
+      0.543
+     ],
+     "tris": [
+      16707,
+      7364,
+      2821
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "metal",
+      "paint",
+      "ph_print_air",
+      "glass",
+      "glow",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 2,
+      "big": false
+     },
+     "file": "m7_console.2.glbz",
+     "bytes": 120472,
+     "node": "m7_console.2",
+     "lo": [
+      -0.703,
+      0,
+      -0.4549
+     ],
+     "hi": [
+      0.703,
+      1.33,
+      0.543
+     ],
+     "tris": [
+      15674,
+      7002,
+      2555
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "metal",
+      "paint",
+      "ph_print_air",
+      "glass",
+      "glow",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m7_davit": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_davit.0.glbz",
+     "bytes": 82193,
+     "node": "m7_davit.0",
+     "lo": [
+      -0.25,
+      -9,
+      -0.3037
+     ],
+     "hi": [
+      0.5314,
+      2.408,
+      1.9285
+     ],
+     "tris": [
+      9000,
+      3774,
+      1517
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "ph_canvas",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m7_desk": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_desk.0.glbz",
+     "bytes": 81926,
+     "node": "m7_desk.0",
+     "lo": [
+      -1.36,
+      0,
+      -0.42
+     ],
+     "hi": [
+      1.36,
+      1.0336,
+      0.4281
+     ],
+     "tris": [
+      9771,
+      3899,
+      1352
+     ],
+     "mats": [
+      "office_panel_b",
+      "paint",
+      "metal",
+      "ph_print_air",
+      "plain",
+      "desk_wood",
+      "marks",
+      "glass"
+     ]
+    }
+   ]
+  },
+  "m7_directory": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_directory.0.glbz",
+     "bytes": 21848,
+     "node": "m7_directory.0",
+     "lo": [
+      -0.43,
+      0,
+      0.0005
+     ],
+     "hi": [
+      0.43,
+      1.16,
+      0.0271
+     ],
+     "tris": [
+      3509,
+      1485,
+      541
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "paint",
+      "m7_signs"
+     ]
+    }
+   ]
+  },
+  "m7_emblem": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_emblem.0.glbz",
+     "bytes": 12972,
+     "node": "m7_emblem.0",
+     "lo": [
+      -0.499,
+      0.001,
+      0.0003
+     ],
+     "hi": [
+      0.499,
+      0.999,
+      0.0352
+     ],
+     "tris": [
+      2020,
+      855,
+      355
+     ],
+     "mats": [
+      "plain",
+      "m7_emblem",
+      "gilding",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m7_exciter": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_exciter.0.glbz",
+     "bytes": 27952,
+     "node": "m7_exciter.0",
+     "lo": [
+      -0.26,
+      1.03,
+      -0.006
+     ],
+     "hi": [
+      0.26,
+      1.37,
+      0.1098
+     ],
+     "tris": [
+      3465,
+      1649,
+      567
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "m7_signs",
+      "ph_print_air",
+      "glass",
+      "glow"
+     ]
+    }
+   ]
+  },
+  "m7_fireplan": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_fireplan.0.glbz",
+     "bytes": 22302,
+     "node": "m7_fireplan.0",
+     "lo": [
+      -0.31,
+      -0.025,
+      0.0005
+     ],
+     "hi": [
+      0.31,
+      0.475,
+      0.0187
+     ],
+     "tris": [
+      3596,
+      1532,
+      528
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "glass"
+     ]
+    }
+   ]
+  },
+  "m7_flag": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_flag.0.glbz",
+     "bytes": 64237,
+     "node": "m7_flag.0",
+     "lo": [
+      -0.17,
+      0,
+      -0.17
+     ],
+     "hi": [
+      0.5083,
+      2.484,
+      0.17
+     ],
+     "tris": [
+      9057,
+      3813,
+      1475
+     ],
+     "mats": [
+      "metal",
+      "desk_wood_b",
+      "ph_canvas",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m7_flats": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_flats.0.glbz",
+     "bytes": 49792,
+     "node": "m7_flats.0",
+     "lo": [
+      -1.2211,
+      -0.0041,
+      -0.0149
+     ],
+     "hi": [
+      1.23,
+      2.1277,
+      0.8535
+     ],
+     "tris": [
+      4780,
+      2090,
+      841
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "m7_cyc",
+      "ph_canvas",
+      "paint",
+      "plain",
+      "marks",
+      "office_panel",
+      "wallpaper_red"
+     ]
+    }
+   ]
+  },
+  "m7_globe": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {
+      "c": "m7_leatherette"
+     },
+     "file": "m7_globe.0.glbz",
+     "bytes": 26249,
+     "node": "m7_globe.0",
+     "lo": [
+      -0.2046,
+      -1.025,
+      -0.2045
+     ],
+     "hi": [
+      0.2045,
+      0,
+      0.2045
+     ],
+     "tris": [
+      4041,
+      3079,
+      1206
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "c": "plastic_cream"
+     },
+     "file": "m7_globe.1.glbz",
+     "bytes": 26752,
+     "node": "m7_globe.1",
+     "lo": [
+      -0.2047,
+      -1.025,
+      -0.2045
+     ],
+     "hi": [
+      0.2045,
+      0,
+      0.2045
+     ],
+     "tris": [
+      4063,
+      3049,
+      1228
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m7_hatch": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_hatch.0.glbz",
+     "bytes": 33143,
+     "node": "m7_hatch.0",
+     "lo": [
+      -0.95,
+      -0.2175,
+      0.001
+     ],
+     "hi": [
+      0.95,
+      0.095,
+      0.3435
+     ],
+     "tris": [
+      4746,
+      1989,
+      671
+     ],
+     "mats": [
+      "desk_wood",
+      "metal",
+      "plain",
+      "paint"
+     ]
+    }
+   ]
+  },
+  "m7_key": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_key.0.glbz",
+     "bytes": 21061,
+     "node": "m7_key.0",
+     "lo": [
+      -0.075,
+      -0.2185,
+      0
+     ],
+     "hi": [
+      0.075,
+      0.1,
+      0.0674
+     ],
+     "tris": [
+      2398,
+      1104,
+      435
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "m7_signs"
+     ]
+    }
+   ]
+  },
+  "m7_keys": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_keys.0.glbz",
+     "bytes": 58749,
+     "node": "m7_keys.0",
+     "lo": [
+      -0.3,
+      0,
+      0.0005
+     ],
+     "hi": [
+      0.5027,
+      0.72,
+      0.6681
+     ],
+     "tris": [
+      9135,
+      4140,
+      1386
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m7_lift": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "floor": 2
+     },
+     "file": "m7_lift.0.glbz",
+     "bytes": 47106,
+     "node": "m7_lift.0",
+     "lo": [
+      -0.65,
+      0,
+      -0.002
+     ],
+     "hi": [
+      0.9,
+      2.36,
+      0.0472
+     ],
+     "tris": [
+      6520,
+      2768,
+      1001
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "elevator_door",
+      "marks",
+      "paint",
+      "glow"
+     ]
+    },
+    {
+     "opts": {
+      "floor": 3
+     },
+     "file": "m7_lift.1.glbz",
+     "bytes": 46967,
+     "node": "m7_lift.1",
+     "lo": [
+      -0.65,
+      0,
+      -0.002
+     ],
+     "hi": [
+      0.9,
+      2.36,
+      0.0472
+     ],
+     "tris": [
+      6519,
+      2768,
+      964
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "elevator_door",
+      "marks",
+      "paint",
+      "glow"
+     ]
+    }
+   ]
+  },
+  "m7_mast": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_mast.0.glbz",
+     "bytes": 73614,
+     "node": "m7_mast.0",
+     "lo": [
+      -0.805,
+      -0.0115,
+      -0.805
+     ],
+     "hi": [
+      0.805,
+      15.0307,
+      0.805
+     ],
+     "tris": [
+      14684,
+      6524,
+      2240
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "glow"
+     ]
+    }
+   ]
+  },
+  "m7_meters": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_meters.0.glbz",
+     "bytes": 63621,
+     "node": "m7_meters.0",
+     "lo": [
+      -0.765,
+      0.0005,
+      0.001
+     ],
+     "hi": [
+      0.765,
+      1.5,
+      0.1245
+     ],
+     "tris": [
+      9155,
+      4006,
+      1643
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "glass",
+      "ph_print_air",
+      "glow",
+      "paint"
+     ]
+    }
+   ]
+  },
+  "m7_mirror": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_mirror.0.glbz",
+     "bytes": 57277,
+     "node": "m7_mirror.0",
+     "lo": [
+      -0.701,
+      0,
+      0
+     ],
+     "hi": [
+      0.701,
+      1.79,
+      0.5025
+     ],
+     "tris": [
+      8129,
+      3410,
+      1226
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "mirror",
+      "glow",
+      "ph_canvas"
+     ]
+    }
+   ]
+  },
+  "m7_monitors": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_monitors.0.glbz",
+     "bytes": 223151,
+     "node": "m7_monitors.0",
+     "lo": [
+      -1.75,
+      0,
+      0
+     ],
+     "hi": [
+      1.75,
+      2.345,
+      0.72
+     ],
+     "tris": [
+      21378,
+      10065,
+      3063
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "ph_print_air",
+      "desk_wood_b",
+      "glow",
+      "glass",
+      "marks"
+     ]
+    }
+   ]
+  },
   "m7_plug": {
    "on": "wall",
    "variants": [
@@ -14721,6 +18447,75 @@
      "mats": [
       "metal",
       "plain"
+     ]
+    }
+   ]
+  },
+  "m7_poster": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_poster.0.glbz",
+     "bytes": 3928,
+     "node": "m7_poster.0",
+     "lo": [
+      -0.3265,
+      -0.0265,
+      0
+     ],
+     "hi": [
+      0.3265,
+      0.8265,
+      0.0152
+     ],
+     "tris": [
+      468
+     ],
+     "mats": [
+      "plain",
+      "m7_poster",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m7_rail": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_rail.0.glbz",
+     "bytes": 334766,
+     "node": "m7_rail.0",
+     "lo": [
+      -0.7862,
+      0,
+      -0.2351
+     ],
+     "hi": [
+      0.7829,
+      1.7,
+      0.22
+     ],
+     "tris": [
+      37733,
+      16425,
+      6585
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "suit_brown",
+      "desk_wood",
+      "suit_black",
+      "shirt_white",
+      "lacquer",
+      "uniform_castle",
+      "velvet_red",
+      "suit_grey",
+      "cardboard",
+      "desk_wood_b"
      ]
     }
    ]
@@ -14752,6 +18547,1470 @@
       "plain",
       "metal",
       "ph_print_air"
+     ]
+    }
+   ]
+  },
+  "m7_riser": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_riser.0.glbz",
+     "bytes": 2561,
+     "node": "m7_riser.0",
+     "lo": [
+      -2.6,
+      0.0002,
+      -1.4
+     ],
+     "hi": [
+      2.6,
+      0.0063,
+      1.3
+     ],
+     "tris": [
+      132
+     ],
+     "mats": [
+      "carpet_office_b",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m7_rota": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_rota.0.glbz",
+     "bytes": 7921,
+     "node": "m7_rota.0",
+     "lo": [
+      -0.105,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.105,
+      0.297,
+      0.0127
+     ],
+     "tris": [
+      1648,
+      724,
+      244
+     ],
+     "mats": [
+      "m7_rota",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m7_scoop": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_scoop.0.glbz",
+     "bytes": 33853,
+     "node": "m7_scoop.0",
+     "lo": [
+      -0.2907,
+      -0.8224,
+      -0.2035
+     ],
+     "hi": [
+      0.2907,
+      0.049,
+      0.3657
+     ],
+     "tris": [
+      4046,
+      1989,
+      700
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m7_screen": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_screen.0.glbz",
+     "bytes": 95097,
+     "node": "m7_screen.0",
+     "lo": [
+      -0.9529,
+      0,
+      -0.1225
+     ],
+     "hi": [
+      0.9529,
+      1.62,
+      0.1225
+     ],
+     "tris": [
+      12862,
+      5687,
+      2079
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "upholstery",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m7_set": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_set.0.glbz",
+     "bytes": 75604,
+     "node": "m7_set.0",
+     "lo": [
+      -0.37,
+      -0.0004,
+      -0.943
+     ],
+     "hi": [
+      0.3734,
+      1.7036,
+      0.2227
+     ],
+     "tris": [
+      10206,
+      4296,
+      1579
+     ],
+     "mats": [
+      "m7_veneer",
+      "plain",
+      "metal",
+      "glow"
+     ]
+    }
+   ]
+  },
+  "m7_sign": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "k": "KAM1",
+      "w": 0.15
+     },
+     "file": "m7_sign.0.glbz",
+     "bytes": 5227,
+     "node": "m7_sign.0",
+     "lo": [
+      -0.08,
+      -0.005,
+      0.0001
+     ],
+     "hi": [
+      0.08,
+      0.08,
+      0.0075
+     ],
+     "tris": [
+      482
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "KAM2",
+      "w": 0.15
+     },
+     "file": "m7_sign.1.glbz",
+     "bytes": 5106,
+     "node": "m7_sign.1",
+     "lo": [
+      -0.08,
+      -0.005,
+      0.0001
+     ],
+     "hi": [
+      0.08,
+      0.08,
+      0.0075
+     ],
+     "tris": [
+      482
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "KAM3",
+      "w": 0.15
+     },
+     "file": "m7_sign.2.glbz",
+     "bytes": 5241,
+     "node": "m7_sign.2",
+     "lo": [
+      -0.08,
+      -0.005,
+      0.0001
+     ],
+     "hi": [
+      0.08,
+      0.08,
+      0.0075
+     ],
+     "tris": [
+      482
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "KAM4",
+      "w": 0.15
+     },
+     "file": "m7_sign.3.glbz",
+     "bytes": 5169,
+     "node": "m7_sign.3",
+     "lo": [
+      -0.08,
+      -0.005,
+      0.0001
+     ],
+     "hi": [
+      0.08,
+      0.08,
+      0.0075
+     ],
+     "tris": [
+      482
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "KAM5",
+      "w": 0.15
+     },
+     "file": "m7_sign.4.glbz",
+     "bytes": 5374,
+     "node": "m7_sign.4",
+     "lo": [
+      -0.08,
+      -0.005,
+      0.0001
+     ],
+     "hi": [
+      0.08,
+      0.08,
+      0.0075
+     ],
+     "tris": [
+      482
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "KAM6",
+      "w": 0.15
+     },
+     "file": "m7_sign.5.glbz",
+     "bytes": 5093,
+     "node": "m7_sign.5",
+     "lo": [
+      -0.08,
+      -0.005,
+      0.0001
+     ],
+     "hi": [
+      0.08,
+      0.08,
+      0.0075
+     ],
+     "tris": [
+      482
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "APARAT",
+      "w": 0.36
+     },
+     "file": "m7_sign.6.glbz",
+     "bytes": 6941,
+     "node": "m7_sign.6",
+     "lo": [
+      -0.186,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.186,
+      0.185,
+      0.0107
+     ],
+     "tris": [
+      666,
+      277,
+      95
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "ARCHIV",
+      "w": 0.36
+     },
+     "file": "m7_sign.7.glbz",
+     "bytes": 6845,
+     "node": "m7_sign.7",
+     "lo": [
+      -0.186,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.186,
+      0.185,
+      0.0107
+     ],
+     "tris": [
+      666,
+      278,
+      96
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "MASKERNA",
+      "w": 0.36
+     },
+     "file": "m7_sign.8.glbz",
+     "bytes": 6944,
+     "node": "m7_sign.8",
+     "lo": [
+      -0.186,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.186,
+      0.185,
+      0.0107
+     ],
+     "tris": [
+      666,
+      277,
+      93
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "REDITEL",
+      "w": 0.36
+     },
+     "file": "m7_sign.9.glbz",
+     "bytes": 6827,
+     "node": "m7_sign.9",
+     "lo": [
+      -0.186,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.186,
+      0.185,
+      0.0107
+     ],
+     "tris": [
+      666,
+      277,
+      93
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "RESTAURACE",
+      "w": 0.36
+     },
+     "file": "m7_sign.10.glbz",
+     "bytes": 7035,
+     "node": "m7_sign.10",
+     "lo": [
+      -0.186,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.186,
+      0.185,
+      0.0107
+     ],
+     "tris": [
+      666,
+      277,
+      95
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "REZIE",
+      "w": 0.36
+     },
+     "file": "m7_sign.11.glbz",
+     "bytes": 6935,
+     "node": "m7_sign.11",
+     "lo": [
+      -0.186,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.186,
+      0.185,
+      0.0107
+     ],
+     "tris": [
+      666,
+      278,
+      97
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "SCHODY",
+      "w": 0.36
+     },
+     "file": "m7_sign.12.glbz",
+     "bytes": 6937,
+     "node": "m7_sign.12",
+     "lo": [
+      -0.186,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.186,
+      0.185,
+      0.0107
+     ],
+     "tris": [
+      666,
+      277,
+      97
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "STROJOVNA",
+      "w": 0.36
+     },
+     "file": "m7_sign.13.glbz",
+     "bytes": 6769,
+     "node": "m7_sign.13",
+     "lo": [
+      -0.186,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.186,
+      0.185,
+      0.0107
+     ],
+     "tris": [
+      666,
+      278,
+      93
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "VYSILAC",
+      "w": 0.36
+     },
+     "file": "m7_sign.14.glbz",
+     "bytes": 6822,
+     "node": "m7_sign.14",
+     "lo": [
+      -0.186,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.186,
+      0.185,
+      0.0107
+     ],
+     "tris": [
+      666,
+      277,
+      92
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "KLEC",
+      "w": 0.3
+     },
+     "file": "m7_sign.15.glbz",
+     "bytes": 7082,
+     "node": "m7_sign.15",
+     "lo": [
+      -0.154,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.154,
+      0.154,
+      0.0093
+     ],
+     "tris": [
+      702,
+      298,
+      118
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "KOURENI",
+      "w": 0.3
+     },
+     "file": "m7_sign.16.glbz",
+     "bytes": 6326,
+     "node": "m7_sign.16",
+     "lo": [
+      -0.154,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.154,
+      0.154,
+      0.0093
+     ],
+     "tris": [
+      698,
+      295,
+      117
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "LAVKA",
+      "w": 0.3
+     },
+     "file": "m7_sign.17.glbz",
+     "bytes": 7053,
+     "node": "m7_sign.17",
+     "lo": [
+      -0.154,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.154,
+      0.154,
+      0.0093
+     ],
+     "tris": [
+      700,
+      297,
+      116
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "NAPETI",
+      "w": 0.3
+     },
+     "file": "m7_sign.18.glbz",
+     "bytes": 6786,
+     "node": "m7_sign.18",
+     "lo": [
+      -0.154,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.154,
+      0.154,
+      0.0093
+     ],
+     "tris": [
+      698,
+      295,
+      125
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "SALON",
+      "w": 0.3
+     },
+     "file": "m7_sign.19.glbz",
+     "bytes": 7109,
+     "node": "m7_sign.19",
+     "lo": [
+      -0.156,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.156,
+      0.155,
+      0.0107
+     ],
+     "tris": [
+      666,
+      279,
+      93
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "STOP",
+      "w": 0.3
+     },
+     "file": "m7_sign.20.glbz",
+     "bytes": 6614,
+     "node": "m7_sign.20",
+     "lo": [
+      -0.154,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.154,
+      0.154,
+      0.0093
+     ],
+     "tris": [
+      698,
+      294,
+      113
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "VRATNICE",
+      "w": 0.3
+     },
+     "file": "m7_sign.21.glbz",
+     "bytes": 6876,
+     "node": "m7_sign.21",
+     "lo": [
+      -0.156,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.156,
+      0.155,
+      0.0107
+     ],
+     "tris": [
+      666,
+      278,
+      93
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "NAPETI",
+      "w": 0.5
+     },
+     "file": "m7_sign.22.glbz",
+     "bytes": 7573,
+     "node": "m7_sign.22",
+     "lo": [
+      -0.254,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.254,
+      0.254,
+      0.0104
+     ],
+     "tris": [
+      700,
+      319,
+      101
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "P_R",
+      "w": 0.5
+     },
+     "file": "m7_sign.23.glbz",
+     "bytes": 7266,
+     "node": "m7_sign.23",
+     "lo": [
+      -0.254,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.254,
+      0.254,
+      0.0104
+     ],
+     "tris": [
+      698,
+      315,
+      99
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "P_S",
+      "w": 0.4
+     },
+     "file": "m7_sign.24.glbz",
+     "bytes": 6975,
+     "node": "m7_sign.24",
+     "lo": [
+      -0.204,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.204,
+      0.204,
+      0.0098
+     ],
+     "tris": [
+      700,
+      295,
+      101
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "P_S",
+      "w": 0.5
+     },
+     "file": "m7_sign.25.glbz",
+     "bytes": 7404,
+     "node": "m7_sign.25",
+     "lo": [
+      -0.254,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.254,
+      0.254,
+      0.0104
+     ],
+     "tris": [
+      702,
+      296,
+      100
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "P_T",
+      "w": 0.4
+     },
+     "file": "m7_sign.26.glbz",
+     "bytes": 6777,
+     "node": "m7_sign.26",
+     "lo": [
+      -0.204,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.204,
+      0.204,
+      0.0098
+     ],
+     "tris": [
+      698,
+      293,
+      113
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "P_T",
+      "w": 0.5
+     },
+     "file": "m7_sign.27.glbz",
+     "bytes": 7298,
+     "node": "m7_sign.27",
+     "lo": [
+      -0.254,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.254,
+      0.254,
+      0.0104
+     ],
+     "tris": [
+      700,
+      311,
+      99
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "STRAZ",
+      "w": 0.28
+     },
+     "file": "m7_sign.28.glbz",
+     "bytes": 6593,
+     "node": "m7_sign.28",
+     "lo": [
+      -0.146,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.146,
+      0.145,
+      0.0107
+     ],
+     "tris": [
+      666,
+      279,
+      93
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "STUDIO 2",
+      "w": 0.42
+     },
+     "file": "m7_sign.29.glbz",
+     "bytes": 6715,
+     "node": "m7_sign.29",
+     "lo": [
+      -0.216,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.216,
+      0.215,
+      0.0107
+     ],
+     "tris": [
+      666,
+      277,
+      92
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "TICHO",
+      "w": 0.42
+     },
+     "file": "m7_sign.30.glbz",
+     "bytes": 7122,
+     "node": "m7_sign.30",
+     "lo": [
+      -0.214,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.214,
+      0.214,
+      0.0099
+     ],
+     "tris": [
+      698,
+      293,
+      110
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "k": "TICHO",
+      "w": 0.5
+     },
+     "file": "m7_sign.31.glbz",
+     "bytes": 7335,
+     "node": "m7_sign.31",
+     "lo": [
+      -0.254,
+      -0.004,
+      0.0004
+     ],
+     "hi": [
+      0.254,
+      0.254,
+      0.0104
+     ],
+     "tris": [
+      700,
+      294,
+      102
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "WC",
+      "w": 0.26
+     },
+     "file": "m7_sign.32.glbz",
+     "bytes": 6785,
+     "node": "m7_sign.32",
+     "lo": [
+      -0.136,
+      -0.005,
+      0
+     ],
+     "hi": [
+      0.136,
+      0.135,
+      0.0107
+     ],
+     "tris": [
+      666,
+      278,
+      97
+     ],
+     "mats": [
+      "plain",
+      "m7_signs",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m7_table": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_table.0.glbz",
+     "bytes": 67515,
+     "node": "m7_table.0",
+     "lo": [
+      -0.5454,
+      0,
+      -0.5448
+     ],
+     "hi": [
+      0.5478,
+      1.2386,
+      0.5479
+     ],
+     "tris": [
+      8328,
+      5523,
+      3045
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "desk_wood_b",
+      "m7_veneer",
+      "marks",
+      "velvet_red"
+     ]
+    }
+   ]
+  },
+  "m7_tapes": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_tapes.0.glbz",
+     "bytes": 31605,
+     "node": "m7_tapes.0",
+     "lo": [
+      -0.5001,
+      0,
+      -0.1905
+     ],
+     "hi": [
+      0.5001,
+      2.298,
+      0.1841
+     ],
+     "tris": [
+      5369,
+      2563,
+      1770
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_air"
+     ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "m7_tapes.1.glbz",
+     "bytes": 31846,
+     "node": "m7_tapes.1",
+     "lo": [
+      -0.5001,
+      0,
+      -0.1905
+     ],
+     "hi": [
+      0.5001,
+      2.298,
+      0.1841
+     ],
+     "tris": [
+      5440,
+      2599,
+      1826
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_air"
+     ]
+    },
+    {
+     "opts": {
+      "look": 2
+     },
+     "file": "m7_tapes.2.glbz",
+     "bytes": 31755,
+     "node": "m7_tapes.2",
+     "lo": [
+      -0.5001,
+      0,
+      -0.1905
+     ],
+     "hi": [
+      0.5001,
+      2.298,
+      0.1841
+     ],
+     "tris": [
+      5279,
+      2514,
+      1692
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_air"
+     ]
+    }
+   ]
+  },
+  "m7_text": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_text.0.glbz",
+     "bytes": 10152,
+     "node": "m7_text.0",
+     "lo": [
+      -0.125,
+      0.0002,
+      -0.165
+     ],
+     "hi": [
+      0.1547,
+      0.0152,
+      0.1817
+     ],
+     "tris": [
+      1202,
+      504,
+      189
+     ],
+     "mats": [
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m7_timer": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_timer.0.glbz",
+     "bytes": 27859,
+     "node": "m7_timer.0",
+     "lo": [
+      -0.151,
+      -0.21,
+      0
+     ],
+     "hi": [
+      0.151,
+      0.21,
+      0.1154
+     ],
+     "tris": [
+      3176,
+      1537,
+      782
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "glow",
+      "ph_print_air"
+     ]
+    }
+   ]
+  },
+  "m7_trolley": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_trolley.0.glbz",
+     "bytes": 55183,
+     "node": "m7_trolley.0",
+     "lo": [
+      -0.5401,
+      0,
+      -0.3264
+     ],
+     "hi": [
+      0.5401,
+      1.2592,
+      0.2944
+     ],
+     "tris": [
+      6686,
+      2946,
+      2054
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_air",
+      "m7_label",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m7_tube": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_tube.0.glbz",
+     "bytes": 24470,
+     "node": "m7_tube.0",
+     "lo": [
+      -0.2,
+      0,
+      -0.1728
+     ],
+     "hi": [
+      0.2,
+      0.33,
+      0.2013
+     ],
+     "tris": [
+      3466,
+      1462,
+      499
+     ],
+     "mats": [
+      "plain",
+      "paint",
+      "ph_print_air",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m7_tx": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "on": true
+     },
+     "file": "m7_tx.0.glbz",
+     "bytes": 186434,
+     "node": "m7_tx.0",
+     "lo": [
+      -1.6,
+      0,
+      -0.4777
+     ],
+     "hi": [
+      1.6,
+      3.848,
+      0.545
+     ],
+     "tris": [
+      17952,
+      9149,
+      3300
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "glass",
+      "glow",
+      "marks",
+      "ph_print_air",
+      "ph_canvas"
+     ]
+    },
+    {
+     "opts": {
+      "on": false
+     },
+     "file": "m7_tx.0.glbz",
+     "bytes": 186434,
+     "node": "m7_tx.0",
+     "lo": [
+      -1.6,
+      0,
+      -0.4777
+     ],
+     "hi": [
+      1.6,
+      3.848,
+      0.545
+     ],
+     "tris": [
+      17952,
+      9149,
+      3300
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "glass",
+      "glow",
+      "marks",
+      "ph_print_air",
+      "ph_canvas"
+     ]
+    }
+   ]
+  },
+  "m7_valve": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m7_valve.0.glbz",
+     "bytes": 63728,
+     "node": "m7_valve.0",
+     "lo": [
+      -0.602,
+      0.001,
+      -0.0118
+     ],
+     "hi": [
+      0.602,
+      0.5125,
+      0.385
+     ],
+     "tris": [
+      7844,
+      4328,
+      1975
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "marks"
      ]
     }
    ]
@@ -14791,6 +20050,249 @@
     }
    ]
   },
+  "m9_accumulator": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_accumulator.0.glbz",
+     "bytes": 168072,
+     "node": "m9_accumulator.0",
+     "lo": [
+      -1.4,
+      0.002,
+      0.03
+     ],
+     "hi": [
+      1.4084,
+      1.808,
+      0.78
+     ],
+     "tris": [
+      20635,
+      9352,
+      3531
+     ],
+     "mats": [
+      "paint",
+      "rig_red",
+      "metal",
+      "rig_derrick",
+      "rig_pipe",
+      "plain",
+      "ph_print_rig",
+      "glass",
+      "glow"
+     ]
+    }
+   ]
+  },
+  "m9_agitator": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_agitator.0.glbz",
+     "bytes": 117969,
+     "node": "m9_agitator.0",
+     "lo": [
+      -0.65,
+      -0.42,
+      -0.25
+     ],
+     "hi": [
+      0.8548,
+      0.83,
+      0.2695
+     ],
+     "tris": [
+      11587,
+      5745,
+      2315
+     ],
+     "mats": [
+      "rust_metal",
+      "metal",
+      "paint",
+      "plain",
+      "ph_print_rig"
+     ]
+    }
+   ]
+  },
+  "m9_ahu": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "w": 1.8,
+      "h": 1.1,
+      "l": 2.6
+     },
+     "file": "m9_ahu.0.glbz",
+     "bytes": 123618,
+     "node": "m9_ahu.0",
+     "lo": [
+      -0.9303,
+      0.001,
+      -1.6908
+     ],
+     "hi": [
+      0.944,
+      1.5687,
+      1.8
+     ],
+     "tris": [
+      11699,
+      5877,
+      2754
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "rig_yellow",
+      "rig_red",
+      "rig_derrick",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "w": 1.5,
+      "h": 0.9,
+      "l": 2.4
+     },
+     "file": "m9_ahu.1.glbz",
+     "bytes": 121075,
+     "node": "m9_ahu.1",
+     "lo": [
+      -0.7802,
+      0.001,
+      -1.5908
+     ],
+     "hi": [
+      0.794,
+      1.3687,
+      1.7
+     ],
+     "tris": [
+      11582,
+      5805,
+      2521
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "rig_yellow",
+      "rig_red",
+      "rig_derrick",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m9_arc_desk": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_arc_desk.0.glbz",
+     "bytes": 259193,
+     "node": "m9_arc_desk.0",
+     "lo": [
+      -3.43,
+      0.02,
+      -2.6124
+     ],
+     "hi": [
+      -1.5833,
+      1.5055,
+      2.6124
+     ],
+     "tris": [
+      26627,
+      11349,
+      4136
+     ],
+     "mats": [
+      "paint",
+      "desk_wood",
+      "plain",
+      "metal",
+      "glow",
+      "ph_print_rig",
+      "glass"
+     ]
+    }
+   ]
+  },
+  "m9_block": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_block.0.glbz",
+     "bytes": 127830,
+     "node": "m9_block.0",
+     "lo": [
+      -0.53,
+      -4.2,
+      -0.602
+     ],
+     "hi": [
+      0.5418,
+      -0.24,
+      0.602
+     ],
+     "tris": [
+      14191,
+      6129,
+      2857
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "rig_iron",
+      "rig_red"
+     ]
+    }
+   ]
+  },
+  "m9_blower": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_blower.0.glbz",
+     "bytes": 97911,
+     "node": "m9_blower.0",
+     "lo": [
+      -0.95,
+      0,
+      -0.51
+     ],
+     "hi": [
+      0.95,
+      3.6,
+      0.51
+     ],
+     "tris": [
+      10988,
+      4693,
+      1629
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "rig_derrick"
+     ]
+    }
+   ]
+  },
   "m9_board": {
    "on": "wall",
    "variants": [
@@ -14819,6 +20321,40 @@
       "ph_print_rig",
       "metal",
       "plain",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m9_boat": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_boat.0.glbz",
+     "bytes": 301581,
+     "node": "m9_boat.0",
+     "lo": [
+      -4.032,
+      -0.0293,
+      -1.3722
+     ],
+     "hi": [
+      3.803,
+      4.3085,
+      1.3722
+     ],
+     "tris": [
+      28849,
+      13138,
+      4704
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint",
+      "glass",
+      "ph_print_rig",
       "marks"
      ]
     }
@@ -14859,6 +20395,323 @@
     }
    ]
   },
+  "m9_cans": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "n": 7
+     },
+     "file": "m9_cans.0.glbz",
+     "bytes": 33771,
+     "node": "m9_cans.0",
+     "lo": [
+      -0.1966,
+      0.0002,
+      -0.1966
+     ],
+     "hi": [
+      0.1964,
+      0.2572,
+      0.1981
+     ],
+     "tris": [
+      5304,
+      4880,
+      2298
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 4
+     },
+     "file": "m9_cans.1.glbz",
+     "bytes": 32583,
+     "node": "m9_cans.1",
+     "lo": [
+      -0.1966,
+      0.0002,
+      -0.1966
+     ],
+     "hi": [
+      0.1966,
+      0.1462,
+      0.1981
+     ],
+     "tris": [
+      5199,
+      3784,
+      1541
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 5
+     },
+     "file": "m9_cans.2.glbz",
+     "bytes": 36668,
+     "node": "m9_cans.2",
+     "lo": [
+      -0.1966,
+      0.0002,
+      -0.1966
+     ],
+     "hi": [
+      0.1956,
+      0.1832,
+      0.1978
+     ],
+     "tris": [
+      5584,
+      4496,
+      1885
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m9_charge": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_charge.0.glbz",
+     "bytes": 55338,
+     "node": "m9_charge.0",
+     "lo": [
+      -0.1346,
+      -0.1327,
+      0.0005
+     ],
+     "hi": [
+      0.1346,
+      0.1437,
+      0.1163
+     ],
+     "tris": [
+      6577,
+      2998,
+      1320
+     ],
+     "mats": [
+      "plain",
+      "ph_print_rig",
+      "webbing",
+      "paint",
+      "metal",
+      "glass",
+      "glow",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "live": false
+     },
+     "file": "m9_charge.1.glbz",
+     "bytes": 53089,
+     "node": "m9_charge.1",
+     "lo": [
+      -0.1346,
+      -0.202,
+      0.0005
+     ],
+     "hi": [
+      0.1346,
+      0.1439,
+      0.1167
+     ],
+     "tris": [
+      6209,
+      2769,
+      1211
+     ],
+     "mats": [
+      "plain",
+      "ph_print_rig",
+      "webbing",
+      "paint",
+      "metal",
+      "glass",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m9_cooker": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_cooker.0.glbz",
+     "bytes": 100162,
+     "node": "m9_cooker.0",
+     "lo": [
+      -1.16,
+      0,
+      0
+     ],
+     "hi": [
+      1.16,
+      2.4,
+      1.0645
+     ],
+     "tris": [
+      14250,
+      5940,
+      2352
+     ],
+     "mats": [
+      "plain",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m9_counter": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "l": 5.4,
+      "sink": true
+     },
+     "file": "m9_counter.0.glbz",
+     "bytes": 115776,
+     "node": "m9_counter.0",
+     "lo": [
+      -2.71,
+      0,
+      0.0005
+     ],
+     "hi": [
+      2.71,
+      1.7394,
+      0.6605
+     ],
+     "tris": [
+      14779,
+      6659,
+      2494
+     ],
+     "mats": [
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "l": 3
+     },
+     "file": "m9_counter.1.glbz",
+     "bytes": 58488,
+     "node": "m9_counter.1",
+     "lo": [
+      -1.51,
+      0,
+      0.0005
+     ],
+     "hi": [
+      1.51,
+      1.7362,
+      0.6605
+     ],
+     "tris": [
+      8495,
+      3560,
+      1303
+     ],
+     "mats": [
+      "plain",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m9_crane": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_crane.0.glbz",
+     "bytes": 346866,
+     "node": "m9_crane.0",
+     "lo": [
+      -2.436,
+      0,
+      -2.1525
+     ],
+     "hi": [
+      17.7356,
+      12.8381,
+      1.25
+     ],
+     "tris": [
+      33356,
+      14057,
+      4985
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "ph_print_rig",
+      "plain",
+      "rust_metal",
+      "glass",
+      "warning_stripe"
+     ]
+    }
+   ]
+  },
+  "m9_derrick": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_derrick.0.glbz",
+     "bytes": 257320,
+     "node": "m9_derrick.0",
+     "lo": [
+      -5.35,
+      -0.014,
+      -5.35
+     ],
+     "hi": [
+      5.35,
+      37.41,
+      5.35
+     ],
+     "tris": [
+      33774,
+      14224,
+      5771
+     ],
+     "mats": [
+      "rig_derrick",
+      "metal",
+      "rig_red",
+      "rig_iron",
+      "rig_grey",
+      "rig_chequer",
+      "paint"
+     ]
+    }
+   ]
+  },
   "m9_detector": {
    "on": "wall",
    "variants": [
@@ -14886,6 +20739,241 @@
       "paint",
       "metal",
       "plain",
+      "ph_print_rig",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m9_diesel": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_diesel.0.glbz",
+     "bytes": 480808,
+     "node": "m9_diesel.0",
+     "lo": [
+      -2.21,
+      0,
+      -0.7114
+     ],
+     "hi": [
+      2.21,
+      3.757,
+      0.68
+     ],
+     "tris": [
+      47012,
+      21813,
+      9245
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "rust_metal",
+      "pipe_lagged",
+      "plain",
+      "ph_print_rig",
+      "glass"
+     ]
+    },
+    {
+     "opts": {
+      "m": "rig_blue"
+     },
+     "file": "m9_diesel.1.glbz",
+     "bytes": 483820,
+     "node": "m9_diesel.1",
+     "lo": [
+      -2.21,
+      0,
+      -0.7114
+     ],
+     "hi": [
+      2.21,
+      3.757,
+      0.68
+     ],
+     "tris": [
+      47039,
+      21653,
+      9237
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "rust_metal",
+      "pipe_lagged",
+      "plain",
+      "ph_print_rig",
+      "glass"
+     ]
+    }
+   ]
+  },
+  "m9_dinghy": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_dinghy.0.glbz",
+     "bytes": 74332,
+     "node": "m9_dinghy.0",
+     "lo": [
+      -1.0103,
+      -0.35,
+      -2.2358
+     ],
+     "hi": [
+      1.0103,
+      1.055,
+      2.122
+     ],
+     "tris": [
+      9131,
+      4185,
+      1619
+     ],
+     "mats": [
+      "plain",
+      "ph_canvas",
+      "crate_wood",
+      "paint",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m9_drawworks": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_drawworks.0.glbz",
+     "bytes": 259992,
+     "node": "m9_drawworks.0",
+     "lo": [
+      -2.3,
+      0,
+      -1.08
+     ],
+     "hi": [
+      2.3,
+      2.37,
+      1.3272
+     ],
+     "tris": [
+      29623,
+      13422,
+      5652
+     ],
+     "mats": [
+      "paint",
+      "rig_chequer",
+      "metal",
+      "plain",
+      "warning_stripe",
+      "ph_print_rig",
+      "glass",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m9_drill_console": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_drill_console.0.glbz",
+     "bytes": 129808,
+     "node": "m9_drill_console.0",
+     "lo": [
+      -0.95,
+      0,
+      -0.3
+     ],
+     "hi": [
+      0.95,
+      1.6022,
+      0.6327
+     ],
+     "tris": [
+      17230,
+      7681,
+      3104
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "ph_print_rig",
+      "glass",
+      "glow",
+      "marks",
+      "rig_chequer"
+     ]
+    }
+   ]
+  },
+  "m9_exploder": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_exploder.0.glbz",
+     "bytes": 61156,
+     "node": "m9_exploder.0",
+     "lo": [
+      -0.4984,
+      0,
+      -0.0922
+     ],
+     "hi": [
+      0.4984,
+      0.4378,
+      0.3222
+     ],
+     "tris": [
+      7500,
+      3151,
+      1216
+     ],
+     "mats": [
+      "desk_wood",
+      "plain",
+      "metal",
+      "ph_print_rig",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "leads": false
+     },
+     "file": "m9_exploder.1.glbz",
+     "bytes": 59481,
+     "node": "m9_exploder.1",
+     "lo": [
+      -0.1216,
+      0,
+      -0.0922
+     ],
+     "hi": [
+      0.125,
+      0.4378,
+      0.0928
+     ],
+     "tris": [
+      7499,
+      3152,
+      1225
+     ],
+     "mats": [
+      "desk_wood",
+      "plain",
+      "metal",
       "ph_print_rig",
       "marks"
      ]
@@ -14920,6 +21008,2359 @@
       "ph_print_rig",
       "plain",
       "glass"
+     ]
+    }
+   ]
+  },
+  "m9_guard": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "l": 4.2
+     },
+     "file": "m9_guard.0.glbz",
+     "bytes": 34723,
+     "node": "m9_guard.0",
+     "lo": [
+      -2.15,
+      0.0005,
+      -0.05
+     ],
+     "hi": [
+      2.15,
+      1.0203,
+      0.05
+     ],
+     "tris": [
+      3998,
+      1678,
+      560
+     ],
+     "mats": [
+      "rig_yellow",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m9_handrail": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "l": 3.2
+     },
+     "file": "m9_handrail.0.glbz",
+     "bytes": 21339,
+     "node": "m9_handrail.0",
+     "lo": [
+      -1.6008,
+      0.863,
+      0.0005
+     ],
+     "hi": [
+      1.6008,
+      0.9719,
+      0.0968
+     ],
+     "tris": [
+      2556,
+      1128,
+      386
+     ],
+     "mats": [
+      "desk_wood",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "l": 4.6
+     },
+     "file": "m9_handrail.1.glbz",
+     "bytes": 21847,
+     "node": "m9_handrail.1",
+     "lo": [
+      -2.3008,
+      0.863,
+      0.0005
+     ],
+     "hi": [
+      2.3008,
+      0.9719,
+      0.0968
+     ],
+     "tris": [
+      2629,
+      1125,
+      404
+     ],
+     "mats": [
+      "desk_wood",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "l": 3.6
+     },
+     "file": "m9_handrail.2.glbz",
+     "bytes": 21518,
+     "node": "m9_handrail.2",
+     "lo": [
+      -1.8008,
+      0.863,
+      0.0005
+     ],
+     "hi": [
+      1.8008,
+      0.9719,
+      0.0968
+     ],
+     "tris": [
+      2601,
+      1193,
+      411
+     ],
+     "mats": [
+      "desk_wood",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "l": 4.4
+     },
+     "file": "m9_handrail.3.glbz",
+     "bytes": 22587,
+     "node": "m9_handrail.3",
+     "lo": [
+      -2.2008,
+      0.863,
+      0.0005
+     ],
+     "hi": [
+      2.2008,
+      0.9719,
+      0.0968
+     ],
+     "tris": [
+      2703,
+      1136,
+      424
+     ],
+     "mats": [
+      "desk_wood",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m9_heater": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_heater.0.glbz",
+     "bytes": 38903,
+     "node": "m9_heater.0",
+     "lo": [
+      -0.35,
+      0.886,
+      0.0006
+     ],
+     "hi": [
+      0.35,
+      1.24,
+      0.1076
+     ],
+     "tris": [
+      5212,
+      1812,
+      704
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "glow",
+      "plain",
+      "ph_print_rig",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m9_jackets": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_jackets.0.glbz",
+     "bytes": 113581,
+     "node": "m9_jackets.0",
+     "lo": [
+      -0.558,
+      0,
+      -0.0021
+     ],
+     "hi": [
+      0.558,
+      0.7832,
+      0.5157
+     ],
+     "tris": [
+      12098,
+      5097,
+      2080
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "marks",
+      "ph_canvas"
+     ]
+    },
+    {
+     "opts": {
+      "open": false
+     },
+     "file": "m9_jackets.1.glbz",
+     "bytes": 40550,
+     "node": "m9_jackets.1",
+     "lo": [
+      -0.558,
+      0,
+      0.005
+     ],
+     "hi": [
+      0.558,
+      0.6045,
+      0.4419
+     ],
+     "tris": [
+      6432,
+      2703,
+      930
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m9_lever": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_lever.0.glbz",
+     "bytes": 13864,
+     "node": "m9_lever.0",
+     "lo": [
+      -0.0305,
+      -0.0139,
+      0.001
+     ],
+     "hi": [
+      0.0305,
+      0.3405,
+      0.0805
+     ],
+     "tris": [
+      1935,
+      892,
+      297
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m9_log_shelf": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_log_shelf.0.glbz",
+     "bytes": 20964,
+     "node": "m9_log_shelf.0",
+     "lo": [
+      -0.455,
+      0.8,
+      -0.0059
+     ],
+     "hi": [
+      0.455,
+      1.1332,
+      0.3799
+     ],
+     "tris": [
+      2246,
+      940,
+      388
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "desk_wood",
+      "plain",
+      "ph_print_rig"
+     ]
+    }
+   ]
+  },
+  "m9_manifold": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_manifold.0.glbz",
+     "bytes": 148919,
+     "node": "m9_manifold.0",
+     "lo": [
+      -0.8743,
+      0,
+      -0.37
+     ],
+     "hi": [
+      0.8743,
+      1.56,
+      0.27
+     ],
+     "tris": [
+      13436,
+      7246,
+      3275
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "rig_pipe",
+      "rig_yellow",
+      "plain",
+      "rig_red",
+      "ph_print_rig",
+      "glass"
+     ]
+    }
+   ]
+  },
+  "m9_mimic": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_mimic.0.glbz",
+     "bytes": 171648,
+     "node": "m9_mimic.0",
+     "lo": [
+      -2.23,
+      0,
+      -0.025
+     ],
+     "hi": [
+      2.23,
+      2.42,
+      0.5886
+     ],
+     "tris": [
+      24663,
+      10309,
+      3541
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "glow",
+      "ph_print_rig",
+      "glass",
+      "rig_red"
+     ]
+    }
+   ]
+  },
+  "m9_mudpump": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_mudpump.0.glbz",
+     "bytes": 538683,
+     "node": "m9_mudpump.0",
+     "lo": [
+      -2.81,
+      0,
+      -1.082
+     ],
+     "hi": [
+      2.81,
+      2.155,
+      0.975
+     ],
+     "tris": [
+      56718,
+      24302,
+      9253
+     ],
+     "mats": [
+      "paint",
+      "tread_plate",
+      "metal",
+      "lacquer",
+      "ph_print_rig",
+      "plain",
+      "glass",
+      "chain_link"
+     ]
+    },
+    {
+     "opts": {
+      "m": "rig_green"
+     },
+     "file": "m9_mudpump.1.glbz",
+     "bytes": 534182,
+     "node": "m9_mudpump.1",
+     "lo": [
+      -2.81,
+      0,
+      -1.082
+     ],
+     "hi": [
+      2.81,
+      2.155,
+      0.975
+     ],
+     "tris": [
+      56831,
+      24379,
+      9391
+     ],
+     "mats": [
+      "paint",
+      "tread_plate",
+      "metal",
+      "lacquer",
+      "ph_print_rig",
+      "plain",
+      "glass",
+      "chain_link"
+     ]
+    }
+   ]
+  },
+  "m9_oilskins": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "n": 5
+     },
+     "file": "m9_oilskins.0.glbz",
+     "bytes": 216390,
+     "node": "m9_oilskins.0",
+     "lo": [
+      -0.9,
+      0.751,
+      -0.0119
+     ],
+     "hi": [
+      0.9,
+      1.9747,
+      0.2984
+     ],
+     "tris": [
+      25225,
+      10846,
+      4956
+     ],
+     "mats": [
+      "crate_wood",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "n": 4,
+      "coats": 0.9
+     },
+     "file": "m9_oilskins.1.glbz",
+     "bytes": 214014,
+     "node": "m9_oilskins.1",
+     "lo": [
+      -0.73,
+      0.7008,
+      -0.0105
+     ],
+     "hi": [
+      0.73,
+      1.9747,
+      0.2951
+     ],
+     "tris": [
+      24928,
+      10799,
+      4869
+     ],
+     "mats": [
+      "crate_wood",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3
+     },
+     "file": "m9_oilskins.2.glbz",
+     "bytes": 122334,
+     "node": "m9_oilskins.2",
+     "lo": [
+      -0.56,
+      0.701,
+      -0.0105
+     ],
+     "hi": [
+      0.56,
+      1.9747,
+      0.2951
+     ],
+     "tris": [
+      13649,
+      7493,
+      3355
+     ],
+     "mats": [
+      "crate_wood",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m9_pans": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {
+      "l": 1.8
+     },
+     "file": "m9_pans.0.glbz",
+     "bytes": 65228,
+     "node": "m9_pans.0",
+     "lo": [
+      -0.905,
+      -0.7826,
+      -0.03
+     ],
+     "hi": [
+      0.905,
+      -0.0005,
+      0.1174
+     ],
+     "tris": [
+      7999,
+      3493,
+      1664
+     ],
+     "mats": [
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "l": 1.6
+     },
+     "file": "m9_pans.1.glbz",
+     "bytes": 60763,
+     "node": "m9_pans.1",
+     "lo": [
+      -0.805,
+      -0.7752,
+      -0.03
+     ],
+     "hi": [
+      0.805,
+      -0.0005,
+      0.1081
+     ],
+     "tris": [
+      7999,
+      3359,
+      1287
+     ],
+     "mats": [
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m9_phone": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_phone.0.glbz",
+     "bytes": 47378,
+     "node": "m9_phone.0",
+     "lo": [
+      -0.1985,
+      1.0719,
+      0.0008
+     ],
+     "hi": [
+      0.1985,
+      1.809,
+      0.259
+     ],
+     "tris": [
+      6098,
+      2688,
+      1160
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "ph_canvas"
+     ]
+    }
+   ]
+  },
+  "m9_pipes": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "n": 10,
+      "rows": 4,
+      "l": 7.4
+     },
+     "file": "m9_pipes.0.glbz",
+     "bytes": 115790,
+     "node": "m9_pipes.0",
+     "lo": [
+      -3.8,
+      0.01,
+      -1.1
+     ],
+     "hi": [
+      3.8,
+      1.001,
+      1.1
+     ],
+     "tris": [
+      20210,
+      9419,
+      4264
+     ],
+     "mats": [
+      "paint",
+      "crate_wood",
+      "rig_pipe",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "n": 9,
+      "rows": 3,
+      "l": 7.4
+     },
+     "file": "m9_pipes.1.glbz",
+     "bytes": 92201,
+     "node": "m9_pipes.1",
+     "lo": [
+      -3.8,
+      0.01,
+      -1.015
+     ],
+     "hi": [
+      3.8,
+      0.841,
+      1.015
+     ],
+     "tris": [
+      14180,
+      6608,
+      2951
+     ],
+     "mats": [
+      "paint",
+      "crate_wood",
+      "rig_pipe",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "n": 10,
+      "rows": 5,
+      "l": 8.6
+     },
+     "file": "m9_pipes.2.glbz",
+     "bytes": 129875,
+     "node": "m9_pipes.2",
+     "lo": [
+      -4.4,
+      0.01,
+      -1.1
+     ],
+     "hi": [
+      4.4,
+      1.161,
+      1.1
+     ],
+     "tris": [
+      23544,
+      10401,
+      4752
+     ],
+     "mats": [
+      "paint",
+      "crate_wood",
+      "rig_pipe",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "n": 9,
+      "rows": 3,
+      "l": 8.6
+     },
+     "file": "m9_pipes.3.glbz",
+     "bytes": 92188,
+     "node": "m9_pipes.3",
+     "lo": [
+      -4.4,
+      0.01,
+      -1.015
+     ],
+     "hi": [
+      4.4,
+      0.841,
+      1.015
+     ],
+     "tris": [
+      14118,
+      6280,
+      2963
+     ],
+     "mats": [
+      "paint",
+      "crate_wood",
+      "rig_pipe",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m9_plate": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "k": "GAS",
+      "w": 0.4
+     },
+     "file": "m9_plate.0.glbz",
+     "bytes": 8742,
+     "node": "m9_plate.0",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      934,
+      394,
+      141
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "GAS",
+      "w": 0.5
+     },
+     "file": "m9_plate.1.glbz",
+     "bytes": 8606,
+     "node": "m9_plate.1",
+     "lo": [
+      -0.25,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.25,
+      0.25,
+      0.0124
+     ],
+     "tris": [
+      944,
+      399,
+      142
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "SHAKERS",
+      "w": 0.4
+     },
+     "file": "m9_plate.2.glbz",
+     "bytes": 8482,
+     "node": "m9_plate.2",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      936,
+      396,
+      140
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "MOON",
+      "w": 0.4
+     },
+     "file": "m9_plate.3.glbz",
+     "bytes": 8675,
+     "node": "m9_plate.3",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      936,
+      398,
+      141
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "PUMPS",
+      "w": 0.4
+     },
+     "file": "m9_plate.4.glbz",
+     "bytes": 8646,
+     "node": "m9_plate.4",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      936,
+      396,
+      140
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "PITS",
+      "w": 0.4
+     },
+     "file": "m9_plate.5.glbz",
+     "bytes": 8781,
+     "node": "m9_plate.5",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      934,
+      395,
+      153
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "NOSMOKE",
+      "w": 0.4
+     },
+     "file": "m9_plate.6.glbz",
+     "bytes": 8932,
+     "node": "m9_plate.6",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      938,
+      397,
+      142
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "FAN",
+      "w": 0.4
+     },
+     "file": "m9_plate.7.glbz",
+     "bytes": 8750,
+     "node": "m9_plate.7",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      936,
+      396,
+      141
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "GEN",
+      "w": 0.4
+     },
+     "file": "m9_plate.8.glbz",
+     "bytes": 8656,
+     "node": "m9_plate.8",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      936,
+      396,
+      140
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "STORE",
+      "w": 0.4
+     },
+     "file": "m9_plate.9.glbz",
+     "bytes": 8748,
+     "node": "m9_plate.9",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      936,
+      396,
+      166
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "DEGASSER",
+      "w": 0.4
+     },
+     "file": "m9_plate.10.glbz",
+     "bytes": 8562,
+     "node": "m9_plate.10",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      936,
+      398,
+      140
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "CINEMA",
+      "w": 0.4
+     },
+     "file": "m9_plate.11.glbz",
+     "bytes": 8717,
+     "node": "m9_plate.11",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      934,
+      394,
+      141
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "FILM",
+      "w": 0.4
+     },
+     "file": "m9_plate.12.glbz",
+     "bytes": 8753,
+     "node": "m9_plate.12",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      936,
+      396,
+      141
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "MESS",
+      "w": 0.4
+     },
+     "file": "m9_plate.13.glbz",
+     "bytes": 8810,
+     "node": "m9_plate.13",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      940,
+      398,
+      141
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "DRYING",
+      "w": 0.4
+     },
+     "file": "m9_plate.14.glbz",
+     "bytes": 8617,
+     "node": "m9_plate.14",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      934,
+      394,
+      141
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "CONTROL",
+      "w": 0.4
+     },
+     "file": "m9_plate.15.glbz",
+     "bytes": 8847,
+     "node": "m9_plate.15",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      934,
+      394,
+      152
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "RADIO",
+      "w": 0.4
+     },
+     "file": "m9_plate.16.glbz",
+     "bytes": 8666,
+     "node": "m9_plate.16",
+     "lo": [
+      -0.2,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.2,
+      0.2,
+      0.0118
+     ],
+     "tris": [
+      934,
+      396,
+      148
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "EXTRACT",
+      "w": 0.34
+     },
+     "file": "m9_plate.17.glbz",
+     "bytes": 8615,
+     "node": "m9_plate.17",
+     "lo": [
+      -0.17,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.17,
+      0.17,
+      0.0113
+     ],
+     "tris": [
+      930,
+      392,
+      139
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "INTAKE",
+      "w": 0.34
+     },
+     "file": "m9_plate.18.glbz",
+     "bytes": 8689,
+     "node": "m9_plate.18",
+     "lo": [
+      -0.17,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.17,
+      0.17,
+      0.0113
+     ],
+     "tris": [
+      930,
+      392,
+      152
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "DAMPER",
+      "w": 0.3
+     },
+     "file": "m9_plate.19.glbz",
+     "bytes": 8758,
+     "node": "m9_plate.19",
+     "lo": [
+      -0.15,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.15,
+      0.15,
+      0.0112
+     ],
+     "tris": [
+      940,
+      398,
+      141
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "BLUE",
+      "w": 0.5
+     },
+     "file": "m9_plate.20.glbz",
+     "bytes": 8769,
+     "node": "m9_plate.20",
+     "lo": [
+      -0.25,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.25,
+      0.25,
+      0.0124
+     ],
+     "tris": [
+      944,
+      399,
+      151
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "BOAT",
+      "w": 0.7
+     },
+     "file": "m9_plate.21.glbz",
+     "bytes": 8737,
+     "node": "m9_plate.21",
+     "lo": [
+      -0.35,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.35,
+      0.35,
+      0.0129
+     ],
+     "tris": [
+      954,
+      402,
+      140
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "HARDHAT",
+      "w": 0.5
+     },
+     "file": "m9_plate.22.glbz",
+     "bytes": 8636,
+     "node": "m9_plate.22",
+     "lo": [
+      -0.25,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.25,
+      0.25,
+      0.0124
+     ],
+     "tris": [
+      946,
+      400,
+      142
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "MUSTER",
+      "w": 0.9
+     },
+     "file": "m9_plate.23.glbz",
+     "bytes": 8548,
+     "node": "m9_plate.23",
+     "lo": [
+      -0.45,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.45,
+      0.45,
+      0.0129
+     ],
+     "tris": [
+      956,
+      403,
+      145
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "DRILL",
+      "w": 0.8
+     },
+     "file": "m9_plate.24.glbz",
+     "bytes": 8857,
+     "node": "m9_plate.24",
+     "lo": [
+      -0.4,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.4,
+      0.4,
+      0.0129
+     ],
+     "tris": [
+      952,
+      403,
+      145
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "ROTATING",
+      "w": 0.6
+     },
+     "file": "m9_plate.25.glbz",
+     "bytes": 8593,
+     "node": "m9_plate.25",
+     "lo": [
+      -0.3,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.3,
+      0.3,
+      0.0129
+     ],
+     "tris": [
+      954,
+      403,
+      153
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "k": "HELI",
+      "w": 0.8
+     },
+     "file": "m9_plate.26.glbz",
+     "bytes": 8805,
+     "node": "m9_plate.26",
+     "lo": [
+      -0.4,
+      0,
+      0.001
+     ],
+     "hi": [
+      0.4,
+      0.4,
+      0.0129
+     ],
+     "tris": [
+      956,
+      404,
+      135
+     ],
+     "mats": [
+      "plain",
+      "m9_signs",
+      "metal",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m9_poster": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "m": "poster_a"
+     },
+     "file": "m9_poster.0.glbz",
+     "bytes": 7960,
+     "node": "m9_poster.0",
+     "lo": [
+      -0.3,
+      -0.02,
+      0.0015
+     ],
+     "hi": [
+      0.3,
+      0.841,
+      0.0205
+     ],
+     "tris": [
+      901,
+      404,
+      161
+     ],
+     "mats": [
+      "plain",
+      "poster_a",
+      "lacquer",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "m": "poster_b"
+     },
+     "file": "m9_poster.1.glbz",
+     "bytes": 8022,
+     "node": "m9_poster.1",
+     "lo": [
+      -0.3,
+      -0.02,
+      0.0015
+     ],
+     "hi": [
+      0.3,
+      0.841,
+      0.0205
+     ],
+     "tris": [
+      902,
+      405,
+      160
+     ],
+     "mats": [
+      "plain",
+      "poster_b",
+      "lacquer",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "m": "poster_c"
+     },
+     "file": "m9_poster.2.glbz",
+     "bytes": 8215,
+     "node": "m9_poster.2",
+     "lo": [
+      -0.3,
+      -0.02,
+      0.0015
+     ],
+     "hi": [
+      0.3,
+      0.841,
+      0.0205
+     ],
+     "tris": [
+      901,
+      404,
+      162
+     ],
+     "mats": [
+      "plain",
+      "poster_c",
+      "lacquer",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "m": "poster_d"
+     },
+     "file": "m9_poster.3.glbz",
+     "bytes": 8080,
+     "node": "m9_poster.3",
+     "lo": [
+      -0.3,
+      -0.02,
+      0.0015
+     ],
+     "hi": [
+      0.3,
+      0.841,
+      0.0205
+     ],
+     "tris": [
+      902,
+      404,
+      160
+     ],
+     "mats": [
+      "plain",
+      "poster_d",
+      "lacquer",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m9_radio": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_radio.0.glbz",
+     "bytes": 98469,
+     "node": "m9_radio.0",
+     "lo": [
+      -0.879,
+      0.002,
+      0.001
+     ],
+     "hi": [
+      0.85,
+      1.58,
+      0.7565
+     ],
+     "tris": [
+      13344,
+      5851,
+      2259
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "desk_wood",
+      "plain",
+      "glow",
+      "ph_print_rig",
+      "glass"
+     ]
+    }
+   ]
+  },
+  "m9_recorder": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_recorder.0.glbz",
+     "bytes": 42146,
+     "node": "m9_recorder.0",
+     "lo": [
+      -0.31,
+      0,
+      -0.21
+     ],
+     "hi": [
+      0.31,
+      1.6317,
+      0.2434
+     ],
+     "tris": [
+      5452,
+      2534,
+      1024
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "glass",
+      "ph_print_rig"
+     ]
+    }
+   ]
+  },
+  "m9_rotary": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_rotary.0.glbz",
+     "bytes": 101743,
+     "node": "m9_rotary.0",
+     "lo": [
+      -1.2,
+      0,
+      -1.2
+     ],
+     "hi": [
+      1.2,
+      1.7,
+      1.2
+     ],
+     "tris": [
+      10643,
+      4580,
+      1942
+     ],
+     "mats": [
+      "paint",
+      "rig_chequer",
+      "metal",
+      "plain",
+      "rig_pipe"
+     ]
+    }
+   ]
+  },
+  "m9_sacks": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_sacks.0.glbz",
+     "bytes": 85280,
+     "node": "m9_sacks.0",
+     "lo": [
+      -0.6058,
+      0,
+      -0.475
+     ],
+     "hi": [
+      0.6091,
+      0.7056,
+      0.5364
+     ],
+     "tris": [
+      9261,
+      6723,
+      2428
+     ],
+     "mats": [
+      "crate_wood",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m9_seats": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "n": 6,
+      "up": [
+       1,
+       4
+      ]
+     },
+     "file": "m9_seats.0.glbz",
+     "bytes": 157290,
+     "node": "m9_seats.0",
+     "lo": [
+      -1.788,
+      -0.0108,
+      -0.2751
+     ],
+     "hi": [
+      1.788,
+      0.9088,
+      0.3333
+     ],
+     "tris": [
+      16618,
+      7254,
+      3402
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "desk_wood",
+      "plain",
+      "velvet_red"
+     ]
+    },
+    {
+     "opts": {
+      "n": 6,
+      "up": [
+       0,
+       2,
+       3,
+       5
+      ]
+     },
+     "file": "m9_seats.1.glbz",
+     "bytes": 158173,
+     "node": "m9_seats.1",
+     "lo": [
+      -1.788,
+      -0.0108,
+      -0.2751
+     ],
+     "hi": [
+      1.788,
+      0.9088,
+      0.3321
+     ],
+     "tris": [
+      16633,
+      7286,
+      3271
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "desk_wood",
+      "plain",
+      "velvet_red"
+     ]
+    }
+   ]
+  },
+  "m9_shaker": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_shaker.0.glbz",
+     "bytes": 260454,
+     "node": "m9_shaker.0",
+     "lo": [
+      -0.852,
+      0,
+      -1.92
+     ],
+     "hi": [
+      0.89,
+      1.739,
+      1.542
+     ],
+     "tris": [
+      26218,
+      11151,
+      4238
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "rust_metal",
+      "lacquer",
+      "plain",
+      "ph_print_rig"
+     ]
+    }
+   ]
+  },
+  "m9_slide": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_slide.0.glbz",
+     "bytes": 86718,
+     "node": "m9_slide.0",
+     "lo": [
+      -4.8,
+      -0.19,
+      -0.737
+     ],
+     "hi": [
+      6.6,
+      1.174,
+      0.737
+     ],
+     "tris": [
+      12981,
+      5448,
+      1849
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "rig_red"
+     ]
+    }
+   ]
+  },
+  "m9_sock": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_sock.0.glbz",
+     "bytes": 39098,
+     "node": "m9_sock.0",
+     "lo": [
+      -0.045,
+      -0.3112,
+      -0.3114
+     ],
+     "hi": [
+      2.422,
+      0.3115,
+      0.3115
+     ],
+     "tris": [
+      4593,
+      2461,
+      1022
+     ],
+     "mats": [
+      "ph_canvas",
+      "rig_derrick",
+      "metal",
+      "paint"
+     ]
+    }
+   ]
+  },
+  "m9_stands": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "nx": 7,
+      "nz": 6,
+      "dx": 0.7,
+      "dz": -1.9
+     },
+     "file": "m9_stands.0.glbz",
+     "bytes": 70986,
+     "node": "m9_stands.0",
+     "lo": [
+      -0.894,
+      0.0002,
+      -2.5077
+     ],
+     "hi": [
+      1.414,
+      27.599,
+      0.78
+     ],
+     "tris": [
+      14262,
+      6008,
+      2319
+     ],
+     "mats": [
+      "crate_wood",
+      "rust_metal",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "nx": 7,
+      "nz": 6,
+      "dx": -0.7,
+      "dz": -1.9
+     },
+     "file": "m9_stands.1.glbz",
+     "bytes": 72004,
+     "node": "m9_stands.1",
+     "lo": [
+      -1.4089,
+      0.0002,
+      -2.5077
+     ],
+     "hi": [
+      0.894,
+      27.599,
+      0.78
+     ],
+     "tris": [
+      14301,
+      6007,
+      2393
+     ],
+     "mats": [
+      "crate_wood",
+      "rust_metal",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "m9_tank": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_tank.0.glbz",
+     "bytes": 66710,
+     "node": "m9_tank.0",
+     "lo": [
+      -1.25,
+      0,
+      -0.636
+     ],
+     "hi": [
+      1.25,
+      1.8617,
+      0.662
+     ],
+     "tris": [
+      8076,
+      3538,
+      1768
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "rig_derrick",
+      "rig_red",
+      "glass",
+      "plain",
+      "rig_pipe"
+     ]
+    }
+   ]
+  },
+  "m9_tongs": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_tongs.0.glbz",
+     "bytes": 45890,
+     "node": "m9_tongs.0",
+     "lo": [
+      -0.222,
+      -0.12,
+      -0.7114
+     ],
+     "hi": [
+      0.2217,
+      7,
+      1.156
+     ],
+     "tris": [
+      5080,
+      2134,
+      723
+     ],
+     "mats": [
+      "metal",
+      "rig_derrick",
+      "rig_red",
+      "plain",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "m9_weathercloth": {
+   "on": "none",
+   "variants": [
+    {
+     "opts": {
+      "rise": 2.52,
+      "run": 3.5,
+      "drop": 0.9
+     },
+     "file": "m9_weathercloth.0.glbz",
+     "bytes": 60776,
+     "node": "m9_weathercloth.0",
+     "lo": [
+      -0.0571,
+      -0.9733,
+      -3.5082
+     ],
+     "hi": [
+      0.0553,
+      2.5635,
+      0.0082
+     ],
+     "tris": [
+      7207,
+      3077,
+      1128
+     ],
+     "mats": [
+      "ph_canvas",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m9_wheel": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_wheel.0.glbz",
+     "bytes": 19989,
+     "node": "m9_wheel.0",
+     "lo": [
+      -0.217,
+      -0.217,
+      -0.024
+     ],
+     "hi": [
+      0.2159,
+      0.217,
+      0.0248
+     ],
+     "tris": [
+      2598,
+      1258,
+      510
+     ],
+     "mats": [
+      "paint",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "mail_sacks": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "n": 4
+     },
+     "file": "mail_sacks.0.glbz",
+     "bytes": 161725,
+     "node": "mail_sacks.0",
+     "lo": [
+      -0.7718,
+      -0.0046,
+      -0.4716
+     ],
+     "hi": [
+      0.82,
+      0.6653,
+      0.5398
+     ],
+     "tris": [
+      17362,
+      7639,
+      3081
+     ],
+     "mats": [
+      "ph_canvas",
+      "plain",
+      "leather_brown",
+      "ph_print_train"
+     ]
+    },
+    {
+     "opts": {
+      "n": 1
+     },
+     "file": "mail_sacks.1.glbz",
+     "bytes": 52304,
+     "node": "mail_sacks.1",
+     "lo": [
+      -0.2674,
+      0.002,
+      -0.4191
+     ],
+     "hi": [
+      0.2834,
+      0.3329,
+      0.5423
+     ],
+     "tris": [
+      5700,
+      2641,
+      1105
+     ],
+     "mats": [
+      "ph_canvas",
+      "plain",
+      "leather_brown",
+      "ph_print_train"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3
+     },
+     "file": "mail_sacks.2.glbz",
+     "bytes": 121734,
+     "node": "mail_sacks.2",
+     "lo": [
+      -0.778,
+      0.001,
+      -0.4467
+     ],
+     "hi": [
+      0.7758,
+      0.3524,
+      0.526
+     ],
+     "tris": [
+      13196,
+      5489,
+      2395
+     ],
+     "mats": [
+      "ph_canvas",
+      "plain",
+      "leather_brown",
+      "ph_print_train"
+     ]
+    },
+    {
+     "opts": {
+      "n": 5
+     },
+     "file": "mail_sacks.3.glbz",
+     "bytes": 192995,
+     "node": "mail_sacks.3",
+     "lo": [
+      -0.7895,
+      0.0024,
+      -0.4752
+     ],
+     "hi": [
+      0.7625,
+      0.6932,
+      0.5393
+     ],
+     "tris": [
+      20728,
+      9008,
+      3711
+     ],
+     "mats": [
+      "ph_canvas",
+      "plain",
+      "leather_brown",
+      "ph_print_train"
+     ]
+    },
+    {
+     "opts": {
+      "n": 6
+     },
+     "file": "mail_sacks.4.glbz",
+     "bytes": 226271,
+     "node": "mail_sacks.4",
+     "lo": [
+      -0.7804,
+      0.0023,
+      -0.4784
+     ],
+     "hi": [
+      0.7707,
+      0.6633,
+      0.5769
+     ],
+     "tris": [
+      23992,
+      11002,
+      4283
+     ],
+     "mats": [
+      "ph_canvas",
+      "plain",
+      "leather_brown",
+      "ph_print_train"
      ]
     }
    ]
@@ -16640,6 +25081,74 @@
     }
    ]
   },
+  "op_armour": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_armour.0.glbz",
+     "bytes": 125909,
+     "node": "op_armour.0",
+     "lo": [
+      -0.795,
+      0,
+      -0.28
+     ],
+     "hi": [
+      0.795,
+      1.5963,
+      0.28
+     ],
+     "tris": [
+      11816,
+      8189,
+      5620
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "leather_brown",
+      "ph_velvet"
+     ]
+    }
+   ]
+  },
+  "op_armscase": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_armscase.0.glbz",
+     "bytes": 73270,
+     "node": "op_armscase.0",
+     "lo": [
+      -0.65,
+      0,
+      -0.251
+     ],
+     "hi": [
+      0.65,
+      1.974,
+      0.26
+     ],
+     "tris": [
+      7026,
+      3332,
+      1248
+     ],
+     "mats": [
+      "desk_wood_b",
+      "ph_deal",
+      "ph_velvet",
+      "metal",
+      "plain",
+      "marks",
+      "paint",
+      "ph_print_playbill"
+     ]
+    }
+   ]
+  },
   "op_bass": {
    "on": "floor",
    "variants": [
@@ -16673,6 +25182,40 @@
     }
    ]
   },
+  "op_basses": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_basses.0.glbz",
+     "bytes": 59605,
+     "node": "op_basses.0",
+     "lo": [
+      -0.75,
+      0,
+      -0.345
+     ],
+     "hi": [
+      0.75,
+      1.8898,
+      0.345
+     ],
+     "tris": [
+      7271,
+      3315,
+      1242
+     ],
+     "mats": [
+      "ph_deal",
+      "ph_canvas",
+      "plain",
+      "leather_brown",
+      "marks",
+      "metal"
+     ]
+    }
+   ]
+  },
   "op_blanks": {
    "on": "floor",
    "variants": [
@@ -16699,6 +25242,73 @@
      "mats": [
       "plain",
       "ph_print_opera",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "op_borne": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_borne.0.glbz",
+     "bytes": 77006,
+     "node": "op_borne.0",
+     "lo": [
+      -0.8364,
+      -0.0007,
+      -0.8364
+     ],
+     "hi": [
+      0.8364,
+      1.1487,
+      0.8364
+     ],
+     "tris": [
+      10116,
+      5902,
+      2150
+     ],
+     "mats": [
+      "desk_wood_b",
+      "ph_velvet",
+      "ph_wool",
+      "gilding",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "op_boxdoor": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_boxdoor.0.glbz",
+     "bytes": 75418,
+     "node": "op_boxdoor.0",
+     "lo": [
+      -0.53,
+      -0.003,
+      0
+     ],
+     "hi": [
+      0.53,
+      2.147,
+      0.094
+     ],
+     "tris": [
+      8365,
+      4523,
+      1676
+     ],
+     "mats": [
+      "plain",
+      "paint",
+      "gilding",
+      "mirror",
       "metal"
      ]
     }
@@ -16767,6 +25377,44 @@
     }
    ]
   },
+  "op_boxoffice": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_boxoffice.0.glbz",
+     "bytes": 70104,
+     "node": "op_boxoffice.0",
+     "lo": [
+      -0.8,
+      0,
+      0
+     ],
+     "hi": [
+      0.8,
+      2.299,
+      0.455
+     ],
+     "tris": [
+      8102,
+      3462,
+      1235
+     ],
+     "mats": [
+      "desk_wood_b",
+      "gilding",
+      "ph_gilt",
+      "ph_velvet",
+      "lacquer",
+      "glow",
+      "metal",
+      "glass",
+      "ph_print_playbill",
+      "plain"
+     ]
+    }
+   ]
+  },
   "op_buffet": {
    "on": "floor",
    "variants": [
@@ -16797,6 +25445,72 @@
       "lacquer",
       "ph_print_opera",
       "plain"
+     ]
+    }
+   ]
+  },
+  "op_casepile": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_casepile.0.glbz",
+     "bytes": 40078,
+     "node": "op_casepile.0",
+     "lo": [
+      -0.6237,
+      -0.011,
+      -0.285
+     ],
+     "hi": [
+      0.6192,
+      0.4318,
+      0.3378
+     ],
+     "tris": [
+      5148,
+      2164,
+      736
+     ],
+     "mats": [
+      "leather_brown",
+      "metal",
+      "plain",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "op_caseshelf": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_caseshelf.0.glbz",
+     "bytes": 83978,
+     "node": "op_caseshelf.0",
+     "lo": [
+      -1.1,
+      0,
+      -0.242
+     ],
+     "hi": [
+      1.1,
+      2.1,
+      0.2468
+     ],
+     "tris": [
+      8588,
+      4186,
+      1662
+     ],
+     "mats": [
+      "ph_deal",
+      "plain",
+      "marks",
+      "leather_brown",
+      "metal",
+      "cardboard"
      ]
     }
    ]
@@ -16898,6 +25612,137 @@
     }
    ]
   },
+  "op_cloaks": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_cloaks.0.glbz",
+     "bytes": 175707,
+     "node": "op_cloaks.0",
+     "lo": [
+      -0.996,
+      0.001,
+      -0.3224
+     ],
+     "hi": [
+      0.996,
+      1.886,
+      0.4144
+     ],
+     "tris": [
+      20117,
+      11036,
+      5596
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "ph_velvet"
+     ]
+    }
+   ]
+  },
+  "op_clothrolls": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_clothrolls.0.glbz",
+     "bytes": 81504,
+     "node": "op_clothrolls.0",
+     "lo": [
+      -2.63,
+      0,
+      -0.4463
+     ],
+     "hi": [
+      2.5987,
+      0.5549,
+      0.4463
+     ],
+     "tris": [
+      10199,
+      5301,
+      2853
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "ph_canvas",
+      "plain",
+      "backdrop_ball",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "op_coathooks": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_coathooks.0.glbz",
+     "bytes": 72422,
+     "node": "op_coathooks.0",
+     "lo": [
+      -0.9,
+      -0.084,
+      0
+     ],
+     "hi": [
+      0.9,
+      1.342,
+      0.2
+     ],
+     "tris": [
+      7757,
+      3925,
+      1825
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "plain",
+      "ph_wool",
+      "ph_velvet"
+     ]
+    }
+   ]
+  },
+  "op_coatrow": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_coatrow.0.glbz",
+     "bytes": 150888,
+     "node": "op_coatrow.0",
+     "lo": [
+      -1.2038,
+      0,
+      -0.285
+     ],
+     "hi": [
+      1.2038,
+      2.004,
+      0.285
+     ],
+     "tris": [
+      19558,
+      10385,
+      3812
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "ph_wool",
+      "ph_deal",
+      "plain"
+     ]
+    }
+   ]
+  },
   "op_curtain": {
    "on": "floor",
    "variants": [
@@ -16955,6 +25800,41 @@
     }
    ]
   },
+  "op_cuttable": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_cuttable.0.glbz",
+     "bytes": 71911,
+     "node": "op_cuttable.0",
+     "lo": [
+      -1.2,
+      0,
+      -0.57
+     ],
+     "hi": [
+      1.2,
+      1.0312,
+      0.5889
+     ],
+     "tris": [
+      7917,
+      3843,
+      1922
+     ],
+     "mats": [
+      "ph_deal",
+      "ph_velvet",
+      "cardboard",
+      "bed_linen",
+      "ph_wool",
+      "plain",
+      "metal"
+     ]
+    }
+   ]
+  },
   "op_desk": {
    "on": "floor",
    "variants": [
@@ -16986,6 +25866,101 @@
       "metal",
       "glow",
       "cardboard"
+     ]
+    }
+   ]
+  },
+  "op_drum": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_drum.0.glbz",
+     "bytes": 156632,
+     "node": "op_drum.0",
+     "lo": [
+      -1.54,
+      0,
+      -1.045
+     ],
+     "hi": [
+      1.591,
+      2.399,
+      1.045
+     ],
+     "tris": [
+      17824,
+      8542,
+      3578
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "op_dummy": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_dummy.0.glbz",
+     "bytes": 36195,
+     "node": "op_dummy.0",
+     "lo": [
+      -0.1824,
+      0,
+      -0.2221
+     ],
+     "hi": [
+      0.2081,
+      1.598,
+      0.1505
+     ],
+     "tris": [
+      5351,
+      2252,
+      788
+     ],
+     "mats": [
+      "desk_wood_b",
+      "ph_canvas",
+      "plain",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "dress": true
+     },
+     "file": "op_dummy.1.glbz",
+     "bytes": 44325,
+     "node": "op_dummy.1",
+     "lo": [
+      -0.4243,
+      0,
+      -0.4003
+     ],
+     "hi": [
+      0.4282,
+      1.598,
+      0.4174
+     ],
+     "tris": [
+      5640,
+      2546,
+      978
+     ],
+     "mats": [
+      "desk_wood_b",
+      "ph_canvas",
+      "ph_velvet",
+      "gilding",
+      "metal",
+      "plain",
+      "marks"
      ]
     }
    ]
@@ -17053,6 +26028,40 @@
       "metal",
       "desk_wood_b",
       "ph_print_opera"
+     ]
+    }
+   ]
+  },
+  "op_flatstack": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_flatstack.0.glbz",
+     "bytes": 71404,
+     "node": "op_flatstack.0",
+     "lo": [
+      -1.59,
+      0,
+      -0.695
+     ],
+     "hi": [
+      1.57,
+      3.9387,
+      0.7061
+     ],
+     "tris": [
+      6820,
+      2928,
+      1124
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "backdrop_ball",
+      "ph_canvas",
+      "plain",
+      "marks"
      ]
     }
    ]
@@ -17128,6 +26137,203 @@
     }
    ]
   },
+  "op_halberds": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_halberds.0.glbz",
+     "bytes": 69419,
+     "node": "op_halberds.0",
+     "lo": [
+      -0.3,
+      0.004,
+      -0.3
+     ],
+     "hi": [
+      0.4126,
+      2.1617,
+      0.3094
+     ],
+     "tris": [
+      7614,
+      3189,
+      1588
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "desk_wood_b",
+      "plain",
+      "ph_velvet",
+      "gilding"
+     ]
+    }
+   ]
+  },
+  "op_harp": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_harp.0.glbz",
+     "bytes": 65122,
+     "node": "op_harp.0",
+     "lo": [
+      -0.46,
+      -0.0009,
+      -0.2232
+     ],
+     "hi": [
+      0.4782,
+      1.772,
+      0.26
+     ],
+     "tris": [
+      9118,
+      3893,
+      1415
+     ],
+     "mats": [
+      "gilding",
+      "ph_gilt",
+      "desk_wood_b",
+      "ph_deal",
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "cover": true
+     },
+     "file": "op_harp.1.glbz",
+     "bytes": 29039,
+     "node": "op_harp.1",
+     "lo": [
+      -0.4683,
+      0.002,
+      -0.2264
+     ],
+     "hi": [
+      0.455,
+      1.827,
+      0.2319
+     ],
+     "tris": [
+      4634,
+      1943,
+      867
+     ],
+     "mats": [
+      "ph_canvas",
+      "ph_deal",
+      "leather_brown",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "op_hatshelf": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_hatshelf.0.glbz",
+     "bytes": 133527,
+     "node": "op_hatshelf.0",
+     "lo": [
+      -0.8,
+      0,
+      -0.21
+     ],
+     "hi": [
+      0.8,
+      2.1,
+      0.21
+     ],
+     "tris": [
+      14268,
+      9547,
+      4926
+     ],
+     "mats": [
+      "ph_deal",
+      "ph_canvas",
+      "plain",
+      "marks",
+      "bed_linen",
+      "ph_wool",
+      "gilding"
+     ]
+    }
+   ]
+  },
+  "op_icetub": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_icetub.0.glbz",
+     "bytes": 56755,
+     "node": "op_icetub.0",
+     "lo": [
+      -0.3463,
+      0.001,
+      -0.3409
+     ],
+     "hi": [
+      0.3435,
+      0.8158,
+      0.3409
+     ],
+     "tris": [
+      5998,
+      4536,
+      2032
+     ],
+     "mats": [
+      "metal",
+      "galvanised",
+      "plain",
+      "glass",
+      "bed_linen"
+     ]
+    }
+   ]
+  },
+  "op_ironing": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_ironing.0.glbz",
+     "bytes": 46134,
+     "node": "op_ironing.0",
+     "lo": [
+      -0.735,
+      -0.0017,
+      -0.2194
+     ],
+     "hi": [
+      0.747,
+      0.9925,
+      0.2249
+     ],
+     "tris": [
+      5420,
+      2272,
+      970
+     ],
+     "mats": [
+      "ph_deal",
+      "bed_linen",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
   "op_lamp": {
    "on": "ceiling",
    "variants": [
@@ -17194,6 +26400,78 @@
     }
    ]
   },
+  "op_lineset": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_lineset.0.glbz",
+     "bytes": 73761,
+     "node": "op_lineset.0",
+     "lo": [
+      -10.0762,
+      0,
+      -0.1425
+     ],
+     "hi": [
+      8.1035,
+      2.299,
+      0.1425
+     ],
+     "tris": [
+      8474,
+      3669,
+      1055
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "op_makeup": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_makeup.0.glbz",
+     "bytes": 71450,
+     "node": "op_makeup.0",
+     "lo": [
+      -0.65,
+      0,
+      -0.23
+     ],
+     "hi": [
+      0.65,
+      1.717,
+      0.2422
+     ],
+     "tris": [
+      7398,
+      3281,
+      1327
+     ],
+     "mats": [
+      "desk_wood_b",
+      "ph_deal",
+      "metal",
+      "mirror",
+      "gilding",
+      "ph_gilt",
+      "plain",
+      "glow",
+      "lacquer",
+      "bed_linen",
+      "ph_wool",
+      "cardboard",
+      "marks"
+     ]
+    }
+   ]
+  },
   "op_mask": {
    "on": "floor",
    "variants": [
@@ -17219,6 +26497,403 @@
      ],
      "mats": [
       "plain"
+     ]
+    }
+   ]
+  },
+  "op_mirrorstand": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_mirrorstand.0.glbz",
+     "bytes": 50853,
+     "node": "op_mirrorstand.0",
+     "lo": [
+      -0.563,
+      0.0005,
+      -0.28
+     ],
+     "hi": [
+      0.563,
+      1.986,
+      0.28
+     ],
+     "tris": [
+      6925,
+      2910,
+      1005
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "mirror",
+      "gilding",
+      "ph_deal",
+      "ph_velvet"
+     ]
+    }
+   ]
+  },
+  "op_musicshelf": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_musicshelf.0.glbz",
+     "bytes": 110810,
+     "node": "op_musicshelf.0",
+     "lo": [
+      -0.699,
+      0,
+      -0.1975
+     ],
+     "hi": [
+      0.699,
+      2.1,
+      0.1975
+     ],
+     "tris": [
+      10496,
+      7654,
+      5226
+     ],
+     "mats": [
+      "ph_deal",
+      "ph_canvas",
+      "gilding",
+      "plain",
+      "leather_brown",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "op_muskets": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_muskets.0.glbz",
+     "bytes": 101075,
+     "node": "op_muskets.0",
+     "lo": [
+      -0.95,
+      0,
+      -0.21
+     ],
+     "hi": [
+      0.95,
+      1.4487,
+      0.21
+     ],
+     "tris": [
+      9547,
+      5644,
+      1650
+     ],
+     "mats": [
+      "ph_deal",
+      "desk_wood_b",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "op_oilcan": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_oilcan.0.glbz",
+     "bytes": 25351,
+     "node": "op_oilcan.0",
+     "lo": [
+      -0.1065,
+      -0.0067,
+      -0.0796
+     ],
+     "hi": [
+      0.2332,
+      0.2863,
+      0.2465
+     ],
+     "tris": [
+      3014,
+      2130,
+      876
+     ],
+     "mats": [
+      "metal",
+      "paint",
+      "plain",
+      "ph_canvas"
+     ]
+    }
+   ]
+  },
+  "op_overalls": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_overalls.0.glbz",
+     "bytes": 82767,
+     "node": "op_overalls.0",
+     "lo": [
+      -0.5052,
+      0.2068,
+      0.0002
+     ],
+     "hi": [
+      0.5064,
+      1.825,
+      0.26
+     ],
+     "tris": [
+      9042,
+      5481,
+      2135
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "plain",
+      "ph_canvas"
+     ]
+    }
+   ]
+  },
+  "op_paintbench": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_paintbench.0.glbz",
+     "bytes": 56628,
+     "node": "op_paintbench.0",
+     "lo": [
+      -0.9,
+      0.0007,
+      -0.395
+     ],
+     "hi": [
+      0.9,
+      1.0629,
+      0.395
+     ],
+     "tris": [
+      7685,
+      3252,
+      1495
+     ],
+     "mats": [
+      "ph_deal",
+      "backdrop_ball",
+      "plain",
+      "metal",
+      "galvanised",
+      "ph_wool",
+      "desk_wood_b"
+     ]
+    }
+   ]
+  },
+  "op_papercolumn": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_papercolumn.0.glbz",
+     "bytes": 43355,
+     "node": "op_papercolumn.0",
+     "lo": [
+      -0.295,
+      0,
+      -0.2965
+     ],
+     "hi": [
+      0.295,
+      3.195,
+      0.295
+     ],
+     "tris": [
+      6863,
+      2878,
+      1179
+     ],
+     "mats": [
+      "marble_floor",
+      "ph_canvas",
+      "plain",
+      "gilding",
+      "ph_deal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "fallen": true
+     },
+     "file": "op_papercolumn.1.glbz",
+     "bytes": 44859,
+     "node": "op_papercolumn.1",
+     "lo": [
+      -1.595,
+      0.005,
+      -0.2965
+     ],
+     "hi": [
+      1.6,
+      0.595,
+      0.295
+     ],
+     "tris": [
+      6881,
+      2884,
+      1083
+     ],
+     "mats": [
+      "marble_floor",
+      "ph_canvas",
+      "plain",
+      "gilding",
+      "ph_deal",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "op_pinrail": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_pinrail.0.glbz",
+     "bytes": 102671,
+     "node": "op_pinrail.0",
+     "lo": [
+      -1,
+      0,
+      0
+     ],
+     "hi": [
+      1,
+      1.2101,
+      0.2265
+     ],
+     "tris": [
+      9418,
+      4416,
+      2328
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "ph_print_opera",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "op_plateshelf": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_plateshelf.0.glbz",
+     "bytes": 134302,
+     "node": "op_plateshelf.0",
+     "lo": [
+      -0.9025,
+      0,
+      -0.2225
+     ],
+     "hi": [
+      0.9025,
+      2,
+      0.2225
+     ],
+     "tris": [
+      16181,
+      9751,
+      4617
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "lacquer",
+      "glass",
+      "metal",
+      "ph_deal",
+      "bed_linen"
+     ]
+    }
+   ]
+  },
+  "op_playbill": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_playbill.0.glbz",
+     "bytes": 11240,
+     "node": "op_playbill.0",
+     "lo": [
+      -0.35,
+      0,
+      0.002
+     ],
+     "hi": [
+      0.35,
+      1,
+      0.0369
+     ],
+     "tris": [
+      922,
+      402,
+      214
+     ],
+     "mats": [
+      "ph_deal",
+      "ph_print_playbill",
+      "metal",
+      "glass",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "op_prisms": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_prisms.0.glbz",
+     "bytes": 61003,
+     "node": "op_prisms.0",
+     "lo": [
+      -0.472,
+      -0.0002,
+      -0.4625
+     ],
+     "hi": [
+      0.55,
+      0.5964,
+      0.3073
+     ],
+     "tris": [
+      5765,
+      2906,
+      998
+     ],
+     "mats": [
+      "ph_deal",
+      "ph_canvas",
+      "mirror",
+      "metal",
+      "glass"
      ]
     }
    ]
@@ -17296,27 +26971,253 @@
     {
      "opts": {},
      "file": "op_pros_top.0.glbz",
-     "bytes": 100610,
+     "bytes": 662268,
      "node": "op_pros_top.0",
      "lo": [
       -5.8,
-      -0.04,
+      -1.845,
       -0.24
      ],
      "hi": [
       5.8,
-      1.16,
-      0.4178
+      2.62,
+      0.3655
      ],
      "tris": [
-      17035,
-      7089,
-      2536
+      64828,
+      28386,
+      12327
+     ],
+     "mats": [
+      "gilding",
+      "ph_gilt",
+      "plain",
+      "ph_velvet",
+      "lacquer"
+     ]
+    }
+   ]
+  },
+  "op_prosecco": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_prosecco.0.glbz",
+     "bytes": 29280,
+     "node": "op_prosecco.0",
+     "lo": [
+      -0.25,
+      0,
+      -0.159
+     ],
+     "hi": [
+      0.25,
+      0.324,
+      0.1599
+     ],
+     "tris": [
+      3967,
+      2848,
+      1111
+     ],
+     "mats": [
+      "ph_deal",
+      "ph_print_opera",
+      "metal",
+      "ph_canvas",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "n": 2
+     },
+     "file": "op_prosecco.1.glbz",
+     "bytes": 36746,
+     "node": "op_prosecco.1",
+     "lo": [
+      -0.25,
+      0,
+      -0.1781
+     ],
+     "hi": [
+      0.2669,
+      0.636,
+      0.1621
+     ],
+     "tris": [
+      4163,
+      3224,
+      1174
+     ],
+     "mats": [
+      "ph_deal",
+      "ph_print_opera",
+      "metal",
+      "ph_canvas",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3
+     },
+     "file": "op_prosecco.2.glbz",
+     "bytes": 45812,
+     "node": "op_prosecco.2",
+     "lo": [
+      -0.25,
+      0,
+      -0.1781
+     ],
+     "hi": [
+      0.2669,
+      0.948,
+      0.1621
+     ],
+     "tris": [
+      5674,
+      3053,
+      1317
+     ],
+     "mats": [
+      "ph_deal",
+      "ph_print_opera",
+      "metal",
+      "ph_canvas",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "op_rail": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "kind": "chorus"
+     },
+     "file": "op_rail.0.glbz",
+     "bytes": 116272,
+     "node": "op_rail.0",
+     "lo": [
+      -0.9507,
+      0,
+      -0.2845
+     ],
+     "hi": [
+      0.9471,
+      1.77,
+      0.2795
+     ],
+     "tris": [
+      13858,
+      8109,
+      3254
      ],
      "mats": [
       "metal",
-      "ph_gilt",
-      "plain"
+      "plain",
+      "ph_wool",
+      "ph_deal",
+      "bed_linen",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "gown"
+     },
+     "file": "op_rail.1.glbz",
+     "bytes": 153079,
+     "node": "op_rail.1",
+     "lo": [
+      -0.9614,
+      0,
+      -0.2842
+     ],
+     "hi": [
+      0.9639,
+      1.77,
+      0.2867
+     ],
+     "tris": [
+      17924,
+      10181,
+      4460
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "ph_velvet",
+      "ph_deal",
+      "gilding",
+      "bed_linen",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "uniform"
+     },
+     "file": "op_rail.2.glbz",
+     "bytes": 111855,
+     "node": "op_rail.2",
+     "lo": [
+      -0.9507,
+      0,
+      -0.2795
+     ],
+     "hi": [
+      0.9471,
+      1.77,
+      0.2795
+     ],
+     "tris": [
+      13375,
+      7888,
+      2865
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "ph_wool",
+      "ph_deal",
+      "gilding",
+      "bed_linen",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "op_roofframe": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_roofframe.0.glbz",
+     "bytes": 38855,
+     "node": "op_roofframe.0",
+     "lo": [
+      -4.895,
+      0,
+      -0.1475
+     ],
+     "hi": [
+      4.895,
+      2.375,
+      0.1475
+     ],
+     "tris": [
+      6660,
+      2794,
+      946
+     ],
+     "mats": [
+      "ph_deal",
+      "castle_stone",
+      "metal"
      ]
     }
    ]
@@ -17352,6 +27253,69 @@
     }
    ]
   },
+  "op_sabres": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_sabres.0.glbz",
+     "bytes": 72974,
+     "node": "op_sabres.0",
+     "lo": [
+      -0.8,
+      0,
+      0
+     ],
+     "hi": [
+      0.8,
+      1.1,
+      0.1635
+     ],
+     "tris": [
+      7085,
+      3341,
+      1369
+     ],
+     "mats": [
+      "ph_deal",
+      "desk_wood_b",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "op_sandbags": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_sandbags.0.glbz",
+     "bytes": 52497,
+     "node": "op_sandbags.0",
+     "lo": [
+      -0.4131,
+      0,
+      -0.2637
+     ],
+     "hi": [
+      0.3969,
+      0.4543,
+      0.2556
+     ],
+     "tris": [
+      5946,
+      3824,
+      1348
+     ],
+     "mats": [
+      "ph_canvas",
+      "plain",
+      "marks"
+     ]
+    }
+   ]
+  },
   "op_sconce": {
    "on": "wall",
    "variants": [
@@ -17382,6 +27346,76 @@
       "glow",
       "mirror",
       "lacquer"
+     ]
+    }
+   ]
+  },
+  "op_sewing": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_sewing.0.glbz",
+     "bytes": 56460,
+     "node": "op_sewing.0",
+     "lo": [
+      -0.47,
+      0.0037,
+      -0.2478
+     ],
+     "hi": [
+      0.47,
+      1.082,
+      0.2262
+     ],
+     "tris": [
+      6037,
+      3061,
+      1338
+     ],
+     "mats": [
+      "desk_wood_b",
+      "ph_deal",
+      "metal",
+      "lacquer",
+      "leather_brown",
+      "ph_velvet",
+      "gilding"
+     ]
+    }
+   ]
+  },
+  "op_sink": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_sink.0.glbz",
+     "bytes": 56486,
+     "node": "op_sink.0",
+     "lo": [
+      -0.78,
+      0,
+      0
+     ],
+     "hi": [
+      0.78,
+      1.36,
+      0.5841
+     ],
+     "tris": [
+      6032,
+      2638,
+      1226
+     ],
+     "mats": [
+      "bathroom_tile",
+      "lacquer",
+      "metal",
+      "plain",
+      "ph_wool",
+      "ph_deal",
+      "bed_linen"
      ]
     }
    ]
@@ -17519,6 +27553,37 @@
     }
    ]
   },
+  "op_thunder": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_thunder.0.glbz",
+     "bytes": 49570,
+     "node": "op_thunder.0",
+     "lo": [
+      -0.53,
+      -2.22,
+      -0.055
+     ],
+     "hi": [
+      0.53,
+      0,
+      0.1238
+     ],
+     "tris": [
+      6920,
+      2956,
+      1034
+     ],
+     "mats": [
+      "plain",
+      "ph_deal",
+      "metal"
+     ]
+    }
+   ]
+  },
   "op_timpani": {
    "on": "floor",
    "variants": [
@@ -17582,6 +27647,198 @@
     }
    ]
   },
+  "op_trayrack": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_trayrack.0.glbz",
+     "bytes": 51427,
+     "node": "op_trayrack.0",
+     "lo": [
+      -0.4338,
+      0.001,
+      -0.2435
+     ],
+     "hi": [
+      0.4338,
+      1.5005,
+      0.2435
+     ],
+     "tris": [
+      5407,
+      4470,
+      1286
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "bed_linen"
+     ]
+    }
+   ]
+  },
+  "op_truck": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_truck.0.glbz",
+     "bytes": 81780,
+     "node": "op_truck.0",
+     "lo": [
+      -1.2249,
+      0,
+      -0.5925
+     ],
+     "hi": [
+      1.195,
+      2.15,
+      0.5925
+     ],
+     "tris": [
+      10446,
+      4713,
+      2236
+     ],
+     "mats": [
+      "ph_deal",
+      "plain",
+      "metal",
+      "marble_floor",
+      "ph_canvas",
+      "ph_gilt",
+      "gilding"
+     ]
+    }
+   ]
+  },
+  "op_trunk": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_trunk.0.glbz",
+     "bytes": 50458,
+     "node": "op_trunk.0",
+     "lo": [
+      -0.5675,
+      0.016,
+      -0.293
+     ],
+     "hi": [
+      0.5674,
+      0.694,
+      0.299
+     ],
+     "tris": [
+      5298,
+      2229,
+      780
+     ],
+     "mats": [
+      "leather_brown",
+      "ph_deal",
+      "metal",
+      "plain",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "leather_black"
+     },
+     "file": "op_trunk.1.glbz",
+     "bytes": 50412,
+     "node": "op_trunk.1",
+     "lo": [
+      -0.5675,
+      0.016,
+      -0.293
+     ],
+     "hi": [
+      0.5674,
+      0.694,
+      0.299
+     ],
+     "tris": [
+      5298,
+      2229,
+      798
+     ],
+     "mats": [
+      "leather_brown",
+      "ph_deal",
+      "metal",
+      "plain",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "open": true
+     },
+     "file": "op_trunk.2.glbz",
+     "bytes": 58067,
+     "node": "op_trunk.2",
+     "lo": [
+      -0.5675,
+      0.017,
+      -0.4581
+     ],
+     "hi": [
+      0.5674,
+      1.1072,
+      0.299
+     ],
+     "tris": [
+      5703,
+      2593,
+      1108
+     ],
+     "mats": [
+      "leather_brown",
+      "ph_velvet",
+      "bed_linen",
+      "ph_deal",
+      "metal",
+      "plain",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "op_weights": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_weights.0.glbz",
+     "bytes": 44493,
+     "node": "op_weights.0",
+     "lo": [
+      -0.423,
+      0,
+      -0.2
+     ],
+     "hi": [
+      0.4221,
+      0.5261,
+      0.2
+     ],
+     "tris": [
+      4920,
+      2096,
+      1444
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "paint"
+     ]
+    }
+   ]
+  },
   "op_winch": {
    "on": "floor",
    "variants": [
@@ -17610,6 +27867,38 @@
       "metal",
       "paint",
       "ph_print_opera"
+     ]
+    }
+   ]
+  },
+  "op_windmachine": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_windmachine.0.glbz",
+     "bytes": 50421,
+     "node": "op_windmachine.0",
+     "lo": [
+      -0.4125,
+      -0.0055,
+      -0.352
+     ],
+     "hi": [
+      0.595,
+      1.1068,
+      0.37
+     ],
+     "tris": [
+      5599,
+      2931,
+      1201
+     ],
+     "mats": [
+      "ph_deal",
+      "metal",
+      "ph_canvas",
+      "plain"
      ]
     }
    ]
@@ -17929,6 +28218,65 @@
      "mats": [
       "desk_wood_b",
       "painting_b",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "h": 1.3,
+      "i": 1,
+      "w": 1.1
+     },
+     "file": "painting.11.glbz",
+     "bytes": 35767,
+     "node": "painting.11",
+     "lo": [
+      -0.65,
+      0,
+      0
+     ],
+     "hi": [
+      0.65,
+      1.5,
+      0.0636
+     ],
+     "tris": [
+      3416,
+      1606,
+      588
+     ],
+     "mats": [
+      "metal",
+      "painting_b",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "i": 5,
+      "w": 1.4
+     },
+     "file": "painting.12.glbz",
+     "bytes": 34148,
+     "node": "painting.12",
+     "lo": [
+      -0.8,
+      0,
+      0
+     ],
+     "hi": [
+      0.8,
+      1.237,
+      0.0636
+     ],
+     "tris": [
+      3158,
+      1537,
+      573
+     ],
+     "mats": [
+      "metal",
+      "painting_f",
       "plain"
      ]
     }
@@ -18464,6 +28812,34 @@
       "metal",
       "plain"
      ]
+    },
+    {
+     "opts": {
+      "w": 1.6
+     },
+     "file": "partition.1.glbz",
+     "bytes": 27604,
+     "node": "partition.1",
+     "lo": [
+      -0.8005,
+      0,
+      -0.17
+     ],
+     "hi": [
+      0.8005,
+      1.45,
+      0.17
+     ],
+     "tris": [
+      4164,
+      1744,
+      592
+     ],
+     "mats": [
+      "ph_wool",
+      "metal",
+      "plain"
+     ]
     }
    ]
   },
@@ -18817,6 +29193,93 @@
       6873,
       4759,
       2879
+     ],
+     "mats": [
+      "persian_rug",
+      "ph_wool",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "d": 1.3,
+      "w": 2.4
+     },
+     "file": "persian_rug.6.glbz",
+     "bytes": 71713,
+     "node": "persian_rug.6",
+     "lo": [
+      -1.2623,
+      0.0002,
+      -0.6637
+     ],
+     "hi": [
+      1.267,
+      0.0436,
+      0.6643
+     ],
+     "tris": [
+      6620,
+      4388,
+      2416
+     ],
+     "mats": [
+      "persian_rug",
+      "ph_wool",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "d": 1.6,
+      "w": 3.2
+     },
+     "file": "persian_rug.7.glbz",
+     "bytes": 78222,
+     "node": "persian_rug.7",
+     "lo": [
+      -1.6669,
+      0.0002,
+      -0.8159
+     ],
+     "hi": [
+      1.6646,
+      0.0436,
+      0.8148
+     ],
+     "tris": [
+      6620,
+      5031,
+      2798
+     ],
+     "mats": [
+      "persian_rug",
+      "ph_wool",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "d": 2.6,
+      "w": 4
+     },
+     "file": "persian_rug.8.glbz",
+     "bytes": 100734,
+     "node": "persian_rug.8",
+     "lo": [
+      -2.0643,
+      0.0002,
+      -1.3149
+     ],
+     "hi": [
+      2.0642,
+      0.0436,
+      1.3151
+     ],
+     "tris": [
+      8419,
+      6164,
+      3988
      ],
      "mats": [
       "persian_rug",
@@ -19376,6 +29839,32 @@
       "glow",
       "metal"
      ]
+    },
+    {
+     "opts": {},
+     "file": "projection_screen.1.glbz",
+     "bytes": 19797,
+     "node": "projection_screen.1",
+     "lo": [
+      -0.961,
+      -0.0528,
+      0
+     ],
+     "hi": [
+      0.961,
+      1.6,
+      0.093
+     ],
+     "tris": [
+      3992,
+      1673,
+      564
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal"
+     ]
     }
    ]
   },
@@ -19786,6 +30275,37 @@
       "glass",
       "glow"
      ]
+    },
+    {
+     "opts": {
+      "whip": false
+     },
+     "file": "radio_set.2.glbz",
+     "bytes": 48003,
+     "node": "radio_set.2",
+     "lo": [
+      -0.3248,
+      0,
+      -0.126
+     ],
+     "hi": [
+      0.212,
+      0.3264,
+      0.3118
+     ],
+     "tris": [
+      4328,
+      2777,
+      1168
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "decal",
+      "glass",
+      "glow"
+     ]
     }
    ]
   },
@@ -20120,6 +30640,101 @@
     }
    ]
   },
+  "rock_bare": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "look": 0
+     },
+     "file": "rock_bare.0.glbz",
+     "bytes": 88406,
+     "node": "rock_bare.0",
+     "lo": [
+      -0.83,
+      -0.2185,
+      -0.56
+     ],
+     "hi": [
+      0.5593,
+      0.8685,
+      0.69
+     ],
+     "tris": [
+      9000,
+      2600,
+      600
+     ],
+     "mats": [
+      "boulder_a"
+     ],
+     "far": [
+      5,
+      16
+     ]
+    },
+    {
+     "opts": {
+      "look": 1
+     },
+     "file": "rock_bare.1.glbz",
+     "bytes": 87718,
+     "node": "rock_bare.1",
+     "lo": [
+      -0.8299,
+      -0.2185,
+      -0.56
+     ],
+     "hi": [
+      0.56,
+      0.8685,
+      0.69
+     ],
+     "tris": [
+      9000,
+      2600,
+      600
+     ],
+     "mats": [
+      "boulder_a"
+     ],
+     "far": [
+      5,
+      16
+     ]
+    },
+    {
+     "opts": {
+      "look": 2
+     },
+     "file": "rock_bare.2.glbz",
+     "bytes": 88181,
+     "node": "rock_bare.2",
+     "lo": [
+      -0.83,
+      -0.2187,
+      -0.56
+     ],
+     "hi": [
+      0.5599,
+      0.87,
+      0.6881
+     ],
+     "tris": [
+      8998,
+      2600,
+      600
+     ],
+     "mats": [
+      "boulder_b"
+     ],
+     "far": [
+      5,
+      16
+     ]
+    }
+   ]
+  },
   "rolodex": {
    "on": "floor",
    "variants": [
@@ -20146,6 +30761,69 @@
      "mats": [
       "plain",
       "metal"
+     ]
+    }
+   ]
+  },
+  "rubble": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "r": 0.55
+     },
+     "file": "rubble.0.glbz",
+     "bytes": 83685,
+     "node": "rubble.0",
+     "lo": [
+      -0.5966,
+      -0.053,
+      -0.6017
+     ],
+     "hi": [
+      0.6272,
+      0.349,
+      0.6577
+     ],
+     "tris": [
+      5679,
+      2522,
+      1086
+     ],
+     "mats": [
+      "gravel_b",
+      "concrete_stained",
+      "rust_metal"
+     ]
+    },
+    {
+     "opts": {
+      "r": 0.8
+     },
+     "file": "rubble.1.glbz",
+     "bytes": 136730,
+     "node": "rubble.1",
+     "lo": [
+      -0.9579,
+      -0.0623,
+      -0.9259
+     ],
+     "hi": [
+      0.9033,
+      0.3795,
+      0.8929
+     ],
+     "tris": [
+      7584,
+      4102,
+      1580
+     ],
+     "mats": [
+      "gravel",
+      "castle_stone",
+      "terracotta",
+      "plaster_cracked",
+      "castle_wood"
      ]
     }
    ]
@@ -20177,6 +30855,38 @@
       "paint",
       "metal",
       "plain"
+     ]
+    }
+   ]
+  },
+  "sandbag_wall": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "l": 1.6
+     },
+     "file": "sandbag_wall.0.glbz",
+     "bytes": 199973,
+     "node": "sandbag_wall.0",
+     "lo": [
+      -1.0274,
+      -0.0098,
+      -0.2935
+     ],
+     "hi": [
+      1.0214,
+      0.9575,
+      0.4083
+     ],
+     "tris": [
+      19617,
+      8044,
+      2762
+     ],
+     "mats": [
+      "ph_canvas",
+      "gravel_b"
      ]
     }
    ]
@@ -20823,6 +31533,30 @@
       "metal",
       "plain"
      ]
+    },
+    {
+     "opts": {},
+     "file": "stanchion.1.glbz",
+     "bytes": 25316,
+     "node": "stanchion.1",
+     "lo": [
+      -0.1597,
+      0,
+      -0.1597
+     ],
+     "hi": [
+      0.1597,
+      1.008,
+      0.1597
+     ],
+     "tris": [
+      5300,
+      2226,
+      756
+     ],
+     "mats": [
+      "metal"
+     ]
     }
    ]
   },
@@ -21127,6 +31861,136 @@
       "paint",
       "paper_stack"
      ]
+    },
+    {
+     "opts": {
+      "w": 0.45
+     },
+     "file": "steel_shelving.8.glbz",
+     "bytes": 96796,
+     "node": "steel_shelving.8",
+     "lo": [
+      -0.226,
+      0,
+      -0.2149
+     ],
+     "hi": [
+      0.226,
+      2,
+      0.2149
+     ],
+     "tris": [
+      11492,
+      4895,
+      2009
+     ],
+     "mats": [
+      "galvanised",
+      "plain",
+      "metal",
+      "marks",
+      "decal",
+      "paper_stack",
+      "cardboard"
+     ]
+    },
+    {
+     "opts": {
+      "w": 0.8
+     },
+     "file": "steel_shelving.9.glbz",
+     "bytes": 111951,
+     "node": "steel_shelving.9",
+     "lo": [
+      -0.401,
+      0,
+      -0.2149
+     ],
+     "hi": [
+      0.401,
+      2,
+      0.2149
+     ],
+     "tris": [
+      11833,
+      5449,
+      2563
+     ],
+     "mats": [
+      "galvanised",
+      "plain",
+      "metal",
+      "decal",
+      "marks",
+      "cardboard",
+      "paper_stack"
+     ]
+    },
+    {
+     "opts": {
+      "w": 1.4
+     },
+     "file": "steel_shelving.10.glbz",
+     "bytes": 138923,
+     "node": "steel_shelving.10",
+     "lo": [
+      -0.701,
+      0,
+      -0.2149
+     ],
+     "hi": [
+      0.701,
+      2,
+      0.2149
+     ],
+     "tris": [
+      13157,
+      6809,
+      3834
+     ],
+     "mats": [
+      "galvanised",
+      "plain",
+      "metal",
+      "marks",
+      "decal",
+      "cardboard",
+      "paper_stack",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "h": 1,
+      "w": 0.9
+     },
+     "file": "steel_shelving.11.glbz",
+     "bytes": 107221,
+     "node": "steel_shelving.11",
+     "lo": [
+      -0.451,
+      0,
+      -0.2149
+     ],
+     "hi": [
+      0.451,
+      1,
+      0.2149
+     ],
+     "tris": [
+      11919,
+      5548,
+      2410
+     ],
+     "mats": [
+      "galvanised",
+      "plain",
+      "metal",
+      "marks",
+      "decal",
+      "paper_stack",
+      "cardboard"
+     ]
     }
    ]
   },
@@ -21152,6 +32016,34 @@
       28690,
       12915,
       4472
+     ],
+     "mats": [
+      "plain",
+      "castle_stone"
+     ]
+    },
+    {
+     "opts": {
+      "broken": true,
+      "snow": false
+     },
+     "file": "stone_wall.1.glbz",
+     "bytes": 333572,
+     "node": "stone_wall.1",
+     "lo": [
+      -1.518,
+      0,
+      -0.872
+     ],
+     "hi": [
+      1.5456,
+      1.2314,
+      0.8713
+     ],
+     "tris": [
+      28180,
+      12710,
+      4357
      ],
      "mats": [
       "plain",
@@ -21274,6 +32166,35 @@
       7064,
       3229,
       1308
+     ],
+     "mats": [
+      "galvanised",
+      "metal",
+      "plain",
+      "desk_wood_b"
+     ]
+    },
+    {
+     "opts": {
+      "flue": 2.5
+     },
+     "file": "stove.2.glbz",
+     "bytes": 69278,
+     "node": "stove.2",
+     "lo": [
+      -0.654,
+      -0.0031,
+      -0.34
+     ],
+     "hi": [
+      0.39,
+      2.5,
+      0.44
+     ],
+     "tris": [
+      7227,
+      3146,
+      1304
      ],
      "mats": [
       "galvanised",
@@ -21466,6 +32387,69 @@
       6860,
       2932,
       1152
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "decal",
+      "glass",
+      "glow"
+     ]
+    },
+    {
+     "opts": {
+      "n": 4
+     },
+     "file": "switchgear.3.glbz",
+     "bytes": 76082,
+     "node": "switchgear.3",
+     "lo": [
+      -1.4,
+      0,
+      -0.252
+     ],
+     "hi": [
+      1.4,
+      2,
+      0.3409
+     ],
+     "tris": [
+      6983,
+      3016,
+      984
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
+      "decal",
+      "glass",
+      "glow"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "rig_grey",
+      "n": 4
+     },
+     "file": "switchgear.4.glbz",
+     "bytes": 75538,
+     "node": "switchgear.4",
+     "lo": [
+      -1.4,
+      0,
+      -0.252
+     ],
+     "hi": [
+      1.4,
+      2,
+      0.3409
+     ],
+     "tris": [
+      6924,
+      3017,
+      1051
      ],
      "mats": [
       "paint",
@@ -22197,6 +33181,40 @@
       "ph_pliers",
       "ph_canvas",
       "metal"
+     ]
+    }
+   ]
+  },
+  "torch": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "torch.0.glbz",
+     "bytes": 34126,
+     "node": "torch.0",
+     "lo": [
+      -0.0553,
+      -0.0023,
+      -0.1341
+     ],
+     "hi": [
+      0.0548,
+      0.0536,
+      0.1019
+     ],
+     "tris": [
+      4198,
+      1870,
+      1033
+     ],
+     "mats": [
+      "metal",
+      "mirror",
+      "lacquer",
+      "glass",
+      "plain",
+      "paint"
      ]
     }
    ]
@@ -23318,6 +34336,34 @@
       "decal",
       "paint"
      ]
+    },
+    {
+     "opts": {
+      "r": 0.3
+     },
+     "file": "wall_clock.2.glbz",
+     "bytes": 21511,
+     "node": "wall_clock.2",
+     "lo": [
+      -0.3,
+      0,
+      0
+     ],
+     "hi": [
+      0.3,
+      0.6,
+      0.0437
+     ],
+     "tris": [
+      3900,
+      1645,
+      559
+     ],
+     "mats": [
+      "plain",
+      "decal",
+      "paint"
+     ]
     }
    ]
   },
@@ -23632,6 +34678,35 @@
       "ph_kite_shield_body",
       "ph_kite_shield_clamps_and_trim",
       "ph_antique_estoc"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "rifles"
+     },
+     "file": "weapon_display.1.glbz",
+     "bytes": 49571,
+     "node": "weapon_display.1",
+     "lo": [
+      -0.461,
+      0.1631,
+      0
+     ],
+     "hi": [
+      0.461,
+      0.9904,
+      0.1178
+     ],
+     "tris": [
+      5611,
+      2379,
+      925
+     ],
+     "mats": [
+      "castle_wood_b",
+      "desk_wood",
+      "plain",
+      "metal"
      ]
     }
    ]
@@ -23959,6 +35034,74 @@
     }
    ]
   },
+  "wooden_shutter": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "h": 2.4,
+      "w": 0.62
+     },
+     "file": "wooden_shutter.0.glbz",
+     "bytes": 96726,
+     "node": "wooden_shutter.0",
+     "lo": [
+      -0.3205,
+      0,
+      -0.0027
+     ],
+     "hi": [
+      0.3164,
+      2.4,
+      0.0547
+     ],
+     "tris": [
+      10777,
+      4531,
+      1557
+     ],
+     "mats": [
+      "paint",
+      "ph_deal",
+      "metal",
+      "plain",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "h": 1.5,
+      "w": 1.3
+     },
+     "file": "wooden_shutter.1.glbz",
+     "bytes": 104037,
+     "node": "wooden_shutter.1",
+     "lo": [
+      -0.6605,
+      0,
+      -0.0028
+     ],
+     "hi": [
+      0.6605,
+      1.5,
+      0.0547
+     ],
+     "tris": [
+      8851,
+      5417,
+      2010
+     ],
+     "mats": [
+      "paint",
+      "ph_deal",
+      "metal",
+      "plain",
+      "marks",
+      "rust_metal"
+     ]
+    }
+   ]
+  },
   "work_lamp": {
    "on": "floor",
    "variants": [
@@ -23987,6 +35130,36 @@
       "plain",
       "metal",
       "glow",
+      "glass"
+     ]
+    },
+    {
+     "opts": {
+      "low": true,
+      "on": false
+     },
+     "file": "work_lamp.1.glbz",
+     "bytes": 37026,
+     "node": "work_lamp.1",
+     "lo": [
+      -0.194,
+      -0.0025,
+      -0.5805
+     ],
+     "hi": [
+      0.5041,
+      0.5348,
+      0.1713
+     ],
+     "tris": [
+      4310,
+      1810,
+      732
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "metal",
       "glass"
      ]
     }
@@ -24065,604 +35238,77 @@
       "ph_screwdriver",
       "ph_handsaw_wood"
      ]
-    }
-   ]
-  },
-  "dining_chair": {
-   "on": "floor",
-   "variants": [
-    {
-     "opts": {},
-     "file": "dining_chair.0.glbz",
-     "bytes": 42432,
-     "node": "dining_chair.0",
-     "lo": [
-      -0.2229,
-      -0.0022,
-      -0.2982
-     ],
-     "hi": [
-      0.2229,
-      0.9906,
-      0.2204
-     ],
-     "tris": [
-      5596,
-      2440,
-      838
-     ],
-     "mats": [
-      "desk_wood_b",
-      "ph_velvet",
-      "metal"
-     ]
-    }
-   ]
-  },
-  "column_classical": {
-   "on": "floor",
-   "variants": [
-    {
-     "opts": {},
-     "file": "column_classical.0.glbz",
-     "bytes": 138261,
-     "node": "column_classical.0",
-     "lo": [
-      -0.32,
-      0,
-      -0.32
-     ],
-     "hi": [
-      0.32,
-      3.2,
-      0.32
-     ],
-     "tris": [
-      16776,
-      7091,
-      2637
-     ],
-     "mats": [
-      "marble_wall_c"
-     ]
-    }
-   ]
-  },
-  "op_boxdoor": {
-   "on": "wall",
-   "variants": [
-    {
-     "opts": {},
-     "file": "op_boxdoor.0.glbz",
-     "bytes": 75418,
-     "node": "op_boxdoor.0",
-     "lo": [
-      -0.53,
-      -0.003,
-      0
-     ],
-     "hi": [
-      0.53,
-      2.147,
-      0.094
-     ],
-     "tris": [
-      8365,
-      4523,
-      1676
-     ],
-     "mats": [
-      "plain",
-      "paint",
-      "gilding",
-      "mirror",
-      "metal"
-     ]
-    }
-   ]
-  },
-  "op_cloaks": {
-   "on": "floor",
-   "variants": [
-    {
-     "opts": {},
-     "file": "op_cloaks.0.glbz",
-     "bytes": 175707,
-     "node": "op_cloaks.0",
-     "lo": [
-      -0.996,
-      0.001,
-      -0.3224
-     ],
-     "hi": [
-      0.996,
-      1.886,
-      0.4144
-     ],
-     "tris": [
-      20117,
-      11036,
-      5596
-     ],
-     "mats": [
-      "metal",
-      "plain",
-      "ph_velvet"
-     ]
-    }
-   ]
-  },
-  "op_thunder": {
-   "on": "ceiling",
-   "variants": [
-    {
-     "opts": {},
-     "file": "op_thunder.0.glbz",
-     "bytes": 49570,
-     "node": "op_thunder.0",
-     "lo": [
-      -0.53,
-      -2.22,
-      -0.055
-     ],
-     "hi": [
-      0.53,
-      0,
-      0.1238
-     ],
-     "tris": [
-      6920,
-      2956,
-      1034
-     ],
-     "mats": [
-      "plain",
-      "ph_deal",
-      "metal"
-     ]
-    }
-   ]
-  },
-  "m7_rail": {
-   "on": "floor",
-   "variants": [
-    {
-     "opts": {},
-     "file": "m7_rail.0.glbz",
-     "bytes": 334766,
-     "node": "m7_rail.0",
-     "lo": [
-      -0.7862,
-      0,
-      -0.2351
-     ],
-     "hi": [
-      0.7829,
-      1.7,
-      0.22
-     ],
-     "tris": [
-      37733,
-      16425,
-      6585
-     ],
-     "mats": [
-      "metal",
-      "plain",
-      "suit_brown",
-      "desk_wood",
-      "suit_black",
-      "shirt_white",
-      "lacquer",
-      "uniform_castle",
-      "velvet_red",
-      "suit_grey",
-      "cardboard",
-      "desk_wood_b"
-     ]
-    }
-   ]
-  },
-  "m7_camera": {
-   "on": "floor",
-   "variants": [
+    },
     {
      "opts": {
-      "n": 1,
-      "live": true
+      "w": 1.6
      },
-     "file": "m7_camera.0.glbz",
-     "bytes": 110681,
-     "node": "m7_camera.0",
+     "file": "workbench_set.2.glbz",
+     "bytes": 92843,
+     "node": "workbench_set.2",
      "lo": [
-      -0.4406,
+      -0.8,
       0,
-      -1.5134
+      -0.3494
      ],
      "hi": [
-      1.5902,
-      1.674,
-      0.5715
+      0.8,
+      1.15,
+      0.477
      ],
      "tris": [
-      12429,
-      5286,
-      2190
+      7550,
+      4423,
+      2140
      ],
      "mats": [
+      "castle_wood_b",
+      "metal",
       "paint",
       "plain",
-      "metal",
-      "ph_print_air",
-      "glow"
+      "ph_metal_toolbox",
+      "ph_cross_pein_hammer",
+      "ph_screwdriver",
+      "ph_combination_wrench",
+      "ph_pliers",
+      "ph_canvas",
+      "ph_metal_jerrycan_green"
      ]
     },
     {
      "opts": {
-      "n": 2
+      "w": 2
      },
-     "file": "m7_camera.1.glbz",
-     "bytes": 110384,
-     "node": "m7_camera.1",
+     "file": "workbench_set.3.glbz",
+     "bytes": 94406,
+     "node": "workbench_set.3",
      "lo": [
-      -0.4406,
+      -1,
       0,
-      -1.5134
+      -0.3494
      ],
      "hi": [
-      1.5902,
-      1.674,
-      0.5715
+      1,
+      1.15,
+      0.477
      ],
      "tris": [
-      12327,
-      5208,
-      2213
+      7861,
+      4210,
+      1948
      ],
      "mats": [
+      "castle_wood_b",
+      "metal",
       "paint",
       "plain",
-      "metal",
-      "ph_print_air"
-     ]
-    },
-    {
-     "opts": {
-      "n": 3
-     },
-     "file": "m7_camera.2.glbz",
-     "bytes": 109830,
-     "node": "m7_camera.2",
-     "lo": [
-      -0.4406,
-      0,
-      -1.5134
-     ],
-     "hi": [
-      1.5902,
-      1.674,
-      0.5715
-     ],
-     "tris": [
-      12338,
-      5218,
-      2150
-     ],
-     "mats": [
-      "paint",
-      "plain",
-      "metal",
-      "ph_print_air"
-     ]
-    }
-   ]
-  },
-  "m7_cctv": {
-   "on": "ceiling",
-   "variants": [
-    {
-     "opts": {
-      "tilt": 0.25
-     },
-     "file": "m7_cctv.0.glbz",
-     "bytes": 24080,
-     "node": "m7_cctv.0",
-     "lo": [
-      -0.0675,
-      -0.0764,
-      -0.2974
-     ],
-     "hi": [
-      0.0675,
-      0.2,
-      0.1099
-     ],
-     "tris": [
-      2702,
-      1508,
-      647
-     ],
-     "mats": [
-      "paint",
-      "metal",
-      "plain"
-     ]
-    },
-    {
-     "opts": {
-      "h": 0.15,
-      "tilt": 0.25
-     },
-     "file": "m7_cctv.1.glbz",
-     "bytes": 24402,
-     "node": "m7_cctv.1",
-     "lo": [
-      -0.0675,
-      -0.0764,
-      -0.2974
-     ],
-     "hi": [
-      0.0675,
-      0.15,
-      0.1099
-     ],
-     "tris": [
-      2709,
-      1658,
-      645
-     ],
-     "mats": [
-      "paint",
-      "metal",
-      "plain"
-     ]
-    }
-   ]
-  },
-  "m7_console": {
-   "on": "floor",
-   "variants": [
-    {
-     "opts": {
-      "n": 6
-     },
-     "file": "m7_console.0.glbz",
-     "bytes": 157864,
-     "node": "m7_console.0",
-     "lo": [
-      -1.603,
-      0,
-      -0.52
-     ],
-     "hi": [
-      1.603,
-      1.96,
-      0.543
-     ],
-     "tris": [
-      16070,
-      7363,
-      2787
-     ],
-     "mats": [
-      "desk_wood_b",
-      "plain",
-      "metal",
-      "paint",
-      "ph_print_air",
-      "glow",
-      "marks"
-     ]
-    },
-    {
-     "opts": {
-      "n": 3,
-      "big": false
-     },
-     "file": "m7_console.1.glbz",
-     "bytes": 133241,
-     "node": "m7_console.1",
-     "lo": [
-      -0.928,
-      0,
-      -0.4549
-     ],
-     "hi": [
-      0.928,
-      1.33,
-      0.543
-     ],
-     "tris": [
-      16707,
-      7364,
-      2821
-     ],
-     "mats": [
-      "desk_wood_b",
-      "plain",
-      "metal",
-      "paint",
-      "ph_print_air",
-      "glass",
-      "glow",
-      "marks"
-     ]
-    },
-    {
-     "opts": {
-      "n": 2,
-      "big": false
-     },
-     "file": "m7_console.2.glbz",
-     "bytes": 120472,
-     "node": "m7_console.2",
-     "lo": [
-      -0.703,
-      0,
-      -0.4549
-     ],
-     "hi": [
-      0.703,
-      1.33,
-      0.543
-     ],
-     "tris": [
-      15674,
-      7002,
-      2555
-     ],
-     "mats": [
-      "desk_wood_b",
-      "plain",
-      "metal",
-      "paint",
-      "ph_print_air",
-      "glass",
-      "glow",
-      "marks"
-     ]
-    }
-   ]
-  },
-  "m7_desk": {
-   "on": "floor",
-   "variants": [
-    {
-     "opts": {},
-     "file": "m7_desk.0.glbz",
-     "bytes": 81926,
-     "node": "m7_desk.0",
-     "lo": [
-      -1.36,
-      0,
-      -0.42
-     ],
-     "hi": [
-      1.36,
-      1.0336,
-      0.4281
-     ],
-     "tris": [
-      9771,
-      3899,
-      1352
-     ],
-     "mats": [
-      "office_panel_b",
-      "paint",
-      "metal",
-      "ph_print_air",
-      "plain",
-      "desk_wood",
-      "marks",
-      "glass"
-     ]
-    }
-   ]
-  },
-  "m7_monitors": {
-   "on": "wall",
-   "variants": [
-    {
-     "opts": {},
-     "file": "m7_monitors.0.glbz",
-     "bytes": 223151,
-     "node": "m7_monitors.0",
-     "lo": [
-      -1.75,
-      0,
-      0
-     ],
-     "hi": [
-      1.75,
-      2.345,
-      0.72
-     ],
-     "tris": [
-      21378,
-      10065,
-      3063
-     ],
-     "mats": [
-      "paint",
-      "metal",
-      "plain",
-      "ph_print_air",
-      "desk_wood_b",
-      "glow",
-      "glass",
-      "marks"
-     ]
-    }
-   ]
-  },
-  "m7_tx": {
-   "on": "floor",
-   "variants": [
-    {
-     "opts": {
-      "on": true
-     },
-     "file": "m7_tx.0.glbz",
-     "bytes": 193500,
-     "node": "m7_tx.0",
-     "lo": [
-      -1.6,
-      0,
-      -0.4777
-     ],
-     "hi": [
-      1.6,
-      3.848,
-      0.545
-     ],
-     "tris": [
-      18348,
-      10081,
-      3838
-     ],
-     "mats": [
-      "paint",
-      "metal",
-      "plain",
-      "glass",
-      "glow",
-      "marks",
-      "ph_print_air",
-      "ph_canvas"
-     ]
-    },
-    {
-     "opts": {
-      "on": false
-     },
-     "file": "m7_tx.0.glbz",
-     "bytes": 193500,
-     "node": "m7_tx.0",
-     "lo": [
-      -1.6,
-      0,
-      -0.4777
-     ],
-     "hi": [
-      1.6,
-      3.848,
-      0.545
-     ],
-     "tris": [
-      18348,
-      10081,
-      3838
-     ],
-     "mats": [
-      "paint",
-      "metal",
-      "plain",
-      "glass",
-      "glow",
-      "marks",
-      "ph_print_air",
-      "ph_canvas"
+      "ph_metal_toolbox",
+      "ph_cross_pein_hammer",
+      "ph_screwdriver",
+      "ph_combination_wrench",
+      "ph_pliers",
+      "ph_canvas",
+      "ph_metal_jerrycan_green"
      ]
     }
    ]

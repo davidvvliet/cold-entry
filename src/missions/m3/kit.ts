@@ -70,6 +70,13 @@ export function rail(b: LevelBuilder, p: V3, q: V3, o: { mat?: Mat; post?: boole
 }
 
 const reg = (n: string, f: PropFn) => { props[n] = f; };
+/** Tripod candle stand of the 1780s, 1.02 m: a turned stem on three swept feet, a dished top the size of a plate. No collision: it stands against the wall. */
+reg('m3_stand', (b) => {
+  const W = 'desk_wood_b#spec0.25', n = b.fine ? 28 : 8;
+  b.lathe(W, [[0.0005, 0.215], [0.016, 0.22], [0.03, 0.236], [0.034, 0.26], [0.03, 0.3], [0.036, 0.36], [0.03, 0.38], [0.019, 0.395], [0.0235, 0.41], [0.017, 0.425], [0.027, 0.5], [0.031, 0.56], [0.024, 0.64], [0.0165, 0.74], [0.0145, 0.88], [0.021, 0.895], [0.0155, 0.91], [0.024, 0.965], [0.05, 0.992], [0.128, 0.999], [0.14, 1.004], [0.145, 1.012], [0.144, 1.026], [0.139, 1.029], [0.133, 1.025], [0.127, 1.02], [0.0005, 1.02]], [0, 0, 0], { seg: n, tess: 9 });
+  const P: V2[] = [[0.02, 0.3], [0.05, 0.307], [0.085, 0.27], [0.105, 0.2], [0.122, 0.125], [0.15, 0.055], [0.185, 0.022], [0.212, 0.016]], T = [0.019, 0.02, 0.0185, 0.016, 0.0145, 0.0135, 0.0145, 0.0155];
+  for (let i = 0; i < 3; i++) b.at([0, 0, 0], [0, i * Math.PI * 2 / 3, 0], () => b.tube(W, P.map(([x, y]) => [x, y, 0] as V3), T, { seg: b.fine ? 12 : 5 }));
+});
 /** Old slate mains board: knife switches, meters, fuse carriers, fat cables. 1.8 x 2.0, wall. */
 reg('m3_board', (b) => {
   bx(b, 'castle_wood', 1.8, 2.0, 0.04, 0, 0, 0.02); bx(b, 'marble_wall_b#spec0.2', 1.6, 1.25, 0.05, 0, 0.62, 0.065, { bevel: 0.006 });
@@ -115,6 +122,8 @@ reg('m3_wreck', (b, o = {}) => {
   for (let i = 0; i < 36; i++) { const a = r.next() * 6.28, d = Math.sqrt(r.next()) * 2.6; b.lathe(M.crystal, [[0.0001, 0], [0.012, 0.012], [0.0001, 0.03]], [Math.cos(a) * d, 0, Math.sin(a) * d], { seg: 4, tess: 9 }); }
   b.tube(M.brass, [[0.2, 0.9, 0.1], [0.6, 0.35, 0.3], [0.9, 0.03, 0.7], [1.3, 0.02, 0.6], [1.5, 0.02, 0.2]], 0.014, { seg: 5 }); col(b, 1.0, 0.7, 1.0, 0, 0, 0, { surface: 'metal', sight: false });
 });
+/** What stays in the ceiling: the torn end of the chain, hanging from the origin. */
+reg('m3_chain', (b, o = {}) => { const L = o.l ?? 0.85; chain(b, M.brass, [0, -L, 0], [0, 0, 0], { link: 0.07, r: 0.008 }); b.tube(M.brass, [[0, -L, 0], [0.02, -L - 0.03, 0.01], [0.035, -L - 0.02, 0.03]], 0.007, { seg: 5 }); });
 /** Loft winch that carries the chandelier: drum, ratchet, crank. The chain runs down at the origin. */
 reg('m3_winch', (b, o = {}) => {
   for (const s of [-1, 1]) bx(b, 'castle_beam', 0.16, 0.2, 2.0, s * 0.62, 0, 0); for (const s of [-1, 1]) bx(b, 'painted_metal_green', 0.05, 0.42, 0.3, s * 0.32, 0.2, 0.62);

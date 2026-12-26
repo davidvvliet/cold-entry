@@ -1,6 +1,6 @@
 /** Normal: one sentence at a time. It reads the water, not a script, so it also fits when things are done in another order. */
 import type { Game } from '../../game';
-import { inLake, inWorks, type Mark } from './plan';
+import { LAKE_HIGH, inLake, inWorks, type Mark } from './plan';
 import type { Water } from './water';
 import type { People } from './people';
 
@@ -16,7 +16,7 @@ export function guide(g: Game, w: Water, pp: People) {
       return 'The water keeps the cell doors shut. It has to go down to 0: a drain wheel, at the foot of the shaft or in the hut by the river.';
     }
     if (!g.isDone('kill')) {
-      if (inLake(p.x, p.y, p.z) || p.y > 11.5) { if (p.x > 8 && p.z > -3.1 && p.z < 3.1) return v.lakeGoal === 5 ? null : 'The villa is at the other end of the crest. The steps beside the gatehouse lead down into the lake. Swim, and nobody on the road sees me.'; return pp.lujan.dead ? 'He sits in the salon and comes out to the veranda to smoke.' : 'He comes out to the veranda to smoke, alone, behind the cane blinds. Dive on the way there: he looks out over the lake. The broad steps in the west lead from the lake to his chair.'; }
+      if (inLake(p.x, p.y, p.z) || p.y > 11.5) { if (p.x > 8 && p.z > -3.1 && p.z < 3.1) return v.caught ? 'The lake has him. Through the window: his light, at the wall of the church.' : v.lakeGoal !== LAKE_HIGH ? null : 'The villa is at the other end of the crest. The steps beside the gatehouse lead down into the lake. Swim, and nobody on the road sees me.'; return pp.lujan.dead ? 'He sits in the salon and comes out to the veranda to smoke.' : 'He comes out to the veranda to smoke, alone, behind the cane blinds. Dive on the way there: he looks out over the lake. The broad steps in the west lead from the lake to his chair.'; }
       if (goal === 0) return shaft || p.x > 6 && p.y < 1 ? 'The wheel here fills the shaft to 3. Then into the shaft and let the water lift me.' : 'East along the gallery to the foot of the shaft.';
       if (goal === 3) { if (shaft) return moving ? 'Float.' : 'A grille in the south wall, just above the water. It leads into the lower valve room.'; return p.y > 3.6 && p.x > 4 && p.x < 8.2 && p.z < 4.7 ? 'This wheel fills to 7 and drowns the generator. The room fills too: back through the crawlway into the shaft, and up.' : 'Up the shaft to the crawlway at 3 metres.'; }
       if (goal === 7) { if (shaft) return moving ? 'Float.' : 'The grille to the middle gallery is in front of me, a metre above the water.'; return p.y > 7.5 ? 'The upper valve room is the first door on the left, west of the shaft. Its wheel fills to 11.' : 'To the shaft, and up with the water.'; }

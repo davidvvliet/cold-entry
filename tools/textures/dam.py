@@ -54,9 +54,16 @@ def lime(N):
     im = lerp(C('#a9a596'), C('#c6c2b3'), clip(.5 + .13 * noise(N, 1, 16, 1.3, 'li') + .05 * noise(N, 8, 90, .6, 'lj'))); im = mul(im, 1 - .28 * crack(N, 'lc', 3)); ring = ss(.9, 2.0, noise(N, 1, 5, 1.2, 'lw')); im = lerp(im, C('#8d8263'), ring * .14 + .08 * ss(.12, .0, np.abs(noise(N, 1, 5, 1.2, 'lw') - .9))); save('villa_ceiling', im, 'concrete', 3.0, 256)
 def render(N):
     im = lerp(C('#6b6a5f'), C('#918f81'), clip(.5 + .16 * noise(N, 1, 20, 1.1, 're') + .05 * noise(N, 30, 200, .2, 'rf'))); st = streaks(N, 'res', lo=6, hi=70, th=.45); im = lerp(im, C('#34352b'), clip(st * .5)); st = streaks(N, 'ret', lo=4, hi=30, th=.8); im = lerp(im, C('#b3b0a0'), clip(st * .3)); im = mul(im, 1 - .3 * crack(N, 'rec', 3, .008)); im = lerp(im, moss(N, 'rem'), ss(1.1, 2.2, noise(N, 1, 30, .9, 'ren', ay=.5)) * .6); save('m8_render', im, 'concrete', 3.0, 256)
+def rubble(N, seed, rows=26, per=17):
+    """field stones laid in rough courses, the way a village mason lays them: long ones, short ones, a joint of lime between. Tone and joint (0 to 1)"""
+    x, y = grid(N); r = rng(seed); y = y + .010 * noise(N, 2, 9, 1, seed + 'c'); x = x + .006 * noise(N, 8, 40, .8, seed + 'd'); h = r.uniform(.7, 1.35, rows); e = np.concatenate([[0], np.cumsum(h)]) / h.sum(); v = y % 1; k = np.clip(np.searchsorted(e, v.ravel(), side='right').reshape(v.shape) - 1, 0, rows - 1); dy = np.minimum(v - e[k], e[k + 1] - v); tone = np.zeros_like(x); dx = np.ones_like(x)
+    for j in range(rows):
+        w = r.uniform(.5, 1.7, per); c = np.concatenate([[0], np.cumsum(w)]) / w.sum(); u = (x + r.uniform()) % 1; q = np.clip(np.searchsorted(c, u.ravel(), side='right').reshape(u.shape) - 1, 0, per - 1); m = k == j; tone = np.where(m, r.uniform(-1, 1, per)[q], tone); dx = np.where(m, np.minimum(u - c[q], c[q + 1] - u), dx)
+    return tone, ss(.0055, .0015, np.minimum(dx, dy) + .0012 * noise(N, 30, 120, .4, seed + 'j'))
 def church(N):
-    # 5.6 m of wall, its foot at y 5 of the map: rendered rubble stone, mud up to a man's chest from forty years in the lake
-    x, y = grid(N); f1, f2, idx = cells(N, 13, 'cho'); st = lerp(C('#5e5747'), C('#8a816b'), clip(.5 + .3 * noise(N, 6, 30, .5, 'chs'))); st = mul(st, 1 - .5 * ss(.06, .0, f2 - f1)); re = lerp(C('#8f8871'), C('#aaa28a'), clip(.5 + .2 * noise(N, 1, 30, 1, 'chr'))); fallen = ss(.05, .3, noise(N, 1, 26, 1, 'chf') + (y - .55) * 1.6); im = lerp(re, st, fallen); im = mul(im, 1 - .35 * ss(.0, .05, .3 - np.abs(noise(N, 1, 26, 1, 'chf') + (y - .55) * 1.6 - .02) * 6) * (1 - fallen))
+    # 5.6 m of wall, its foot at y 5 of the map: lime render over rubble stone, mud up to a man's chest from forty years in the lake. The render has let go low down, where the wall drew water, and hardly anywhere else
+    x, y = grid(N); tone, jo = rubble(N, 'chq'); st = lerp(C('#625b4a'), C('#8d8570'), clip(.5 + .34 * tone + .10 * noise(N, 20, 120, .5, 'chs'))); st = lerp(st, C('#474133'), jo * .75); re = lerp(C('#8f8871'), C('#aaa28a'), clip(.5 + .2 * noise(N, 1, 30, 1, 'chr') + .06 * noise(N, 40, 200, .3, 'chg')))
+    d = .55 * noise(N, 2, 40, 1.25, 'chf') + (y - .70) * 9; fallen = ss(.0, .10, d); lip = ss(-.42, -.02, d) * (1 - fallen); im = lerp(mul(re, 1 - .16 * lip), st, fallen); im = mul(im, 1 - .4 * ss(.0, .06, d) * ss(.30, .08, d)); im = mul(im, 1 - .30 * ss(.006, .0, np.abs(noise(N, 2, 14, 1, 'chk')) / 14) * ss(.9, 1.7, noise(N, 2, 7, 1, 'chkm')) * (1 - fallen))
     k = streaks(N, 'chw', lo=5, hi=50, th=.5); im = lerp(im, C('#3a3a2c'), clip(k * .45)); line = y + .02 * noise(N, 2, 30, .8, 'chl'); im = lerp(im, C('#4a3c28'), ss(.80, .83, line) * .8); im = lerp(im, C('#8b7a58'), ss(.012, 0, np.abs(line - .79)) * .5); im = lerp(im, C('#7d7050'), ss(.01, 0, np.abs(line - .70)) * .35)
     save('m8_church_wall', np.roll(im, -int(round(N * (5 / 5.6 % 1))), axis=0), 'stone', 5.6, 256)
 def plate():
@@ -84,14 +91,32 @@ def hall():
         for sx in (-1, 1): im = lerp(im, C('#3a2d12'), mask(H, lambda p: p.ell(cx + sx * 104, cy, 6, 6) if hasattr(p, 'ell') else p.rrect([(cx + sx * 104 - 5, cy - 5), (cx + sx * 104 + 5, cy + 5)], 5)))
     save('m8_label', im, 'metal', .44, 128, 128, fit=[.44, .44], tile=False, colors=24)
 def face():
-    # the great outside faces, 5.2 m: four lifts of poured concrete, planks standing upright, no two lifts of one tone; lime below the lift joints, algae where it stays wet
-    N = 1024; x, y = grid(N); n = 4; k = np.floor(y * n).astype(int) % n; f = (y * n) % 1; tone = np.array([.03, -.05, .06, -.02])[k]; pl = np.floor(x * 26 + k * .37).astype(int) % 26; pt = rng('fp').uniform(-.05, .05, (n, 26))[k, pl]; ps = ss(.05, 0, np.minimum((x * 26 + k * .37) % 1, 1 - (x * 26 + k * .37) % 1))
-    im = lerp(C('#5c5b52'), C('#83816f'), clip(.5 + tone * 1.6 + pt * 1.3 + .16 * noise(N, 1, 14, 1.2, 'fm') + .07 * noise(N, 3, 160, .5, 'fg', ay=.15))); im = mul(im, 1 - ps * .16); jo = ss(.035, .005, np.minimum(f, 1 - f)); im = mul(im, 1 - jo * .5)
-    tie = ss(.0085, .005, np.hypot(((x * 8 + .5) % 1 - .5) / 8, ((y * 4 + .5) % 1 - .5) / 4 - 0)); im = mul(im, 1 - tie * .5)
-    st = clip(streaks(N, 'fs', lo=5, hi=60, th=.62)) * ss(1.0, .1, f); im = lerp(im, C('#b9b6a3'), clip(st * .55)); dk = clip(streaks(N, 'fd', lo=3, hi=26, th=.55)); im = lerp(im, C('#2a2b24'), clip(dk * .5)); al = ss(.55, 1.5, noise(N, 1, 26, 1.0, 'fa', ay=.45) + .35 * jo); im = lerp(im, moss(N, 'fal'), al * .55); im = mul(im, 1 - .35 * crack(N, 'fc', 2, .003)); save('m8_dam', im, 'concrete', 5.2, 512)
+    # the great outside faces, 6.0 m: three pours of 2.0 m, so that the joints lie at every even height and meet the floors at 0, 4, 8 and 12; planks standing upright, no two pours of one tone; tie holes 30 cm above and below each joint, every 75 cm
+    N = 1024; x, y = grid(N); n = 3; k = np.floor(y * n).astype(int) % n; f = (y * n) % 1; tone = np.array([.04, -.05, .02])[k]; np_ = 33; off = k / 3; q = x * np_ + off; pl = np.floor(q).astype(int) % np_; pt = rng('fp').uniform(-.05, .05, (n, np_))[k, pl]; ps = ss(.05, 0, np.minimum(q % 1, 1 - q % 1))
+    im = lerp(C('#5c5b52'), C('#83816f'), clip(.5 + tone * 1.6 + pt * 1.3 + .16 * noise(N, 1, 14, 1.2, 'fm') + .07 * noise(N, 3, 160, .5, 'fg', ay=.15))); im = mul(im, 1 - ps * .16); jo = ss(.012, .003, np.minimum(f, 1 - f)); im = mul(im, 1 - jo * .5)
+    dx = ((x * 8 + .5) % 1 - .5) * .75; dy = np.minimum(np.abs(f * 2 - .3), np.abs(f * 2 - 1.7)); tie = ss(.028, .016, np.hypot(dx, dy)); im = mul(im, 1 - tie * .5)
+    st = clip(streaks(N, 'fs', lo=5, hi=60, th=.62)) * ss(1.0, .1, f); im = lerp(im, C('#b9b6a3'), clip(st * .4)); dk = clip(streaks(N, 'fd', lo=3, hi=26, th=.55)); im = lerp(im, C('#2a2b24'), clip(dk * .4)); al = ss(.55, 1.5, noise(N, 1, 26, 1.0, 'fa', ay=.45) + .35 * jo); im = lerp(im, moss(N, 'fal'), al * .4); im = mul(im, 1 - .35 * crack(N, 'fc', 2, .003)); save('m8_dam', im, 'concrete', 6.0, 512)
 def road(N):
     x, y = grid(N)
     im = lerp(C('#33342f'), C('#4d4d46'), clip(.5 + .2 * noise(N, 2, 200, .4, 'ro'))); im = lerp(im, C('#262825'), ss(-.6, 1.8, noise(N, 1, 4, 1.3, 'rop')) * .35); im = lerp(im, C('#121210'), ss(.010, .004, np.minimum(np.abs(x - .5), np.abs(y - .5)))); save('m8_road', im, 'concrete', 2.0, 128)
+def section():
+    # enamelled section of the dam over the first wheel, 1.2 by 0.8 m: one vessel, its wheels, the marks 0 3 7 11, the red line at 4 where the cells are full. Looking north, x -26 to 20 and y -2.6 to 17 of the map, rooms moved a little apart so that it reads
+    W, H = 1536, 1024; X = lambda v: (v + 26) / 46 * W; Y = lambda v: H - (v + 2.6) / 19.6 * H; box = lambda p, a, c, b, d: p.rect([(X(a), Y(d)), (X(b), Y(c))])
+    im = flat('#dcd8c4', H, W); ink = '#1b2a3c'; rooms = [(-23, 2, -11.5, 4.6), (-9.6, 0, -8.2, 12), (-13.5, 0, 15, 2.1), (-7.2, 4, 3.2, 13.6), (4.6, 4, 7.6, 6.6), (4.6, 8, 7.6, 10.6), (9, 0, 11.4, 12), (3, 4.2, 9.2, 5.2), (3, 8.2, 9.2, 9.2), (-11.6, 2.2, -8.2, 3.6)]
+    body = mask(H, lambda p: box(p, -25, -.8, 14.6, 12), W); x, y = grid(H, W); hat = ss(.12, .04, np.abs(((x * W + y * H) / 26) % 1 - .5)); im = lerp(im, C('#a9a797'), body * .9); im = mul(im, 1 - body * hat * .22)
+    grow = mask(H, lambda p: [p.rect([(X(a) - 6, Y(d) - 6), (X(b) + 6, Y(c) + 6)]) for a, c, b, d in rooms], W); hole = mask(H, lambda p: [box(p, *r) for r in rooms], W); im = lerp(im, C(ink), grow); im = lerp(im, C('#ece9d9'), hole); im = lerp(im, C('#7fa9b8'), hole * (y > Y(3) / H))
+    tops = [(-23.5, 12, -12.5, 14.6), (8, 12, 14.2, 14.8)]; im = lerp(im, C(ink), mask(H, lambda p: [p.rect([(X(a) - 5, Y(d) - 5), (X(b) + 5, Y(c))]) for a, c, b, d in tops] + [p.poly([(X(-24.4), Y(14.6)), (X(-18), Y(16)), (X(-11.6), Y(14.6))])], W)); im = lerp(im, C('#ece9d9'), mask(H, lambda p: [box(p, *r) for r in tops], W))
+    for v in (0, 3, 7, 11):
+        dash = (((x * W) / 34) % 1 < .62) * 1.; im = lerp(im, C('#1f5f86'), mask(H, lambda p: p.rect([(X(-25.6), Y(v) - 2.5), (X(16.2), Y(v) + 2.5)]), W) * dash); im = lerp(im, C('#1f5f86'), mask(H, lambda p: p.ell(X(17.7), Y(v), 37), W)); im = text(im, X(17.7), Y(v), str(v), 54, '#f1eee0', 'narrow')
+    im = lerp(im, C('#b3261b'), mask(H, lambda p: p.rect([(X(-23), Y(4) - 5), (X(-11.5), Y(4) + 5)]), W))
+    def wheel(cx, cy, q=25): # the same sign as on the plates: ring, hub, four spokes
+        nonlocal im; im = lerp(im, C('#b3261b'), mask(H, lambda p: p.ell(cx, cy, q), W)); im = lerp(im, C('#ece9d9'), mask(H, lambda p: p.ell(cx, cy, q - 6), W)); im = lerp(im, C('#b3261b'), mask(H, lambda p: [p.line([(cx - q + 3, cy), (cx + q - 3, cy)], 1, 5), p.line([(cx, cy - q + 3), (cx, cy + q - 3)], 1, 5), p.ell(cx, cy, 7)], W))
+    for a, c in ((15.7, 1.2), (7.5, 1.1), (6.1, 5.4), (6.1, 9.4), (12.8, 13.4)): wheel(X(a), Y(c))
+    im = lerp(im, C('#1f5f86'), mask(H, lambda p: [p.line([(X(10.2), Y(4.6)), (X(10.2), Y(9.6))], 1, 11), p.poly([(X(10.2) - 24, Y(9.4)), (X(10.2), Y(10.6)), (X(10.2) + 24, Y(9.4))])], W))
+    for t, a, c, z in (('CELDAS', -17.2, 5.35, 46), ('GALERIA', -1, 1.0, 44), ('SALA', -2, 9.2, 52), ('COMPUERTAS', 11.1, 15.6, 40), ('VILLA', -18, 13.2, 44)): im = text(im, X(a), Y(c), t, z, ink, 'narrow')
+    im = text(im, W * .5, 40, 'PRESA DE AGUA HONDA', 50, ink, 'narrow'); im = text(im, W * .5, H - 34, 'SECCION LONGITUDINAL   1941', 32, ink, 'narrow')
+    chip = ss(1.9, 2.3, noise(H, 2, 40, .7, 'sec', W)); im = lerp(im, C('#3d2415'), chip); im = mul(im, .96 + .05 * noise(H, 1, 12, 1.2, 'sed', W)); im = lerp(im, C('#6b5231'), ss(1.0, 2.4, noise(H, 1, 24, 1, 'see', W, ay=.4)) * .4); e = np.minimum(np.minimum(x * W, W - x * W), np.minimum(y * H, H - y * H)); im = lerp(im, C('#22303d'), ss(16, 11, e))
+    save('m8_section', im, 'metal', 1.2, 384, 256, fit=[1.2, .8], tile=False, colors=40)
 def flood():
     # the body of the water, seen through its own mirror: brown and green from the rains, nearly even
     N = 256; im = lerp(C('#12180f'), C('#1f261a'), clip(.5 + .5 * noise(N, 1, 6, 1.4, 'wa') + .15 * noise(N, 4, 40, .8, 'wb'))); save('m8_water', im, 'water', 4, 256)
@@ -107,6 +132,6 @@ def build():
     im = flat('#39423b', N); im = mul(im, 1 + .08 * noise(N, 2, 60, .8, 'ds')); ru = ss(.0, 1.2, noise(N, 1, 70, .8, 'dsr')); im = lerp(im, lerp(C('#3a2012'), C('#7a4522'), clip(.5 + .25 * noise(N, 20, 200, .3, 'dsq'))), ru * .9); im = weep(im, 'ds', .5, '#6b3a1c'); im = lerp(im, moss(N, 'dsm'), ss(.8, 1.9, noise(N, 1, 20, 1, 'dsl')) * .7); save('dam_steel', im, 'metal', 2.0, 128)
     im = lerp(C('#8c8672'), C('#b1a98f'), clip(.5 + .22 * noise(N, 1, 40, 1, 'cp'))); im = lerp(im, C('#4c4434'), ss(-.4, 1.8, noise(N, 1, 12, 1.2, 'cps', ay=.5)) * .65); fr = ss(.012, .004, np.abs(np.abs(y - .46) - .055)) + ss(.02, .008, np.abs(y - .46 - .03 * np.sin(x * 6.283 * 6))); im = lerp(im, C('#6a2d22'), clip(fr) * ss(-1.2, .6, noise(N, 3, 60, .7, 'cpf')) * .6); br = ss(1.2, 1.4, noise(N, 1, 40, .9, 'cpb')); im = lerp(im, C('#57483a'), br); im = weep(im, 'cp', .4, '#3a3426'); save('m8_church_plaster', im, 'stone', 2.6, 256)
     road(N)
-    lime(N); render(N); church(N); plate(); hall(); face(); flood()
+    lime(N); render(N); church(N); plate(); hall(); face(); flood(); section()
     M = 256; X, Y = grid(M); a = ss(1.0, .72, np.hypot(X - .5, Y - .5) * 2 + .16 * noise(M, 1, 9, 1, 'pu')); im = lerp(C('#0c100f'), C('#1d2422'), clip(.4 + .2 * noise(M, 1, 12, 1, 'pu2'))); save('m8_puddle', im, 'water', 1.5, 64, alpha=a * .85, alevels=8, tile=False, colors=12)
     gauge(); frond(); board(); jungle()

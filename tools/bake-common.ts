@@ -1,4 +1,4 @@
-import { reflectOf } from '../src/core/hd/reflect';
+import { ROOMS, reflectOf } from '../src/core/hd/reflect';
 import { Vector3 } from 'three';
 import sharp from 'sharp';
 import { readdirSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
@@ -28,6 +28,7 @@ export async function meanColors(): Promise<Record<string, V3>> {
 export async function realColors(mission: string): Promise<Record<string, V3>> {
   const out = { ...await meanColors() }, table = JSON.parse(readFileSync('public/hd/materials.json', 'utf8'));
   for (const k in out) { const w = reflectOf(table, k, mission), c = out[k]; if (w === undefined) continue; const f = Math.min(4, Math.max(0.55, w / Math.max(0.003, c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722))); out[k] = c.map((x) => Math.min(1, x * f)) as V3; }
+  for (const [room, t] of Object.entries(ROOMS[mission] ?? {})) for (const [k, w] of Object.entries(t)) { const c = out[k], l = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722; out[`${room}/${k}`] = c.map((x) => x * w / l) as V3; } // read by prepare(), for patches in that room
   return out;
 }
 
@@ -60,7 +61,8 @@ export function prepare(b: LevelBuilder, colors: Record<string, V3>): BakeCtx {
   const chartOf = new Uint32Array(lay.texels); b.charts.forEach((c, i) => chartOf.fill(i, c.first, c.first + c.tw * c.th));
   const albedo = new Float32Array(lay.total * 3).fill(0.4);
   const setA = (from: number, n: number, mat: string) => { const c = colors[mat.split('#')[0]] ?? [0.18, 0.17, 0.16]; for (let i = from; i < from + n; i++) { albedo[i * 3] = c[0]; albedo[i * 3 + 1] = c[1]; albedo[i * 3 + 2] = c[2]; } };
-  for (const c of b.charts) setA(c.first, c.tw * c.th, c.mat); for (const v of lay.verts) setA(v.first, v.count, v.mat);
+  const rooms = Object.keys(colors).filter((k) => k.includes('/')), mid = new Vector3();
+  for (const c of b.charts) { let m = c.mat; if (rooms.some((k) => k.endsWith('/' + m))) { b.texelPos(c, c.tw >> 1, c.th >> 1, mid); const k = `${b.volAt([mid.x + c.n[0] * 0.05, mid.y + c.n[1] * 0.05, mid.z + c.n[2] * 0.05])?.o.name}/${m}`; if (colors[k]) m = k; } setA(c.first, c.tw * c.th, m); } for (const v of lay.verts) setA(v.first, v.count, v.mat);
   const pg = lay.probes, tmpN: V3 = [0, 0, 0];
   const samplePos = (s: number, out: Vector3) => {
     if (s < lay.texels) { const c = b.charts[chartOf[s]], k = s - c.first; return b.texelPos(c, k % c.tw, Math.floor(k / c.tw), out); }

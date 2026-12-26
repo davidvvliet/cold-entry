@@ -6,11 +6,11 @@ import { MeshBuilder } from '../../core/mesh';
 import { toDynamic } from '../../core/toMesh';
 import { dynBox, type DynBox } from '../../world/physics';
 import { props } from '../../props/index';
-import { CUE, F, S, TRAP, U } from './plan';
+import { CUE, F, GLASSES, S, TRAP, U } from './plan';
 import { X } from './kit';
 
 export class Stagecraft {
-  /** curtain: 0 down, 1 up */ up = 0; /** trap: 0 stage level, 1 all the way down */ low = 0; private cloth: THREE.Group; private cbox: DynBox; private table: THREE.Group; private throne: THREE.Group; private tbox: DynBox; private sun: THREE.Group; fallT = -1; thunder = -9;
+  /** curtain: 0 down, 1 up */ up = 0; /** trap: 0 stage level, 1 all the way down */ low = 0; private cloth: THREE.Group; private cbox: DynBox; private table: THREE.Group; private throne: THREE.Group; private tbox: DynBox; private sun: THREE.Group; /** the flyman's opera glasses, hanging on their cord at the rail of the west gallery */ glasses: THREE.Group; fallT = -1; thunder = -9;
   constructor(public g: Game) {
     const L = g.level, make = (fn: (b: MeshBuilder) => void, at: V3, light: V3) => { const b = new MeshBuilder(); fn(b); const o = toDynamic(b, fn); o.position.set(...at); L.scene.add(o); o.updateMatrixWorld(true); L.lightObj(o, new THREE.Vector3(...light)); return o; };
     const box = (half: V3, surface: 'fabric' | 'wood', at: V3, o: Partial<DynBox> = {}) => { const q = dynBox(half, surface, o); this.put(q, at); L.physics.boxes.push(q); return q; };
@@ -19,6 +19,7 @@ export class Stagecraft {
     this.table = make((b) => { b.box(X.boards, [1.46, 0.1, 1.46], [0, -0.05, 0]); for (const s of [-1, 1]) for (const t of [-1, 1]) b.box('castle_beam', [0.1, 0.5, 0.1], [s * 0.6, -0.35, t * 0.6]); }, TRAP, [0, 0.6, -6]); this.tbox = box([0.74, 0.1, 0.74], 'wood', [TRAP[0], S - 0.1, TRAP[2]]);
     this.throne = make((b) => (props['op_throne'] ?? props['throne'])(b, { seed: 3 }), [TRAP[0], S, TRAP[2] - 0.25], [0, 1, -5.4]); this.throne.visible = false;
     this.sun = make((b) => { b.cyl(X.gold, 1.15, 1.15, 0.12, [0, 0, 0], { seg: 18, rot: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; b.box(X.gold, [0.16, 0.8, 0.06], [Math.sin(a) * 1.45, Math.cos(a) * 1.45, 0], { rot: [0, 0, -a] }); } b.box('armor_steel', [2.2, 0.12, 0.12], [0, 0, -0.12]); for (const s of [-1, 1]) b.cyl('suit_black', 0.02, 0.02, 5, [s * 0.8, 3.6, -0.1], { seg: 5 }); }, [0, 6.9, -6.2], [0, 4, -5]);
+    this.glasses = make((b) => { const k = 'hull_black#spec0.6', o = 'gold_frame'; for (const s of [-1, 1]) { const z = s * 0.031; b.lathe(k, [[0.0215, -0.048], [0.021, -0.012], [0.0165, 0.0], [0.0145, 0.036]], [0, 0, z], { seg: 12, tess: 9 }); for (const [y, r] of [[-0.05, 0.0235], [-0.002, 0.0185], [0.037, 0.0172]]) b.cyl(o, r, r, 0.006, [0, y, z], { seg: 12, tess: 9 }); b.cyl('glass_dark', 0.0205, 0.0205, 0.002, [0, -0.0525, z], { seg: 12, tess: 9 }); } for (const y of [-0.032, 0.018]) b.box(o, [0.007, 0.006, 0.05], [0, y, 0], { tess: 9 }); b.cyl(o, 0.0085, 0.0085, 0.016, [0, -0.006, 0], { seg: 10, tess: 9 }); /* the cord goes from ring to ring, over the rail */ b.tube('castle_wood_b', [[0, 0.037, -0.047], [0.028, 0.16, -0.03], [0.031, 0.29, -0.012], [0, 0.318, 0], [-0.031, 0.29, 0.012], [-0.012, 0.16, 0.03], [0, 0.037, 0.047]], 0.0022, { seg: 4 }); }, GLASSES, [-10.6, F + 1.4, -8.4]);
     this.up = this.wantUp() ? 1 : 0; this.low = g.time > CUE.trap ? 1 : 0; this.place(); g.every(1 / 60, () => this.tick(1 / 60), 0); this.cues();
   }
   private put(q: DynBox, at: V3) { q.m.makeTranslation(...at); q.inv.copy(q.m).invert(); }

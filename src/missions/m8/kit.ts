@@ -27,8 +27,21 @@ export function steps(b: LevelBuilder, x: number, y: number, z: number, dir: num
 }
 /** Left alone the ramp of b.stairs leaves a lip at the top that guards will not cross. Call right after b.stairs. */
 export function flush(b: LevelBuilder, x: number, y: number, z: number, dir: number, w: number, rise: number, run: number) {
-  const c = b.clips[b.clips.length - 1], d = 0.29, e = c.m.elements; c.half[2] -= d / 2; e[12] += e[8] * d / 2; e[13] += e[9] * d / 2; e[14] += e[10] * d / 2;
+  /* a solid stair puts a level block after its ramp: the ramp is the one that slopes */ const l = b.clips.length, c = Math.abs(b.clips[l - 1].m.elements[9]) > 1e-3 ? b.clips[l - 1] : b.clips[l - 2], d = 0.29, e = c.m.elements; c.half[2] -= d / 2; e[12] += e[8] * d / 2; e[13] += e[9] * d / 2; e[14] += e[10] * d / 2;
   const g = rad(dir), k = run - 0.07; b.clipBox([w, 0.1, 0.26], [x - Math.sin(g) * k, y + rise - 0.036, z - Math.cos(g) * k], dir, { surface: c.surface });
+}
+/** Handrail up a flight, with something for hands and hips to lean on: `p` and `q` are the foot and the head of the open side. */
+export function handrail(b: LevelBuilder, p: V3, q: V3, m: string) {
+  railing(b.detail, [p, q], { kick: false, m }); const n = Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.5), yaw = Math.atan2(-(q[2] - p[2]), q[0] - p[0]) * 180 / Math.PI, l = Math.hypot(q[0] - p[0], q[2] - p[2]) / n;
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; b.clipBox([l, 1.0, 0.05], [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + 0.5, p[2] + (q[2] - p[2]) * t], yaw, { surface: 'metal', sight: false, bullet: false }); }
+}
+/** Cheek wall of an outdoor flight that climbs towards -x: stone from the ground to 0.9 m above the treads, with a coping. `z`: its middle. */
+export function cheek(b: LevelBuilder, x0: number, y0: number, x1: number, y1: number, z: number, th: number, wall: string, cope: string) {
+  const d = b.detail, h = 0.9, a = z - th / 2, c = z + th / 2;
+  d.quad(wall, [x1, y0, c], [x0, y0, c], [x0, y0 + h, c], [x1, y1 + h, c], { tess: 1.4 }); d.quad(wall, [x0, y0, a], [x1, y0, a], [x1, y1 + h, a], [x0, y0 + h, a], { tess: 1.4 });
+  d.quad(wall, [x0, y0, c], [x0, y0, a], [x0, y0 + h, a], [x0, y0 + h, c]); d.quad(wall, [x1, y0, a], [x1, y0, c], [x1, y1 + h, c], [x1, y1 + h, a], { tess: 1.4 });
+  const L = Math.hypot(x1 - x0, y1 - y0); d.box(cope, [L + 0.1, 0.09, th + 0.1], [(x0 + x1) / 2, (y0 + y1) / 2 + h + 0.03, z], { rot: [0, 0, Math.atan2(y1 - y0, x1 - x0) + Math.PI], tess: 1.4 });
+  const n = 20; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, top = y0 + (y1 - y0) * t + h; b.clipBox([Math.abs(x1 - x0) / n, top - y0, th], [x0 + (x1 - x0) * t, (top + y0) / 2, z], 0, { surface: 'stone' }); }
 }
 /** Concrete flight in the stairwell. */
 export function flight(b: LevelBuilder, x: number, y: number, z: number, dir: number, w: number, rise: number, run: number) {

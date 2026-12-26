@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { G } from '../../core/psmaterial';
+import { G, psMaterial } from '../../core/psmaterial';
 import { dynBox } from '../../world/physics';
 import { DT, type Game } from '../../game';
 import { audio } from '../../audio/audio';
@@ -58,13 +58,15 @@ export function water(g: Game) {
   v.goal ??= 3; v.level ??= Y[v.goal as Mark]; v.lakeGoal ??= LAKE_HIGH; v.lake ??= v.lakeGoal; v.air ??= breathMax(g); v.gates ??= 0;
   const rings = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)); let ri = 0;
   const shared = { uTime: G.uTime, uFogColor: G.uFogColor, uFog: G.uFog, uRing: { value: rings }, uLit: { value: new THREE.Color(0.05, 0.06, 0.055) }, uFoam: { value: null as THREE.Texture | null }, uBox: { value: new THREE.Vector4(X0, Z0, X1 - X0, Z1 - Z0) } };
+  // the realistic picture has open water of its own (materials.ts, WAVES): the same sheets again with a material it knows, shown only there
+  const real = psMaterial({ tex: 'm8_water', light: 'dynamic', spec: 0.8, double: true }), twins: [THREE.Mesh, THREE.Mesh][] = [];
   const plane = (name: Plane['name'], geo: THREE.BufferGeometry, y: number, base: [number, number, number], chop: number, mirror: boolean, rain: number, see: (c: THREE.Vector3) => boolean): Plane => {
     const own = { color: { value: new THREE.Color(...base) }, uChop: { value: chop }, uFoamy: { value: 0 }, uRain: { value: rain }, uMirror: { value: mirror ? 1 : 0 }, uMoon: { value: name === 'works' ? 0 : 1 } }; let mesh: THREE.Mesh;
     if (mirror) { const w = new Reflector(geo, { textureWidth: 640, textureHeight: 360, clipBias: 0.002, multisample: 0, shader: { name: 'DamWater', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: vert, fragmentShader: frag } }); const m = w.material as THREE.ShaderMaterial; Object.assign(m.uniforms, shared, own); const draw = w.onBeforeRender; let n = 0; w.onBeforeRender = function (this: unknown, ...a: Parameters<typeof draw>) { if (a[1].overrideMaterial || a[2] !== g.cam || (n++ > 2 && !see(g.cam.position))) return; draw.apply(this as never, a); }; mesh = w; }
     else mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() }, ...shared, ...own }, vertexShader: vert, fragmentShader: frag }));
-    const m = mesh.material as THREE.ShaderMaterial; m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; mesh.renderOrder = 2; mesh.rotation.x = -Math.PI / 2; mesh.position.y = y; mesh.frustumCulled = name !== 'works'; mesh.userData.classicOnly = true; mesh.userData.water = name; L.scene.add(mesh); return { name, mesh, y, on: true, u: m.uniforms };
+    const m = mesh.material as THREE.ShaderMaterial; m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; mesh.renderOrder = 2; mesh.rotation.x = -Math.PI / 2; mesh.position.y = y; mesh.frustumCulled = name !== 'works'; mesh.userData.classicOnly = true; mesh.userData.water = name; L.scene.add(mesh); const w = new THREE.Mesh(geo, real); w.rotation.x = mesh.rotation.x; w.position.y = y; w.frustumCulled = mesh.frustumCulled; w.visible = false; w.name = 'open water'; L.scene.add(w); twins.push([mesh, w]); return { name, mesh, y, on: true, u: m.uniforms };
   };
-  const quads = (r: [number, number, number, number][]) => { const geo = new THREE.BufferGeometry(), pos: number[] = [], nor: number[] = [], idx: number[] = []; for (const [x0, z0, x1, z1] of r) { const i = pos.length / 3; pos.push(x0, -z1, 0, x1, -z1, 0, x1, -z0, 0, x0, -z0, 0); for (let k = 0; k < 4; k++) nor.push(0, 0, 1); idx.push(i, i + 1, i + 2, i, i + 2, i + 3); } geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setIndex(idx); geo.computeBoundingSphere(); return geo; };
+  const quads = (r: [number, number, number, number][]) => { const geo = new THREE.BufferGeometry(), pos: number[] = [], nor: number[] = [], idx: number[] = []; for (const [x0, z0, x1, z1] of r) { const i = pos.length / 3; pos.push(x0, -z1, 0, x1, -z1, 0, x1, -z0, 0, x0, -z0, 0); for (let k = 0; k < 4; k++) nor.push(0, 0, 1); idx.push(i, i + 1, i + 2, i, i + 2, i + 3); } geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(pos.filter((_, i) => i % 3 < 2).map((x) => x / 4), 2)); geo.setAttribute('tint', new THREE.Float32BufferAttribute(new Array(pos.length / 3).fill(1), 1)); geo.setIndex(idx); geo.computeBoundingSphere(); return geo; };
   // the cross-section changes only where a floor or a ceiling is: cut once, keep
   const cuts = [...new Set(L.b.vols.filter((q) => q.max[0] > X0 && q.min[0] < X1 && q.max[2] > Z0 && q.min[2] < Z1).flatMap((q) => [q.min[1], q.max[1]]).filter((y) => y > -0.01 && y < 12))].sort((x, y) => x - y), store = new Map<number, { geo: THREE.BufferGeometry; tex: THREE.DataTexture }>();
   const band = (y: number) => { let i = 0; while (i < cuts.length && cuts[i] <= y) i++; return i; };
@@ -74,6 +76,7 @@ export function water(g: Game) {
   const lake = plane('lake', quads([[-220, -240, 220, -14], [-12.4, -14, 220, -4.7], [-1.6, -4.7, 14.9, -3.2], [-12.4, -4.7, -1.6, -3.2], [14.9, -4.7, 23, -2.5]]), v.lake as number, [0.012, 0.018, 0.016], 0.075, true, 1, (c) => !inWorks(c.x, c.y, c.z) && c.y > 4 && c.z < 8);
   const river = plane('river', quads([[14.9, 14.9, 23, 30], [4, 30, 34, 140]]), RIVER, [0.016, 0.02, 0.013], 0.06, true, 1, (c) => c.z > 9 && c.x > 14 && c.y < 9), apron = plane('river', quads([[14.9, -2.3, 23, 5]]), 0, [0.02, 0.026, 0.02], 0.2, false, 1, () => false); apron.mesh.visible = apron.on = false;
   const ring = (x: number, z: number, k: number) => { rings[ri = (ri + 1) % 6].set(x, z, G.uTime.value, k); };
+  g.every(1 / 60, () => { const on = g.pipe.mode === 'real'; for (const [m, w] of twins) { w.visible = on && m.visible; w.position.y = m.position.y; w.geometry = m.geometry; } }, 0);
   // ---- to eyes water is a lid: only what is above it shows
   const lid = (x0: number, x1: number, z0: number, z1: number) => { const bx = dynBox([(x1 - x0) / 2, 7, (z1 - z0) / 2], 'water', { bullet: false, move: false, tag: 'water' }); L.physics.boxes.push(bx); return (y: number) => { bx.m.makeTranslation((x0 + x1) / 2, y - 7.03, (z0 + z1) / 2); bx.inv.copy(bx.m).invert(); }; };
   const lidW = lid(X0, 14.9, Z0, Z1), lidL = lid(-60, 23, -90, Z0);

@@ -447,6 +447,8 @@ Build the fixed prop with the option, then add the moving part as its own object
 | rail_km_board | 0.85 x 0.5 x 3.3; y -0.8..2.5 | 200 | 0 |  | Board with the kilometre: white, 0.62 x 0.42, on a post on the north side. The number is drawn by the mission. |
 | rail_mast | 0.39 x 3.18 x 9.5; y -0.8..8.7 | 1104 | 0 |  | Mast of the overhead line on the south side: lattice, arm, insulators. |
 | rail_platform | 24 x 6.45 x 6.2; y -0.35..5.85 | 624 | 0 | kind, style, name | Platform piece on the north side, 24 m: edge, lamps, snow, a bench. o.kind 'plain' | 'house': with the station building behind it (then 29.6 x 17.4 x 13.3, y -1.9..11.4, about 15,500 triangles); o.style 'stone' | 'timber' | 'plaster'; o.name picks the station's name |
+| guard_valve | 0.15 x 1.3 x 0.12; y -1.1..0.2 | small | 0 | open | Guard's brake valve on an open end platform: pipe, cock at chest height, red handle. o.open: handle down |
+| duct_seams | as long as o.at says | small | 0 | at, w, h | Flat bands with rivets right round the inside of an air duct, at the places o.at along x |
 | rail_portal | 5.78 x 13.08 x 9.63; y -1.6..8.03 | 2395 | 0 | back | Tunnel mouth, seen from +X: dressed stone round the arch, a wall with a coping, two stepped wing walls, black inside. The hill is a prop of its own (`rail_hill`). o.back: the far end, without the lamp bracket |
 | rail_portal_lamp | 0.8 x 10 x 7.6; y -4.6..3 | 96 | 0 |  | The lamp over a tunnel mouth, with its halo. The mission makes it larger with the distance, as a lamp in the night is. |
 | rail_track | 12 x 5.4 x 0.75; y -0.75..0 | 264 | 0 | l | Ballast, sleepers and two rails. o.l 12 |

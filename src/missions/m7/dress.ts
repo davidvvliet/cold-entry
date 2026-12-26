@@ -17,6 +17,7 @@ export function dress(b: LevelBuilder) {
   for (const [x, y, z] of VTR) p('m7_vtr', x, y, z, -90); p('m7_bay', BAY[0] - 0.03, BAY[1], BAY[2], 90); p('m7_check', 6.46, CHECK[1], CHECK[2], 90); p('m7_timer', TIMER[0] - 0.05, TIMER[1], TIMER[2], 90); p('m7_monitors', 10.1, T, -6.22, 0);
   p('desk', 9.3, T, 4.11, 180, { style: 'metal', w: 1.7 }); p('office_chair', 9.3, T, 3.5, 0, { nocol: true }); for (const z of [-0.2, 0.55, 1.3]) p('server_rack', 12.4, T, z, -90, { on: true });
   // ---- transmitter hall
+  p('crate', -0.22, T, -6.82, 0, { w: 0.82, h: 1.4, d: 0.7 }); // spare valves; the step under the grille
   p('m7_tx', 2.2, T, -10.55, 0, { on: true }); p('m7_tx', -3.4, T, -10.55, 0, { on: false }); p('m7_valve', 2.2, T, -11.05, 180); p('m7_exciter', -3.4, T, -11.02, 180); p('m7_console', -7.0, T, -9.2, 90, { n: 3, big: false }); p('m7_tapes', 6.9, T, -6.75, 180, { seed: 4 }); p('transformer', 5.4, T, -11.5, 20);
   // ---- archive and its cage
   for (const [x, z, w] of [[-5.98, 8.2, 90], [-5.98, 9.25, 90], [-5.98, 10.3, 90], [-3.6, 9.0, 180], [-2.6, 9.0, 180], [-3.6, 9.4, 0], [-2.6, 9.4, 0], [1.0, 9.0, 180], [2.0, 9.0, 180], [1.0, 9.4, 0], [2.0, 9.4, 0], [-2.4, 11.4, 180], [-1.4, 11.4, 180], [1.0, 11.4, 180], [2.0, 11.4, 180]] as const) p('m7_tapes', x, T, z, w);
@@ -28,7 +29,7 @@ export function dress(b: LevelBuilder) {
   // ---- corridors: what stands about
   p('m7_trolley', 5.86, T, -1.1, 90); p('m7_trolley', -4.62, T, 1.15, 90, { seed: 9 }); p('m7_flats', 1.0, S, 6.24, 180); p('m7_rail', 5.62, S, -0.9, 90); p('filing_cabinet', 5.9, S, 3.4, -90, { n: 2, drawers: 3 }); p('visitor_chair', -5.95, S, 1.0, 90); p('visitor_chair', -5.95, S, 1.65, 90);
   // ---- booth, lobby, guardroom
-  p('m7_console', 0, S, -12.58, 0, { n: 6 }); p('office_chair', 0, S, -11.72, 180, { nocol: true }); p('m7_coffee', 2.93, S, -9.5, -90); p('filing_cabinet', -2.9, S, -11.2, 90, { n: 2 }); p('lockers', -10.6, S, -6.75, 180, { n: 5 }); p('bunk_bed', -6.2, S, -11.0, 90); p('mess_table_set', -8.6, S, -8.2, 90); p('armchair', -8.6, S, -9.75, 20); p('gun_rack', -5.4, S, -6.62, 180);
+  p('m7_console', 0, S, -12.58, 0, { n: 6 }); p('office_chair', 0, S, -11.72, 180, { nocol: true }); p('m7_coffee', 2.93, S, -9.5, -90); p('filing_cabinet', -2.9, S, -11.2, 90, { n: 2 }); p('lockers', -10.6, S, -6.75, 180, { n: 5 }); p('bunk_bed', -6.2, S, -11.0, 90); p('mess_table_set', -8.6, S, -8.2, 90); p('armchair', -7.87, S, -9.78, 75); p('gun_rack', -5.95, S, -6.62, 180);
   p('coffee_table', 9.9, S, -8.15, 90, { dressed: true }); p('sofa', 8.8, S, -8.1, 90, { seats: 2 }); p('armchair', 7.2, S, -10.6, 20); p('potted_plant', 5.0, S, -9.6, 0, { kind: 'rubber' });
   // ---- make-up, control room, studio
   p('m7_mirror', 8.0, S, -0.72, 180); p('m7_mirror', 9.6, S, -0.72, 180); p('office_chair', 8.0, S, -1.6, 0, { nocol: true }); p('steel_shelving', 10.2, S, -6.02, 0); p('m7_rail', 11.6, S, -3.6, 60);

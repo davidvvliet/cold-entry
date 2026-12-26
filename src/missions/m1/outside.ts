@@ -2,6 +2,7 @@
 import { Pen, far, outside, part, type House } from '../../world/outside';
 import type { LevelBuilder } from '../../world/builder';
 import { ROOF } from './shell';
+import { PLANTROOM, roofscape } from './roof';
 import type { TowerKind, TowerSpec } from '../../world/outside/far';
 
 const LOW = -46;
@@ -26,12 +27,13 @@ const HOUSES: Record<string, House> = {
   },
 };
 export function outsides(b: LevelBuilder) {
-  outside(b, HOUSES);
+  roofscape(b); outside(b, { ...HOUSES, plant: PLANTROOM });
   const P = new Pen(b.outer, b.outerFlat);
   CITY.forEach(([x0, z0, x1, z1, y1, kind, sides, o], i) => far.tower(P, { at: [(x0 + x1) / 2, (z0 + z1) / 2], w: x1 - x0, d: z1 - z0, y0: LOW, y1, kind, sides, seed: i * 1.7 + 2, dim: 0.05, odds: 0.18, plant: 'house', ...o }));
   // the storeys of our own house below the modelled wall, and the neighbour over the ramp
   far.tower(P, { at: [20, 7.05], w: 40, d: 14.1, y0: LOW, y1: -G - 0.9, kind: 'grid', sides: 'nw', seed: 31, dim: 0.05, bay: 2, storey: 3.6, odds: 0.1, frame: 'concrete_wall_b', plant: 'none', out: 0.02 });
-  far.tower(P, { at: [-15, 28.06], w: 30, d: 27.88, y0: LOW, y1: 1.3, kind: 'ribbon', sides: 'nw', seed: 12, dim: 0.05, odds: 0.14, frame: 'concrete_wall_c', plant: 'none', out: 0.04 });
+  // (its front ends 2.1 m before our corner: there the garage's exhaust duct comes through a blank strip of wall, city.ts)
+  far.tower(P, { at: [-16.05, 28.06], w: 27.9, d: 27.88, y0: LOW, y1: 1.3, kind: 'ribbon', sides: 'nw', seed: 12, dim: 0.05, odds: 0.14, frame: 'concrete_wall_c', plant: 'none', out: 0.04 });
   far.skyline(P, { at: [20, 7], r: 150, from: -180, to: 180, y0: LOW - 32, street: LOW, lo: -24, hi: 6, seed: 5 });
   // names in glass tubes on two roofs; both firms are invented
   P.at([-52, 0, -70], [0, 0, 0], () => far.neon(P, 'INTERKOM', 14, 20.2, 3, 'plastic_cream#glow1.7', 0.5, 1.7)); P.at([28, 0, -24], [0, 0, 0], () => far.neon(P, 'VELMIRA', 13, -7.2, 1.9, 'lamp_panel_on#glow1.3'));

@@ -81,3 +81,17 @@ Small parts that come in hundreds go through `MeshBuilder.prototype.lathe.call(m
 ### House fronts (`src/core/hd/fronts.ts`)
 
 `dressFronts(m, FRONTS)` lays the sheet `front_marks` on plastered fronts: damp foot, streaks under sills and ledges, falls of plaster. While a mission builds a front it writes down where the front is, its glass, doors and shutters (`holes`), its stone (`stone`), sills and ledges; see `front` and `opening` in `missions/m10/canal.ts`. Marks are cut along all of these, and dice are fixed for every front. All marks of a level are one mesh.
+
+Every wall that `outside()` dresses takes part by itself in the realistic picture, if it is of brick, plaster or concrete (`WALLS`, `FALLS` in `src/world/outside/index.ts`). It reads the openings, sills, bands, corners and downpipes of the `House`. Each wall has its own dice: about a third stay clean, `wear` turns the others up or down, a fall is never beside or above its twin. `part.washed(P, x, y, w, l)` hangs a run where you want one and draws it from the same sheet; what you paint with `'lime'` or `'rust'` keeps its place and the rule stays clear of it.
+- A wall you built by hand: `weather(b, box, 'nsew', { wear, base, corner, dry })` after the walls and openings exist.
+- None of this is part of the baked light. The classic picture keeps its own washes.
+
+### Built steel (`src/core/hd/plating.ts`)
+
+`new Plating(k)` in a table's `own`: `write` puts a stencilled word on the free place nearest to a point, `frames` numbers the frames, `swages` presses ribs into the plates wherever nothing hangs, `overhead` finds a clear line under the ceiling for a `cableLadder` or a `pipe`. Letter first, ribs last: they keep clear of what was written. `steelLeaf(k, door, mat)` gives a door a leaf with dogs, lever and strap hinges; it goes into `b.leaves[id]` and is drawn instead of the classic leaf, in the realistic picture only.
+
+## A drawing without the browser
+
+`KTX=<ktx> python3 tools/hd-arch/peek.py <mission> out.png "x,y,z,yaw,pitch" … [--size 960x540] [--fov 74] [--cols 2]` draws the realistic level with its real shapes, textures, skins and marks in even daylight, in about a minute (the first run lays out the textures and takes longer; `PEEK_CACHE` says where).
+- Good for: gaps, faces turned the wrong way, two planes at one height, scale and direction of a texture, where marks lie.
+- Not for: light, reflections, people, water, movable things, and repetition of a texture (the game breaks that up, the drawing does not). A picture from the game still comes before a merge.

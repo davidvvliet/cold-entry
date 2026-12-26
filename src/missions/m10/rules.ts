@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { V3 } from '../../core/mesh';
 import { Belong, SAY, stow, type Wear } from './belong';
-import { B, BLANKS, C, CLOAKS, CLOAKS2, COAT, CUE, DESK, G_, GONDOLA, JACKETS, LINE, LOCKER, MIC, S, STOOL, TABLE, TAILS, TRAP, TRAY, U, box, clock } from './plan';
+import { B, BLANKS, C, CLOAKS, CLOAKS2, COAT, CUE, DESK, GLASSES, G_, GONDOLA, JACKETS, LINE, LOCKER, MIC, S, STOOL, TABLE, TAILS, TRAP, TRAY, U, box, clock } from './plan';
 import { bowed, rowed } from './end';
 import { Stagecraft } from './stagecraft';
 
 export type How = 'pistol' | 'sun' | 'drink' | 'shot' | 'hands';
-export interface Goals { score?: boolean; box?: boolean; live?: boolean; tray?: boolean; dosed?: boolean; served?: number; how?: How; dead?: number; found?: boolean; fell?: boolean; cp?: string[]; ashore?: boolean; /** the second list, from his coat */ list?: boolean; /** what is said in box 14 */ heard?: boolean; /** when his shadow was called away */ called?: number }
+export interface Goals { score?: boolean; box?: boolean; live?: boolean; tray?: boolean; dosed?: boolean; served?: number; how?: How; dead?: number; found?: boolean; fell?: boolean; cp?: string[]; ashore?: boolean; /** struck the thunder sheet on the cue */ thunder?: boolean; /** has the flyman's opera glasses */ glasses?: boolean; /** the second list, from his coat */ list?: boolean; /** what is said in box 14 */ heard?: boolean; /** when his shadow was called away */ called?: number }
 /** Wardrobe places: where one reaches for the clothes, and what hangs there at first. */
 const PLACES: Record<string, { at: V3; has: Wear }> = { locker: { at: [LOCKER[0] + 0.25, C + 1.15, LOCKER[2]], has: 'stagehand' }, tails: { at: [TAILS[0], TAILS[1] + 1.2, TAILS[2] - 0.1], has: 'tails' }, jackets: { at: [JACKETS[0], C + 1.3, JACKETS[2] + 0.1], has: 'waiter' }, cloaks: { at: [CLOAKS[0] - 0.36, C + 1.25, CLOAKS[2]], has: 'domino' }, cloaks2: { at: [CLOAKS2[0] + 0.36, B + 1.25, CLOAKS2[2]], has: 'domino' } };
 export const place = (id: string): V3 => PLACES[id].at;
@@ -21,9 +21,10 @@ const OUT = 'Get out: the gondola at the water gate, or in cloak and mask with t
 
 export class Rules {
   rule: Belong; stage: Stagecraft; v: Goals;
+  /** the thunder sheet: last shaken, and last shaken out of time */ private shaken = -99; private struck = -99;
   constructor(public g: Game) {
     RULES.set(g, this); if (!g.restoring) stow(g, true); this.v = (g.vars.goals ??= {}) as Goals; this.rule = new Belong(g); this.stage = new Stagecraft(g); const r = this.rule, v = this.v;
-    r.curtainUp = () => this.stage.open; r.tray = () => !!v.tray || (v.served !== undefined && g.time - v.served < 15); /* he has just served: nobody wonders at a waiter who walks out of the box with empty hands */ r.tampering = () => { const h = (g as unknown as { holding: { id: string } | null }).holding; return !!h && SLY.has(h.id); };
+    r.curtainUp = () => this.stage.open; r.tray = () => !!v.tray || (v.served !== undefined && g.time - v.served < 15); /* he has just served: nobody wonders at a waiter who walks out of the box with empty hands */ r.tampering = () => { const h = (g as unknown as { holding: { id: string } | null }).holding; return (!!h && SLY.has(h.id)) || g.time - this.struck < 3; };
     this.calls(); this.goals(); this.clothes(); this.ways(); this.rest(); this.end();
   }
   /** The loudspeaker behind the scenes: how long until the tenor fires. Who sits in front hears nothing of it. */
@@ -45,12 +46,24 @@ export class Rules {
   private ways() {
     const g = this.g, v = this.v, him = () => g.get('sarkany')!, end = (how: How, kind: 'chest' | 'fall') => { v.how = how; const n = him(); n.d.tag = 'ignore'; n.die(kind, 0); };
     // the stage manager's book
-    g.interact({ id: 'score', word: 'read the score', pos: [DESK[0], S + 1.1, DESK[2]], r: 0.4, hold: 0.8, use: () => { v.score = true; g.note(`The stage manager's book. ${clock(CUE.dark)} act three, storm. ${[...new Set(CUE.thunder.map(clock))].join(', ')} thunder. After the first thunder: fetch Signora Adria, back at the desk before the third. ${clock(CUE.black)} dark. ${clock(CUE.change)} change of scene: Zen loads the pistol; the guest of honour is brought down. ${clock(CUE.ball)} masked ball, he sits on the throne. ${clock(CUE.shot)} the tenor fires. ${clock(CUE.trap)} trap. ${clock(CUE.curtain)} curtain, bows. In pencil: from the ball to the shot the flyman is in the east gallery. The west one, right over the throne, stands empty.`); } });
+    let page = 0; g.interact({ id: 'score', word: () => (page ? 'read on' : 'read the score'), pos: [DESK[0], S + 1.1, DESK[2]], r: 0.4, hold: 0.8, once: false, use: () => {
+      v.score = true; if (page++ % 2) { g.note(`The book, next page. Thunder ${[...new Set(CUE.thunder.map(clock))].join(', ')}. In between the stage manager fetches Signora Adria. ${clock(CUE.black)} dark. ${clock(CUE.trap)} trap. ${clock(CUE.curtain)} curtain, bows.`); return; }
+      g.note(`The stage manager's book. ${clock(CUE.ball)} masked ball: the guest of honour sits on the throne. ${clock(CUE.shot)} the tenor fires at him, blanks. From ${clock(CUE.zen)} the pistol lies alone on the prop table. The west gallery, over the throne, stays empty.`);
+    } });
+    // the thunder sheet: on the cue nobody wonders, and the noise covers more seconds; at any other time everybody behind the scenes comes to see who that was
+    const SHEET: [number, number, number] = [-10.8, S + 1.35, -9.4]; g.interact({ id: 'thunder', word: 'shake the thunder sheet', pos: SHEET, r: 0.4, hold: 0.5, once: false, when: () => g.time - this.shaken > 6, use: () => {
+      const t = this.shaken = g.time, cue = CUE.thunder.some((q) => t > q - 1.5 && t < q + 3); g.sound('thunder_near', SHEET, 0.8, { ref: 4 }); if (cue) { this.stage.thunder = t; if (!v.thunder) g.note('On the cue. As long as it rolls, nobody hears a thing.'); v.thunder = true; return; }
+      this.struck = t; this.g.noise(new THREE.Vector3(...SHEET), 24, 'odd'); g.note('That thunder is in nobody\'s score. They will come and look.');
+    } });
+    // from the rail to the throne it is thirteen metres: with the flyman's glasses one sees his face
+    const lend = () => { g.glasses = 3; this.stage.glasses.visible = false; }; if (v.glasses) lend(); g.interact({ id: 'glasses', word: 'take the opera glasses', pos: GLASSES, r: 0.4, hold: 0.3, once: false, los: false, when: () => !v.glasses, use: () => { v.glasses = true; lend(); g.note('The flyman\'s opera glasses. Stand still with empty hands and hold {ads}.'); } });
     // 1. the prop pistol: live rounds among the blanks, before he loads; or straight into the pistol, while he smokes
-    g.interact({ id: 'blanks', word: 'put your own rounds among the blanks', pos: [BLANKS[0], BLANKS[1] + 0.95, BLANKS[2]], r: 0.4, hold: 2.6, when: () => !v.live && g.time < CUE.check + 40, use: () => { v.box = v.live = true; g.complete('o_pistol'); g.sound('gun_mag_in', BLANKS, 0.4); g.note('Three of your rounds lie on top of the blanks. Zen will load them himself, at the change of scene. Until then: his overcoat hangs in the cloakroom. Or take a chair and wait for the masked ball.'); this.cp('live'); } });
+    g.interact({ id: 'blanks', word: 'put your own rounds among the blanks', pos: [BLANKS[0], BLANKS[1] + 0.95, BLANKS[2]], r: 0.4, hold: 2.6, when: () => !v.live && g.time < CUE.check + 40, use: () => { v.box = v.live = true; g.complete('o_pistol'); g.sound('gun_mag_in', BLANKS, 0.4); g.note('Three of your rounds lie on top of the blanks. Zen will load them himself, at the change of scene. Take the stool in the west gallery and wait for the masked ball. Or, before that, the list in his overcoat, in the cloakroom.'); this.cp('live'); } });
     g.interact({ id: 'load', word: 'load the pistol with your own rounds', pos: [TABLE[0], S + 0.92, TABLE[2]], r: 0.4, hold: 3.2, when: () => !v.live && g.time > CUE.check + 40 && g.time < CUE.take + 8, use: () => { v.live = true; g.complete('o_pistol'); g.sound('gun_mag_in', TABLE, 0.4); g.note(`The tenor will take it at ${clock(CUE.take)} and fire at ${clock(CUE.shot)}.`); this.cp('live'); } });
     const at = (t: number, fn: () => void) => { if (t > g.time) g.after(t - g.time, () => { if (!g.over) fn(); }); };
-    at(CUE.shot, () => { const m = g.get('moroni'); if (!m?.alive || g.alarmed || m.mode !== 'routine') return; g.sound('enemy_p1', m.pos, 1, { ref: 6 }); if (v.live && this.onThrone()) end('pistol', 'chest'); });
+    // the pistol: at his hip from the prop table on, raised at the throne two seconds before the cue
+    { const at_ = new THREE.Vector3(TRAP[0], S + 1.2, TRAP[2] - 0.15); let m = g.get('moroni'); g.every(0.1, () => { m ??= g.get('moroni'); if (!m?.alive) return; m.model.actor('p1'); const t = g.time; m.model.stageGun(t > CUE.take + 9 && t < CUE.curtain + 3); m.aimAtStage = t > CUE.shot - 2.4 && t < CUE.shot + 1.6 && m.mode === 'routine' ? at_ : null; }, 0); }
+    at(CUE.shot, () => { const m = g.get('moroni'); if (!m?.alive || g.alarmed || m.mode !== 'routine') return; g.stageShot(m); if (v.live && this.onThrone()) { /* he sinks forward out of the throne, to the side of the west gallery, into the light: from there one sees all of it */ him().model.over = [-0.85, 0.5]; end('pistol', 'chest'); } });
     // 2. the sun
     g.interact({ id: 'line', word: 'let the line go', pos: [LINE[0], LINE[1] + 1.0, LINE[2]], r: 0.45, hold: 2.2, noise: 3, when: () => !v.fell && g.time > CUE.throne && g.time < CUE.trap, use: () => { v.fell = true; this.stage.drop(); g.sound('chain_snap', LINE, 0.7); g.after(1.05, () => { g.sound('chandelier_crash', [0, 0.5, -6], 1, { ref: 8 }); if (this.onThrone()) { g.complete('o_sun'); end('sun', 'fall'); } g.after(0.5, () => g.sound('crowd_gasp', [0, 2, 8], 1, { ref: 10 })); }); } });
     // 3. the drink

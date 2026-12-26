@@ -1,0 +1,20 @@
+// Places the guards can walk to and the player cannot: he is wider than the walking grid thinks. The same grid once more with his own size, standing or crouched; where a piece of the guards' ground falls apart in it, there is a gap that lets men through and holds the player.
+import { Nav } from '../../src/world/nav'; import type { Physics } from '../../src/world/physics'; import { R, CROUCH } from '../../src/actors/player'; import { Vector3 } from 'three'; import type { Find, Ground } from './limits.mts';
+export default function width(l0: Ground): Find[] {
+  const { nav, physics: ph } = l0, mine = Object.create(ph) as Physics; mine.overlaps = (p, _r, _h, s) => ph.overlaps(p, R + 0.005, CROUCH, s);
+  // seeded from the guards' ground, thinly, so that what is cut off is there as well
+  const seeds: Vector3[] = []; for (let n = 0; n < nav.x.length; n += 7) seeds.push(new Vector3(nav.x[n], nav.y[n], nav.z[n])); const his = new Nav(mine).build(seeds);
+  const parts = (a: Nav) => { const o = new Int32Array(a.x.length).fill(-1), size: number[] = []; for (let n = 0; n < o.length; n++) if (o[n] < 0) { const c = size.length, q = [n]; o[n] = c; for (let h = 0; h < q.length; h++) for (const m of a.links[q[h]]) if (o[m] < 0) { o[m] = c; q.push(m); } size.push(q.length); } return { o, size }; };
+  const A = parts(nav), B = parts(his), by = new Map<number, Map<number, number[]>>(); // piece of the guards' ground -> pieces of his in it
+  for (let n = 0; n < nav.x.length; n++) { const m = his.nearest({ x: nav.x[n], y: nav.y[n], z: nav.z[n] }, 0.05); if (m < 0 || Math.abs(his.x[m] - nav.x[n]) + Math.abs(his.z[m] - nav.z[n]) > 0.05) continue; const q = by.get(A.o[n]) ?? new Map<number, number[]>(); by.set(A.o[n], q); const l = q.get(B.o[m]); if (l) l.push(n); else q.set(B.o[m], [n]); }
+  const out: Find[] = []; for (const q of by.values()) { const l = [...q].filter(([, c]) => c.length > 5).sort((a, b) => b[1].length - a[1].length); for (const [, c] of l.slice(1)) {
+    // from the cut-off place along the guards' ground to the nearest other piece of his: the narrow spot lies between the two
+    const of = new Map<number, number>(); l.forEach(([, d], k) => { if (d !== c) for (const e of d) of.set(e, k); }); const from = new Map<number, number>(c.map((n) => [n, -1])), w = [...c]; let end = -1; for (let h = 0; h < w.length && end < 0; h++) for (const m of nav.links[w[h]]) if (!from.has(m)) { from.set(m, w[h]); if (of.has(m)) { end = m; break; } w.push(m); }
+    let n = end < 0 ? c[0] : end; const way: number[] = []; for (let e = end; e >= 0; e = from.get(e)!) way.push(e); if (way.length) n = way[Math.floor(way.length / 2)]; const s = c[Math.floor(c.length / 2)], other = end < 0 ? l[0][1] : l[of.get(end)!][1];
+    if (end >= 0 && c.length < 40 && nav.y[s] - nav.y[end] > 0.25) continue; // the top of a table or a bench
+    // the grid has steps of 0.35 m and misses a tight way he does fit through: once more round the spot in steps of 9 cm
+    if (end >= 0) { const near = Object.create(ph) as Physics; near.overlaps = (p, _r, _h, u) => Math.hypot(p.x - nav.x[n], p.z - nav.z[n]) > 3.2 || Math.abs(p.y - nav.y[n]) > 1.6 || ph.overlaps(p, R + 0.002, CROUCH, u); const fine = new Nav(near); fine.step = 0.09; const close = (e: number) => Math.hypot(nav.x[e] - nav.x[n], nav.z[e] - nav.z[n]) < 3 && Math.abs(nav.y[e] - nav.y[n]) < 1.5, here = c.filter(close).sort((e, f) => Math.hypot(nav.x[e] - nav.x[n], nav.z[e] - nav.z[n]) - Math.hypot(nav.x[f] - nav.x[n], nav.z[f] - nav.z[n])).slice(0, 1).map((e) => new Vector3(nav.x[e], nav.y[e], nav.z[e])); fine.build(here); if (other.some((e) => { if (!close(e)) return false; const k = fine.nearest({ x: nav.x[e], y: nav.y[e], z: nav.z[e] }, 0.1); return k >= 0 && Math.abs(fine.y[k] - nav.y[e]) < 0.4; })) continue; }
+    out.push({ kind: 'width', at: [nav.x[n], nav.y[n], nav.z[n]], text: `too narrow for the player, guards pass: behind it ${c.length} places round ${[nav.x[s], nav.y[s], nav.z[s]].map((v) => v.toFixed(1)).join()}` });
+  } }
+  return out;
+}

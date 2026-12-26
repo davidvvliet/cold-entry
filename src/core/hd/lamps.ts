@@ -1,10 +1,12 @@
 /** Which lamps are drawn in real time, and their shadow maps. */
+import { parted } from './bend';
 import { layerOf } from './layout';
 import * as THREE from 'three/webgpu';
 import type { Lamp, Level } from '../../world/level';
 import { G } from '../psmaterial';
 import type { HdLevel } from './hdlevel';
 import { flashPow, strikes } from './light';
+import { WIDTH } from './power';
 import { FR, MAX_LAMPS } from './wgsl';
 import { depthTarget, T } from './gpu';
 
@@ -32,12 +34,14 @@ const col = new THREE.Color(), v = new THREE.Vector3(), v2 = new THREE.Vector3()
 export const depthMat = (() => { const m = new THREE.NodeMaterial(); m.name = 'shadow'; m.side = THREE.DoubleSide; m.fragmentNode = T.vec4(0); m.lights = false; m.fog = false; return m; })();
 
 /** The still picture of the moon or of a flash of lightning: where it was taken, and what lay still in it. */
-interface Moon { id: string; layer: number; at: THREE.Vector3; m: THREE.Matrix4; rest: Map<THREE.Object3D, number>; list: THREE.Object3D[] }
+interface Moon { id: string; layer: number; at: THREE.Vector3; m: THREE.Matrix4; rest: Map<THREE.Object3D, number>; list: THREE.Object3D[]; /** taken with the coaches gone (bend.ts) */ gone: boolean }
 const weight = (o: THREE.Object3D) => { const g = (o as THREE.Mesh).geometry; return 3000 + (g.index?.count ?? g.attributes.position.count) * ((o as THREE.InstancedMesh).count ?? 1); };
 /** How far a lamp's shadow pictures go. Whoever draws them and whoever writes it down for the shader must ask here. */
 const reach = (d: Lamp['d']) => Math.min(d.range ?? 40, 120);
 interface Rank { l: Lamp; s: number }
 const BEST = (a: Rank, b: Rank) => b.s - a.s;
+/** A wide lamp behind a wall that its shadow picture does not know, because something nearer to the lamp hides it (a map keeps only the first thing): beyond z nothing gets its light above y, nor more than 2.5 m to the side of it (below, in the middle, is the way in). Venice: the great chandelier shone through the back of the house onto the salon's floor. */
+const STOP: Record<string, Record<string, [number, number]>> = { m10_thirdact: { chand: [19.1, 2.45], chand2: [19.1, 2.45], chand3: [19.1, 2.45] } };
 export class Lamps {
   still = depthTarget(512, 512, SLOTS * 6); live = depthTarget(512, 512, DYN); torch = depthTarget(1024, 1024, 4); /** 0 what moves; 1 to 3 what stands still, for the moon, for lightning, and one that is being drawn */ sun = depthTarget(2048, 2048, 4);
   private slots: Slot[] = Array.from({ length: SLOTS }, () => ({ lamp: null, drawn: false, todo: 0, mask: 63, w: 0, used: 0, rest: new Map() })); private cam = new THREE.PerspectiveCamera(); private ortho = new THREE.OrthographicCamera(-32, 32, 32, -32, 0.1, 160); private scene = new THREE.Scene(); private solo = new THREE.Scene(); max = 10; shadowDraws = 0; /** still pictures drawn in one frame, over all lamps; the rest wait their turn */ share = 2; private left = 0; private first = 0;
@@ -54,7 +58,7 @@ export class Lamps {
     // the lamps that matter most from here: bright, near, and with a clear line to the eye or nearly so
     const fwd = this.fwd.set(0, 0, -1).transformDirection(eye), rank = this.rank, want = this.want; rank.length = 0; want.clear();
     for (const l of lv.lamps) {
-      if (l.d.type === 'sun' || (l.d.flash ? !flash || !strikes(lv, layerOf(l.d)) : !l.on)) continue; const d = v.set(l.d.pos[0], l.d.pos[1], l.d.pos[2]).distanceTo(E); if (d > 45) continue; let c = this.clear.get(l); if (c === undefined || (this.tick + l.index * 7) % 20 === 0 || cut) { c = lv.physics.clear('sight', E, before(l, a_)) ? 1 : 0; this.clear.set(l, c); }
+      if (parted.gone > 0 && l.d.type !== 'sun' && l.d.pos[0] < parted.x) continue; /* gone with its coach, which then keeps the light it was baked with */ if (l.d.type === 'sun' || (l.d.flash ? !flash || !strikes(lv, layerOf(l.d)) : !l.on)) continue; const d = v.set(l.d.pos[0], l.d.pos[1], l.d.pos[2]).distanceTo(E); if (d > 45) continue; let c = this.clear.get(l); if (c === undefined || (this.tick + l.index * 7) % 20 === 0 || cut) { c = lv.physics.clear('sight', E, before(l, a_)) ? 1 : 0; this.clear.set(l, c); }
       const ahead = v.sub(E).dot(fwd) > -2 ? 1 : 0.45, C = l.d.color; let q = l.d.power * (0.35 + Math.max(C[0], C[1], C[2]) * 0.65) / (d * d + 6) * (c ? 4 : this.shines(lv, l, E, cut) ? 1 : 0.06) * ahead; for (const s of this.slots) if (s.lamp === l && s.w > 0) { q *= 1.35; break; } if (q <= 0.0008) continue;
       let k = this.ranks[rank.length]; if (!k) this.ranks.push((k = { l, s: 0 })); k.l = l; k.s = q; rank.push(k);
     }
@@ -70,7 +74,7 @@ export class Lamps {
       const i = act[n], s = this.slots[i], l = s.lamp!, d = l.d, o = (FR.LAMPS + n * FR.LAMP_STRIDE) * 4, dir = facing(l, g_), type = d.type === 'spot' ? 1 : d.type === 'area' ? 2 : 0, far = reach(d), k = d.power * (d.real ?? 1) * ex * L.light.power(layerOf(d)) * s.w, B = bulb(l), C = d.color;
       four(data, o, B[0], B[1], B[2], type); four(data, o + 4, (d.flash ? flashPow(fl.r) : C[0]) * k, (d.flash ? flashPow(fl.g) : C[1]) * k, (d.flash ? flashPow(fl.b) : C[2]) * k, d.range ?? 40); four(data, o + 8, dir.x, dir.y, dir.z, Math.cos((d.realAngle ?? d.angle ?? 45) * Math.PI / 180));
       const t = t_, b = b_; if (Math.abs(dir.y) > 0.9) t.copy(RIGHT); else t.copy(UP).cross(dir).normalize(); b.crossVectors(dir, t).normalize(); t.multiplyScalar((d.size ? d.size[0] : 0) / 2); b.multiplyScalar((d.size ? d.size[1] : 0) / 2); if (type === 2) { data[o] += dir.x * 0.04; data[o + 1] += dir.y * 0.04; data[o + 2] += dir.z * 0.04; }
-      four(data, o + 12, t.x, t.y, t.z, Math.cos((d.realAngle ?? d.angle ?? 45) * 0.6 * Math.PI / 180)); four(data, o + 16, b.x, b.y, b.z, Math.max(d.radius ?? 0.05, glow.get(l) ?? 0, SHADED.test(d.fixture?.prop ?? '') || WALL.test(d.fixture?.prop ?? '') /* two shades or two flames side by side: one small bulb in their middle would cut out every baluster */ ? 0.17 : 0)); const lay = this.lay; lay.fill(-1); this.moving(r, spot(l), far, s, movers, lay); four(data, o + 20, i * 6, far, s.mask, type === 0 && FIRE.test(d.group === 'fire' ? 'fire' : d.id ?? '') ? 1 : type === 0 && SHADED.test(d.fixture?.prop ?? '') ? 0.4 : type === 0 && WALL.test(d.fixture?.prop ?? '') ? 0.35 : type === 0 && RING.test(d.fixture?.prop ?? '') ? 0.45 : d.group === 'glow' && !d.fixture ? 0.2 : 0); for (let f = 0; f < 8; f++) data[o + 24 + f] = lay[f];
+      four(data, o + 12, t.x, t.y, t.z, Math.cos((d.realAngle ?? d.angle ?? 45) * 0.6 * Math.PI / 180)); four(data, o + 16, b.x, b.y, b.z, Math.max(d.radius ?? 0.05, glow.get(l) ?? 0, SHADED.test(d.fixture?.prop ?? '') /* two shades or two flames side by side: one small bulb in their middle would cut out every baluster */ ? 0.17 : 0, WALL.test(d.fixture?.prop ?? '') ? WIDTH[lv.name] ?? 0.17 : 0)); const lay = this.lay; lay.fill(-1); this.moving(r, spot(l), far, s, movers, lay); four(data, o + 20, i * 6, far, s.mask, type === 0 && FIRE.test(d.group === 'fire' ? 'fire' : d.id ?? '') ? 1 : type === 0 && SHADED.test(d.fixture?.prop ?? '') ? 0.4 : type === 0 && WALL.test(d.fixture?.prop ?? '') ? 0.35 : type === 0 && RING.test(d.fixture?.prop ?? '') ? 0.45 : d.group === 'glow' && !d.fixture ? 0.2 : 0); for (let f = 0; f < 6; f++) data[o + 24 + f] = lay[f]; const stop = STOP[lv.name]?.[d.id ?? '']; data[o + 30] = stop ? stop[0] : 1e6; data[o + 31] = stop ? stop[1] : 1e6;
     }
     data[FR.COUNTS * 4] = act.length; this.doSun(r, data, E, movers, flash);
   }
@@ -168,8 +172,8 @@ export class Lamps {
   private lit = new Map<Lamp, { at: THREE.Vector3[]; seen: number; next: number }>();
   private shines(lv: Level, l: Lamp, E: THREE.Vector3, cut: boolean) {
     let q = this.lit.get(l); if (!q) {
-      const from = before(l, new THREE.Vector3()).clone(), d = new THREE.Vector3(), at: THREE.Vector3[] = [], down = l.d.type === 'point' ? null : facing(l, new THREE.Vector3()).clone(), co = l.d.type === 'spot' ? Math.cos((l.d.angle ?? 45) * Math.PI / 180) : 0.1;
-      for (let i = 0; i < 96 && at.length < 8; i++) { const y = 1 - 2 * ((i * 0.618034 + 0.31) % 1), a = i * 2.39996, r = Math.sqrt(1 - y * y); d.set(Math.cos(a) * r, y, Math.sin(a) * r); if (down && d.dot(down) < co) continue; const h = lv.physics.ray('sight', from, d, (l.d.range ?? 0) > 40 ? l.d.range! : Math.min(l.d.range ?? 20, 20)); if (h && h.t > 0.25) at.push(from.clone().addScaledVector(d, h.t - 0.12)); }
+      const from = before(l, new THREE.Vector3()).clone(), d = new THREE.Vector3(), at: THREE.Vector3[] = [], down = l.d.type === 'point' ? null : facing(l, new THREE.Vector3()).clone(), co = l.d.type === 'spot' ? Math.cos((l.d.angle ?? 45) * Math.PI / 180) : 0.1, thin = !!down && l.d.type === 'spot' && co > 0.9 /* narrower than 25 degrees: of 96 looks to all sides none falls into the cone of a follow spot, which was then taken for a lamp nobody sees. Here they all go into the cone, as far as it carries */, side = new THREE.Vector3(), top = new THREE.Vector3(); if (thin) { side.set(0, 1, 0); if (Math.abs(down!.y) > 0.9) side.set(1, 0, 0); top.crossVectors(down!, side).normalize(); side.crossVectors(top, down!); }
+      for (let i = 0; i < 96 && at.length < 8; i++) { const y = 1 - 2 * ((i * 0.618034 + 0.31) % 1), a = i * 2.39996, r = Math.sqrt(1 - y * y); if (thin) { const w = Math.sqrt(1 - co * co) * Math.sqrt((i % 8 + 0.3) / 8); d.copy(down!).addScaledVector(side, Math.cos(a) * w).addScaledVector(top, Math.sin(a) * w).normalize(); } else d.set(Math.cos(a) * r, y, Math.sin(a) * r); if (down && d.dot(down) < co) continue; const h = lv.physics.ray('sight', from, d, (l.d.range ?? 0) > 40 ? l.d.range! : Math.min(l.d.range ?? (thin ? 40 : 20), thin ? 40 : 20)); if (h && h.t > 0.25) at.push(from.clone().addScaledVector(d, h.t - 0.12)); }
       this.lit.set(l, (q = { at, seen: -1e9, next: 0 }));
     }
     if (!q.at.length) return (l.d.range ?? 0) > 40; /* a moon high over the houses may miss everything that can be touched */
@@ -179,13 +183,13 @@ export class Lamps {
   /** the moon, and what will flash next */ private suns: [Lamp | null, Lamp | null] = [null, null];
   /** still pictures that could not be spread over frames; to measure with */ atOnce = 0;
   private lies(rest: Map<THREE.Object3D, number>, o: THREE.Object3D) { const n = rest.get(o), t = n === undefined ? undefined : this.here(o); return !!t && t.rest && t.sig === n; }
-  private stirs(q: Moon) { for (const [o, sig] of q.rest) { const t = this.here(o); if (!t || !t.rest || t.sig !== sig) return true; } return false; }
+  private stirs(q: Moon) { if (q.gone !== parted.gone > 0) return true; for (const [o, sig] of q.rest) { const t = this.here(o); if (!t || !t.rest || t.sig !== sig) return true; } return false; }
   private spare() { for (let i = 1; i < 4; i++) { let used = this.job?.q.layer === i; for (const m of this.moons.values()) if (m.layer === i) used = true; if (!used) return i; } const [k, m] = [...this.moons].find(([k]) => !this.suns.some((l) => l?.d.id === k)) ?? [...this.moons][0]; this.moons.delete(k); return m.layer; }
   /** Where the moon looks from, moved in whole points of its picture, so that no edge of a shadow shifts when the next picture takes over. */
   private aim(l: Lamp, dir: THREE.Vector3, E: THREE.Vector3, layer: number): Moon {
-    const rest = new Map<THREE.Object3D, number>(), list: THREE.Object3D[] = [...this.level!.casters]; for (const t of this.calm) if (t.c.distanceToSquared(E) < 1100) { rest.set(t.o, t.sig); for (const m of t.ms) list.push(m.mesh); } /* what lies still is part of the still picture until it stirs */
+    const rest = new Map<THREE.Object3D, number>(), list: THREE.Object3D[] = parted.gone > 0 ? this.level!.casters.filter((m) => m.geometry.boundingSphere!.center.x > parted.x) : [...this.level!.casters]; for (const t of this.calm) if (t.c.distanceToSquared(E) < 1100) { rest.set(t.o, t.sig); for (const m of t.ms) list.push(m.mesh); } /* what lies still is part of the still picture until it stirs */
     const z = dir.clone().negate(), x = new THREE.Vector3().crossVectors(Math.abs(z.y) > 0.99 ? RIGHT : UP, z).normalize(), y = new THREE.Vector3().crossVectors(z, x), p = (this.ortho.right - this.ortho.left) / 2048, snap = (a: THREE.Vector3) => { const d = E.dot(a); return Math.round(d / p) * p - d; };
-    return { id: l.d.id, layer, at: E.clone(), rest, list, m: new THREE.Matrix4().makeBasis(x, y, z).setPosition(E.clone().addScaledVector(z, 80).addScaledVector(x, snap(x)).addScaledVector(y, snap(y))) };
+    return { id: l.d.id, layer, at: E.clone(), gone: parted.gone > 0, rest, list, m: new THREE.Matrix4().makeBasis(x, y, z).setPosition(E.clone().addScaledVector(z, 80).addScaledVector(x, snap(x)).addScaledVector(y, snap(y))) };
   }
   private pose(c: THREE.OrthographicCamera, q: Moon) { c.updateProjectionMatrix(); c.matrixWorld.copy(q.m); c.matrixWorldInverse.copy(q.m).invert(); }
   /** Torches: shadow maps drawn every frame, walls and people alike. */

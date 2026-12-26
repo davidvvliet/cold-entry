@@ -4,11 +4,16 @@ type Side = 'px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz';
 const N: Record<Side, V3> = { px: [1, 0, 0], nx: [-1, 0, 0], py: [0, 1, 0], ny: [0, -1, 0], pz: [0, 0, 1], nz: [0, 0, -1] };
 const SIDES = Object.keys(N) as Side[];
 
+/** Pictures of single timbers whose grain runs across the picture, and up it. */
+const LYING = /^(castle_beam|desk_wood)$/, STANDING = /^desk_wood_b$/;
+/** Pictures of many boards: turned only on a post, a rail or a slat, for on something wide the boards may well run across. */
+const BOARDS = /^castle_wood_b$/, PLANKS = /^castle_wood(_c)?$/;
 /**
  * Draws the same calls as MeshBuilder with the detail a close look needs: every box edge is rounded, round things are round.
  * Outer sizes stay the same to within a few millimetres, so classic collision fits. Nothing here is baked per vertex, so flat faces need no subdivision.
  */
 export class FineBuilder extends MeshBuilder {
+  /** The picture a name really has in the mission being drawn (`by` in materials.json): its grain counts. Set with the mission. */ static real: (m: string) => string = (m) => m;
   override fine = true;
   override quad(mat: Mat, a: V3, b: V3, c: V3, d: V3, o: QuadOpts = {}) {
     // a warped quad keeps its subdivision, a flat one does not need any
@@ -28,7 +33,7 @@ export class FineBuilder extends MeshBuilder {
       const U: V3 = k === 'px' ? [0, 0, -1] : k === 'nx' ? [0, 0, 1] : k === 'nz' ? [-1, 0, 0] : [1, 0, 0], V: V3 = a === 1 ? [0, 0, -s] : [0, 1, 0];
       const ua = U.findIndex((x) => x), va = V.findIndex((x) => x), hu = h[ua], hv = h[va], side = (ax: number, sg: number) => (ax === 0 ? (sg > 0 ? 'px' : 'nx') : ax === 1 ? (sg > 0 ? 'py' : 'ny') : sg > 0 ? 'pz' : 'nz') as Side;
       const has = [f(side(ua, -U[ua])), f(side(ua, U[ua])), f(side(va, -V[va])), f(side(va, V[va]))].map(Boolean), u0 = -hu + (has[0] ? r : 0), u1 = hu - (has[1] ? r : 0), v0 = -hv + (has[2] ? r : 0), v1 = hv - (has[3] ? r : 0);
-      const P = (u: number, v: number, w: number): V3 => { const q: V3 = [0, 0, 0]; q[a] = s * w; q[ua] += U[ua] * u; q[va] += V[va] * v; return q; }, T = (u: number, v: number): V2 => fit ? [(u + hu) / (2 * hu), (v + hv) / (2 * hv)] : [(u + hu) / sz, (v + hv) / sz];
+      const wood = FineBuilder.real(m.split('#')[0]); const P = (u: number, v: number, w: number): V3 => { const q: V3 = [0, 0, 0]; q[a] = s * w; q[ua] += U[ua] * u; q[va] += V[va] * v; return q; }, tall = hv > hu * 1.2, turn = !fit && (tall || hu > hv * 1.2) && ((tall ? LYING : STANDING).test(wood) || (Math.min(hu, hv) < 0.13 && (tall ? BOARDS : PLANKS).test(wood))) /* wood is sawn along the beam */, T = (u: number, v: number): V2 => turn ? [(v + hv) / sz, (u + hu) / sz] : fit ? [(u + hu) / (2 * hu), (v + hv) / (2 * hv)] : [(u + hu) / sz, (v + hv) / sz];
       const p = this.part(m), put = (u: number, v: number, w: number, nn: V3) => this.vert(p, P(u, v, w), nn, T(u, v), o.tint ?? 1), H = h[a];
       const c = [put(u0, v0, H, n), put(u1, v0, H, n), put(u1, v1, H, n), put(u0, v1, H, n)]; p.idx.push(c[0], c[1], c[2], c[0], c[2], c[3]);
       // each face carries its half of the round edge, out to the 45 degree line

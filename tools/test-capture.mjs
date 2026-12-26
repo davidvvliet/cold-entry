@@ -8,7 +8,7 @@ const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '
 try {
   const pg = await br.newPage({ viewport: { width: 960, height: 540 } }), asked = new Set(); pg.on('pageerror', (e) => console.log(String(e))); pg.on('console', (m) => { if (/hd gun|failed|missing|invalid|error/i.test(m.text())) console.log('  page:', m.text().slice(0, 300)); });
   pg.on('request', (r) => { const p = new URL(r.url()).pathname, i = p.indexOf('/hd/'); if (i >= 0 && !p.includes('/core/hd/')) asked.add(p.slice(i + 1)); });
-  await pg.goto(`http://localhost:${port}/cold-entry/?auto=${id}&manual=1&classic=1`); await pg.waitForFunction('window.ready', null, { timeout: 150000 });
+  await pg.goto(`http://localhost:${port}/cold-entry/?auto=${id}&manual=1&classic=1${process.env.STREAM ? "&stream=1" : ""}`); await pg.waitForFunction('window.ready', null, { timeout: 150000 });
   await pg.evaluate(async () => { window.ce.picture.instant = true; await window.ce.setPicture('real'); }); await pg.waitForTimeout(3000);
   const by = {}; let sum = 0; const lines = []; for (const f of asked) { let n = 0; try { n = statSync(root + f).size; } catch { console.log('  no file', f); } sum += n; lines.push(`${n} ${f}`); const k = f.split('/')[1]; by[k] = (by[k] ?? 0) + n / 1e6; }
   console.log(`${id}: ${asked.size} files, ${(sum / 1e6).toFixed(1)} MB at the start (${Object.entries(by).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(', ')}); of his captured guns: ${[...asked].filter((f) => f.includes('/held_')).length}`); if (list) writeFileSync(list, lines.sort((a, b) => parseInt(b) - parseInt(a)).join('\n'));

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { Npc, NpcDef, Stop } from '../../actors/npc';
+import { because } from '../../cause';
 import type { V3 } from '../../core/mesh';
 import { MeshBuilder } from '../../core/mesh';
 import { toDynamic } from '../../core/toMesh';
@@ -9,7 +10,7 @@ import { G, setProbe, psMaterial } from '../../core/psmaterial';
 import { dynBox } from '../../world/physics';
 import { chain } from '../../props/kit';
 import { rng } from '../../core/rng';
-import { BINS, CHAND, Y0, Y1, Y2, Y3, land } from './castle';
+import { KITCHEN, DAMPER, BINS, CHAND, Y0, Y1, Y2, Y3, land } from './castle';
 import { cullStoreys } from './cull';
 import { fromTheIce } from './end';
 import { openDiary } from './diary';
@@ -25,7 +26,7 @@ export const TELLS = ['hand', 'dog', 'pray', 'watch', 'cough'] as const;
 const TELL_TEXT: Record<string, string> = { hand: 'the left hand', dog: 'the dog', pray: 'the prayers', watch: 'the watch', cough: 'the cough' };
 
 export function start(g: Game): void {
-  const v = g.vars as { off?: number; tells?: string[]; diary?: number; years?: string[]; pawl?: boolean; pins?: boolean; lamp?: boolean; dosed?: string; wine?: number; wineT?: number; key?: boolean; snowKey?: boolean; ham?: boolean; read?: boolean; accident?: number; how?: How; wrong?: string; ground?: boolean; calm?: boolean; car?: number; deadReal?: boolean; prep?: number; gate?: boolean; cp?: boolean; dropped?: boolean; landed?: boolean; fell?: boolean; poured?: number; rung?: number; bellT?: number; saw?: string[]; ran?: Record<string, V3>; victims?: Record<string, How>; dogAt?: V3; at?: Record<string, [x: number, y: number, z: number, yaw: number, door?: string, side?: number]>; dogCalm?: number };
+  const v = g.vars as { off?: number; tells?: string[]; diary?: number; years?: string[]; pawl?: boolean; pins?: boolean; lamp?: boolean; dosed?: string; wine?: number; wineT?: number; key?: boolean; snowKey?: boolean; ham?: boolean; read?: boolean; accident?: number; how?: How; wrong?: string; ground?: boolean; calm?: boolean; car?: number; deadReal?: boolean; prep?: number; gate?: boolean; cp?: boolean; dropped?: boolean; landed?: boolean; fell?: boolean; poured?: number; rung?: number; /** the hearth's smoke is shut out of the kitchen chimney */ damper?: boolean; bellT?: number; saw?: string[]; ran?: Record<string, V3>; victims?: Record<string, How>; dogAt?: V3; at?: Record<string, [x: number, y: number, z: number, yaw: number, door?: string, side?: number]>; dogCalm?: number; bolt?: boolean };
   const L = g.level, ph3 = (x: V3) => new THREE.Vector3(...x), X = g.skill.expert;
   if (!g.restoring) { v.off = X ? rng.pick([40, 190, 260, 110]) : 40; v.tells = X ? rng.shuffle([...TELLS]).slice(0, 2) : [...TELLS]; v.diary = X ? rng.int(0, 2) : 0; v.years = X ? rng.shuffle(['1937', '1945', '1949', '1953', '1961', '1966', '1970', '1975']) : ['1949', '1953', '1937', '1966', '1970', '1945', '1961', '1975']; }
   const tells = v.tells!, live = (t: string) => tells.includes(t), ph = () => (g.time + v.off!) % T;
@@ -55,6 +56,17 @@ export function start(g: Game): void {
   // ---- set pieces that move
   const mesh = (fn: (b: MeshBuilder) => void, at: V3, light?: V3) => { const b = new MeshBuilder(); fn(b); const o = toDynamic(b); o.position.set(...at); L.scene.add(o); o.updateMatrixWorld(true); L.lightObj(o, ph3(light ?? at)); return o; };
   const cs = mesh((b) => chain(b, 'hull_black', [0, 0.45, 0], [0, 5.2, 0], { link: 0.17, r: 0.026 }), CHAND, [CHAND[0], CHAND[1] - 0.8, CHAND[2]]); const cl = L.dyn['chand'];
+  // the kitchen chimney still takes the smoke of the hearth. Climbing in it he coughs; the chain beside it shuts the smoke out, but then the kitchen fills, and the cook pulls it open again when she next comes to the fire
+  const pull = mesh((b) => { for (let i = 0; i < 17; i++) b.box('rust_metal', [i & 1 ? 0.004 : 0.018, 0.034, i & 1 ? 0.018 : 0.004], [0, 0.4 - i * 0.028, 0], { tess: 9 }); b.box('rust_metal', [0.014, 0.09, 0.014], [0, -0.1, 0]); b.sphere('castle_wood', [0.026, 0.045, 0.026], [0, -0.16, 0], { seg: 8, rings: 6 }); }, DAMPER);
+  let thick = v.damper ? 0 : 1, lung = 0; const inK = (p: THREE.Vector3) => Math.abs(p.x - KITCHEN[0]) < 0.5 && Math.abs(p.z - KITCHEN[1]) < 0.5 && p.y > Y0 - 0.1 && p.y < Y2 + 0.4, hearth = new THREE.Vector3(17.7, Y0 + 1.5, -9.3);
+  const setDamper = (shut: boolean) => { v.damper = shut; g.sound('chain_link', DAMPER, 0.5); }; g.interact({ id: 'damper', word: () => (v.damper ? 'let the smoke up the chimney' : 'shut the smoke out of the chimney'), pos: DAMPER, r: 0.32, once: false, noise: 2.5, use: () => setDamper(!v.damper) });
+  g.every(1 / 30, () => { const y = DAMPER[1] - (v.damper ? 0.17 : 0); pull.position.y += (y - pull.position.y) * 0.2; pull.updateMatrixWorld(true); });
+  g.every(0.3, () => {
+    thick = Math.max(0, Math.min(1, thick + (v.damper ? -0.3 / 6 : 0.3 / 4))); const p = g.player.pos, me = inK(p) && !g.player.dead; lung = Math.max(0, lung + (me ? thick * 0.3 : -0.3));
+    if (me && thick > 0.1) for (let i = 0; i < 2; i++) g.fx.puff('smoke_puff', new THREE.Vector3(KITCHEN[0] + (Math.random() - 0.5) * 0.6, p.y + 0.2 + Math.random() * 0.7, KITCHEN[1] + (Math.random() - 0.5) * 0.6), new THREE.Vector3(0, 0.9, 0), 0.3, 1.6, { op: 0.3 * thick, grow: 1.6, glow: 0.05, g: -0.02 });
+    if (lung > 3.2) { lung = 0.6; g.sound('cough', p, 0.8); g.noise(p, 7, 'odd'); }
+    if (v.damper && thick < 0.3 && p.y < 7.6 && p.x > 11 && p.x < 28 && p.z > -10.2 && p.z < 0) g.fx.puff('smoke_puff', hearth.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 0, 0)), new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.35, 0.3), 0.45, 4, { op: 0.22, grow: 2.4, glow: 0.1, g: -0.02 });
+  });
   // the balustrade section over the rocks
   const panel = mesh((b) => { for (let i = 0; i < 8; i++) b.lathe('castle_stone', [[0.06, 0], [0.05, 0.1], [0.085, 0.3], [0.04, 0.6], [0.06, 0.72]], [-0.87 + i * 0.25, 0.12, 0], { seg: 6 }); b.box('castle_stone', [2.0, 0.12, 0.24], [0, 0.06, 0]); b.box('castle_stone', [2.02, 0.13, 0.28], [0, 0.9, 0], { bevel: 0.03 }); b.box('snow', [2, 0.06, 0.24], [0, 0.99, 0], { bevel: 0.02 }); for (const s of [-1, 1]) b.box('rust_metal', [0.05, 0.05, 0.34], [s * 0.98, 0.8, 0]); }, [4.2, Y2, 1.95], [4.2, Y2 + 1, 1.2]);
   const pb = dynBox([1, 0.485, 0.12], 'stone', { sight: false }); pb.m.makeTranslation(4.2, Y2 + 0.485, 1.95); pb.inv.copy(pb.m).invert(); L.physics.boxes.push(pb); const tilt = () => { panel.rotation.x = 0.035; panel.updateMatrixWorld(true); };
@@ -84,7 +96,7 @@ export function start(g: Game): void {
   const steward = loop('steward', 'Marten, the steward', { outfit: 'waiter', face: 3, seed: 12, weapon: 'none' }, [
     at('stew_side', 254, 45), at('stew_rack', 45, 104, { on: () => { if (v.dosed === '1961' && (v.wine ?? 0) < 2) { v.wine = 2; } g.sound('glass_clink', steward.pos, 0.5); } }), at('stew_side', 104, 195, { on: () => { if (v.wine === 2) v.wine = 3; if (v.dosed && v.dosed !== '1961' && !v.wineT) v.wineT = g.time; } }), at('stew_rack', 195, 254, { on: () => { if (v.dosed === '1961' && (v.wine ?? 0) < 2) v.wine = 2; g.sound('glass_clink', steward.pos, 0.5); } }),
   ], { armed: false, civilian: true, start: v.off! < 45 || v.off! > 254 ? 0 : v.off! < 104 ? 1 : v.off! < 195 ? 2 : 3 }); (steward.d.route[0] as Stop).on = steward.d.route[2].on;
-  loop('cook', 'Frau Zanner', { outfit: 'hostage_f', face: 4, seed: 33, weapon: 'none' }, [s('cook_range', 16, { pose: 'operate' }), s('cook_table', 14, { pose: 'operate' }), s('cook_hearth', 9, { pose: 'warm_hands' }), s('cook_table', 10, { pose: 'operate' })], { armed: false, civilian: true, sight: 0.75, hearing: 0.7 });
+  loop('cook', 'Frau Zanner', { outfit: 'hostage_f', face: 4, seed: 33, weapon: 'none' }, [s('cook_range', 16, { pose: 'operate' }), s('cook_table', 14, { pose: 'operate' }), s('cook_hearth', 9, { pose: 'warm_hands', on: () => { if (v.damper) g.after(2.5, () => { if (v.damper) setDamper(false); }); } }), s('cook_table', 10, { pose: 'operate' })], { armed: false, civilian: true, sight: 0.75, hearing: 0.7 });
   const valet = loop('valet', 'Tobias, the valet', { outfit: 'suit_grey', face: 2, seed: 8, weapon: 'none' }, [at('valet_robe', 288, 108), at('valet_lib', 108, 150, { pose: 'operate' }), at('valet_room', 150, 236, { pose: 'read' }), at('bedside', 236, 262, { pose: 'operate' }), at('valet_robe', 262, 288)], { armed: false, civilian: true, sight: 0.8 }); { const p = v.off!; valet.stop = p < 108 || p > 288 ? 0 : p < 150 ? 1 : p < 236 ? 2 : p < 262 ? 3 : 4; put(g, valet); }
   const guests: [string, string, NpcDef['look'], number, 1 | -1][] = [['ilse', 'Baroness Ilse', { outfit: 'guest_f', seed: 5, weapon: 'none' }, 14.6, -1], ['korda', 'Mr Korda', { outfit: 'guest_m', seed: 6, weapon: 'none' }, 15.7, 1], ['anselm', 'Father Anselm', { outfit: 'priest', seed: 7, weapon: 'none' }, 16.8, -1], ['reuss', 'General Reuss', { outfit: 'officer', seed: 9, weapon: 'none' }, 17.9, 1]];
   for (const [id, name, look, x, sd] of guests) g.npc({ id, name, look, armed: false, civilian: true, sight: 0.55, hearing: 0.5, route: [{ p: [x, Y1, -5.6 + sd * 0.95], pose: 'eat', yaw: sd > 0 ? 0 : 180, wait: 9 }] });
@@ -126,10 +138,28 @@ export function start(g: Game): void {
     else if (n === dbl && !v.deadReal) { v.wrong = how; g.after(2.5, () => g.note('Wrong man. Under the mask, somebody I have never seen.')); g.after(7, () => goGround('King Aurel heard that his double was dead and went below.')); }
   };
   g.on('kill', (x) => { const n = x as Npc; if (n === real || n === dbl) died(n); if (n.d.civilian && n !== real && n !== dbl) v.calm = false; });
+  /** The captain and Kessel follow him down, but not at once: they are pulled out of the search upstairs, and he sits alone behind his door for half a minute. Whoever is down there hears them on the stairs first. */
+  const escort = () => {
+    const t0 = g.time, sent = new Set<string>(), men = [['rausch', 20, [3.2, Y0, -25.6], [5.4, Y0, -28.2], 180], ['kessel', 27, [6.0, Y0, -19.4], [5.0, Y0, -17.8], -170]] as [string, number, V3, V3, number][];
+    const d = g.door('crypt'), it = g.every(0.36, () => {
+      if (v.deadReal || g.done) { it.dead = true; return; } const t = g.time - t0, p = g.player.pos;
+      // who runs out to help upstairs pulls the door shut behind him, unless the bolt has been worked back
+      if (d.locked && d.target > 0.5 && real.pos.y < 5 && real.pos.z < -18 && !g.npcs.some((n) => n.alive && n.pos.distanceTo(d.center) < 2)) g.closeDoor(d, real);
+      for (const [id, wait, a, b, yaw] of men) {
+        const n = guard(id); if (!n.alive) continue;
+        const down = n.pos.y < 5 && n.pos.z < -16.5, free = n.mode === 'routine' || n.mode === 'search' || n.mode === 'alert' && !n.seesPlayer && g.time - n.lastSeenT > 6 && t > wait + 8;
+        // shouts upstairs catch them again and again: the order holds until they are below
+        if (t > wait && !down && free && !(sent.has(id) && n.mode === 'routine')) { sent.add(id); n.d.route = [{ p: a, wait: 12, yaw: 180, run: true }, { p: b, wait: 9, yaw }]; n.stop = 0; n.resume(); n.wary = 1; }
+        if (n.state.speed > 1 && n.pos.x < 5 && n.pos.z > -15 && n.pos.y < Y1 + 2 && p.y < 7 && p.z < -16.5) g.sound('step_stone', n.pos, 1, { ref: 5, occlude: false, rate: 0.85 });
+      }
+    });
+  };
+  /** The iron door of the crypt has a bolt on its inner side. */
+  const bolted = (on: boolean) => { g.door('crypt').locked = on; };
   /** The house wakes: he runs for the crypt with two men at his back, and the iron door shuts. */
   const goGround = (why: string) => {
     if (v.ground || v.deadReal || !real.alive || g.over) return; v.ground = true; g.objective('kill', 'Aurel has gone to ground in the crypt, behind the iron door. Finish it there.'); if (why) g.note(why); if (why) g.note('The crypt: the iron door at the foot of the King\'s stair. Old bones were carried in some other way.');
-    real.d.route = [{ p: 'king_bolt', wait: 9999, pose: 'stand', yaw: -160 }]; real.d.speed = 3.1; real.stop = 0; real.resume(); for (const n of [guard('rausch'), guard('kessel')]) if (n.alive && n.mode !== 'alert') { n.d.route = [{ p: n.id === 'rausch' ? [3.2, Y0, -25.6] : [6.6, Y0, -19.6], wait: 12, yaw: 180, run: true }, { p: n.id === 'rausch' ? [5.4, Y0, -28.2] : [5.0, Y0, -17.8], wait: 9, yaw: n.id === 'rausch' ? 180 : -170 }]; n.stop = 0; n.resume(); n.wary = 1; }
+    real.d.route = [{ p: 'king_bolt', wait: 9999, pose: 'stand', yaw: -160, on: () => { g.closeDoor(g.door('crypt'), real); bolted(true); g.sound('door_locked', g.door('crypt').center, 0.9); } }]; real.d.speed = 3.1; real.stop = 0; real.resume(); escort();
     for (const n of g.npcs) if (n.hostile && n.alive) n.wary = 1; if (dbl.alive) { dbl.d.route = [{ p: 'bedside', wait: 9999, pose: 'cower' }]; dbl.stop = 0; dbl.resume(); }
     g.siren('alarm_bell', [18, 20, -12], 0.8, 30, { ref: 12, occlude: false });
   };
@@ -140,7 +170,7 @@ export function start(g: Game): void {
   // frightened people run to the guard room; if they get there about you, the house knows
   // who ran from the accident itself has only an accident to tell; who ran from a stranger fetches the guards
   const saw = (v.saw ??= []), ran = (v.ran ??= {}); g.on('panic', (x) => { const n = x as Npc; if (n !== real && n !== dbl) ran[n.id] = n.poi.toArray() as V3; if (n.sus >= 0.99 && !saw.includes(n.id)) saw.push(n.id); });
-  g.on('fled', (x) => { const n = x as Npc; if (v.accident && v.calm && !saw.includes(n.id)) return; if (!g.alarmed) g.alarm(`${n.d.name} ran to the guards.`, n.poi); });
+  g.on('fled', (x) => { const n = x as Npc; if (v.accident && v.calm && !saw.includes(n.id)) return; if (!g.alarmed) g.alarm(because(n, 'ran to the guards'), n.poi); });
 
   // ---- 1. the chandelier: draw the pawl on the winch, then a bullet in the chain
   const first = () => { v.prep = (v.prep ?? 0) + 1; if (!v.cp) { v.cp = true; g.after(1.2, () => g.saveCheckpoint()); } };
@@ -170,7 +200,7 @@ export function start(g: Game): void {
   const fall = (n: Npc) => { if (n.dead || n.mode === 'held') return; n.mode = 'held'; accident(n, 'balcony'); g.say(n, 'guard_notice', 0.9); let t = 0, vy = 0; const ground = Math.max(land(4.2, 3.0), 2.3), z0 = n.pos.z; pb.on = false; const tm = g.every(1 / 60, () => {
     t += 1 / 60; n.prev.copy(n.pos); if (t < 0.45) { n.yaw += 0.09; return; } if (t > 0.45 && t < 0.48) g.sound('metal_groan', n.pos, 0.9); const u = Math.min(1, (t - 0.45) / 0.5); n.pos.z = z0 + u * 1.55; panel.rotation.x = 0.035 + u * 1.2; if (u >= 0.55) { vy += 11 / 60; n.pos.y -= vy / 60; panel.position.y = Math.min(panel.position.y, n.pos.y - 0.6); panel.position.z = 2.3 + u; } panel.updateMatrixWorld(true); n.state.speed = 3; n.state.alert = 1;
     if (n.pos.y <= ground) { tm.dead = true; v.fell = true; n.pos.y = ground; n.prev.copy(n.pos); panel.position.set(4.6, ground + 0.1, 3.9); panel.updateMatrixWorld(true); n.die('fall', 0); g.sound('land_hard', n.pos, 1, { ref: 4 }); g.noise(n.pos.clone().setY(ground + 0.5), 14, 'odd', n); } }); };
-  for (const n of [real, dbl]) { const hear = n.hear.bind(n); n.hear = (p, d, r, kind) => { if (v.pins && pb.on && (atStop(n, 'balcony')) && kind !== 'shot') { g.after(0.25, () => fall(n)); return; } hear(p, d, r, kind); }; }
+  for (const n of [real, dbl]) { const hear = n.hear.bind(n); n.hear = (p, d, r, kind, from) => { if (v.pins && pb.on && (atStop(n, 'balcony')) && kind !== 'shot') { g.after(0.25, () => fall(n)); return; } hear(p, d, r, kind, from); }; }
 
   // ---- 4. the confessional
   mesh((b) => { b.box('brass', [0.02, 0.12, 0.08], [0, 0, 0], { bevel: 0.006 }); b.box('bone_china', [0.03, 0.04, 0.018], [-0.012, 0.01, 0]); }, [6.94, Y1 + 1.45, -25.95], [6.6, Y1 + 1.5, -25.95]);
@@ -196,7 +226,8 @@ export function start(g: Game): void {
     if (v.dosed) return 'The steward fetches the bottle himself. Keep out of sight, or be on your way out, until the king has drunk.';
     if (v.lamp) return g.player.pos.distanceTo(ph3([7.4, Y1, -25.4])) < 0.9 ? 'Stay in here. After the single stroke of the bell the king prays, and then he kneels on the other side of this grille. Then hold {use} on the grille.' : 'The lamp is lit. Now sit in the priest\'s part of the confessional, behind the curtain, and wait for the king.';
     if (out) return 'Over the ice to the rocks at the left end of the castle. Mist comes out of the wall there: that is the drain. Open its grate and crawl in.';
-    if (p.x < 0 && p.z > -7 && p.z < -4) return p.y < Y1 - 0.4 ? 'Inside the old chimney. {jump} takes you from ledge to ledge. The next grille opens into the robing room, one floor up.' : 'Through the grille into the robing room, when nobody is in there.';
+    if (p.x < 0 && p.z > -7 && p.z < -4) return p.y < Y1 - 0.4 ? 'Inside the old chimney. Climb the irons in its wall: forward goes up, back goes down. The next grille opens into the robing room, one floor up.' : 'Through the grille into the robing room, when nobody is in there.';
+    if (p.y < Y1 - 1 && p.x > 11.8 && p.x < 28 && p.z > -10 && !v.damper) return 'The kitchen. The low iron door in the corner is the foot of a chimney, and the hearth smokes into it. The chain beside it shuts the smoke out, until the cook comes back to her fire.';
     if (p.y < Y1 - 1) return 'The wine cellar. A low grille in the west wall opens into a dead chimney. It leads up to the king\'s robing room.';
     if (p.y < Y1 + 3 && p.z < -16.4) return 'The chapel. The confessional stands by the right-hand wall, near the altar. Light the small lamp inside it: the king comes when he sees that the priest is in.';
     if (p.y < Y1 + 3) return 'To the chapel: through the north door of the robing room, across the stair lobby, and through the next door.';
@@ -213,7 +244,12 @@ export function start(g: Game): void {
     const o = holdStill(mesh((b) => { b.tube('brass', [[0, 0, 0], [0, -0.13, 0]], 0.007, { seg: 4 }); b.tube('brass', Array.from({ length: 9 }, (_, i) => [Math.cos(i / 4 * Math.PI) * 0.028, 0.03 + Math.sin(i / 4 * Math.PI) * 0.028, 0] as V3), 0.006, { seg: 4 }); b.box('brass', [0.035, 0.03, 0.006], [0.018, -0.115, 0]); b.box(tag, [0.045, 0.07, 0.003], [-0.045, -0.055, 0]); }, [at[0], at[1], wall + 0.036], [at[0], at[1], wall + 0.3]));
     g.interact({ id, word: 'take the key', pos: at, r: 0.35, sound: 'key_jingle', noise: 1.2, use: () => { o.visible = false; use(); g.note(text); } }); return o; };
   const k1 = key('key', [-8.6, 1.55, 12.0], 11.9, 'painted_metal_yellow', 'Key from the boathouse wall. POSTERN on the tag.', () => { v.key = true; g.door('postern').locked = false; }), k2 = key('snowkey', [31.6, Y1 + 1.5, -8.9], -9, 'painted_metal_red', 'Key to the red snowmobile in the court.', () => { v.snowKey = true; }); if (v.key) { k1.visible = false; } if (v.snowKey) k2.visible = false; if (v.key) g.door('postern').locked = false;
-  g.door('crypt').locked = true;
+  bolted(true); { const d = g.door('crypt'), at = new THREE.Vector3(d.d.w - 0.1, 1.15, 0).applyMatrix4(d.group.matrixWorld), inside = () => g.player.pos.z < d.d.pos[2], say = () => { if (inside() || v.bolt || g.player.pos.distanceTo(at) > 2.4) return; v.bolt = true; g.note('The iron door is bolted on the inside. A blade through the crack moves the bolt, slowly, and whoever is behind it hears it give. Old bones were carried in some other way.'); };
+    g.on('door', (x) => { if (x === d && d.locked) say(); });
+    const bolt = g.interact({ id: 'cryptbolt', pos: at, r: 0.5, once: false, los: true, word: () => (inside() ? 'draw the bolt' : 'work the bolt back with the knife'), hold: 7, when: () => { bolt.hold = inside() ? 0.8 : 7; return d.locked && d.target < 0.5; }, tick: say, use: () => { bolted(false); g.sound('metal_groan', at, 0.8); g.noise(at, inside() ? 3 : 10, 'odd'); } }); bolt.holdSound = 'lock_pick'; }
+  // stones that were broken out for the crawl lie under both its ends: a step up to it
+  for (const z of [-8.0, -18.6]) { mesh((b) => { b.box('castle_stone', [0.46, 0.26, 0.74], [0, 0.13, 0], { bevel: 0.03 }); b.box('castle_stone', [0.36, 0.2, 0.52], [-0.04, 0.36, 0.04], { rot: [0, 0.14, 0], bevel: 0.03 }); b.box('castle_stone', [0.2, 0.14, 0.26], [0.34, 0.07, z < -10 ? 0.3 : -0.32], { rot: [0.05, 0.6, 0], bevel: 0.02 }); }, [0.27, Y0, z], [0.6, Y0 + 0.6, z]);
+    const q = dynBox([0.2, 0.23, 0.3], 'stone', { sight: false }); q.m.makeTranslation(0.24, Y0 + 0.23, z); q.inv.copy(q.m).invert(); L.physics.boxes.push(q); }
   // the diary, in one of three places
   // lying on: his desk (top at 0.740), the guards' table below (0.820), the king's writing desk (0.771)
   const [spot, turn] = ([[[33.62, Y2 + 0.74, -8.42], 4], [[34.15, Y0 + 0.82, -4.5], 93], [[13.42, Y2 + 0.771, -13.52], -86]] as [V3, number][])[v.diary!]; { const o = openDiary(spot, turn); L.scene.add(o); L.lightObj(o, ph3([spot[0], spot[1] + 0.25, spot[2]])); }

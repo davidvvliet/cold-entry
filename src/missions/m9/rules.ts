@@ -46,8 +46,14 @@ export class Rules {
     const g = this.g, off = () => { g.level.removeDyn('exploder'); g.level.addDyn('exploder0', 'm9_exploder', [DET[0], C + 0.76, DET[2]], 0, { leads: false }, false); }; if (g.vars.leads) off();
     else g.interact({ id: 'leads', word: 'pull off the leads', pos: [DET[0], DET[1] + 0.1, DET[2] + 0.05], r: 0.36, hold: 1.3, noise: 1.2, use: () => { g.vars.leads = true; off(); g.complete('det'); g.note('The leads are off the box. He can push as long as he likes.'); this.check(); this.save('leads'); } });
     // after an alarm he goes to the box; in gas he does not dare to push
-    const wait = g.skill.easy ? 90 : g.skill.expert ? 30 : 45;
-    g.on('alarm', () => { if (g.vars.leads || this.clear) return; this.armed = g.time + wait; g.siren('alarm_siren', [27, B + 3, 20], 0.7, 40); g.note(`Maddern is going to the box. ${wait} seconds.`); const m = g.get('maddern'); if (m?.alive) m.lastSeen.set(DET[0], C, DET[2] + 0.8); });
+    const wait = g.skill.easy ? 90 : g.skill.expert ? 45 : 60; /* from the pump room, the far end of the machine deck, a robot that makes no mistake needs 36 */
+    g.on('alarm', (e) => { const why = String(e ?? '').trim(); /* what gave him away, or he learns nothing from it */ if (g.vars.leads || this.clear) { if (why) g.note(why); return; } this.armed = g.time + wait; g.siren('alarm_siren', [27, B + 3, 20], 0.7, 40); g.note(`${why ? why + ' ' : ''}Maddern is going to the box. ${wait} seconds.`); });
+    // and he really goes: unless he has the player before his eyes he runs back to the desk and stays there; with gas in the room he waits on the terrace
+    g.every(0.25, () => {
+      const m = g.get('maddern'); if (!this.armed || g.over || g.vars.leads || this.clear || !m?.alive || (m.mode !== 'alert' && m.mode !== 'search') || g.time - m.lastSeenT < 1.5) return;
+      const to = this.gas.s.c.ctrl >= 0.35 ? g.where('m_terr') : new THREE.Vector3(DET[0], C, DET[2] + 0.8), e = m as unknown as { path: unknown[]; mode: string };
+      if (m.lastSeen.distanceToSquared(to) > 0.01) e.path = []; m.lastSeen.copy(to); m.poi.copy(to); e.mode = 'alert';
+    });
     g.every(0.5, () => { if (!this.armed || g.over || g.vars.leads || g.time < this.armed) return; const m = g.get('maddern'); if (!m?.alive || this.clear) { this.armed = 0; return; } if (this.gas.at(m.pos) >= 0.35 || this.gas.s.c.ctrl >= 0.35) return; if (m.pos.distanceTo(new THREE.Vector3(DET[0], C, DET[2])) > 9) { this.armed = g.time + 4; return; } g.sound('explosion', undefined, 1); g.fail('Maddern pushed the handle.'); });
   }
   /** The men's route network: nobody walks through the chained door until the crew does, and nobody cuts the corner of the north door. */

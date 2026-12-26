@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { DT, type Game } from '../../game';
 import { G } from '../../core/psmaterial';
 import type { Npc, Stop } from '../../actors/npc';
+import { because } from '../../cause';
 import type { V3 } from '../../core/mesh';
 import { F, B, ROOF } from './house';
 import { Prep, draw, type PrepState } from './prep';
@@ -19,12 +20,12 @@ export const PAIRS: Pair[] = [
 ];
 export const ROAMERS = ['dace', 'kell', 'varney'], GUNMEN = [...PAIRS.flatMap((p) => p.men), ...ROAMERS], HOSTAGES = PAIRS.flatMap((p) => p.hostages);
 /** Seconds after a man starts to understand. */
-export const PACE = { normal: { know: 0.8, raise: 2.2, fire: 3.4, next: 2.4, puzzle: 2.4, blind: 3.2, missing: 18, order: 5, seen: 4.5, roll: 110, dark: 30, tray: 55 }, hard: { know: 0.5, raise: 1.35, fire: 2.0, next: 1.5, puzzle: 1.6, blind: 2.2, missing: 12, order: 3, seen: 1.9, roll: 90, dark: 25, tray: 45 }, expert: { know: 0.35, raise: 1.0, fire: 1.5, next: 1.2, puzzle: 1.2, blind: 1.8, missing: 8, order: 2, seen: 1.35, roll: 70, dark: 20, tray: 34 } };
+export const PACE = { normal: { know: 0.8, raise: 2.2, fire: 3.4, next: 2.4, puzzle: 2.4, blind: 3.2, missing: 18, order: 5, seen: 4.5, roll: 110, again: 40, dark: 30, tray: 55 }, hard: { know: 0.5, raise: 1.35, fire: 2.0, next: 1.5, puzzle: 1.6, blind: 2.2, missing: 12, order: 3, seen: 1.9, roll: 90, again: 28, dark: 25, tray: 45 }, expert: { know: 0.35, raise: 1.0, fire: 1.5, next: 1.2, puzzle: 1.2, blind: 1.8, missing: 8, order: 2, seen: 1.35, roll: 70, again: 15, dark: 20, tray: 34 } };
 const VOICE: Record<string, number> = { mercer: 0.9, lomax: 1.05, pike: 1.0, stroud: 0.94, crewe: 1.08, tull: 0.88, dace: 1.03, kell: 1.12, varney: 0.84 };
 type Why = 'saw' | 'body' | 'silence' | 'hurt' | 'order' | 'fight';
 interface Count { t: number; why: Why; shots: number; target: string | null; next: number; said: boolean; burst: number }
 interface State {
-  lost: number; lostNames: string[]; order: boolean; orderBy: string; dark: number; red: boolean; timer: number; set: number; wind: number; heli: number; roll: number; missing: string[]; search: { who: string; t: number; for: string } | null; cleared: string[]; saved: boolean; chandelier: boolean; mirror: boolean; free: boolean; out: number; lift: number; edge: boolean; /** seconds until Mercer misses Lomax */ late: number; /** who was sent up to the silent study */ up: string[]; /** men standing still in the blackout, and where in their rounds they were */ halt: Record<string, { stop: number; pos: V3; yaw: number }>; prep: PrepState;
+  lost: number; lostNames: string[]; order: boolean; orderBy: string; dark: number; red: boolean; timer: number; set: number; wind: number; heli: number; roll: number; missing: string[]; search: { who: string; t: number; for: string } | null; cleared: string[]; saved: boolean; chandelier: boolean; mirror: boolean; free: boolean; out: number; lift: number; edge: boolean; /** seconds until Mercer misses Lomax */ late: number; /** who was sent up to the silent study */ up: string[]; /** the study has missed one roll call */ quiet?: boolean; /** men standing still in the blackout, and where in their rounds they were */ halt: Record<string, { stop: number; pos: V3; yaw: number }>; prep: PrepState;
 }
 /** One turn of a beacon. */ const g0 = (x: number) => Math.max(0, Math.sin(x)) ** 6;
 const v = new THREE.Vector3(), w = new THREE.Vector3(), eye = new THREE.Vector3(), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -67,14 +68,14 @@ export class Siege {
     const hear = n.hear.bind(n), alert = n.goAlert.bind(n); this.raw.set(n.id, alert); const p = this.pairOf(n.id), i = n as unknown as Inner;
     // the skylight from below, at night, with the hall lit: black glass and your own reflection. In the dark you can look out of it again
     const e = n as unknown as { sight(): number }, sight = e.sight.bind(n); e.sight = () => (this.g.player.pos.y > ROOF - 0.4 && n.pos.y < ROOF - 1 && this.s.dark <= 0 && !this.s.red ? ((n.seesPlayer = false), 0) : this.blind(n) ? ((n.seesPlayer = false), 0) : sight());
-    n.hear = (at, d, r, kind) => {
-      if (n.dead || this.counts.has(n.id)) return; if (!p) { if (n.id === 'varney' && !this.varneyUp && kind !== 'shout' && kind !== 'break' && d > 1.5) return; /* asleep, beside a boiler */ hear(at, d, r, kind); return; }
-      if ((n.id === 'lomax' && this.s.search) || this.s.prep.fetch?.who === n.id) { hear(at, d, r, kind); return; }
+    n.hear = (at, d, r, kind, from) => {
+      if (n.dead || this.counts.has(n.id)) return; if (!p) { if (n.id === 'varney' && !this.varneyUp && kind !== 'shout' && kind !== 'break' && d > 1.5) return; /* asleep, beside a boiler */ hear(at, d, r, kind, from); return; }
+      if ((n.id === 'lomax' && this.s.search) || this.s.prep.fetch?.who === n.id) { hear(at, d, r, kind, from); return; }
       if (kind === 'shout') { this.s.edge = true; n.wary = 1; i.turnLook(at); return; } // shooting somewhere else: they stay with their hostages
       if (kind === 'shot') { const k = 1 - d / r; if (k <= 0) return; if (k < 0.4 || at.y < n.pos.y - 0.2) { n.wary = 1; i.turnLook(at); return; } // a dull knock through a floor is not a shot yet
         const l = this.heard.get(n.id) ?? []; l.push(this.g.time); this.heard.set(n.id, l); n.wary = 1; i.turnLook(at); this.g.after(0.3, () => this.missed(n, at)); return; }
       const m = this.mate(n.id); if (n.id === 'mercer' || (m && m.alive && m.mode !== 'routine')) { i.turnLook(at); return; } // one goes to look, the other stays
-      hear(at, d, r, kind);
+      hear(at, d, r, kind, from);
     };
     n.goAlert = (saw) => {
       if (this.s.prep.fetch?.who === n.id && !n.dead) { n.frozen = false; this.log(`${n.id} alert on his way for the tray`); this.prep.drop(n.id); alert(saw); return; } // alone in the hall he is one more roamer: he shouts, and that takes time
@@ -103,6 +104,7 @@ export class Siege {
 
   begin(n: Npc, why: Why, delay = 0) {
     if (n.dead || n.mode === 'held') return; const c = this.counts.get(n.id); if (c) { if (why === 'hurt') c.t -= 0.45; if (why === 'saw' && c.t < 0) c.t = 0; return; } if (n.mode === 'alert' && n.seesPlayer) return;
+    const m = this.mate(n.id), mn = m ? this.name(m.id) : 'his man'; n.told = why === 'fight' && !!m?.why; n.why = why === 'saw' ? `${this.name(n.id)} saw what happened to ${mn}` : why === 'body' ? `${this.name(n.id)} saw ${mn} lying dead` : why === 'silence' ? `${this.name(n.id)} got no answer from ${mn}` : why === 'hurt' ? `You wounded ${this.name(n.id)}` : why === 'order' ? this.s.orderBy : n.told ? m!.why : `${this.name(n.id)} heard shots`;
     this.puzzled.delete(n.id); this.counts.set(n.id, { t: -delay, why, shots: 0, target: null, next: this.k.fire + (this.s.dark > 0 ? 0.7 : 0), said: false, burst: 0 }); n.frozen = true; n.state.speed = 0; if (n.state.pose !== 'stand' && n.id !== 'mercer') n.state.pose = 'stand'; this.log(`${n.id} begins (${why})`);
   }
   private turn(n: Npc, p: THREE.Vector3, rate: number) { const d = wrap(Math.atan2(-(p.x - n.pos.x), -(p.z - n.pos.z)) - n.yaw), m = rate * DT, s = Math.max(-m, Math.min(m, d * 0.12)); n.yaw = wrap(n.yaw + s); n.state.turnRate = s / DT; n.state.lookYaw = Math.max(-1.1, Math.min(1.1, d)); return Math.abs(d); }
@@ -125,7 +127,7 @@ export class Siege {
   private onKill(n: Npc) {
     const g = this.g, s = this.s;
     if (HOSTAGES.includes(n.id)) {
-      g.stats.kills--; if (s.lostNames.includes(n.d.name!)) return; s.lost++; s.lostNames.push(n.d.name!); const by = this.killer ? this.name(this.killer) : 'You'; const line = by === 'You' ? `You shot ${n.d.name}.` : `${by} shot ${n.d.name}.`;
+      g.stats.kills--; if (s.lostNames.includes(n.d.name!)) return; s.lost++; s.lostNames.push(n.d.name!); const by = this.killer ? this.name(this.killer) : 'You'; const line = by === 'You' ? `You shot ${n.d.name}.` : `${by} shot ${n.d.name}. ${because(g.get(this.killer!)!)}`;
       if (by === 'You' || g.skill.expert || s.lost >= 2) g.after(0.8, () => g.fail(s.lost >= 2 ? `${line} Two hostages are dead.` : line)); else { s.edge = true; g.note(`${line} One dead. A second ends it.`); } return;
     }
     this.counts.delete(n.id); this.alarmT.delete(n.id); this.puzzled.delete(n.id); const m = this.mate(n.id); if (m && m.alive && !this.counts.has(m.id)) {
@@ -158,7 +160,7 @@ export class Siege {
   // ---- the voices on the stairs
   private rolls() {
     const g = this.g, s = this.s, m = g.get('mercer')!; if (s.order) return; const busy = this.counts.size > 0 || this.puzzled.size > 0;
-    if (!this.rollStep) { s.roll -= DT; const was = this.varneyUp; if (s.roll < 13 && !was && m.alive) { this.varneyUp = true; } if (s.roll <= 0) { s.roll = this.k.roll; if (m.dead) { this.silence(); g.after(4, () => (this.varneyUp = false)); } else if (!busy) this.rollStep = { i: 0, t: 0, asked: 0 }; } }
+    if (!this.rollStep) { s.roll -= DT; const was = this.varneyUp; if (s.roll < 13 && !was && m.alive) { this.varneyUp = true; } if (s.roll <= 0) { s.roll = this.k.roll; if (m.dead) { if (s.quiet) this.silence(); else this.unanswered(); g.after(4, () => (this.varneyUp = false)); } else if (!busy) this.rollStep = { i: 0, t: 0, asked: 0 }; } }
     else {
       const r = this.rollStep; if (m.dead || busy) { this.rollStep = null; this.varneyUp = false; return; }
       const id = ROAMERS[r.i]; if (!id) { this.rollStep = null; g.after(3, () => (this.varneyUp = false)); return; } if (s.missing.includes(id)) { r.i++; return; } const n = g.get(id)!, t0 = r.t; r.t += DT; const at = (x: number) => t0 <= x && r.t > x;
@@ -172,6 +174,12 @@ export class Siege {
     const g = this.g, s = this.s; s.missing.push(id); this.log('missing ' + id); if (s.missing.length >= 2) { this.order(`${this.name(s.missing[0])} and ${this.name(id)} did not answer. Mercer gave the order.`); return; }
     const l = g.get('lomax')!; this.prep.drop('lomax'); if (l.dead || s.cleared.includes('study')) { s.edge = true; return; }
     const beat = id === 'dace' ? ['nav_top', 'dace1', 'dace5', 'dace3', 'dace2'] : id === 'kell' ? ['kell1', 'kell5', 'kell4', 'kell3'] : ['nav_top', 'varney2', 'varney3', 'varney1']; s.search = { who: 'lomax', t: 0, for: id }; this.routes.set('lomax', { r: l.d.route, stop: 0 }); l.d.route = [...beat.map((p) => ({ p, wait: 2.6 }) as Stop), { p: 'lomax1', wait: 1, on: () => { this.log('lomax back'); s.search = null; const q = this.routes.get('lomax')!; l.d.route = q.r; l.stop = 0; } }]; l.stop = 0; const i = l as unknown as Inner; i.calmPose = false; l.state.pose = 'stand'; this.call(l, 'guard_investigate', 1.6); l.wary = 1;
+  }
+  /** No roll call from the study. Somebody shouts up the stairs for Mercer, and once more; only then does he go up. So whoever has just freed the study always has this much time, and hears how much of it is gone. */
+  private unanswered() {
+    const g = this.g, s = this.s, k = this.k.again, d = [g.get('dace')!, g.get('kell')!].find((n) => n.alive && n.mode === 'routine'); s.quiet = true; s.roll = k; this.log('no roll call from the study'); if (!d || PAIRS.every((p) => p.men.every((m) => g.get(m)!.dead))) return;
+    const shout = () => { if (d.alive && d.mode === 'routine' && !s.order && !g.over) this.call(d, 'guard_notice', 2.6); }; shout(); g.after(k / 2, shout);
+    if (g.skill.easy) g.note(`${this.name(d.id)} shouts up the stairs for Mercer. No answer. He will shout once more, and then he comes up to look: about ${k} seconds.`);
   }
   private silence() { const g = this.g, d = [g.get('dace')!, g.get('kell')!].find((n) => n.alive); if (!d || this.prep.busy(d.id) || PAIRS.every((p) => p.men.every((m) => g.get(m)!.dead))) return; this.call(d, 'guard_notice', 2); this.log(d.id + ' goes up to the study'); this.sendUp(d); if (!this.s.up.includes(d.id)) this.s.up.push(d.id); d.stop = 0; (d as unknown as Inner).calmPose = false; }
 
@@ -201,16 +209,44 @@ export class Siege {
 
   // ---- the chandelier
   dropChandelier() {
-    const g = this.g, s = this.s; if (s.chandelier || this.fall) return; const l = g.level.lamps.find((q) => q.d.id === 'chandelier')!; g.sound('hoist_release', [4.6, 7.8, 14.6], 1); g.sound('chain_snap', [4.6, 7.5, 14.6], 1); this.log('chandelier'); const o = l.onObj?.visible ? l.onObj : l.offObj; if (!o) return; this.fall = { t: 0, o, y: o.position.y };
+    const g = this.g, s = this.s; if (s.chandelier || this.fall) return; const l = g.level.lamps.find((q) => q.d.id === 'chandelier')!; g.sound('hoist_release', [4.6, 7.8, 14.6], 1); g.sound('chain_snap', [4.6, 7.5, 14.6], 1); this.log('chandelier'); const o = l.onObj?.visible ? l.onObj : l.offObj; if (!o) return; this.fall = { t: 0, o, y: o.position.y }; this.stub(1);
+    for (const n of g.npcs) if (n.alive && !n.d.passive && Math.abs(n.pos.y) < 1 && Math.hypot(n.pos.x - 4.6, n.pos.z - 14.6) < 2.2) { g.sound('guard_notice', n.head(new THREE.Vector3()), 1.3); break; } // he looks up
+  }
+  /** It swings on what is left of the chain for this long, seconds, and sheds its glass, before it comes down. */ static readonly swing = 0.45;
+  get dropping() { return !!this.fall; }
+  /** The end of the chain in the ceiling, swinging long after. */
+  private chain: { t: number; k: number } | null = null;
+  private stub(k: number) { const g = this.g; if (!g.level.dyn.chain) g.level.addDyn('chain', 'm3_chain', [4.6, 7.28, 14.6], 0, { l: 0.85 }, false); g.level.dyn.chain.visible = false; this.chain = k ? { t: 0, k } : null; if (!k) g.level.dyn.chain.visible = true; }
+  private sway() { const c = this.chain, o = this.g.level.dyn.chain; if (!c || !o || this.fall) return; o.visible = true; c.t += DT; const a = 0.85 * Math.exp(-c.t / 7); o.rotation.set(Math.sin(c.t * 2.3 + 0.6) * a * 0.35, 0, Math.sin(c.t * 3.1) * a); if (a < 0.01) { o.rotation.set(0, 0, 0); this.chain = null; } o.updateMatrixWorld(true); }
+  /** Seen from the gallery the floor is behind the rail: what tells where it struck has to come up over it. */
+  private strike(at: THREE.Vector3) {
+    const g = this.g, R = (k: number) => (Math.random() - 0.5) * 2 * k, up = (y: number) => new THREE.Vector3(at.x + R(0.9), y, at.z + R(0.9)), spark = { add: true, glow: 1, op: 1, g: 9, grow: 0 };
+    for (let i = 0; i < 20; i++) g.fx.puff('spark', up(0.6), new THREE.Vector3(R(2.6), 5 + Math.random() * 5.2, R(2.6)), 0.1, 1.1 + Math.random() * 0.7, spark);
+    for (let i = 0; i < 9; i++) g.fx.puff('smoke_puff', up(0.5), new THREE.Vector3(R(1.1), 0.9 + Math.random() * 1.7, R(1.1)), 0.5, 2.6 + Math.random() * 1.4, { op: 0.42, grow: 1.6 });
+    for (let i = 0; i < 5; i++) g.fx.puff('smoke_puff', new THREE.Vector3(at.x + R(0.5), 7.0, at.z + R(0.5)), new THREE.Vector3(R(0.3), -0.5 - Math.random(), R(0.3)), 0.25, 2.2, { op: 0.4, grow: 2, g: 0.5 }); // plaster from the rose
+    for (let k = 1; k <= 16; k++) g.after(0.4 + k * 0.32, () => { const q = Math.max(0, 1 - k / 17); g.fx.puff('smoke_puff', up(0.7), new THREE.Vector3(R(0.2), 0.9 + Math.random() * 0.5, R(0.2)), 0.22, 2.4, { op: 0.22 + 0.2 * q, grow: 2.2 }); if (k < 5) for (let i = 0; i < 2; i++) g.fx.puff('spark', up(0.6), new THREE.Vector3(R(1), 1.5 + Math.random() * 2.5, R(1)), 0.03, 0.6, spark); });
+    g.after(0.22, () => g.sound('spark_burst', at, 0.8)); g.after(1.1, () => g.sound('glass_clink', at, 0.8)); g.after(1.9, () => g.sound('glass_clink', at, 0.5)); const q = g as unknown as { shake: number }; if (g.player.pos.distanceTo(at) < 14) q.shake = Math.max(q.shake, 0.55);
   }
   private falling() {
-    const f = this.fall; if (!f) return; const g = this.g; f.t += DT; const d = 0.5 * 9.8 * Math.max(0, f.t - 0.12) ** 2; f.o.position.y = f.y - d; f.o.rotation.z = Math.min(0.35, f.t * 0.4); f.o.updateMatrixWorld(true); if (d < 4.7) return;
-    this.fall = null; this.s.chandelier = true; const at = new THREE.Vector3(4.6, 0.4, 14.6); g.sound('chandelier_crash', at, 1.6); g.noise(at, 26, 'break'); this.wreck();
-    for (const n of g.npcs) if (n.alive && Math.abs(n.pos.y) < 1 && Math.hypot(n.pos.x - at.x, n.pos.z - at.z) < 1.55) { n.die('fall', 0); g.emit('takedown', n); }
+    const f = this.fall; if (!f) return; const g = this.g; const was = f.t; f.t += DT; const W = Siege.swing, h = Math.min(f.t, W), d = 0.5 * 9.8 * Math.max(0, f.t - W) ** 2; f.o.position.y = f.y - d; f.o.rotation.z = Math.sin(h * 11) * 0.13 + Math.max(0, f.t - W) * 0.3; f.o.rotation.x = Math.sin(h * 8) * 0.06;
+    if (f.t < W + 0.3 && Math.floor(f.t / 0.05) !== Math.floor(was / 0.05)) g.fx.puff('raindrop', new THREE.Vector3(4.6 + (Math.random() - 0.5) * 1.4, f.o.position.y - 1.7 - Math.random() * 0.4, 14.6 + (Math.random() - 0.5) * 1.4), new THREE.Vector3((Math.random() - 0.5) * 0.8, 0, (Math.random() - 0.5) * 0.8), 0.035, 1, { add: true, glow: 1, op: 1, g: 9.8, grow: 0 }); // its glass comes first
+    f.o.updateMatrixWorld(true); if (d < 4.7) return;
+    this.fall = null; this.s.chandelier = true; const at = new THREE.Vector3(4.6, 0.4, 14.6); g.sound('chandelier_crash', at, 1.6); g.noise(at, 26, 'break'); this.wreck(true); this.strike(at); this.arc = { t: 0 };
+    for (const n of g.npcs) if (n.alive && Math.abs(n.pos.y) < 1 && Math.hypot(n.pos.x - at.x, n.pos.z - at.z) < 1.55) { if (!n.d.passive) g.sound('guard_death', n.pos, 1.4); g.sound('body_fall', n.pos, 1); n.die('fall', 0); g.emit('takedown', n); }
     if (Math.hypot(g.player.pos.x - at.x, g.player.pos.z - at.z) < 1.4 && g.player.pos.y < 2) { g.player.dead = true; g.fail('The chandelier fell on you.'); }
-    const c = g.get('crewe')!, t = g.get('tull')!; for (const n of [c, t]) if (n.alive) { this.counts.delete(n.id); this.puzzled.delete(n.id); if (c.dead !== t.dead) { this.begin(n, 'saw', 2.2); } else n.investigate(at, 'hear', true); }
+    this.startle(at); const c = g.get('crewe')!, t = g.get('tull')!; for (const n of [c, t]) if (n.alive) { this.counts.delete(n.id); this.puzzled.delete(n.id); if (c.dead !== t.dead) { this.begin(n, 'saw', 2.2); } else n.investigate(at, 'hear', true); }
   }
-  private wreck() { const g = this.g, l = g.level.lamps.find((q) => q.d.id === 'chandelier')!; g.level.setLight('chandelier', false, true); l.broken = true; if (l.onObj) l.onObj.visible = false; if (l.offObj) l.offObj.visible = false; if (!g.level.dyn.wreck) g.level.addDyn('wreck', 'm3_wreck', [4.6, 0, 14.6], 20); for (const i of g.interacts) if (i.id === 'winch') i.done = true; }
+  /** The hostages in that room: a cry, heads round to it. */
+  private startle(at: THREE.Vector3) {
+    const g = this.g, L = PAIRS[1].hostages.map((h) => g.get(h)!).filter((o) => o.alive); if (!L.length) return; g.after(0.25, () => g.sound('crowd_gasp', L[0].pos, 1.1)); g.after(1.4, () => g.sound('hostage_whimper', L[L.length - 1].pos, 1));
+    L.forEach((o, i) => g.after(0.15 + i * 0.09, () => { if (o.alive && !this.s.free) (o as unknown as Inner).turnLook(at); }));
+  }
+  /** The torn cable arcs over the wreck for two seconds; then a few of its bulbs go on glowing, and show who lies under it and who gets up. For the eye only: nobody is seen better by it. */
+  private arc: { t: number } | null = null; private glow() {
+    const a = this.arc, g = this.g; if (!a) return; a.t += DT; const s = this.s, lit = s.dark <= 0 && !s.red, t = a.t, burst = t < 0.16 ? 1 : t < 2.2 && Math.sin(t * 61) + Math.sin(t * 23.7) > 0.5 ? 1 - t / 2.6 : 0, k = 1.9 + 0.15 * Math.sin(t * 9) * Math.sin(t * 31);
+    g.still = lit ? { pos: [4.6, 1.5, 14.6], col: [k + burst * 5, k * 0.66 + burst * 4.6, k * 0.34 + burst * 4.4], range: burst ? 12 : 9 } : null;
+  }
+  private wreck(live = false) { const g = this.g, l = g.level.lamps.find((q) => q.d.id === 'chandelier')!; if (!live) { g.level.setLight('chandelier', false, true); this.stub(0); this.arc = { t: 9 }; } else for (const [t, on] of [[0.07, false], [0.13, true], [0.21, false]] as const) g.after(t, () => { l.broken = false; g.level.setLight('chandelier', on, true); l.broken = true; if (l.onObj) l.onObj.visible = false; if (l.offObj) l.offObj.visible = false; }); /* its last sparks, a moment after it struck */ l.broken = true; if (l.onObj) l.onObj.visible = false; if (l.offObj) l.offObj.visible = false; if (!g.level.dyn.wreck) g.level.addDyn('wreck', 'm3_wreck', [4.6, 0, 14.6], 20); for (const i of g.interacts) if (i.id === 'winch') i.done = true; }
 
   // ---- the mirror
   /** Called on every shot of the player's: did the bullet cross the glass? */
@@ -219,19 +255,26 @@ export class Siege {
 
   // ---- the end
   private allDown() { const g = this.g; this.s.free = true; this.s.timer = 0; this.tickSnd?.stop(); this.log('all down'); g.objective('out', 'Lead them out by the front door.', { hidden: false }); this.gather(); }
-  gather() { const g = this.g; let i = 0; for (const h of HOSTAGES) { const o = g.get(h)!; if (!o.alive) continue; const k = i++; const p: V3 = [14.2 + (k % 4) * 0.8, 0, 19.0 + ((k / 4) | 0) * 0.75]; g.after(2.5 + k * 0.9, () => { o.d.route = [{ p, wait: 999, yaw: 180 }]; o.stop = 0; (o as unknown as Inner).calmPose = false; o.state.pose = 'stand'; }); } }
+  /** Heads come up, one gets to her feet too early and is pulled down again, the constable gives the word; then they come out to the hall, the nearest first, where the player has to pass them. */
+  gather() {
+    const g = this.g, L = HOSTAGES.map((h) => g.get(h)!).filter((o) => o.alive), sit = (o: Npc, pose: 'kneel' | 'cower' | 'stand' | 'sit') => { if (!o.alive || this.s.out) return; o.d.route = [{ p: o.pos.toArray() as V3, wait: 999, pose, yaw: o.yaw * 57.3 }]; o.stop = 0; o.state.pose = pose; }, look = (o: Npc) => (o as unknown as Inner).turnLook(g.player.pos);
+    const near = [...L].sort((a, b) => this.toDoor(a) - this.toDoor(b)), here = g.player.pos, room = [...L].sort((a, b) => a.pos.distanceTo(here) - b.pos.distanceTo(here)).slice(0, 6), hasty = room.find((o) => o.id === 'hb5') ?? room[1], calm = room.find((o) => o.id === 'hb3') ?? room[0];
+    if (!g.restoring && !g.skill.expert) { if (room[0]) g.after(0.7, () => g.sound('hostage_whimper', room[0].pos, 1.2)); room.forEach((o, i) => g.after(1.3 + i * 0.17, () => { if (o !== hasty) sit(o, 'kneel'); look(o); })); if (hasty && hasty !== calm) { g.after(1.5, () => sit(hasty, 'stand')); g.after(2.5, () => { sit(hasty, 'cower'); g.sound('cloth', hasty.pos, 1); g.sound('crowd_gasp', hasty.pos, 0.5); }); } if (calm) g.after(3.1, () => { sit(calm, 'stand'); look(calm); }); }
+    near.forEach((o, k) => { const p: V3 = [13.9 + (k % 2) * 3.2 + (k % 4 > 1 ? 0.35 : 0) * (k % 2 ? 1 : -1), 0, 19.6 - ((k / 2) | 0) * 0.8]; g.after((g.restoring ? 0.5 : 3.4) + k * 0.45, () => { if (!o.alive || this.s.out) return; o.d.route = [{ p, wait: 999, yaw: k % 2 ? 90 : -90, run: true }]; o.stop = 0; (o as unknown as Inner).calmPose = false; o.state.pose = 'stand'; }); }); // to both sides: the middle stays free
+  }
+  private toDoor(o: Npc) { return Math.hypot(o.pos.x - 15.4, o.pos.z - 21) + Math.abs(o.pos.y) * 2; }
   openFront() {
     const g = this.g; if (this.s.out) return; this.s.out = 1; for (const id of ['front_a', 'front_b']) { const d = g.door(id); d.locked = false; g.openDoor(d, true); } g.level.setLight('white', true); g.sound('door_heavy_wood_open', [15.5, 1.2, 21.8], 1); g.sound('police_crowd_far', [15.5, 2, 30], 1.4); g.complete('out'); let i = 0;
-    for (const h of HOSTAGES) { const o = g.get(h)!; if (!o.alive) continue; const k = i++; g.after(1 + k * 0.7, () => { o.d.route = [{ p: [15.1 + (k % 2) * 0.8, 0, 21.2] as V3 }, { p: [13.5 + k * 0.5, -0.06, 24.2] as V3, wait: 999, yaw: 180 }]; o.d.loop = false; o.stop = 0; (o as unknown as Inner).calmPose = false; o.state.pose = 'stand'; }); }
+    /* who stands nearest goes first: those are the ones he sees go past him into the light */ for (const o of HOSTAGES.map((h) => g.get(h)!).filter((q) => q.alive).sort((x, y) => this.toDoor(x) - this.toDoor(y))) { const k = i++; g.after(0.8 + k * 0.5, () => { o.d.route = [{ p: [15.1 + (k % 2) * 0.8, 0, 21.2] as V3 }, { p: [13.5 + k * 0.5, -0.06, 24.2] as V3, wait: 999, yaw: 180 }]; o.d.loop = false; o.stop = 0; (o as unknown as Inner).calmPose = false; o.state.pose = 'stand'; }); }
     g.after(8, () => g.win(this.s.lost ? `Ten came out. ${this.s.lostNames[0]} did not.` : 'Eleven went in. Eleven came out.'));
   }
 
   private step() {
-    const g = this.g, s = this.s; this.n++; if (g.over && !g.over.won) { G.uFlash.value.setRGB(0, 0, 0); return; } this.lights(); this.prep.step(); this.heli(); this.falling(); this.lifts(); if (g.over) return;
+    const g = this.g, s = this.s; this.n++; if (g.over && !g.over.won) { G.uFlash.value.setRGB(0, 0, 0); return; } this.lights(); this.prep.step(); this.heli(); this.falling(); this.sway(); this.glow(); this.lifts(); if (g.over) return;
     for (const [id, c] of [...this.counts]) this.count(g.get(id)!, c); this.pairs(); if (!s.free) this.rolls(); if (s.search && g.get(s.search.who)!.alive) { s.search.t += DT; }
     if (s.search && (g.get(s.search.who)!.dead || s.search.t > 75)) { const q = s.search; s.search = null; if (g.get(q.who)!.alive) { const n = g.get(q.who)!; const r = this.routes.get('lomax'); if (r) { n.d.route = r.r; n.stop = 0; } } else s.late = 60 - Math.min(40, q.t); }
     if (s.late > 0 && (s.late -= DT) <= 0 && g.get('mercer')!.alive) this.order('Lomax went to look and did not come back. Mercer gave the order.');
-    for (const [id, t] of this.alarmT) { const n = g.get(id)!; if (n.dead) { this.alarmT.delete(id); continue; } if (n.mode !== 'alert') { continue; } this.alarmT.set(id, t + DT); if (t + DT > this.k.seen) this.order(n.bodyReason ?? `${n.d.name} saw you and shouted up the stairs.`); }
+    for (const [id, t] of this.alarmT) { const n = g.get(id)!; if (n.dead) { this.alarmT.delete(id); continue; } if (n.mode !== 'alert') { continue; } this.alarmT.set(id, t + DT); if (t + DT > this.k.seen) this.order(because(n, 'shouted up the stairs')); }
     if (!this.prep.line) this.telexT -= DT; if (this.telexT <= 0) { this.telexT = 46; if (g.get('pike')!.alive && s.dark <= 0 && !s.red) { g.sound('telex', [24, 0.9, 20.9], 1.2); g.after(6, () => g.sound('telex', [24, 0.9, 20.9], 1)); g.after(2.2, () => (this.telexCall = true)); g.after(4, () => (this.telexCall = false)); } }
   }
 

@@ -2,10 +2,15 @@
 import { actionOf, loadKeys, ownKeys, type Action } from './keys';
 export type { Action };
 /** Outside full screen a page cannot keep Ctrl+W on Windows and Linux: crouching forward would close the tab. */
-const MAC = /Mac|iP(hone|ad)/.test(navigator.platform);
-export const settings = { full: !MAC, /** in the units of Counter-Strike: 0.022 degrees for each count of the mouse, times this */ sens: 1.75, unit: 'cs', invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, music: 1, fov: 72, brightness: 1, picture: 'classic' as 'classic' | 'real', quality: 'high' as 'high' | 'medium' | 'low', dot: true, toggleAds: false, toggleCrouch: true, bob: 1, level: 'hard' as 'normal' | 'hard' | 'expert' };
-try { const o = JSON.parse(localStorage.getItem('ce.settings') ?? '{}'); loadKeys(o.keys); delete o.keys; if (o.unit !== 'cs') delete o.sens; /* kept from before the change of units */ Object.assign(settings, o); } catch { /* fresh */ }
+export const MAC = /Mac|iP(hone|ad)/.test(navigator.platform);
+export const settings = { full: !MAC, /** in the units of Counter-Strike: 0.022 degrees for each count of the mouse, times this */ sens: 1.75, unit: 'cs', invert: false, look: 'ps2' as 'ps1' | 'ps2' | 'crisp', volume: 0.9, music: 1, fov: 72, brightness: 1, picture: 'classic' as 'classic' | 'real', quality: 'high' as 'high' | 'medium' | 'low', /** the step above high; kept beside `quality`, so that settings of either age work in games of either age */ ultra: 'auto' as 'auto' | 'on' | 'off', dot: true, toggleAds: false, toggleCrouch: true, bob: 1, level: 'hard' as 'normal' | 'hard' | 'expert' };
+try { const o = JSON.parse(localStorage.getItem('ce.settings') ?? '{}'); loadKeys(o.keys); delete o.keys; if (o.unit !== 'cs') delete o.sens; /* kept from before the change of units */ Object.assign(settings, o); if ((settings.quality as string) === 'ultra') { settings.quality = 'high'; settings.ultra = 'on'; } } catch { /* fresh */ }
 export const saveSettings = () => { try { localStorage.setItem('ce.settings', JSON.stringify({ ...settings, keys: ownKeys() })); } catch { /* private mode */ } };
+
+/** What to draw the realistic picture in. A Mac never takes ultra by itself. */
+export const wish = () => settings.quality !== 'high' || settings.ultra === 'off' ? settings.quality : settings.ultra === 'on' ? 'ultra' as const : MAC ? 'high' as const : 'auto' as const;
+/** The next step in the settings page: (auto,) ultra, high, medium, low. */
+export const nextStep = () => { const l = MAC ? ['high', 'medium', 'low', 'ultra'] : ['auto', 'ultra', 'high', 'medium', 'low'], to = l[(l.indexOf(wish()) + 1) % l.length]; settings.quality = to === 'medium' || to === 'low' ? to : 'high'; settings.ultra = to === 'ultra' ? 'on' : to === 'high' && !MAC ? 'off' : 'auto'; };
 
 export class Input {
   held = new Set<Action>(); private pressed = new Set<Action>(); private codes = new Set<string>();

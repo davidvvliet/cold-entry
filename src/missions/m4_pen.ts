@@ -42,7 +42,7 @@ export function start(g: Game) {
     if (!(x as Shot).own) return; // his own round, not a rifle he took
     const t = g.get('varga'); if (!t || t.dead) return; const o = g.cam.position.clone(), d = g.view.boreWorld(g.cam).dir.clone(), hp = new Map(g.npcs.map((n) => [n, n.hp])), hit = g.level.physics.ray('bullet', o, d, 140), away = t.pos.distanceTo(o);
     g.after(0.1, () => {
-      if (t.dead) return; const other = g.npcs.find((n) => n !== t && (n.dead || n.hp < hp.get(n)!) && hp.get(n)! > 0);
+      if (t.dead) { g.after(1.3, () => { if (!g.over) g.note(mc.horn ? 'He is down. The horn had the sound of it.' : 'He is down.'); }); return; } const other = g.npcs.find((n) => n !== t && (n.dead || n.hp < hp.get(n)!) && hp.get(n)! > 0);
       const what = t.hp < hp.get(t)! ? 'The round hit him in the body and the plate stopped it. It had to be the head.' : other ? `The round hit ${other.d.name}, not Varga.` : !hit ? 'The round went wide.' : hit.surface === 'ice' ? 'The round hit the cabin glass. It is 20 mm thick and it held.' : hit.t < away - 0.6 ? `The round struck ${hit.surface === 'metal' ? 'steel' : hit.surface} ${hit.t.toFixed(1)} m in front of me. He was behind it.` : 'The round went past him.';
       g.note(what + ' That was the only one. What is left is hands, and the hoist over the brow.');
     });

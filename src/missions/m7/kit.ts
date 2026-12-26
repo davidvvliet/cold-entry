@@ -27,6 +27,12 @@ export const SIGN: Record<string, [number, number, number, number]> = {}; { cons
 /** Door plate or warning sign on a wall, facing +Z, 2:1. */
 reg('m7_sign', (b, o: { k?: string; w?: number } = {}) => { const w = o.w ?? 0.36; bx(b, 'plastic_black', w + 0.012, w / 2 + 0.012, 0.008, 0, -0.006, 0.004); pic(b, 'm7_signs', w, w / 2, 0, 0, 0.0095, { uv: SIGN[o.k ?? 'STOP'], tess: 9 }); });
 
+/** Folding screen of the restaurant: four leaves in a dark frame, brown cloth below and linen above, set in a zigzag so that it stands by itself. Four guests behind it have a corner of their own. */
+reg('m7_screen', (b, o: { n?: number } = {}) => { const n = o.n ?? 4, w = 0.52, h = 1.62, t = 0.026, a = 0.42, c = Math.cos(a) * w, s = Math.sin(a) * w; for (let i = 0; i < n; i++) { const e = i % 2 ? 1 : -1; b.at([(i - (n - 1) / 2) * c, 0, 0], [0, e * a, 0], () => {
+  for (const q of [-1, 1]) bx(b, 'desk_wood_b', 0.034, h, t, q * (w / 2 - 0.017), 0, 0, { bevel: 0.004 }); for (const y of [0.09, 0.74, h - 0.045]) bx(b, 'desk_wood_b', w - 0.068, 0.045, t, 0, y, 0, { bevel: 0.004 });
+  bx(b, 'upholstery', w - 0.068, 0.605, 0.01, 0, 0.135, 0); bx(b, 'banquet_cloth', w - 0.068, h - 0.83, 0.01, 0, 0.785, 0, { tint: 0.72 }); if (i) for (const y of [0.3, 1.3]) cy(b, M.brass ?? 'galvanised_b', 0.007, 0.007, 0.07, -w / 2, y, e * t / 2, { seg: 6 }); }); }
+  col(b, c * n, h, s + 0.03, 0, 0, 0, { surface: 'fabric', bullet: false }); });
+
 /** Picture tubes. `at` in the frame of the prop; screens.ts lays the live picture over the glass. */
 export const tube = (b: MeshBuilder, w: number, h: number, d: number, m = 'plastic_cream', knobs = true) => {
   const k = knobs ? w * 0.2 : 0; bx(b, m, w, h, 0.05, 0, 0, d / 2 - 0.025, { bevel: 0.008 }); bx(b, m, w * 0.9, h * 0.9, d * 0.6, 0, h * 0.05, d / 2 - 0.05 - d * 0.3); bx(b, 'plastic_black', w * 0.5, h * 0.5, d * 0.34, 0, h * 0.25, -d / 2 + d * 0.17);
@@ -94,7 +100,7 @@ export const VT = { w: 1.24, d: 0.78, tube: { w: 0.4, h: 0.33, d: 0.34, x: -0.3,
 reg('m7_vtr', (b) => {
   const g = 'm7_hammer', w = VT.w; bx(b, g, w, 0.1, VT.d - 0.08, 0, 0, -0.02, { tint: 0.5 }); bx(b, g, w, 0.68, VT.d - 0.06, 0, 0.1, -0.03, { bevel: 0.012 }); for (const x of [-0.31, 0.31]) { bx(b, 'painted_metal_blue', 0.58, 0.56, 0.015, x, 0.15, 0.335, { bevel: 0.006 }); bx(b, 'vent_grate_b', 0.4, 0.14, 0.006, x, 0.2, 0.344); drumZ(b, M.black, 0.016, 0.02, x + 0.22, 0.5, 0.35, { seg: 7 }); }
   for (const s of [-1, 1]) { b.quad(g, [s * w / 2, 0.78, 0.36], [s * w / 2, 0.78, -0.4], [s * w / 2, 1.42, -0.4], [s * w / 2, 0.9, 0.36]); b.quad(g, [s * w / 2, 0.78, -0.4], [s * w / 2, 0.78, 0.36], [s * w / 2, 0.9, 0.36], [s * w / 2, 1.42, -0.4]); }
-  b.quad(g, [-w / 2, 0.78, 0.36], [w / 2, 0.78, 0.36], [w / 2, 0.84, 0.36], [-w / 2, 0.84, 0.36]); bx(b, g, w, 0.64, 0.02, 0, 0.78, -0.4);
+  b.quad(g, [-w / 2, 0.78, 0.36], [w / 2, 0.78, 0.36], [w / 2, 0.84, 0.36], [-w / 2, 0.84, 0.36]); bx(b, g, w, 0.64, 0.02, 0, 0.78, -0.4); /* the lip over the doors is closed from below: he looks up at it through the floor */ b.quad(g, [-w / 2, 0.78, 0.28], [w / 2, 0.78, 0.28], [w / 2, 0.78, 0.36], [-w / 2, 0.78, 0.36], { tint: 0.6 });
   // the button strip and the deck plate above it
   b.quad('m7_vtr', [-w / 2, 0.84, 0.36], [w / 2, 0.84, 0.36], [w / 2, 0.9, 0.25], [-w / 2, 0.9, 0.25], { uv: [[0, 0], [1, 0], [1, 0.16], [0, 0.16]], tess: 1.3 }); b.quad('m7_vtr', [-w / 2, 0.9, 0.25], [w / 2, 0.9, 0.25], [w / 2, 1.2, -0.24], [-w / 2, 1.2, -0.24], { uv: [[0, 0.16], [1, 0.16], [1, 0.8], [0, 0.8]], tess: 1.3 });
   b.at([0, 0.955, 0.16], [H2 - 0.55, 0, 0], () => { cy(b, M.chrome, 0.07, 0.07, 0.05, 0, 0, 0, { seg: 14 }); for (const x of [-0.17, 0.17, -0.1, 0.1]) cy(b, M.steelS, 0.016, 0.016, 0.045, x, 0, 0.03, { seg: 8 }); });

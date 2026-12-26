@@ -21,6 +21,7 @@ export class Six {
   start() {
     const g = this.g, goal = this.r.v.goal!, first = ['pichler', 'zima', 'hron', 'sova', 'marek'], rank = (n: Npc) => (first.indexOf(n.id) + 99) % 99, up = g.npcs.filter((n) => n.alive && n.d.armed !== false && n.mode !== 'held' && !['straka', 'kord', 'lisec'].includes(n.id)).sort((a, b) => rank(a) - rank(b));
     for (const n of g.npcs) if (n.alive) { n.frozen = true; n.state.speed = n.state.strafe = 0; n.state.alert = 0; n.overridePose = null; }
+    /* they have switched on the lamp behind them */ g.level.setLight('six', true);
     /* the dead have been carried away by then */ for (const n of g.npcs) if (n.dead) g.level.scene.remove(n.model.group);
     const put = (n: Npc, x: number, y: number, z: number, yaw: number) => { n.pos.set(x, y, z); n.prev.copy(n.pos); n.yaw = n.prevYaw = yaw; n.state.lookYaw = n.state.lookPitch = 0; n.state.pose = 'stand'; };
     for (const [i, [d, s]] of ([[1.85, 0.62], [2.05, -0.66], [1.5, -1.25]] as const).entries()) { const n = up[i]; if (!n) break; const q = before(d, s); put(n, q.x, SET[1], q.z, q.yaw); n.state.lookPitch = -0.16; if (i === 2) n.state.pose = 'smoke'; this.men.push(n); }
