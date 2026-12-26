@@ -8,6 +8,7 @@ import { Gas } from './gas';
 import { freeCrew } from './people';
 import { A, B, BOAT, C, CHAIN, CHAIN2, CHARGES, D, DAMPER, DET, EXTRACT, FLARE, H, INTAKE, K, S, U, VALVE } from './plan';
 import { Ways } from './ways';
+import { Controls, type Control } from './controls';
 
 /** The rules of a running game, for its robot. */
 export const RULES = new WeakMap<Game, Rules>();
@@ -30,7 +31,8 @@ export class Rules {
   }
   /** Hand wheels and levers that move the gas. */
   private controls() {
-    const g = this.g, s = this.gas.s, at = (id: string, pos: V3, word: () => string, use: () => void, hold = 0.7, sound = 'switch') => g.interact({ id, pos, r: 0.24, once: false, hold, word, noise: 1.4, use: () => { use(); g.sound(sound, pos, 0.9); g.vars.touched = true; } });
+    const g = this.g, s = this.gas.s, stands = (id: Control) => (id === 'intake' ? s.intake === 'sea' : id === 'damper' ? s.damper === 'quarters' : !!s[id]), hung = new Controls(g, stands, () => this.ways.slide);
+    const at = (id: Control, pos: V3, word: () => string, use: () => void, hold = 0.7, sound = 'switch') => { const h = hung.use(id); g.interact({ id, pos, r: 0.24, once: false, hold, word, noise: 1.4, tick: h.tick, grip: h.grip, ball: id !== 'leak' && id !== 'flare', use: () => { use(); h.done(); g.sound(sound, pos, 0.9); g.vars.touched = true; } }); };
     at('extract', EXTRACT, () => (s.extract ? 'stop the extract fan' : 'start the extract fan'), () => { s.extract = !s.extract; }); at('intake', INTAKE, () => (s.intake === 'sea' ? 'take the air from the mud pits' : 'take the air from the sea'), () => { s.intake = s.intake === 'sea' ? 'pits' : 'sea'; });
     at('damper', DAMPER, () => (s.damper === 'quarters' ? 'turn the air to the control room' : 'turn the air to the quarters'), () => { s.damper = s.damper === 'quarters' ? 'control' : 'quarters'; }, 0.9, 'vent_creak');
     at('leak', VALVE, () => (s.leak ? 'close the degasser valve' : 'open the degasser valve'), () => { s.leak = !s.leak; if (!s.leak) g.note('The valve is shut. Nothing more comes up; what is in the rooms will thin out.'); }, 2.6, 'valve_turn');

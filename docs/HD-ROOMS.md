@@ -18,7 +18,7 @@ It reads walls, pillars, doors, windows, lamps and furniture from the level itse
 6. `PORT=52xx node tools/hd-arch/fitout-sheet.mjs mN_name sheet.png` photographs every room on one sheet. Fix the worst room first. With `--close` it stands 45 cm from a wall and from the foot of a wall in every room, which is the harder test; `--only a,b` takes only these rooms.
 7. `npx tsx tools/hd-arch/rooms-check.mts mN_name` must say "unchanged" for the light layout, 0 turned, and "in a doorway: none".
 8. What only this mission has goes into `own(k)` in the same file (below).
-9. Ducts are a step of their own, because their light is calculated once: `npx tsx tools/hd-arch/export.mts mN_name duct.json`, then `node tools/turn.mjs python3 tools/hd-arch/ducts.py duct.json`, then add the mission to `HAS` in `src/core/hd/arch.ts`.
+9. Ducts are a step of their own, because their light is calculated once: `npx tsx tools/hd-arch/export.mts mN_name duct.json`, then `node tools/turn.mjs python3 tools/hd-arch/ducts.py duct.json`, then add the mission to `HAS` in `src/core/hd/arch.ts`. Do it again whenever a duct of the mission is moved, added or left out: the game shows plain walls there otherwise, and only says so in the console. `npx tsx tools/check-ducts.ts` tells for all missions.
 
 A room name that the level does not have, or a style that does not exist, stops the realistic picture with an error that lists the right names. A mission without a table is named in the console.
 

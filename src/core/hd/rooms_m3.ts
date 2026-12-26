@@ -2,6 +2,7 @@
 import type { LevelBuilder } from '../../world/builder';
 import { matInfo, type MeshBuilder, type V2, type V3 } from '../mesh';
 import { Rng } from '../rng';
+import { architrave } from './joinery';
 import { ceilingFrame, ceilingRails, conduit, free, junction, lightSwitch, lying, mark, on, screw, walls, type Room } from './rooms';
 
 /** Rooms and their papers: set, and the metres its picture covers (tools/hd-textures/london_hd.py). */
@@ -32,9 +33,9 @@ export function gaps(b: LevelBuilder, w: ReturnType<typeof walls>[number], y: nu
 const BRASS = 'lon_brass', CREAM = 'plastic_cream', WHITE = 'enamel_white', BLACK = 'plastic_black', BROWN = 'leather_brown';
 /** Fields of lon_marks, in points of 1024 from the top left (london_hd.py, marks). */
 const F = { ring: [0, 0, 512, 512], soot: [512, 0, 256, 512], ghost: [768, 0, 256, 256], grease: [768, 256, 256, 256], rub: [0, 512, 1024, 128], worn: [0, 640, 512, 384], drip: [512, 640, 256, 384], dust: [768, 640, 256, 384] } as const;
-function stain(m: MeshBuilder, f: keyof typeof F, x: number, y: number, w: number, h: number, o: { flip?: boolean; z?: number; u?: number; turns?: number } = {}) {
+function stain(m: MeshBuilder, f: keyof typeof F, x: number, y: number, w: number, h: number, o: { flip?: boolean; z?: number; u?: number; turns?: number; /** thinner than painted */ op?: number } = {}) {
   const [a, b, c, d] = F[f], z = o.z ?? 0.0009, long = c === 1024, l = (a + 2) / 1024, r = (a + c - 2) / 1024, u0 = long ? o.u ?? 0 : o.flip ? r : l, u1 = long ? u0 + (o.turns ?? 1) : o.flip ? l : r, v0 = 1 - (b + d - 2) / 1024, v1 = 1 - (b + 2) / 1024;
-  m.quad('lon_marks#blend', [x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z], { uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] as [V2, V2, V2, V2] });
+  m.quad(o.op ? `lon_marks#blend#op${o.op}` : 'lon_marks#blend', [x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z], { uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] as [V2, V2, V2, V2] });
 }
 /** Brass plate with a toggle, as in the good rooms. */
 export function toggle(m: MeshBuilder, x: number, y: number, two = false) {
@@ -80,7 +81,22 @@ function dado(m: MeshBuilder) {
     }
   }
 }
+/** Ways without a door leaf had bare edges: an architrave on both faces. x: the two faces of the wall, z: the opening. */
+function cased(b: LevelBuilder, m: MeshBuilder, x0: number, x1: number, y: number, z0: number, z1: number, h: number, west: [string, number], east: [string, number]) {
+  // rails and skirting run up to the bare edge: they stop at the architrave now
+  for (const [x, w] of [[x0, west[1]], [x1, east[1]]]) for (const p of b.detail.parts.values()) for (let i = 0; i < p.pos.length; i += 3) { if (Math.abs(p.pos[i] - x) > 0.09 || p.pos[i + 1] < y - 0.01 || p.pos[i + 1] > y + h + w) continue; const z = p.pos[i + 2]; if (z > z0 - w && z < z0 + 0.07) p.pos[i + 2] = z0 - w + 0.004; else if (z < z1 + w && z > z1 - 0.07) p.pos[i + 2] = z1 + w - 0.004; }
+  m.at([x0 - 0.0005, y, z0], [0, -Math.PI / 2, 0], () => architrave(m, west[0], z1 - z0, h, west[1], 0.045)); m.at([x1 + 0.0005, y, z1], [0, Math.PI / 2, 0], () => architrave(m, east[0], z1 - z0, h, east[1], 0.045));
+}
+/** The well of the back stair: its balusters stood in the air between the flights. A string of painted boards carries them, a cap on it. */
+function strings(m: MeshBuilder) {
+  const P = 'painted_metal_green', x = 28.1; for (const [z0, y0, z1, y1] of [[9.1, -3.5, 6.05, -1.8], [9.2, 0, 6.05, 2.2], [6.05, -1.8, 9.15, 0], [6.05, 2.2, 9.15, 4.4]]) {
+    const L = Math.hypot(z1 - z0, y1 - y0) + 0.06, a = Math.atan2(y1 - y0, Math.abs(z1 - z0)) * (z1 < z0 ? 1 : -1); m.at([x, (y0 + y1) / 2, (z0 + z1) / 2], [a, 0, 0], () => { m.box(P, [0.075, 0.36, L], [0, -0.155, 0], { bevel: 0.004, tint: 0.85 }); m.box(P, [0.115, 0.03, L], [0, 0.038, 0], { bevel: 0.008 }); m.box(P, [0.1, 0.022, L], [0, -0.335, 0], { bevel: 0.006 }); });
+  }
+}
+/** The strongroom's ceiling was a stretched stain, like bark: old limewash, as dark as the stain was. */
+function cast(b: LevelBuilder) { for (const f of b.faces) if (f.mat === 'concrete_wall' && f.n[1] < -0.7) { const v = b.volAt([0, 1, 2].map((k) => (f.a[k] + f.c[k]) / 2 + f.n[k] * 0.06) as V3); if (v?.o.name === 'strongroom') { const k = matInfo(f.mat).size / 3; f.mat = 'lon_lime_low'; f.uv = f.uv.map((q) => [q[0] * k, q[1] * k]) as typeof f.uv; } } }
 export function embassy(b: LevelBuilder, m: MeshBuilder) {
+  cast(b); strings(m); { const W: [string, number] = ['desk_wood_b', 0.15]; cased(b, m, 27.2, 27.4, 4.4, 18.925, 19.875, 2.1, ['desk_wood_b', 0.12], ['plastic_white', 0.1]); cased(b, m, 19, 19.2, 4.4, 9.2, 10.5, 2.3, W, W); cased(b, m, 19, 20.4, 0, 11.15, 12.65, 2.4, W, ['desk_wood_b', 0.12]); }
   hang(b); ways(b); bricks(b); dado(m); const r = new Rng(1982), V = (n: string) => b.vols.find((v) => v.o.name === n)! as Room, wall = (n: string, i: 0 | 1 | 2 | 3, fn: (u: (x: number, z: number) => number, l: number) => void, floor?: number) => { const v = V(n), w = walls(floor === undefined ? v : { min: [v.min[0], floor, v.min[2]], max: v.max })[i]; on(m, w, () => fn((x, z) => w.u([x, 0, z]), w.l)); }; // walls: 0 north, 1 south, 2 west, 3 east
   dress(b, m, r, V('ballroom'), 'grand', { skirt: 0.036, sw: ['ball_a', 'dine_ball'], dirt: 0.2 }); dress(b, m, r, V('hall'), 'grand', { skirt: 0.036, sw: ['ball_a'], dirt: 0.26 });
   dress(b, m, r, V('chancery'), 'office', { sw: ['chancery', 'telex'], dado: 0.92 }); dress(b, m, r, V('telex'), 'office', { sw: ['telex'], dirt: 0.2 }); dress(b, m, r, V('visa'), 'office', { sw: ['visa'], dado: 0.86 }); dress(b, m, r, V('dining'), 'grand', { sw: ['dine_hall'] });
@@ -99,6 +115,6 @@ export function embassy(b: LevelBuilder, m: MeshBuilder) {
   wall('ballroom', 2, (u) => { stain(m, 'ghost', u(0, 10.6), 2.6, 0.94, 1.2, { z: 0.0006 }); stain(m, 'ghost', u(0, 20.2), 2.5, 0.8, 1.0, { flip: true, z: 0.0006 }); }); wall('bedroom', 2, () => stain(m, 'ghost', 2.6, 1.75, 0.8, 0.62, { z: 0.0006 }));
   loft(b, m, r);
   // water: where a pipe or the roof really is above
-  const over = (x: number, y: number, z: number, s: number, a = 0) => m.at([x, y, z], [Math.PI / 2, 0, a], () => stain(m, 'ring', 0, 0, s, s * 0.86, { z: 0.0012 }));
+  const over = (x: number, y: number, z: number, s: number, a = 0) => m.at([x, y, z], [Math.PI / 2, 0, a], () => { stain(m, 'ring', 0, 0, s, s * 0.86, { z: 0.0012, op: 0.4 }); stain(m, 'grease', s * 0.04, -s * 0.03, s * 0.95, s * 0.8, { z: 0.0008, op: 0.55 }); }); // a drawn ring alone looked like a contour map: a body of damp under it
   over(25.9, 2.8, 20.3, 1.1, 0.4); over(21.0, 2.8, 13.9, 0.8, 2.2); over(20.2, 2.8, 9.9, 1.0, 1.1); over(17.2, 2.8, 7.6, 1.3, 0.7); over(28.8, 7.0, 21.0, 0.9, 0.2); over(9.0, 7.1, 7.9, 1.1, 1.9); over(16.0, 7.1, 7.8, 1.0, 2.6); over(24.5, 7.0, 9.6, 0.9, 0.9);
 }

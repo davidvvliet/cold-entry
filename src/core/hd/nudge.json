@@ -281,6 +281,16 @@
   }
  },
  "m10": {
+  "kitchen_table_set -9.3 -3.6 -4.6": {
+   "o": {
+    "dressed": false
+   }
+  },
+  "kitchen_table_set -9.3 -3.6 -3": {
+   "o": {
+    "dressed": false
+   }
+  },
   "op_mask 7.4 3.46 22.6": [
    0.26,
    0,

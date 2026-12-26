@@ -50,7 +50,7 @@ class Duct:
     # ---- sheet
     def relief(s, rnd, kind, L, w):
         A = rnd.choice([-1, 1]) * rnd.uniform(.0035, .0055); four = [(rnd.uniform(.0006, .0017), rnd.integers(1, 4), rnd.integers(1, 3), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28)) for _ in range(4)]
-        dents = [(rnd.uniform(.12, L - .12), rnd.uniform(.12, w - .12), rnd.uniform(.022, .085), rnd.choice([-1, -1, 1])) for _ in range(rnd.integers(2, 6))] if L > .4 else []
+        dents = [(rnd.uniform(.12, L - .12), rnd.uniform(.12, w - .12), rnd.uniform(.022, .085), rnd.choice([-1, -1, 1])) for _ in range(rnd.integers(2, 6))] if min(L, w) > .4 else []
         if kind == 'floor' and L > .4: dents += [(x, w * (.33 if i % 2 else .67) + rnd.normal(0, .02), rnd.uniform(.05, .09), -1) for i, x in enumerate(np.arange(.15, L - .1, .24))]
         beads = np.arange(L / 5, L - .05, L / 5) if kind == 'ceil' and L > .8 else []
         def h(p, q):

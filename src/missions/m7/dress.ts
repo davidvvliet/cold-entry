@@ -22,6 +22,8 @@ export function dress(b: LevelBuilder) {
   // ---- archive and its cage
   for (const [x, z, w] of [[-5.98, 8.2, 90], [-5.98, 9.25, 90], [-5.98, 10.3, 90], [-3.6, 9.0, 180], [-2.6, 9.0, 180], [-3.6, 9.4, 0], [-2.6, 9.4, 0], [1.0, 9.0, 180], [2.0, 9.0, 180], [1.0, 9.4, 0], [2.0, 9.4, 0], [-2.4, 11.4, 180], [-1.4, 11.4, 180], [1.0, 11.4, 180], [2.0, 11.4, 180]] as const) p('m7_tapes', x, T, z, w);
   for (const z of [6.68]) for (const x of [6.1, 8.45]) p('m7_tapes', x, T, z, 0); for (const z of [7.4, 8.45, 9.5]) p('m7_tapes', 8.8, T, z, -90); p('desk', TAPE[0] - 0.6, T, 10.72, 180, { style: 'metal', w: 1.4 });
+  // what he turns and takes is hung in, not built in: the baked light stays as it is
+  b.dynProp('cooling', 'm7_handwheel', 2.2, T + 0.35, -11.41, 180, undefined, false); b.dynProp('crystal', 'm7_crystal', -3.44, T + 1.078, -11.0665, 180, undefined, false); b.dynProp('pin', 'm7_pin', TIMER[0] + 0.0415, TIMER[1] - 0.003, TIMER[2], 90, undefined, false);
   b.dynProp('cassette', 'm7_cassette', TAPE[0], 0.77, 10.72, 15, undefined, false);
   p('mop_bucket', 4.05, T, 7.4, 20); p('steel_shelving', 3.4, T, 7.55, 180, { w: 0.8 });
   // ---- plant

@@ -3,6 +3,7 @@
  * The bake holds next to nothing in a duct, so these surfaces bring light of their own: what comes through each grille (its spreading worked out beforehand, the bars of light worked out here), as strong as the room behind is lit in the game right now.
  * Only the picture: what guards see by is the classic light, which this reads and never writes.
  */
+import { ductsFit, type DuctLevel } from './ductfit';
 import * as THREE from 'three/webgpu';
 import type { Level } from '../../world/level';
 import { url } from '../assets';
@@ -16,7 +17,7 @@ import { common } from './wgsl';
 
 type V = [number, number, number];
 /** A grille between a room and a duct. `into` points into the duct; blades run along axis `run`, stand side by side along axis `across`, and are tilted: half a blade reaches (cos tilt · width/2) along `across` and (sin tilt · width/2) along `into`. */
-export interface Grille { id: string; pos: V; n: V; into: V; /** along the blades, across them */ size: [number, number]; key: { /** the light behind it that throws the bars */ pos: V; size: number; power: number; color: V }; blades: { run: number; across: number; pitch: number; width: number; tilt: number; thick: number }; probe: V; gain: number; seg: number; /** set every frame: how bright the room behind is, linear; 0 when dark */ light: THREE.Color; open: boolean }
+export interface Grille { id: string; pos: V; n: V; into: V; /** along the blades, across them */ size: [number, number]; key: { /** the light behind it that throws the bars */ pos: V; size: number; power: number; color: V }; blades: { run: number; across: number; pitch: number; width: number; tilt: number; thick: number; /** bars both ways instead of blades */ mesh?: number }; probe: V; gain: number; seg: number; /** set every frame: how bright the room behind is, linear; 0 when dark */ light: THREE.Color; open: boolean }
 interface Seg { lo: V; hi: V; ax: number; tiles: number[][]; four: number[]; run: boolean; joints: number[]; kinds: number[] }
 interface Piece { n: number; t: number; lo: V; hi: V; p: number; o: number; a: number; b: number; u: number; i: number }
 interface Head { v: number; mission: string; segs: Seg[]; grates: Grille[]; map: [number, number]; alb: number; open: number; parts: Piece[][]; light: number }
@@ -165,11 +166,7 @@ export class Arch {
     } catch (e) { console.warn('no realistic ducts for', mission, e); return null; }
   }
   /** Was it built for this level? Every run has to lie in a duct, and every duct of sheet metal needs its run: a file from before a change would hang old sheets into new shafts. */
-  fits(b: { volAt(p: V): { o: { space?: string } } | null | undefined; vols: { air: boolean; min: V; max: V; mats: { wall?: unknown }; o: { space?: string } }[] }): boolean {
-    const S = this.head.segs, K = [0, 1, 2], duct = (p: number[]) => b.volAt(p as V)?.o.space === 'vent';
-    return S.every((s) => duct(K.map((k) => (s.lo[k] + s.hi[k]) / 2)) && Array.from({ length: 8 }, (_, i) => duct(K.map((k) => (i >> k & 1 ? s.hi[k] - 0.06 : s.lo[k] + 0.06)))).every(Boolean))
-      && b.vols.every((v) => { if (!v.air || v.o.space !== 'vent' || !String(v.mats.wall).startsWith('vent')) return true; const c = K.map((k) => (v.min[k] + v.max[k]) / 2); return b.volAt(c as V) !== v || S.some((s) => c.every((x, k) => x > s.lo[k] - 0.02 && x < s.hi[k] + 0.02)); });
-  }
+  fits(b: DuctLevel): boolean { return ductsFit(this.head.segs, b); }
   meshes(): { at: string; mesh: THREE.Mesh; tris: number }[] {
     const B = this.blob, out: { at: string; mesh: THREE.Mesh; tris: number }[] = [];
     this.head.parts.forEach((l, part) => l.forEach((p, i) => {
@@ -224,7 +221,8 @@ function blades(g: Grille, index: number): THREE.BufferGeometry {
   const quad = (p: V[], nn: V) => { const v = pos.length / 3; for (const c of p) { pos.push(...c); nor.push(...nn); uv.push((Math.abs(nn[0]) > 0.7 ? c[1] : c[0]) / 0.5, (Math.abs(nn[1]) > 0.7 || Math.abs(nn[0]) > 0.7 ? c[2] : c[1]) / 0.5); } const e = new THREE.Vector3().subVectors(new THREE.Vector3(...p[1]), new THREE.Vector3(...p[0])).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...p[2]), new THREE.Vector3(...p[0]))); if (e.dot(new THREE.Vector3(...nn)) > 0) idx.push(v, v + 1, v + 2, v, v + 2, v + 3); else idx.push(v, v + 2, v + 1, v, v + 3, v + 2); };
   /** a bar along `dir` from the mitre, cut out as a profile */ const bar = (c: THREE.Vector3, x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3, L: number, prof: [number, number][]) => { for (let i = 0; i < prof.length; i++) { const p = prof[i], r = prof[(i + 1) % prof.length], at = (o: [number, number], s: number): V => c.clone().addScaledVector(x, s * L / 2).addScaledVector(y, o[0]).addScaledVector(z, o[1]).toArray() as V, nn = y.clone().multiplyScalar(r[1] - p[1]).addScaledVector(z, -(r[0] - p[0])).normalize(); quad([at(p, -1), at(p, 1), at(r, 1), at(r, -1)], nn.toArray() as V); } for (const s of [-1, 1]) for (let i = 1; i + 1 < prof.length; i++) { const at = (o: [number, number]): V => c.clone().addScaledVector(x, s * L / 2).addScaledVector(y, o[0]).addScaledVector(z, o[1]).toArray() as V, v = pos.length / 3; for (const o of [prof[0], prof[i], prof[i + 1]]) { pos.push(...at(o)); nor.push(...x.clone().multiplyScalar(s).toArray()); uv.push(o[0], o[1]); } idx.push(...(s > 0 ? [v, v + 1, v + 2] : [v, v + 2, v + 1])); } };
   const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Zz = new THREE.Vector3(0, 0, 1), O = new THREE.Vector3(), P = g.blades.pitch, he = h / 2 - 0.0225, along = ac.clone().multiplyScalar(Math.cos(a)).addScaledVector(into, Math.sin(a)).normalize(), thick = new THREE.Vector3().crossVectors(X, along).normalize(), t = g.blades.thick / 2, b = g.blades.width / 2;
-  for (let k = 0; (k + 0.5) * P < 2 * he; k++) bar(O.clone().addScaledVector(ac, (k + 0.5) * P - he), X, along, thick, w - 0.03, [[-b, -t], [b - 0.006, -t], [b, 0.0025], [b, 0.0045], [b - 0.007, t], [-b, t]].map(([y, z]) => [y, -z] as [number, number]).reverse());
+  if (g.blades.mesh) { const up = ac, side = X, hw = w / 2 - 0.0225, z = into, sq: [number, number][] = [[-b, -t], [b, -t], [b, t], [-b, t]]; for (let k = 0; (k + 0.5) * P < 2 * he; k++) bar(O.clone().addScaledVector(up, (k + 0.5) * P - he), side, up, z, w - 0.03, sq); for (let k = 0; (k + 0.5) * P < 2 * hw; k++) bar(O.clone().addScaledVector(side, (k + 0.5) * P - hw), up, side, z, h - 0.03, sq); }
+  else for (let k = 0; (k + 0.5) * P < 2 * he; k++) bar(O.clone().addScaledVector(ac, (k + 0.5) * P - he), X, along, thick, w - 0.03, [[-b, -t], [b - 0.006, -t], [b, 0.0025], [b, 0.0045], [b - 0.007, t], [-b, t]].map(([y, z]) => [y, -z] as [number, number]).reverse());
   const f = 0.0225, lip = 0.015; const rim: [number, number][] = [[-f, -lip], [f, -lip], [f, -lip + 0.003], [-f + 0.004, -lip + 0.003], [-f + 0.004, lip - 0.003], [f - 0.003, lip - 0.003], [f, lip - 0.001], [f - 0.002, lip], [-f, lip]]; // a folded channel, open towards the blades
   for (const s of [-1, 1]) { bar(new THREE.Vector3(0, s * h / 2, 0), X, Y.clone().multiplyScalar(-s), Zz, w + 0.045, rim); bar(new THREE.Vector3(s * w / 2, 0, 0), Y, X.clone().multiplyScalar(-s), Zz, h - 0.045, rim); }
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const z of [-1, 1]) { const c = new THREE.Vector3(sx * w / 2, sy * h / 2, z * lip), N8 = 10, ring = (r: number, e: number): V[] => Array.from({ length: N8 }, (_, i) => [c.x + Math.cos(i / N8 * 6.2832) * r, c.y + Math.sin(i / N8 * 6.2832) * r, c.z + z * e] as V), r0 = ring(0.0058, 0), r1 = ring(0.0042, 0.0022); for (let i = 0; i < N8; i++) { const j = (i + 1) % N8, d = (i + 0.5) / N8 * 6.2832; quad([r0[i], r0[j], r1[j], r1[i]], [Math.cos(d) * 0.75, Math.sin(d) * 0.75, z * 0.66]); } for (let i = 1; i + 2 < N8; i += 2) quad([r1[0], r1[i], r1[i + 1], r1[i + 2]], [0, 0, z]); }

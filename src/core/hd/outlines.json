@@ -1,5 +1,9 @@
 {
  "$about": "Where a realistic prop may differ from the classic outline by more than 5 cm, in cm per side, and why that does no harm. Everything else is drawn as in classic, and `npx tsx tools/hd-props/classic.ts sizes` fails.",
+ "dam_palm": {"x-": 60, "x+": 95, "y+": 145, "z-": 75, "z+": 75, "why": "fronds, which rise before they droop; foot, trunk and the middle of the crown are where the classic ones are"},
+ "dam_broadleaf": {"x-": 70, "x+": 75, "y-": 125, "y+": 50, "z-": 50, "z+": 80, "why": "leaves; the classic ones reach half a metre into the ground, where nobody sees them, and what stops a player is filled"},
+ "dam_altar": {"x-": 8, "x+": 8, "z-": 8, "z+": 15, "why": "dried mud heaped against its foot and two river stones; what stops a player agrees"},
+ "dam_pew": {"x-": 6, "x+": 7, "why": "the shaped ends stand out a little beyond the seat"},
  "dam_rotor": {"y+": 10, "why": "the poles are 9 cm lower than the classic wheel; nobody stands on it"},
  "dam_launch": {"z+": 14, "why": "the oak stem and its head stand out before the planks at the bow; the launch lies in the water"},
  "dam_bell": {"y-": 6, "why": "threads of weed and lime hang from its lip"},

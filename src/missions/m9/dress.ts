@@ -1,5 +1,6 @@
 /** What stands in the rooms and on the decks. */
 import { boatIn } from './lifeboat';
+import { hangControls } from './controls';
 import { rngOf } from '../../props/kit';
 import type { MeshBuilder, V3 } from '../../core/mesh'; import type { LevelBuilder } from '../../world/builder';
 import { A, B, C, CHARGES, D, DET, EXTRACT, INTAKE, K, S, U } from './plan';
@@ -42,6 +43,7 @@ export function dress(b: LevelBuilder) {
   pl('EXTRACT', EXTRACT[0] - 0.1, EXTRACT[1] + 0.28, EXTRACT[2], 90, 0.34); pl('INTAKE', INTAKE[0] - 0.1, INTAKE[1] + 0.28, INTAKE[2], 90, 0.34); pl('DAMPER', 31.49, U + 0.62, 10.42, -90, 0.3); pl('DEGASSER', 8.01, A + 1.55, 4.2, 90); pl('BLUE', 17.6, A + 1.5, 6.99, 180, 0.5);
   pl('CINEMA', 31.79, B + 1.5, 5.2, -90); pl('FILM', 31.79, B + 1.2, 5.2, -90); pl('MESS', 31.79, B + 1.5, 11.9, -90); pl('DRYING', 30.21, B + 1.5, 19.3, 90); pl('BOAT', 38.79, B + 2.2, 6.3, -90, 0.7); pl('CONTROL', 34.1, C + 1.5, 9.21, 0); pl('RADIO', 28.79, C + 1.5, 11.2, -90); pl('HARDHAT', 26.99, B + 1.5, 18.1, -90, 0.5); pl('MUSTER', 39.01, B + 1.9, 8.2, 90, 0.9); pl('DRILL', 21.01, D + 1.6, 16.4, 90, 0.8); pl('ROTATING', 15.6, D + 1.6, 20.85, 180, 0.6); pl('HELI', 39.01, B + 1.9, 12.4, 90, 0.8);
   p('m9_heater', 19.99, A, 8.9, -90);
+  hangControls(b);
   b.dynProp('dinghy', 'm9_dinghy', -8.35, 0.1, 17.6, 0, {}, false); void [CHQ, DECKB, G, GAL, GY, K, rail];
 }
 
@@ -80,11 +82,13 @@ function rooms(b: LevelBuilder) {
 
 /** What has slopped over the rim of a tank for years and dried there: a crust below the rim, and out of it runs of every length, narrow at the end. Realistic picture only. */
 function runs(d: MeshBuilder, len: number, seed: number) {
-  const dice = (i: number) => { const x = Math.sin((i + seed) * 12.9898) * 43758.5453; return x - Math.floor(x); }, H = 1.065, step = 0.018, n = Math.round(len / step);
+  const dice = (i: number) => { const x = Math.sin((i + seed) * 12.9898) * 43758.5453; return x - Math.floor(x); }, H = 1.065, step = 0.012, n = Math.round(len / step);
   for (const t of [-1, 1]) {
     const drops = Array.from({ length: Math.round(len * 4.6) }, (_, i) => { const k = i + (t > 0 ? 500 : 0), long = dice(k * 3 + 1) ** 2.6; return { u: (dice(k * 3) - 0.5) * len, w: 0.018 + 0.045 * dice(k * 3 + 2) + 0.05 * long, l: 0.05 + 0.85 * long * (0.45 + 0.55 * dice(k * 5)) }; });
     const crust = (u: number) => { const q = Math.sin(u * 1.7 + seed) + 0.7 * Math.sin(u * 4.3 + seed * 2 + t); let l = 0.035 * Math.max(0, q) + 0.012 * Math.max(0, Math.sin(u * 23 + t)); for (const e of drops) { const r = Math.abs(u - e.u) / e.w; if (r < 1) l = Math.max(l, e.l * Math.pow(1 - r * r, 0.7)); else if (r < 2.4) l = Math.max(l, 0.05 * (2.4 - r) / 1.4 * e.w / 0.06); } return Math.min(l, 0.98); };
-    for (let i = 0; i < n; i++) { const a = -len / 2 + len * i / n, b = -len / 2 + len * (i + 1) / n, la = crust(a), lb = crust(b); if (la < 0.006 && lb < 0.006) continue; const z = t * 0.031, P: [V3, V3, V3, V3] = [[a, H - la, z], [b, H - lb, z], [b, H, z], [a, H, z]], T: [[number, number], [number, number], [number, number], [number, number]] = [[a / 1.8, (H - la) / 1.8], [b / 1.8, (H - lb) / 1.8], [b / 1.8, H / 1.8], [a / 1.8, H / 1.8]];
-      if (t > 0) d.quad(MUD, ...P, { uv: T, tess: 99, tint: 0.92 }); else d.quad(MUD, P[1], P[0], P[3], P[2], { uv: [T[1], T[0], T[3], T[2]], tess: 99, tint: 0.92 }); }
+    // it thins out to nothing at the edge: a film, a skin and the crust itself, each a little shorter and with a border of its own. One flat patch with a clean border looked cut out of paper
+    const rag = (u: number, k: number) => { const q = Math.sin(u * 61 + k * 2.1 + seed) + 0.8 * Math.sin(u * 143 + k * 5 + t) + 0.6 * Math.sin(u * 317 + k * 9); return 1 + 0.045 * q; };
+    for (const [k, mat, grow] of [[0, MUD + '#blend#op0.28', 1.16], [1, MUD + '#blend#op0.45', 1.0], [2, MUD + '#blend#op0.7', 0.8]] as const) for (let i = 0; i < n; i++) { const a = -len / 2 + len * i / n, b = -len / 2 + len * (i + 1) / n, la = Math.min(0.98, crust(a) * grow * rag(a, k)), lb = Math.min(0.98, crust(b) * grow * rag(b, k)); if (la < 0.006 && lb < 0.006) continue; const z = t * (0.031 + k * 0.0008), P: [V3, V3, V3, V3] = [[a, H - la, z], [b, H - lb, z], [b, H, z], [a, H, z]], T: [[number, number], [number, number], [number, number], [number, number]] = [[a / 1.8, (H - la) / 1.8], [b / 1.8, (H - lb) / 1.8], [b / 1.8, H / 1.8], [a / 1.8, H / 1.8]];
+      if (t > 0) d.quad(mat, ...P, { uv: T, tess: 99, tint: 0.92 }); else d.quad(mat, P[1], P[0], P[3], P[2], { uv: [T[1], T[0], T[3], T[2]], tess: 99, tint: 0.92 }); }
   }
 }

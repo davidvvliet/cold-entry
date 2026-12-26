@@ -7,7 +7,7 @@ import { GOLD, SHINE } from '../../core/hd/gala';
 import { around } from '../../core/hd/joinery';
 import { cutOut, field, joists, PLASTER, reface, repart } from '../../core/hd/repaint';
 import { MeshBuilder, type V2, type V3 } from '../../core/mesh';
-import { AZ, B, C, HX, edge } from './plan';
+import { AZ, B, C, DOORS, HX, edge } from './plan';
 
 const PL = 'opera_plaster', OLD = 'gilt_old', WOOD = 'desk_wood_b', ST = 'opera_stucco', LOW = 'opera_stucco_low';
 /** A small gilt bead round a field. */
@@ -21,6 +21,11 @@ function plaster(k: Kit) {
   const { b } = k; // the way from the foyer keeps its panelling, but starts it at the floor like the foyer does
   reface(b, ST, LOW, (f, v) => v?.o.name === 'foyer' && Math.abs(f.n[1]) < 0.5 && v.max[0] < 1); reface(b, ST, PL, () => true); repart(b.detail, ST, PL);
   repart(b.outer, ST, 'opera_damask', 1, (p) => Math.abs(p[0]) > 7 && p[2] < 1.2); /* the side walls of the first and the last boxes: silk like the partitions */ repart(b.outer, ST, PL);
+  // the frames and reveals of the box doors wore a slice of the door's own picture: its rails came out as a step in two colours
+  reface(b, 'box_door', PL, () => true); const sides = [...DOORS.map((d) => ({ at: d.at, axis: d.axis })), { at: [12.1, 1.65], axis: 'z' }];
+  repart(b.detail, 'box_door', PL, 1, (p) => p[1] > B - 0.02 && p[1] < B + 2.3 && sides.some(({ at, axis }) => { const u = axis === 'x' ? p[0] - at[0] : p[2] - at[1], v = axis === 'x' ? p[2] - at[1] : p[0] - at[0]; return Math.abs(v) < 0.16 && Math.abs(u) < 0.62 && (Math.abs(u) > 0.43 || p[1] > B + 2.08); }));
+  // the players' mirror hung on the bare wall without a frame and read as a grey board
+  { const x = -6.4375, z = -2.6, y0 = -3.6 + 1.1, W = 0.3, H = 0.8; for (const [dy, dz, h, w] of [[-0.02, 0, 0.05, 2 * W + 0.09], [H + 0.02, 0, 0.05, 2 * W + 0.09], [H / 2, -W - 0.02, H, 0.05], [H / 2, W + 0.02, H, 0.05]]) k.m.box(WOOD, [0.075, h, w], [x, y0 + dy, z + dz], { bevel: 0.006 }); }
   // real metal mirrors the dark of a dim house and goes black in strips: leaf gold, as on everything else here
   for (const m of [b.detail, b.outer]) repart(m, 'gold_frame', OLD, 1, (p) => !(p[0] < -2.9 && p[0] > -3.5 && p[2] > 27.4 && p[2] < 28 && p[1] < 1) /* the urn on the newel is bronze */);
   // the back of the great backdrop: it is a hanging cloth, and had the frames and the stencil of small flats over and over
@@ -81,7 +86,8 @@ function brackets(k: Kit) {
 }
 /** Ceilings of timber: boards on joists on beams, where one picture of a beam lay across the whole room. */
 function timber(k: Kit) {
-  const { b } = k; reface(b, 'castle_beam', 'castle_wood_b', (f, v) => f.n[1] < -0.5 && !!v && /water gate|trap room|winch room|dock/.test(v.o.name ?? ''));
+  const { b } = k; reface(b, 'castle_beam', 'castle_wood_b', (f, v) => f.n[1] < -0.5 && !!v && /water gate|trap room|winch room|dock|arms store/.test(v.o.name ?? ''));
   const gate = k.b.vols.find((v) => v.air && v.o.name === 'water gate' && v.max[1] > 2)!; joists(k, gate, { along: 'x', step: 0.48, w: 0.13, h: 0.16, main: [-12.4, -9.1, -5.8, -2.5], mw: 0.3, mh: 0.34 });
   joists(k, k.room('trap room'), { along: 'z', step: 0.55, w: 0.08, h: 0.13, not: (x, z) => Math.abs(x) < 0.95 && z > -6.95 && z < -5.05 }); joists(k, k.room('winch room'), { along: 'z', step: 0.6, w: 0.09, h: 0.12 });
+  joists(k, k.room('arms store'), { along: 'x', step: 0.55, w: 0.08, h: 0.11, not: (x, z) => Math.abs(z + 3.2) < 0.3 && x > 8 && x < 10.4 });
 }

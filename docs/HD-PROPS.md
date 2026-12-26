@@ -2,7 +2,7 @@
 
 <!-- written by tools/hd-props/catalog.py, do not edit -->
 
-510 kinds, 1096 versions. Look here before asking for a new piece. A mission calls the classic function (`b.prop(name, x, y, z, yaw, options)`); the realistic picture draws the version whose options fit, and the classic piece where none does (the console names it once). Sizes are width x depth x height in metres of the first version; kB is all versions packed. Rules for choosing between versions: `src/core/hd/pieces.ts`. How to add one: `docs/HD.md` and `tools/hd-props/sets/`.
+519 kinds, 1107 versions. Look here before asking for a new piece. A mission calls the classic function (`b.prop(name, x, y, z, yaw, options)`); the realistic picture draws the version whose options fit, and the classic piece where none does (the console names it once). Sizes are width x depth x height in metres of the first version; kB is all versions packed. Rules for choosing between versions: `src/core/hd/pieces.ts`. How to add one: `docs/HD.md` and `tools/hd-props/sets/`.
 
 ## Opera house, Venice
 
@@ -51,6 +51,7 @@
 | `op_musicshelf` | 1.4 x 0.4 x 2.1 | 1 | standard | 111 | the music library: oak shelves with bound scores, slip cases and tied parts, brass-framed labels |
 | `op_muskets` | 1.9 x 0.42 x 1.45 | 1 | standard | 101 | eight stage flintlocks in an oak rack, butts in a trough, muzzles in a notched rail, a chain through the trigger guards with a brass lock |
 | `op_oilcan` | 0.34 x 0.33 x 0.29 | 1 | standard | 25 | oil can with a long spout, a tin of grease with its lid beside it, a rag |
+| `op_overalls` | 1.01 x 0.26 x 1.62 | 1 | standard | 83 | oak batten with three iron hooks beside the lockers; two blue stagehands' overalls hang from them by their collars |
 | `op_paintbench` | 1.8 x 0.79 x 1.06 | 1 | standard | 57 | the scene painter's bench: a sketch for the backdrop held by two weights, pots of paint with runs down their sides, brushes, buckets below |
 | `op_papercolumn` | 0.59 x 0.59 x 3.19 | 2 | standard; fallen true | 88 | a marble column of laths, canvas and paint, fluted in front; from behind one sees hoops, laths and raw canvas |
 | `op_pinrail` | 2 x 0.23 x 1.21 | 1 | standard | 103 | two oak rails with belaying pins; every rope is belayed in figure eights, its tail coiled and hung over the pin, a number beside it; one pin is empty |
@@ -483,15 +484,17 @@
 | `m7_clock` | 0.36 x 0.06 x 0.36 | 1 | standard | 19 | slave clock of the master in the apparatus room: spun steel case, painted dial with bars, flat glass in a nickelled ring |
 | `m7_coffee` | 0.9 x 0.48 x 0.82 | 1 | standard | 13 | tea cupboard of the technicians: veneered body, two doors with chromed knobs, worn top with rings and a tray cloth; the machine, the mugs and the radi |
 | `m7_console` | 3.21 x 1.06 x 1.96 | 3 | n 6; n 3, big false; n 2, big false | 412 |  |
+| `m7_crystal` | 0.05 x 0.02 x 0.05 | 1 | standard | 7 | oscillator crystal in its socket: bakelite holder with the quartz behind a window, two pins, spring clip, frequency on the paper label |
 | `m7_davit` | 0.78 x 2.23 x 11.41 | 1 | standard | 82 | window cleaners' davit at the parapet: bolted foot with gussets, steel post with a slewing collar, bent arm, block with its sheave, hand winch with cr |
 | `m7_desk` | 2.72 x 0.85 x 1.03 | 1 | standard | 82 |  |
 | `m7_directory` | 0.86 x 0.03 x 1.16 | 1 | standard | 22 | directory of the house beside the lift: anodised frame, black board, one screwed plate a line, the floors in front, rules between them |
 | `m7_emblem` | 1.0 x 0.03 x 1.0 | 1 | standard | 13 | arms of the house in relief: enamelled disc in a gilt ring on a veneered board, the ribbon standing in front of it on four studs |
-| `m7_exciter` | 0.52 x 0.12 x 0.34 | 1 | standard | 28 | drawer of the crystal exciter: hammered front on runners with two chromed handles worn dull, captive screws, meter, crystal socket under its spring co |
+| `m7_exciter` | 0.52 x 0.12 x 0.34 | 1 | standard | 29 | drawer of the crystal exciter: hammered front on runners with two chromed handles worn dull, captive screws, meter, crystal socket under its spring co |
 | `m7_fireplan` | 0.62 x 0.02 x 0.5 | 1 | standard | 22 | escape plan of the round floor, printed and hung under glass in an aluminium frame: ring, core, rooms, way out in green with arrows, where you are in  |
 | `m7_flag` | 0.68 x 0.34 x 2.48 | 1 | standard | 64 | parade flag on its stand: weighted brass foot, two-piece staff with a ferrule, turned finial, heavy cloth hemmed and fringed, hanging in folds from a  |
 | `m7_flats` | 2.45 x 0.87 x 2.13 | 1 | standard | 50 | three scenery flats leaning on the wall: canvas glued and tacked over deal frames with corner blocks and a brace, one papered, one veneered for an off |
 | `m7_globe` | 0.41 x 0.41 x 1.02 | 2 | c 'm7_leatherette'; c 'plastic_cream' | 53 | pendant of 1969: two spun aluminium shells, stove-enamelled outside and white inside, held by an anodised belt; vent slots round the neck, lacquered b |
+| `m7_handwheel` | 0.29 x 0.03 x 0.29 | 1 | standard | 12 | hand wheel of the cooling water valve, turning about Z: cast rim, three dished spokes, hub with its nut, arrow that says which way is shut |
 | `m7_hatch` | 1.9 x 0.34 x 0.31 | 1 | standard | 33 | porter's shelf: varnished board with an aluminium edge on three folded brackets, visitors' book open at today's page, counter bell, ball pen on its ch |
 | `m7_key` | 0.15 x 0.07 x 0.32 | 1 | standard | 21 | watchman's station: cast box with its keyhole under a brass flap, the numbered key on a chain rivetted to the case, worn bright where the clock is pre |
 | `m7_keys` | 0.8 x 0.67 x 0.72 | 1 | standard | 59 | key cabinet of the porter's lodge, its door open: folded steel box, cream board with numbered brass hooks, keys with coloured fibre tags, some out; a  |
@@ -500,6 +503,7 @@
 | `m7_meters` | 1.53 x 0.12 x 1.5 | 1 | standard | 64 | panel in the transmitter hall: enamelled box with a folded edge, five round meters, engraved plates, lamps, regulators and tumblers in front of their  |
 | `m7_mirror` | 1.4 x 0.5 x 1.79 | 1 | standard | 57 | make-up place: laminate top on two drawer units, mirror clipped to a white board with twelve opal bulbs in porcelain holders, and what stands before i |
 | `m7_monitors` | 3.5 x 0.72 x 2.35 | 1 | standard | 223 |  |
+| `m7_pin` | 0.01 x 0.01 x 0.02 | 1 | standard | 3 | red switching rider clamped on the ring of a timer |
 | `m7_plug` | 0.03 x 0.07 x 0.03 | 1 | standard | 6 |  |
 | `m7_poster` | 0.65 x 0.02 x 0.85 | 1 | standard | 4 | poster in a snap frame of anodised aluminium: rounded face profile, mitred, springs behind it, the sheet a little waved under a film of acetate |
 | `m7_rail` | 1.57 x 0.46 x 1.7 | 1 | standard | 335 |  |
@@ -517,7 +521,7 @@
 | `m7_trolley` | 1.08 x 0.62 x 1.26 | 1 | standard | 55 | library trolley: square-welded tube frame with a push bar, three trays with a turned-up lip, two rows of cases back to back on the lower ones, loose c |
 | `m7_tube` | 0.4 x 0.37 x 0.33 | 1 | standard | 24 | porter's monitor: small picture monitor in cream plastic with its four knobs |
 | `m7_tx` | 3.2 x 1.02 x 3.85 | 2 | on true; on false | 373 |  |
-| `m7_valve` | 1.2 x 0.4 x 0.51 | 1 | standard | 64 | cooling water main of the reserve transmitter with its stop valve: flanged cast body in blue, bolts all round, packing gland, hand wheel with its turn |
+| `m7_valve` | 1.2 x 0.4 x 0.51 | 1 | standard | 63 | cooling water main of the transmitter with its stop valve (the hand wheel is m7_handwheel, for it turns): flanged cast body in blue, bolts all round,  |
 | `m7_vtr` | 1.25 x 0.79 x 1.75 | 1 | standard | 175 |  |
 | `m9_accumulator` | 2.81 x 0.75 x 1.81 | 1 | standard | 168 | closing unit of the blowout preventer: nine pressure bottles in clamps, manifold, reservoir with pump and motor, sloped panel with a gauge, two lamps  |
 | `m9_agitator` | 1.5 x 0.52 x 1.25 | 1 | standard | 118 |  |
@@ -541,21 +545,25 @@
 | `m9_drill_console` | 1.9 x 0.93 x 1.6 | 1 | standard | 130 | the driller's stand: weight indicator with its two hands, pump, torque and speed gauges with greasy glasses, five air valves whose knobs are worn to t |
 | `m9_exploder` | 1.0 x 0.41 x 0.44 | 2 | standard; leads false | 121 | plunger exploder: finger-jointed oak box with brass corners, rack rod, T-handle worn pale, two terminals with wing nuts, plate and carrying strap; the |
 | `m9_flamelamp` | 0.09 x 0.09 x 0.29 | 1 | standard | 56 | miner's flame safety lamp: turned brass vessel with its number plate and lead seal, glass between pillars, gauze of iron wire in the open cage above,  |
+| `m9_gate` | 0.24 x 0.36 x 1.26 | 1 | standard | 78 | angle valve of the degasser line: pipe up through the deck, cast body, outlet into the wall, bonnet and bright spindle towards the room; the wheel is  |
 | `m9_guard` | 4.3 x 0.1 x 1.02 | 1 | l 4.2 | 35 | guard rail of welded tube, base plates bolted down, kick plate; yellow, bare where hands go, rust at the welds |
 | `m9_handrail` | 3.2 x 0.1 x 0.11 | 4 | l 3.2; l 4.6; l 3.6; l 4.4 | 87 | ash handrail of a corridor that rolls: lacquer worn off to bare grey wood where hands slide, returned ends, cranked steel brackets with three-screw ro |
 | `m9_heater` | 0.7 x 0.11 x 0.35 | 1 | standard | 39 | electric wall heater: folded case with louvres, bright reflector, three glowing rods on porcelain, wire guard, pull switch and armoured cable |
 | `m9_jackets` | 1.12 x 0.52 x 0.78 | 2 | standard; open false | 154 | chest for lifejackets, moulded orange glass fibre on a dark plinth: ribbed front, rolled rim, piano hinge, steel stays, over-centre catches, stencille |
 | `m9_lever` | 0.06 x 0.08 x 0.35 | 1 | standard | 14 | control lever that turns about its foot: forged fork and hub, flat steel arm, ball grip polished by gloves |
+| `m9_linepost` | 0.37 x 0.41 x 2.51 | 1 | standard | 38 | post at the lower end of the escape line: striped tube on a bolted foot with two braces, shackle and thimble, an old rubber fender that stops the trol |
 | `m9_log_shelf` | 0.91 x 0.39 x 0.33 | 1 | standard | 21 | sloped writing shelf on two folded brackets, lip in front, the drilling log open on it, red tally book, pen on a string |
-| `m9_manifold` | 1.75 x 0.64 x 1.56 | 1 | standard | 149 | choke manifold on its stand: two headers with blind ends, four gate valves between them, gauge board with copper lines, engraved tags on chains |
+| `m9_manifold` | 1.75 x 0.64 x 1.56 | 1 | standard | 181 | choke manifold on its stand: two headers with blind ends, four gate valves between them, gauge board with copper lines, engraved tags on chains |
 | `m9_mimic` | 4.46 x 0.61 x 2.42 | 1 | standard | 172 | mimic board of the well: five bays of folded steel, two rows of alarm windows, pits, pumps, standpipe and riser as coloured strips with valve signs an |
 | `m9_mudpump` | 5.62 x 2.06 x 2.15 | 2 | standard; m 'rig_green' | 1073 |  |
 | `m9_oilskins` | 1.8 x 0.31 x 1.22 | 3 | n 5; n 4, coats 0.9; n 3 | 553 | row of hooks with proofed jackets in orange, yellow and olive, no two hanging alike; hard hats on a wire shelf above them or hung over a hook by their |
 | `m9_pans` | 1.81 x 0.15 x 0.78 | 2 | l 1.8; l 1.6 | 126 | rail under the ceiling with steel, copper and iron pans on S-hooks, each hanging a little crooked |
+| `m9_pedestal` | 0.95 x 0.4 x 1.16 | 1 | standard | 97 | pedestal that works a valve out of reach: square post on its foot, bevel box with grease nipple, spindle for the wheel, jointed shaft through the rail |
 | `m9_phone` | 0.4 x 0.26 x 0.74 | 1 | standard | 47 | telephone for loud places: cast red case with a dial, handset on its cradle, armoured cord, acoustic hood of yellow glass fibre lined with foam, exten |
 | `m9_pipes` | 7.6 x 2.2 x 0.99 | 4 | n 10, rows 4, l 7.4; n 9, rows 3, l 7.4; n 10, rows 5, l 8.6; n 9, rows 3, l 8.6 | 430 | drill pipe racked on timber-faced sills between posts, held off each other by laths; tool joints turned bright, pins with their threads doped grey, so |
 | `m9_plate` | 0.4 x 0.01 x 0.2 | 27 | k 'GAS', w 0.4; k 'GAS', w 0.5; k 'SHAKERS', w 0.4; k 'MOON', w 0.4; k 'PUMPS', w 0.4; k 'PITS', w 0.4; k 'NOSMOKE', w 0.4; k 'FAN', w 0.4 ... | 235 | enamelled sheet-steel plate, pressed with a turned-down rim, held off the wall by four spacers and dome-headed screws in lead washers; enamel flown of |
 | `m9_poster` | 0.6 x 0.02 x 0.86 | 4 | m 'poster_a'; m 'poster_b'; m 'poster_c'; m 'poster_d' | 32 | film poster that came out with the crew boat: soft paper with the folds of its post, corners through which pins have gone before, in a thin black fram |
+| `m9_quadrant` | 0.36 x 0.04 x 0.32 | 3 | k 'extract'; k 'intake'; k 'damper' | 76 | plate of a control lever: steel sector standing off the wall on four bolts, slot worn bright where the lever runs, stops at both ends, engraved words  |
 | `m9_radio` | 1.73 x 0.76 x 1.58 | 1 | standard | 98 | marine radio desk: main receiver with its slide-rule dial, transmitter, emergency set and tuner in grey hammered cases, clock with the red and green s |
 | `m9_recorder` | 0.62 x 0.45 x 1.63 | 1 | standard | 42 | drilling recorder: cabinet with a door, glazed instrument case with the paper drum, three pens and their arms, clock on top |
 | `m9_rotary` | 2.4 x 2.4 x 1.7 | 1 | standard | 102 | rotary table sunk in its housing: non-slip cover plates with lifting slots, turning table with four square drive holes and a warning ring worn off by  |
@@ -567,6 +575,7 @@
 | `m9_stands` | 2.31 x 3.29 x 27.6 | 2 | nx 7, nz 6, dx 0.7, dz -1.9; nx 7, nz 6, dx -0.7, dz -1.9 | 143 | drill pipe racked in the derrick in stands of three joints: pin ends on the hardwood setback, tool joints with their hard bands, drying mud running do |
 | `m9_tank` | 2.5 x 1.3 x 1.86 | 1 | standard | 67 | diesel day tank on two saddles: rolled shell with dished ends, straps with tension bolts, sight glass, filler with its cap, vent, drain valve, painted |
 | `m9_tongs` | 0.44 x 1.87 x 7.12 | 1 | standard | 46 | break-out tong hanging on its line: forged lever, hinged jaws with toothed dies, hanger with a levelling bolt, snub line eye, handles polished by glov |
+| `m9_trolley` | 0.41 x 0.24 x 0.41 | 1 | standard | 37 | trolley of the escape line: two grooved wheels between cheek plates, hanger, bar with grips wound in tape, a turn of cord for the next man |
 | `m9_weathercloth` | 0.11 x 3.52 x 3.54 | 1 | rise 2.52, run 3.5, drop 0.9 | 61 | weather cloth laced under the slanting foot of a wall: proofed canvas in bights between its lashings, roped hem, brass eyelets, chafed and patched |
 | `m9_wheel` | 0.43 x 0.05 x 0.43 | 1 | standard | 20 | cast hand wheel facing +Z, turns about its hub: scalloped rim, five dished spokes, square of the spindle with its nut; red paint worn through where it |
 | `pine_tree` | 3.8 x 3.86 x 9.74 | 3 | kind 0; kind 1; kind 2 | 494 | Snow-laden spruce |
