@@ -33,4 +33,9 @@ What could be mended in the realistic layer alone is done already and stands und
 |---|---|---|---|
 | back stair, well between the flights, x 28.1, y -3.5 to 4.4 | the balusters end in the air beside the treads: there is a gap of 20 cm between the flights and nothing under the rail | `rail()` in src/missions/m3/house.ts line 107 | yes, `strings()` in src/core/hd/rooms_m3.ts |
 | openings without a door: hall to chancery (19 to 20.4, 0, 11.9), gallery to corridor (19 to 19.2, 4.4, 9.85), study to washroom (27.2 to 27.4, 4.4, 19.4) | no architrave, rails and skirting end ragged at the bare edge | src/missions/m3/house.ts, `b.opening` | yes, `cased()` in rooms_m3.ts |
-| closet behind the study, wall z 11.7, seen from (24.90, 5.92, 12.40); ceiling of the study by the curtains | light of the police mast `mast2` (21, 8.4, 33.6) with a jagged edge: one square of its shadow map is 14 cm wide there. Not geometry; a spot lamp needs a map of its own angle. A wider spread was tried and only made it grainy | `lampShadow` in src/core/hd/shade.ts, `face()` in lamps.ts | no |
+
+## Flashpoint (m9_flashpoint)
+
+| Where | What | Source | Covered up in the realistic look |
+|---|---|---|---|
+| foot of the west stair, wall at z 15.3, x 1 to 3.2, y 11 to 12.2 | the band of green plate and its dark line stop short: the wall is a block put in later and `dado()` only asks for the outer faces of the room | `dado()` in src/missions/m9/plant.ts, the block in src/missions/m9/build.ts line 30 | yes, src/missions/m9/hdrooms.ts |

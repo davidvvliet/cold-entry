@@ -200,7 +200,7 @@ export class Game {
     // light on the player: what the guards judge by
     if (((this.tick++) & 7) === 0) { const a = this.level.brightness(tmp.copy(p.pos).setY(p.pos.y + p.height * 0.85)), b = this.level.brightness(tmp.setY(p.pos.y + p.height * 0.45)); this.playerLight = Math.max(a, b) * 0.7 + (a + b) * 0.15; if (this.flash > 0.4) this.playerLight = Math.max(this.playerLight, 0.8); this.traceShadow(); this.footprint(); }
     // gun
-    this.view.onRungs = !!p.hang; this.view.iron = this.drag ? null : p.iron ?? this.onIt; const free = ctl && !this.noGun && !nb && !this.drag && this.busy <= 0 && !p.mantle && !p.hang && !p.iron && !this.onIt, knife = this.view.weapon === 'knife' && !this.away, armed = free && !knife && !this.away, gun = this.gun, long = this.arms.long; const ctx: PistolContext & { wall?: number } = { speed: p.speed, crouched: p.crouchT > 0.5, grounded: p.grounded, lean: p.lean, lookDX: this.look.dx, lookDY: this.look.dy, busy: !armed, cold: this.mission.info.cold ?? 0, dirt: this.mission.info.dirt ?? 0, expert: this.skill.expert, wall: this.wall }; this.look.dx = this.look.dy = 0;
+    this.view.onRungs = !!p.hang; this.view.iron = this.drag ? null : p.iron ?? this.onIt; this.view.bar = p.dead ? null : this.bar; const free = ctl && !this.noGun && !nb && !this.drag && this.busy <= 0 && !p.mantle && !p.hang && !p.iron && !this.onIt, knife = this.view.weapon === 'knife' && !this.away, armed = free && !knife && !this.away, gun = this.gun, long = this.arms.long; const ctx: PistolContext & { wall?: number } = { speed: p.speed, crouched: p.crouchT > 0.5, grounded: p.grounded, lean: p.lean, lookDX: this.look.dx, lookDY: this.look.dy, busy: !armed, cold: this.mission.info.cold ?? 0, dirt: this.mission.info.dirt ?? 0, expert: this.skill.expert, wall: this.wall }; this.look.dx = this.look.dy = 0;
     const fp = inp.take('fire'), rp = inp.take('reload'), xp = inp.take('rack'), cp = inp.take('check'), sp = inp.take('ads'); if (ctl) this.weapons(free, nb);
     if (knife && free) { if (sp) this.blade('stab'); else if (fp || inp.held.has('fire')) this.blade('slash'); }
     const now = this.gun === gun, work: PistolInput = { firePressed: armed && fp, fireHeld: armed && inp.held.has('fire'), ads: armed && inp.held.has('ads'), reloadPressed: armed && rp, reloadHeld: armed && inp.held.has('reload'), rackPressed: armed && (xp || (gun === long && this.arms.cock)), checkPressed: armed && cp, lockPressed: armed && inp.take('lock') }; this.ctx = ctx; if (armed && gun === long) this.arms.cock = false;
@@ -305,6 +305,7 @@ export class Game {
   private hs: Handle | null = null;
   /** The wheel or lever he has in his free hand just now. From further off than an arm he only reaches out for it, as for everything else. */
   private get onIt(): { at: THREE.Vector3; side: -1; held: boolean; kind: 'rim' | 'ball' } | null { const h = this.holding; if (!h?.grip || this.player.dead) return null; const held = h.grip(this.gripAt.at); return this.gripAt.at.distanceTo(this.player.head(tmp3)) < 0.92 ? Object.assign(this.gripAt, { held, kind: h.ball ? 'ball' as const : 'rim' as const }) : null; }
+  /** A bar he hangs from by both hands, set by the mission while it carries him. */ bar: { l: THREE.Vector3; r: THREE.Vector3; /** brings it to where it is between two steps of the game */ draw?: (a: number) => void } | null = null;
   private gripAt = { at: new THREE.Vector3(), side: -1 as const, held: true, kind: 'rim' as 'rim' | 'ball' };
   /** The free hand takes it up, the other weapon goes away, and it comes up on its sling. */
   private pickUp(l: LooseGun) {
@@ -339,7 +340,7 @@ export class Game {
   }
   private tors: Npc[] = [];
   draw(dt: number, a: number) {
-    const p = this.player, pipe = this.pipe; G.uTime.value += this.paused ? 0 : dt; this.setCam(a); const c = this.cam; let fov = Math.atan(Math.tan(settings.fov * (1 - this.gun.ads * 0.2) * Math.PI / 360) * this.lens) * 360 / Math.PI;
+    const p = this.player, pipe = this.pipe; G.uTime.value += this.paused ? 0 : dt; this.setCam(a); this.bar?.draw?.(a); const c = this.cam; let fov = Math.atan(Math.tan(settings.fov * (1 - this.gun.ads * 0.2) * Math.PI / 360) * this.lens) * 360 / Math.PI;
     if (this.ending?.away) { fov = this.ending.place(a, c); this.shake = 0; } const at = this.ending?.away ? c.position : p.pos;
     if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 2.4); const k = this.shake * this.shake * 0.035; c.rotation.x += (Math.random() - 0.5) * k; c.rotation.z += (Math.random() - 0.5) * k; } if (p.dead) { c.rotation.z += Math.min(1, this.overT * 1.6) * 0.8; c.position.y -= Math.min(0.55, this.overT * 0.9); }
     c.aspect = pipe.width / pipe.height; if (Math.abs(c.fov - fov) > 0.01 || true) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();

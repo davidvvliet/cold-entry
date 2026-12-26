@@ -101,11 +101,11 @@ const src = /* wgsl */`fn duct(F: texture_2d<f32>, A: texture_2d<f32>, M: textur
   // scratches show bare metal; white rust where water stood: at joints, low on the walls, by the way out
   let scr = GA.b * smoothstep(.004, .0012, length(dpdx(q)) + length(dpdy(q))); if (metal > .5) { alb = mix(alb, vec3f(.80, .81, .82), scr * .5); rough = mix(rough, .27, scr * .5); }
   let nearj = exp(-max(jd - .03, 0.) / .05) * f32(k != ax); let low = select(0., exp(-(P.y - r.lo.y) / .10), k != 1);
-  let white = .8 * smoothstep(.15, 1.05, GA.r * (.02 + 1.0 * nearj + .45 * low * GV.g + .9 * b.y) + b.y * GV.g * .55) * f32(kind < 3 || kind == 8); alb = mix(alb, vec3f(.46, .47, .465) * (.85 + .3 * GA.r), white * .82); rough = mix(rough, .92, white); metal *= 1. - white * .92;
+  let white = .8 * smoothstep(.15, 1.05, GA.r * (.02 + 1.0 * nearj + .45 * low * GV.g + .9 * b.y) + b.y * GV.g * .55) * f32(kind < 3 || kind == 8); alb = mix(alb, vec3f(.46, .47, .465) * (.85 + .3 * GA.r), white * .5); rough = mix(rough, .55, white); metal *= 1. - white * .15; /* a bloom on the zinc, not chalk: dull and without metal it stood on the walls like limewash */
   let brown = smoothstep(.45, .95, b.y * (.45 + .9 * GV.g) + nearj * GV.g * GA.a * .5) * f32(kind < 3); alb = mix(alb, vec3f(.17, .075, .032), brown * .75); rough = mix(rough, .9, brown); metal *= 1. - brown;
   // soot carried by the air, streaming away from leaks at the joints; a thin film of dirt everywhere
   let along = GA.g; let soot = sat(nearj * (.42 + .5 * along) * select(1., .6, floors) + exp(-e2 / .035) * .35 * GV.g + .10 * along * f32(k == 1)) * f32(kind < 4 || kind == 8); alb *= 1. - .62 * soot; rough = mix(rough, .85, soot * .7); metal *= 1. - soot * .35;
-  if (floors) { rough += .16; } let film = sat(.05 + .22 * GV.g * f32(k != 1) + .10 * cloud + max(n0.y, 0.) * .3) * f32(kind != 9); alb = mix(alb, vec3f(.21, .19, .165), film); rough = mix(rough, .8, film * .8); metal *= 1. - film * .9;
+  if (floors) { rough += .16; } let film = sat(.05 + .07 * GV.g * f32(k != 1) + .10 * cloud + max(n0.y, 0.) * .3) * f32(kind != 9); alb = mix(alb, vec3f(.21, .19, .165), film); rough = mix(rough, .8, film * .8); metal *= 1. - film * .9;
   n = normalize(n0 + (eu * tilt.x + ev * tilt.y) * bump * .034 * (1. - film));
   /*paint*/
   // ---- dust: thick on the floor but for where a man has crawled, a line on every ledge

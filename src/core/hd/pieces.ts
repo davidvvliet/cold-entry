@@ -1,9 +1,10 @@
 // Which realistic pieces stand for a prop that a mission asks for. Used by the game and by tools/hd-props/classic.ts, so that both make the same choice.
 // A stack, a row or a lamp on a cord is put together from single pieces: the classic function runs and tells what it places where, with the seed of the
 // mission, so each piece stands where its collision is. What does not fit the classic outline is not drawn: the classic prop stays.
-import { Euler, Matrix4, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { MeshBuilder, type V3 } from '../mesh';
 import { props as classic, propName, type PropFn } from '../../props/index';
+import { rngOf } from '../../props/kit';
 import harmless from './outlines.json';
 
 type Opts = Record<string, unknown>;
@@ -24,7 +25,7 @@ class Listener extends MeshBuilder {
   override child = (f: PropFn, o: Opts) => { const name = propName.get(f); if (!name || !(name in classic)) return false; if (!this.known(name)) { this.lacks.push(name); return false; } this.kids.push({ name, o, m: this.m.clone() }); return true; };
 }
 const at = (x: number, y: number, z: number, k = 1, ky = k) => new Matrix4().makeScale(k, ky, k).setPosition(x, y, z);
-type Rule = (o: Opts, l: Listener) => { name: string; o: Opts; m: Matrix4 }[];
+type Rule = (o: Opts, l: Listener) => { name: string; o: Opts; m: Matrix4; /** its outline, where the box round a tilted piece says too much */ hull?: number[][] }[];
 const RULES: Record<string, Rule> = {
   barrel_group: (_, l) => l.kids,
   crate_stack: (o, l) => [{ name: 'pallet', o: { n: 1 }, m: new Matrix4() }, ...l.kids.map((k, i) => (o.house && k.o.kind === 'mil' ? { ...k, o: { kind: 'tea', w: 0.9, ...(i % 2 ? { look: 1 } : {}) } } : k.o.w === 0.42 ? { ...k, o: { ...k.o, w: 0.5, h: 0.42, d: 0.45 }, m: k.m.multiply(at(0, 0, 0, 0.83)) } : k))], // the smallest crate is the next one, a little smaller
@@ -64,12 +65,20 @@ RULES.dam_palm = (o) => { const h = (o.h as number) ?? 7, seed = (o.seed as numb
 RULES.dam_broadleaf = (o) => { const k = (o.s as number) ?? 1, seed = Math.round((o.seed as number) ?? 1), look = ((seed % 6) + 6) % 6; return [{ name: 'dam_broadleaf', o: { s: 1, seed: look }, m: new Matrix4().makeRotationY((seed - look) * 2.1).scale(new Vector3(k, k, k)) }]; };
 /** The table alone is one piece; chairs, vase and candelabra stand where the classic function puts them. */
 RULES.dining_table_set = (_, l) => [{ name: 'dining_table_set', o: { part: 'table' }, m: new Matrix4() }, ...l.kids];
-/** Two heaps, a small one of concrete and a wide one of stone and tile; the size the mission gives stretches the nearer one. */
-RULES.rubble = (o) => { const R = (o.r as number) ?? 0.9, r = R < 0.65 ? 0.55 : 0.8; return [{ name: 'rubble', o: { r }, m: new Matrix4().makeScale(R / r, R / r, R / r) }]; };
+/** Two heaps, a small one of concrete and a wide one of stone and tile: the nearer one, as high as the size the mission gives makes it and as wide as the classic one, whose edge differs with its seed. */
+const HEAP: Record<number, number[]> = { 0.55: [-0.5966, -0.6017, 0.6272, 0.6577], 0.8: [-0.9579, -0.9259, 0.9033, 0.8929] };
+RULES.rubble = (o, l) => { const R = (o.r as number) ?? 0.9, r = R < 0.65 ? 0.55 : 0.8, w = HEAP[r], q = boxOf(l), x = (q[1][0] - q[0][0]) / (w[2] - w[0]), z = (q[1][2] - q[0][2]) / (w[3] - w[1]); return [{ name: 'rubble', o: { r }, m: new Matrix4().makeScale(x, R / r, z).setPosition(q[0][0] - w[0] * x, 0, q[0][2] - w[1] * z) }]; };
+/** A bare tree with snow on it, as tall as the classic one, which is higher or lower with its seed. */
+RULES.dead_tree = (o, l) => { const look = ((o.look as number) ?? 0) % 2, k = boxOf(l)[1][1] / [6.1774, 6.1202][look]; return [{ name: 'dead_tree', o: { look }, m: at(0, 0, 0, k) }]; };
+/** Studio lantern: clamp and yoke, and the head turned in it as far as the mission asks for, so that it looks where its light goes (src/missions/m7/lamps.ts). The head's outline, seen from the side, is that of its barn doors and its back. */
+const HEAD = [[0.29, 0.234], [0.166, 0.176], [0.16, -0.09], [0.15, -0.14], [0.11, -0.172], [0.025, -0.193]].flatMap(([y, z]) => [[-0.2907, y, z], [0.2907, -y, z]]);
+RULES.m7_scoop = (o) => [{ name: 'm7_scoop', o: { part: 'yoke' }, m: new Matrix4() }, { name: 'm7_scoop', o: { part: 'head', on: !!o.on }, hull: HEAD, m: new Matrix4().makeRotationFromEuler(new Euler((o.tilt as number) ?? 0.7, (o.pan as number) ?? 0, 0, 'YXZ')).setPosition(0, -0.45, 0) }];
 RULES.wooden_shutter = (o) => (o.open ? [] : [{ name: 'wooden_shutter', o, m: new Matrix4() }]);
 /** The tower's tea corner: the cupboard, and the machine, mugs and radio that stand on it. */
 RULES.m7_coffee = () => { const put = (name: string, o: Opts, x: number, z: number, a: number) => ({ name, o, m: new Matrix4().makeRotationY(a).setPosition(x, 0.822, z) });
   return [{ name: 'm7_coffee', o: {}, m: new Matrix4() }, put('coffee_maker', {}, -0.2, 0, 0), ...[0, 1, 2].map((i) => put('mug', { seed: i }, 0.1 + i * 0.12, 0.05 + (i % 2) * 0.08, i)), put('radio_transistor', {}, 0.3, -0.12, -0.3)]; };
+/** Wire rope: one length of 0.86 m, laid from point to point; stretched or squeezed by a few hundredths, which nobody sees in the lay. */
+RULES.m9_rope = (o) => { const p = ((o.pts as V3[]) ?? [[0, 0, 0], [0, 0, 1]]).map((q) => new Vector3(...q)), z = new Vector3(0, 0, 1); return p.slice(1).flatMap((b, i) => { const d = b.clone().sub(p[i]), l = d.length(), n = Math.max(1, Math.round(l / 0.86)), q = new Quaternion().setFromUnitVectors(z, d.clone().divideScalar(l)); return Array.from({ length: n }, (_, k) => ({ name: 'm9_rope', o: {}, m: new Matrix4().compose(p[i].clone().addScaledVector(d, k / n), q, new Vector3(1, 1, l / n / 0.86)) })); }); };
 /** Tower library: three bays that look different, by their seed. */
 RULES.m7_tapes = (o) => { const look = Math.abs((o.seed as number) ?? 0) % 3; return [{ name: 'm7_tapes', o: look ? { look } : {}, m: new Matrix4() }]; };
 /** Bar shelf: real bottles on its two boards, a few places empty. */
@@ -127,6 +136,7 @@ RULES.cable_tray = (o) => { let x = -(o.l as number) / 2; return TRAY[o.l as num
 for (const n of ['control_desk', 'radar_console', 'coffee_table', 'm7_console', 'm7_desk']) RULES[n] = (o, l) => [{ name: n, o, m: new Matrix4() }, ...l.kids];
 
 export type Box = [number[], number[]];
+const boxOf = (l: Listener): Box => { const q = empty(); for (const p of l.parts.values()) for (let i = 0; i < p.pos.length; i += 3) grow(q, [p.pos[i], p.pos[i + 1], p.pos[i + 2]]); return q; };
 const empty = (): Box => [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]], grow = (b: Box, p: number[]) => { for (let k = 0; k < 3; k++) { b[0][k] = Math.min(b[0][k], p[k]); b[1][k] = Math.max(b[1][k], p[k]); } };
 /** Outline of the classic prop, or null if there is none of that name. Tea chests stand where classic has an army crate. */
 export function outline(name: string, o: Opts): Box | null { const f = classic[name]; if (!f) return null; if (name === 'crate' && o.kind === 'tea') o = { ...o, kind: 'mil' }; const b = new MeshBuilder(), q = empty(); f(b, o); for (const p of b.parts.values()) for (let i = 0; i < p.pos.length; i += 3) grow(q, [p.pos[i], p.pos[i + 1], p.pos[i + 2]]); return q; }
@@ -134,7 +144,7 @@ export function outline(name: string, o: Opts): Box | null { const f = classic[n
 export function compare(name: string, real: Box, old: Box, all = false): string[] { const ok = (harmless as unknown as Record<string, Record<string, number | string>>)[name] ?? {}; return SIDES.flatMap((s, i) => { const k = i >> 1, d = (i % 2 ? real[1][k] - old[1][k] : old[0][k] - real[0][k]) * 100; return Math.abs(d) > (all ? LIMIT : Math.max(LIMIT, Number(ok[s] ?? 0))) ? [`${s} ${d.toFixed(0)}`] : []; }); }
 
 /** Options that say what the classic prop is anyway, or that it does not know. */
-const PLAIN: Record<string, (o: Opts) => Opts> = { crate: ({ kind, ...o }) => (kind === 'wood' ? o : { kind, ...o }), side_table_lamp: ({ lamp, ...o }) => o };
+const PLAIN: Record<string, (o: Opts) => Opts> = { crate: ({ kind, ...o }) => (kind === 'wood' ? o : { kind, ...o }), side_table_lamp: ({ lamp, ...o }) => o, potted_plant: (o) => (o.kind ? o : { ...o, kind: rngOf(o).pick(['rubber', 'yucca', 'fern']) }) /* the lot the classic one draws first */ };
 /** The version for the options; if its outline is off, the one that comes nearest among those that differ only in size. */
 function pick<V extends Sized>(name: string, vs: V[], o0: Opts, was: Box | null): { variant: V; off: string[] } {
   const o = PLAIN[name]?.(o0) ?? o0, same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b), variant = best(vs, o); if (!was) return { variant, off: [] }; const off = compare(name, [variant.lo, variant.hi], was); if (!off.length) return { variant, off };
@@ -147,9 +157,9 @@ export function choose<V extends Sized>(name: string, o: Opts, have: (n: string)
   const rule = dry ? (((q, l) => bare({ ...q, bare: name }, l)) as Rule) : classic[name] && (ONLY[name]?.(o) ?? true) ? RULES[name] : undefined; if (!rule) { const vs = have(name); if (!vs) return null; const { variant, off } = pick(name, vs, o, outline(name, o)); return { pieces: [{ name, o, variant, m: new Matrix4() }], off }; }
   const l = new Listener((n) => !!have(n)); classic[name](l, o); const pieces: Piece<V>[] = [], off = l.lacks.map((n) => `no ${n}`), old = outline(name, o)!, whole = empty(), v = new Vector3(); let turned = false;
   for (const p of rule(o, l)) {
-    const q = have(p.name); if (!q) { off.push(`no ${p.name}`); continue; } const own = p.name !== name && !p.o.part, { variant, off: d } = pick(p.name, q, p.o, own ? outline(p.name, p.o) : null), e = p.m.elements; pieces.push({ ...p, variant }); if (Math.abs(e[8]) + Math.abs(e[1]) > 0.02) turned = true;
+    const q = have(p.name); if (!q) { off.push(`no ${p.name}`); continue; } const own = p.name !== name && !p.o.part, { variant, off: d } = pick(p.name, q, p.o, own ? outline(p.name, p.o) : null), e = p.m.elements; pieces.push({ name: p.name, o: p.o, m: p.m, variant }); if (Math.abs(e[8]) + Math.abs(e[1]) > 0.02) turned = true;
     if (d.length) off.push(`${p.name} ${d.join(' ')}`);
-    for (let i = 0; i < 8; i++) grow(whole, v.set(i & 1 ? variant.hi[0] : variant.lo[0], i & 2 ? variant.hi[1] : variant.lo[1], i & 4 ? variant.hi[2] : variant.lo[2]).applyMatrix4(p.m).toArray());
+    if (p.hull) for (const q of p.hull) grow(whole, v.set(q[0], q[1], q[2]).applyMatrix4(p.m).toArray()); else for (let i = 0; i < 8; i++) grow(whole, v.set(i & 1 ? variant.hi[0] : variant.lo[0], i & 2 ? variant.hi[1] : variant.lo[1], i & 4 ? variant.hi[2] : variant.lo[2]).applyMatrix4(p.m).toArray());
   }
   if (!pieces.length) return null; if (!turned) off.push(...compare(name, whole, old)); return { pieces, off }; // the box round a turned box says nothing: there each piece was compared by itself
 }

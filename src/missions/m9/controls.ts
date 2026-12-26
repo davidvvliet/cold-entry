@@ -40,7 +40,13 @@ export class Controls {
     for (const id of names) { this.was[id] = state(id); this.set(id, PARTS[id].a[+this.was[id]]); }
     // whatever else moves the gas; a wheel let go half way stays where it is, and he goes on from there
     g.every(0.1, () => { for (const id of names) if (this.was[id] !== state(id)) { this.was[id] = state(id); this.set(id, PARTS[id].a[+this.was[id]]); } });
-    let gone = 0; g.every(1 / 60, () => { const t = g.level.dyn.trolley, f = slide(); if (!t) return; if (f < 0) { if (gone && g.player.pos.distanceTo(t.position) > 9) { gone = 0; t.position.set(...LINE[0]); t.updateMatrixWorld(true); } /* the next man hauls it up again on its cord */ return; } if (f === gone) return; gone = f; const p = rope(f); t.position.set(p[0], p[1] - 0.3, p[2]); t.updateMatrixWorld(true); g.level.lightObj(t, t.position); }, 0);
+    /* the trolley goes where he hangs: over his eyes and a little before them, on its rope */
+    let away = false; const eye = new THREE.Vector3(), [A0, B0] = LINE, dx = B0[0] - A0[0], dz = B0[2] - A0[2], len = Math.hypot(dx, dz), hang = (a: number) => { const t = g.level.dyn.trolley, bar = g.bar; if (!t || !bar) return; g.player.eye(a, eye); const p = rope(Math.max(0, Math.min(1, ((eye.x - A0[0]) * dx + (eye.z - A0[2]) * dz) / len / len + 0.25 / len))); t.position.set(p[0], p[1] - 0.3, p[2]); t.updateMatrixWorld(true); t.localToWorld(bar.l.set(-0.135, 0, 0)); t.localToWorld(bar.r.set(0.135, 0, 0)); };
+    g.every(1 / 60, () => {
+      const t = g.level.dyn.trolley; if (!t) return;
+      if (slide() < 0) { g.bar = null; if (away && g.player.pos.distanceTo(t.position) > 9) { away = false; t.position.set(...LINE[0]); t.updateMatrixWorld(true); } /* the next man hauls it up again on its cord */ return; }
+      away = true; g.bar ??= { l: new THREE.Vector3(), r: new THREE.Vector3(), draw: hang }; hang(1); g.level.lightObj(t, t.position);
+    }, 0);
   }
   private set(id: Control, a: number) { this.now[id] = a; const o = this.g.level.dyn['ctl_' + id]; if (!o) return; o.rotation.set(0, rad(PARTS[id].yaw), a, 'YXZ'); o.updateMatrixWorld(true); }
   /** For the use of it: he pulls a lever over in one go, and a wheel round in three, taking hold anew each time. */

@@ -2,7 +2,7 @@
 
 <!-- written by tools/hd-props/catalog.py, do not edit -->
 
-519 kinds, 1107 versions. Look here before asking for a new piece. A mission calls the classic function (`b.prop(name, x, y, z, yaw, options)`); the realistic picture draws the version whose options fit, and the classic piece where none does (the console names it once). Sizes are width x depth x height in metres of the first version; kB is all versions packed. Rules for choosing between versions: `src/core/hd/pieces.ts`. How to add one: `docs/HD.md` and `tools/hd-props/sets/`.
+525 kinds, 1123 versions. Look here before asking for a new piece. A mission calls the classic function (`b.prop(name, x, y, z, yaw, options)`); the realistic picture draws the version whose options fit, and the classic piece where none does (the console names it once). Sizes are width x depth x height in metres of the first version; kB is all versions packed. Rules for choosing between versions: `src/core/hd/pieces.ts`. How to add one: `docs/HD.md` and `tools/hd-props/sets/`.
 
 ## Opera house, Venice
 
@@ -95,7 +95,7 @@
 |---|---|---|---|---|---|
 | `adding_machine` | 0.21 x 0.26 x 0.15 | 1 | standard | 19 | printing desk calculator: sloped keyboard, tinted window, paper roll on two arms with the last sum torn off |
 | `binders` | 0.3 x 0.3 x 0.32 | 1 | standard | 24 | Ring binders standing in a row |
-| `book_stack` | 0.24 x 0.28 x 0.1 | 1 | standard | 20 |  |
+| `book_stack` | 0.24 x 0.28 x 0.1 | 2 | standard; look 1 | 40 | four old books; look 1: thick volumes, 17 cm high |
 | `bookshelf` | 0.9 x 0.32 x 1.95 | 5 | standard; h 1.4, kind 'binders', w 1.2; kind 'binders', w 0.9; h 1.05, kind 'binders', w 1.6; h 1.05, kind 'mixed', w 1.6 | 331 | Shelf unit full of books, binders, boxes |
 | `briefcase` | 0.47 x 0.11 x 0.38 | 1 | standard | 50 |  |
 | `clipboard` | 0.23 x 0.33 x 0.03 | 2 | standard; wall true | 52 |  |
@@ -180,7 +180,7 @@
 | `drinks_trolley` | 0.92 x 0.5 x 1.03 | 1 | standard | 72 | Two-tier brass trolley of bottles, 0.8 x 0.85 x 0.45 |
 | `hanging_pans` | 1.45 x 0.61 x 1.21 | 2 | standard; drop 1.9 | 266 | Ceiling rack, origin at the ceiling |
 | `kitchen_range` | 1.86 x 0.85 x 2.6 | 3 | on true; standard; dressed true, flue false, on true | 225 | Cast iron range, 1.8 x 0.9 x 0.75, with splashback shelf to 1.5 |
-| `kitchen_table_set` | 2.0 x 1.38 x 1.12 | 2 | dressed true; dressed false | 176 | Scrubbed prep table 2.0 x 0.9 with food being cut |
+| `kitchen_table_set` | 2.0 x 1.31 x 1.12 | 2 | dressed true; dressed false | 173 | Scrubbed prep table 2.0 x 0.9 with food being cut |
 | `kitchenette` | 2.44 x 0.63 x 2.06 | 2 | w 2.4; standard | 175 | Tea point against a wall: units, sink, kettle, coffee, mugs |
 | `m4_samovar` | 0.45 x 0.41 x 0.52 | 1 | standard | 33 | brass samovar with a tap, turned handles and a crown for the teapot |
 | `mess_table_set` | 2 x 1.5 x 0.83 | 1 | standard | 74 | Trestle mess table with benches and tins, 2.0 x 1.5 |
@@ -213,7 +213,7 @@
 | `fireplace_marble` | 1.77 x 0.71 x 1.44 | 3 | standard; on true; dressed false, mirror false, on true | 517 | Louis-style chimneypiece on a wall, 1.7 x 1.2 x 0.35 |
 | `fireplace_stone` | 3.38 x 1.4 x 3.22 | 2 | standard; on false | 488 | Great hall hearth on a wall: 3.4 wide, breast reaches o.h (3.2), 0.95 deep |
 | `flag_stand` | 0.34 x 0.34 x 2.42 | 1 | standard | 66 |  |
-| `four_poster_bed` | 2.03 x 2.39 x 2.17 | 2 | standard; made true | 267 | 1.9 x 2.25 h x 2.25, headboard at -Z. o.curtains false, o.rumpled |
+| `four_poster_bed` | 2.03 x 2.39 x 2.17 | 2 | standard; made true | 269 | 1.9 x 2.25 h x 2.25, headboard at -Z. o.curtains false, o.rumpled |
 | `globe` | 0.65 x 0.65 x 1.01 | 1 | standard | 65 | library globe in a walnut stand with a brass meridian |
 | `grand_piano` | 1.5 x 2.19 x 1.83 | 2 | standard; part 'stool' | 195 | Boudoir grand, 1.5 wide x 2.1 long; keyboard at +Z, lid propped (o.lid false closes it) |
 | `grandfather_clock` | 0.51 x 0.33 x 2.22 | 1 | standard | 67 | Longcase clock, 0.5 x 2.2 x 0.28 against a wall |
@@ -238,8 +238,8 @@
 | `mirror_ornate` | 1.31 x 0.07 x 2.46 | 2 | w 1.3, h 2.3; standard | 136 | Gilt mirror hung on a wall |
 | `painting` | 0.96 x 0.06 x 0.96 | 13 | i 0; i 1; i 2; i 3; i 4; i 5; tex 'map_wall'; h 1, w 1.4 ... | 385 | o.i 0..5 picture (0,1,4 portraits), o.w, o.h, o.frame 'gold'/'wood', o.tilt crooked, o.light picture lamp (lit unless o.on false) |
 | `persian_rug` | 3.13 x 2.04 x 0.04 | 9 | standard; d 5.4, w 4.2; d 3.6, w 6.4; d 2.8, w 3.4; d 0.9, w 4.5; w 1.6; d 1.3, w 2.4; d 1.6, w 3.2 ... | 833 | 3 x 2 m (long along X) |
-| `playing_cards` | 0.32 x 0.27 x 0.01 | 1 | standard | 15 |  |
-| `potted_plant` | 0.62 x 0.65 x 1.49 | 5 | kind 'rubber'; kind 'yucca'; kind 'fern'; h 1.7, kind 'rubber'; h 1.8, kind 'yucca' | 429 | o.kind 'fern'/'rubber'/'yucca', o.h, o.pot |
+| `playing_cards` | 0.32 x 0.27 x 0.01 | 2 | standard; look 1 | 32 | a pack and nine cards round it; look 1: the cards lie on one side, for a table with something behind them |
+| `potted_plant` | 0.62 x 0.65 x 1.49 | 5 | kind 'rubber'; kind 'yucca'; kind 'fern'; h 1.7, kind 'rubber'; h 1.8, kind 'yucca' | 435 | o.kind 'fern'/'rubber'/'yucca', o.h, o.pot |
 | `side_table_lamp` | 0.51 x 0.51 x 1.14 | 3 | standard; lamp false; on false | 141 | Round occasional table with a lit lamp; light at y 1.02 |
 | `sofa` | 2.23 x 0.91 x 0.87 | 3 | seats 3; seats 2; seats 1 | 262 | Boxy 1970s sofa |
 | `suit_of_armour` | 0.75 x 0.72 x 2.39 | 1 | standard | 163 |  |
@@ -247,7 +247,7 @@
 | `throne` | 0.88 x 0.8 x 2.12 | 1 | standard | 71 |  |
 | `trophy_head` | 0.75 x 0.31 x 1.08 | 1 | standard | 44 | Red deer on an oak shield, 0.85 x 0.95 x 0.5; origin at the bottom of the shield |
 | `umbrella_stand` | 0.29 x 0.28 x 0.88 | 1 | standard | 44 | embossed brass cylinder with three umbrellas |
-| `vase` | 0.21 x 0.21 x 0.36 | 2 | standard; flowers true | 85 | o.h 0.36, o.flowers (default by seed), o.kind 0 baluster / 1 bottle / 2 urn |
+| `vase` | 0.21 x 0.21 x 0.36 | 3 | standard; flowers true; flowers true, h 0.24 | 163 | o.h 0.36, o.flowers (default by seed), o.kind 0 baluster / 1 bottle / 2 urn |
 | `wardrobe` | 1.44 x 0.7 x 2.23 | 2 | standard; open 0.5 | 140 | Hide-inside wardrobe, 1.4 x 2.1 x 0.65, coats inside |
 | `weapon_display` | 0.85 x 0.12 x 0.88 | 2 | standard; kind 'rifles' | 115 | Shield and crossed blades on a wall, 1.2 square |
 
@@ -293,7 +293,7 @@
 | Piece | Size | Versions | Options | kB | What it is |
 |---|---|---|---|---|---|
 | `barrel` | 0.58 x 0.59 x 0.88 | 1 | standard | 20 |  |
-| `boiler` | 1.44 x 2 x 2.6 | 2 | standard; on true | 265 | Horizontal fire-tube boiler along Z, 1.4 x 2.0 x 1.9, firing door on +Z. o.on |
+| `boiler` | 1.44 x 2 x 2.6 | 2 | standard; on true | 264 | Horizontal fire-tube boiler along Z, 1.4 x 2.0 x 1.9, firing door on +Z. o.on |
 | `cable_car` | 2.02 x 6.0 x 4.54 | 1 | standard | 133 | Cable car cabin, 1.9 x 2.35 x 2.6, floor at y 0.12, hanger rises to the haul rope at y 4.4 (rope runs along Z) |
 | `cable_reel` | 0.67 x 1.0 x 1 | 5 | standard; r 0.62; flat true, r 0.45; r 0.4; empty true | 399 | Wooden cable drum |
 | `cable_tray` | 2.0 x 0.38 x 0.38 | 9 | standard; l 8.8; l 9; l 8; l 5.6; drop 0.12; l 5; l 3.2 ... | 438 | Perforated tray along X under the ceiling, 0.3 wide, 0.3 below it |
@@ -442,9 +442,11 @@
 | `column_classical` | 0.64 x 0.64 x 3.2 | 1 | standard | 138 | Fluted column |
 | `computer_desktop` | 0.53 x 0.64 x 0.45 | 2 | standard; on false | 95 | Desktop computer: system box with twin floppy drives under the monitor. |
 | `crane_hook` | 0.4 x 0.25 x 4.01 | 1 | drop 3.1 | 50 | Hook block hanging o.drop metres (4) below the origin on four falls of wire. |
+| `dam_altar` | 2.74 x 1.52 x 2.6 | 1 | standard | 134 | altar of the drowned church: coursed stone body behind an arcade of three round arches on little columns, moulded slab with a carved cross and a broke |
 | `dam_bars` | 1.02 x 0.05 x 2.1 | 4 | standard; w 0.7, h 0.8; w 0.55, h 0.8; w 2.3, h 6.7 | 180 | barred gate: round bars through punched flat iron, each eye swelled by the smith, a frame bar on both sides, lock case and pintles on the tall one; sc |
 | `dam_bell` | 1.91 x 0.91 x 1.1 | 1 | standard | 121 | bronze bell in its yoke, mouth at y 0: true bell section with a thick sounding bow, cast bands and a line of raised letters, crown of loops strapped t |
 | `dam_board` | 2.61 x 0.41 x 2.0 | 1 | standard | 113 | switchboard of the thirties: polished slate in a frame of angle iron, four large brass dials (lake, shaft, gallery, generator; the needles are dam_nee |
+| `dam_broadleaf` | 1.56 x 1.65 x 1.12 | 6 | s 1 | 408 | broad-leaved undergrowth, two sorts: hearts on long stalks with folded blades and holes torn in them (even seeds), and long paddles that the wind has  |
 | `dam_dials` | 0.9 x 0.08 x 0.83 | 1 | standard | 82 | three level gauges, of the lake, the well and the gallery, on a varnished board, each fed by a copper pipe with its cock from the common line below |
 | `dam_flap` | 2 x 0.2 x 2.52 | 1 | standard | 103 | flap of the outfall: two riveted plates behind a round-topped frame of angle iron, three stiffeners, long strap hinges on a shaft above, lifting ring, |
 | `dam_gate` | 3.4 x 0.31 x 3.92 | 1 | standard | 145 | sluice gate of the spillway, 6 t of riveted plate: three lapped courses of skin on the lake side, five built-up girders with angle irons, end posts wi |
@@ -456,6 +458,8 @@
 | `dam_launch` | 1.96 x 5.72 x 2.04 | 1 | standard | 233 | river launch, 5.6 m, bow +Z: eight lapped strakes a side on steamed ribs, copper nails, oak stem, transom with rudder and name, thwarts on knees, bott |
 | `dam_lever` | 0.08 x 0.08 x 0.64 | 1 | standard | 14 | lever of the hoist: forged flat bar with a boss at the pivot, latch rod with its trigger, red knob rubbed to the brown underneath; turns about its ori |
 | `dam_needle` | 0.04 x 0.02 x 0.2 | 1 | standard | 7 | needle of the large dials on the switchboard: blued steel, spade point, brass hub with its slotted screw; turns on Z |
+| `dam_palm` | 4.64 x 4.37 x 9.58 | 6 | h 8; h 7; h 8.5; h 6.5; h 9; h 7.5 | 1147 | palm: leaning trunk with a swollen foot, leaf scars in rings, moss on the wet side, torn fibre and old stalks below the crown, thirteen arching fronds |
+| `dam_pew` | 1.91 x 0.48 x 0.9 | 1 | standard | 88 | the pew of the chapel (chapel_pew), drowned: book rest gone, cut down to its bare frame, seat sagging, one back board broken off and slipped down, gre |
 | `dam_rattan` | 0.66 x 0.65 x 1.01 | 1 | standard | 103 | rattan chair of the veranda: bent canes bound at every joint, arms running round into the back, back woven of split cane over uprights with one strand |
 | `dam_rotor` | 3.21 x 2.4 x 2.75 | 1 | standard | 376 | spare rotor of the generator on two timber trestles: forged shaft in oiled paper and twine, open spider, laminated rim with through bolts, twenty-four |
 | `dam_turbine` | 4.4 x 4.4 x 5.4 | 1 | standard | 811 | upright turbine set of 1934: ribbed base ring with its foundation studs, regulating ring with twenty guide-vane levers and two oil servomotors, pedest |
@@ -510,7 +514,7 @@
 | `m7_reel` | 0.4 x 0.03 x 0.4 | 1 | standard | 31 |  |
 | `m7_riser` | 5.2 x 2.7 x 0.01 | 1 | standard | 3 | carpet of the announcer's place: needle felt laid on the studio floor, its edges taped down with gaffer tape that feet have rubbed |
 | `m7_rota` | 0.21 x 0.01 x 0.3 | 1 | standard | 8 | typed duty roster, pinned at its four corners, the lower ones curling off the wall |
-| `m7_scoop` | 0.58 x 0.57 x 0.87 | 1 | standard | 34 | studio lantern on the grid: hook clamp with a wing bolt, yoke, housing with cooling slots, four barn doors with scorched paint, fresnel lens, cable ta |
+| `m7_scoop` | 0.39 x 0.28 x 0.52 | 2 | part 'yoke'; part 'head' | 43 | studio lantern on the grid: hook clamp with a wing bolt, yoke, housing with cooling slots, four barn doors with scorched paint, fresnel lens, cable |
 | `m7_screen` | 1.91 x 0.24 x 1.62 | 1 | standard | 95 | folding screen of four leaves: dowelled beech frames, brown rep below on a panel, linen gathered on two rods above, brass butt hinges that alternate t |
 | `m7_set` | 0.74 x 1.17 x 1.7 | 1 | standard | 76 | guests' television of the eighties on its trolley: veneered cabinet with rounded edges, black front, bezel round the tube, two turning tuners, six pro |
 | `m7_sign` | 0.16 x 0.01 x 0.09 | 33 | k 'KAM1', w 0.15; k 'KAM2', w 0.15; k 'KAM3', w 0.15; k 'KAM4', w 0.15; k 'KAM5', w 0.15; k 'KAM6', w 0.15; k 'APARAT', w 0.36; k 'ARCHIV', w 0.36 ... | 219 | door plate: two-ply engraving laminate slid into anodised rails top and bottom, end caps, screws through the rails; warnings and tower letters are sto |
@@ -551,6 +555,7 @@
 | `m9_heater` | 0.7 x 0.11 x 0.35 | 1 | standard | 39 | electric wall heater: folded case with louvres, bright reflector, three glowing rods on porcelain, wire guard, pull switch and armoured cable |
 | `m9_jackets` | 1.12 x 0.52 x 0.78 | 2 | standard; open false | 154 | chest for lifejackets, moulded orange glass fibre on a dark plinth: ribbed front, rolled rim, piano hinge, steel stays, over-centre catches, stencille |
 | `m9_lever` | 0.06 x 0.08 x 0.35 | 1 | standard | 14 | control lever that turns about its foot: forged fork and hub, flat steel arm, ball grip polished by gloves |
+| `m9_linearm` | 0.87 x 1.08 x 0.69 | 1 | standard | 42 | arm on the leg of the derrick that keeps the escape line clear of the steel: tube and brace welded to clamps bolted round the leg, a shackle with the  |
 | `m9_linepost` | 0.37 x 0.41 x 2.51 | 1 | standard | 38 | post at the lower end of the escape line: striped tube on a bolted foot with two braces, shackle and thimble, an old rubber fender that stops the trol |
 | `m9_log_shelf` | 0.91 x 0.39 x 0.33 | 1 | standard | 21 | sloped writing shelf on two folded brackets, lip in front, the drilling log open on it, red tally book, pen on a string |
 | `m9_manifold` | 1.75 x 0.64 x 1.56 | 1 | standard | 181 | choke manifold on its stand: two headers with blind ends, four gate valves between them, gauge board with copper lines, engraved tags on chains |
@@ -563,9 +568,10 @@
 | `m9_pipes` | 7.6 x 2.2 x 0.99 | 4 | n 10, rows 4, l 7.4; n 9, rows 3, l 7.4; n 10, rows 5, l 8.6; n 9, rows 3, l 8.6 | 430 | drill pipe racked on timber-faced sills between posts, held off each other by laths; tool joints turned bright, pins with their threads doped grey, so |
 | `m9_plate` | 0.4 x 0.01 x 0.2 | 27 | k 'GAS', w 0.4; k 'GAS', w 0.5; k 'SHAKERS', w 0.4; k 'MOON', w 0.4; k 'PUMPS', w 0.4; k 'PITS', w 0.4; k 'NOSMOKE', w 0.4; k 'FAN', w 0.4 ... | 235 | enamelled sheet-steel plate, pressed with a turned-down rim, held off the wall by four spacers and dome-headed screws in lead washers; enamel flown of |
 | `m9_poster` | 0.6 x 0.02 x 0.86 | 4 | m 'poster_a'; m 'poster_b'; m 'poster_c'; m 'poster_d' | 32 | film poster that came out with the crew boat: soft paper with the folds of its post, corners through which pins have gone before, in a thin black fram |
-| `m9_quadrant` | 0.36 x 0.04 x 0.32 | 3 | k 'extract'; k 'intake'; k 'damper' | 76 | plate of a control lever: steel sector standing off the wall on four bolts, slot worn bright where the lever runs, stops at both ends, engraved words  |
+| `m9_quadrant` | 0.36 x 0.04 x 0.32 | 3 | k 'extract'; k 'intake'; k 'damper' | 81 | plate of a control lever: steel sector standing off the wall on four bolts, slot worn bright where the lever runs, stops at both ends, engraved words  |
 | `m9_radio` | 1.73 x 0.76 x 1.58 | 1 | standard | 98 | marine radio desk: main receiver with its slide-rule dial, transmitter, emergency set and tuner in grey hammered cases, clock with the red and green s |
 | `m9_recorder` | 0.62 x 0.45 x 1.63 | 1 | standard | 42 | drilling recorder: cabinet with a door, glazed instrument case with the paper drum, three pens and their arms, clock on top |
+| `m9_rope` | 0.02 x 0.86 x 0.02 | 1 | standard | 13 | a length of the escape line's wire rope, 16 mm, six strands laid round a core: strung end to end along the points the game gives (pieces.ts) |
 | `m9_rotary` | 2.4 x 2.4 x 1.7 | 1 | standard | 102 | rotary table sunk in its housing: non-slip cover plates with lifting slots, turning table with four square drive holes and a warning ring worn off by  |
 | `m9_sacks` | 1.21 x 1.01 x 0.71 | 1 | standard | 85 | weighting mud in paper sacks on a pallet, cross-bonded in five layers, valve corners tucked in, print scuffed, the top layer half used, one sack torn |
 | `m9_seats` | 3.58 x 0.61 x 0.92 | 2 | n 6, up [1, 4]; n 6, up [0, 2, 3, 5] | 315 | row of tip-up cinema seats bought second hand: cast standards bolted to the deck, sprung cushions in worn plush, pressed steel backs, varnished arm re |
@@ -595,4 +601,4 @@
 
 ## Coming
 
-Written, not packed yet: `air_cock`, `air_hose`, `bell_board`, `bell_push`, `brake_wheel`, `clothes_niche`, `coach_door_gear`, `coach_drift`, `coach_notice`, `coach_plate`, `coach_poster`, `coach_roof_gear`, `coach_underframe`, `courier_case`, `dam_altar`, `dam_bulkhead`, `dam_celldoor`, `dam_pew`, `dam_shutter`, `dam_veranda_lamp`, `door_light`, `emergency_brake`, `hanging_ladle`, `hanging_pan`, `lookout_dome`, `lookout_step`, `mail_frame`, `pantograph`, `rail_bogie`, `rail_buffer`, `rail_engine`, `rail_portal`, `rail_track`, `roof_ventilator`, `screw_coupling`, `signal_lantern`, `station_clock`, `train_ashtray`, `train_bench`, `train_berth`, `train_counter`, `train_curtain`, `train_curtain_rod`, `train_diner`, `train_dome_lamp`, `train_flap_table`, `train_fold_seat`, `train_heater`, `train_luggage_rack`, `train_night_lamp`, `train_railing`, `train_tulip_lamp`, `train_washstand`.
+Written, not packed yet: `air_cock`, `air_hose`, `bell_board`, `bell_push`, `brake_wheel`, `clothes_niche`, `coach_door_gear`, `coach_drift`, `coach_notice`, `coach_plate`, `coach_poster`, `coach_roof_gear`, `coach_underframe`, `courier_case`, `dam_bulkhead`, `dam_celldoor`, `dam_liana`, `dam_shutter`, `dam_veranda_lamp`, `door_light`, `emergency_brake`, `hanging_ladle`, `hanging_pan`, `lookout_dome`, `lookout_step`, `mail_frame`, `pantograph`, `rail_bogie`, `rail_buffer`, `rail_engine`, `rail_portal`, `rail_track`, `roof_ventilator`, `screw_coupling`, `signal_lantern`, `station_clock`, `train_ashtray`, `train_bench`, `train_berth`, `train_counter`, `train_curtain`, `train_curtain_rod`, `train_diner`, `train_dome_lamp`, `train_flap_table`, `train_fold_seat`, `train_heater`, `train_luggage_rack`, `train_night_lamp`, `train_railing`, `train_tulip_lamp`, `train_washstand`.

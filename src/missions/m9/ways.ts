@@ -34,8 +34,14 @@ export class Ways {
   }
   private line() {
     const g = this.g, a = new THREE.Vector3(...LINE[0]), b = new THREE.Vector3(...LINE[1]); g.interact({ id: 'line', word: 'ride the escape line down', pos: LINE[0], r: 0.6, hold: 0.7, once: false, when: () => !this.busy && Math.abs(g.player.pos.y - K) < 0.8, use: () => { this.slide = 0; g.vars.slid = true; g.sound('rope_slide', undefined, 1); g.input.crouchOn = false; } });
-    const at = (t: number, out: THREE.Vector3) => out.lerpVectors(a, b, t).setY(a.y + (b.y - a.y) * t - 1.95 - Math.sin(t * Math.PI) * 0.9); const v = new THREE.Vector3(); let t0 = 0, last = -1;
-    g.every(1 / 120, () => { if (this.slide < 0) return; const p = g.player; if (p.dead) { this.slide = -1; return; } if (p.mantle) return; if (this.slide === 0) t0 = 0; t0 += 0.1; const f = Math.min(1, t0 / 3.6), e = f * f * (2.2 - 1.2 * f); this.slide = Math.max(0.001, e); at(e, v); p.vel.set(0, 0, 0); p.mantle = { from: p.pos.clone(), to: v.clone(), t: 0, dur: 0.1 }; if (Math.floor(t0) !== last) { last = Math.floor(t0); g.noise(p.pos, 4, 'odd'); } if (f >= 1) { this.slide = -1; p.mantle = { from: p.pos.clone(), to: new THREE.Vector3(b.x + 0.4, b.y - 2.1, b.z - 0.3), t: 0, dur: 0.35 }; g.sound('land_hard', undefined, 0.6); g.noise(p.pos, 6, 'step'); } }, 0);
+    /** Knees drawn up and arms bent: his eyes a third of a metre under the bar (controls.ts). */ const HANG = 0.33 + 0.78 + 0.05, SAG = 0.9, from = new THREE.Vector3(), v = new THREE.Vector3(); let t = 0, last = -1;
+    g.every(1 / 120, () => {
+      if (this.slide < 0) return; const p = g.player; if (p.dead) { this.slide = -1; p.mantle = null; return; } if (this.slide === 0) { if (p.mantle) return; t = 0; last = -1; from.copy(p.pos); this.slide = 1e-6; }
+      t += 1 / 120; const f = Math.min(1, t / 3.7), e = f * f * (2.2 - 1.2 * f), on = Math.min(1, t / 0.5), k = on * on * (3 - 2 * on); this.slide = Math.max(1e-6, e);
+      v.lerpVectors(a, b, e); v.y -= Math.sin(e * Math.PI) * SAG + HANG; v.lerpVectors(from, v, k); p.crouchT = Math.max(p.crouchT, k); if (p.mantle?.held) p.mantle.to.copy(v); else p.mantle = { from: p.pos.clone(), to: v.clone(), t: 0, dur: 1, held: true };
+      if (Math.floor(t) !== last) { last = Math.floor(t); g.noise(p.pos, 4, 'odd'); }
+      if (f >= 1) { this.slide = -1; p.mantle = { from: p.pos.clone(), to: new THREE.Vector3(b.x + 0.4, b.y - 2.1, b.z - 0.3), t: 0, dur: 0.35 }; g.sound('land_hard', undefined, 0.6); g.noise(p.pos, 6, 'step'); }
+    }, 0);
   }
   private arrive() {
     const g = this.g; if (g.vars.landed) { g.level.dyn.dinghy?.position.set(-8.35, 0.55, 17.6); return; } this.ride = 0; const crv = new THREE.CatmullRomCurve3(COURSE.map((q) => new THREE.Vector3(...q))), v = new THREE.Vector3(), w = new THREE.Vector3(), dur = 13; let t = 0; const p = g.player; crv.getPointAt(0, v); p.place(v.clone().setY(v.y + 0.2), -0.72); g.loop('amb_generator', undefined, 0.3); const boat = g.level.dyn.dinghy; const motor = g.sound('snowmobile_idle', undefined, 0.5, { loop: true } as never);

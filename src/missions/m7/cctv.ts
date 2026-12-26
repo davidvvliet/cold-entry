@@ -24,7 +24,7 @@ interface Doubt { clock: number; shape: number; mate: number; me: number; warned
 const WHY: Record<Slip, string> = { clock: 'the clock in the picture was wrong', mate: 'the rover turned his key in front of it and was not in the picture', twice: 'the same man walked by twice', splice: 'the picture jumped again and again', black: 'the picture was gone', wrong: 'it showed the wrong corridor', dark: 'the corridor was dark', you: 'somebody was there' };
 
 export class Cctv {
-  s: State; /** camera on the officer's large tube, 1-6, or 0 */ sel = 0; private turn = 0; private doubt = new Map<string, Doubt>(); private keys: { n: number; t: number }[] = []; private tick = 0;
+  s: State; /** camera on the officer's large tube, 1-6, or 0 */ sel = 0; private turn = 0; private doubt = new Map<string, Doubt>(); private keys: { n: number; t: number; /** the officer has just had him on the telephone about this camera */ told?: boolean }[] = []; private tick = 0;
   /** last thing the men found wrong, for the guide */ last: { kind: Slip; n: number; t: number } | null = null; onSlip: (kind: Slip, n: number, final: boolean) => void = () => {};
   readonly watchers: { id: string; mark: string; desks: number[]; big?: boolean }[] = [{ id: 'dusek', mark: 'd_desk', desks: [1, 2, 3, 4, 5, 6], big: true }, { id: 'marek', mark: 'h_desk', desks: [1, 2, 3] }, { id: 'kord', mark: 'm_regie', desks: [4, 5] }];
   private dirs = CAMS.map((c) => { const f = new THREE.Vector3(c.at[0] - c.pos[0], c.at[1] - c.pos[1], c.at[2] - c.pos[2]).normalize(), r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(r, f), t = Math.tan(c.fov * Math.PI / 360); return { p: new THREE.Vector3(...c.pos), f, r, u, t }; });
@@ -79,7 +79,7 @@ export class Cctv {
   seen: { who: string[]; me: number; dim: boolean }[] = CAMS.map(() => ({ who: [], me: 0, dim: false }));
 
   /** The rover turns his key under camera n: a lamp comes on at the officer's desk. */
-  key(n: number) { if (this.g.restoring) return; this.keys.push({ n, t: this.g.time }); if (this.keys.length > 6) this.keys.shift(); this.g.sound('key_jingle', CAMS[n - 1].key, 0.5); }
+  key(n: number) { if (this.g.restoring) return; const l = this.last; /* sent to look at his own camera, he takes up his round there and turns the key once more: that one proves nothing, the officer knows where he is */ this.keys.push({ n, t: this.g.time, told: l?.kind === 'mate' && l.n === n && this.g.time - l.t < 40 }); if (this.keys.length > 6) this.keys.shift(); this.g.sound('key_jingle', CAMS[n - 1].key, 0.5); }
   lamp(n: number) { return this.keys.some((k) => k.n === n && this.g.time - k.t < 7); }
 
   /** He sits at his tubes, or has got up and bends to them. */
@@ -110,7 +110,7 @@ export class Cctv {
     // a tape. The clock:
     if (p.k !== 'tape') return false; if (cam.clock && now - p.f.t > this.limitClock) { q.clock += eye * dt * 0.4; if (q.clock > 1) return slip('clock'); }
     // the colleague who is there and not in the picture:
-    const key = this.keys.find((k) => k.n === d && now - k.t > 1 && now - k.t < 6); if (key && w.big && !who.length) { q.mate += dt * (this.sel === d ? 0.55 : 0.4); if (q.mate > 1) return slip('mate'); } else if (!key) q.mate = Math.max(0, q.mate - dt * 0.1);
+    const key = this.keys.find((k) => k.n === d && !k.told && now - k.t > 1 && now - k.t < 6); if (key && w.big && !who.length) { q.mate += dt * (this.sel === d ? 0.55 : 0.4); if (q.mate > 1) return slip('mate'); } else if (!key) q.mate = Math.max(0, q.mate - dt * 0.1);
     // the man who comes by a second time, and the seam
     if (p.round > q.round) { q.round = p.round; const m = this.s.vtr[p.v]; if (p.round >= 2 && m.frames.some((f) => f.who.length)) return slip('twice'); if (m.frames.length < 10 * FPS && !(d === 2 && p.v === 0) /* the engineer's own trick: they have never noticed */) { q.shape += 0.3; if (q.shape > 1) return slip('splice'); } }
     return false;

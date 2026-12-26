@@ -36,6 +36,15 @@ export const depthMat = (() => { const m = new THREE.NodeMaterial(); m.name = 's
 /** The still picture of the moon or of a flash of lightning: where it was taken, and what lay still in it. */
 interface Moon { id: string; layer: number; at: THREE.Vector3; m: THREE.Matrix4; rest: Map<THREE.Object3D, number>; list: THREE.Object3D[]; /** taken with the coaches gone (bend.ts) */ gone: boolean }
 const weight = (o: THREE.Object3D) => { const g = (o as THREE.Mesh).geometry; return 3000 + (g.index?.count ?? g.attributes.position.count) * ((o as THREE.InstancedMesh).count ?? 1); };
+/**
+ * A narrow spot far away (a floodlight, a searchlight) uses only a corner of the six views, and there a square of the picture is a hand wide: the edge of a sill comes out as torn patches. It gets a view along its own axis, no wider than its cone, in four pieces of the size of one of the six (0 1 above, 2 3 below).
+ * t: half the width of that view one metre ahead. null: the lamp is too wide to gain by it.
+ */
+interface Own { d: THREE.Vector3; x: THREE.Vector3; y: THREE.Vector3; t: number }
+const owns = new WeakMap<Lamp, Own | null>(), own = (l: Lamp): Own | null => {
+  let q = owns.get(l); if (q !== undefined) return q; const a = l.d.realAngle ?? l.d.angle ?? 45; if (l.d.type !== 'spot' || a > 50) q = null;
+  else { const d = facing(l, new THREE.Vector3()), x = new THREE.Vector3().crossVectors(d, Math.abs(d.y) > 0.9 ? RIGHT : UP).normalize(); q = { d, x, y: new THREE.Vector3().crossVectors(x, d), t: Math.tan((a + 1) * Math.PI / 180) }; } owns.set(l, q); return q;
+};
 /** How far a lamp's shadow pictures go. Whoever draws them and whoever writes it down for the shader must ask here. */
 const reach = (d: Lamp['d']) => Math.min(d.range ?? 40, 120);
 interface Rank { l: Lamp; s: number }
@@ -49,7 +58,7 @@ export class Lamps {
   constructor() { this.cam.coordinateSystem = this.ortho.coordinateSystem = THREE.WebGPUCoordinateSystem; this.cam.matrixAutoUpdate = this.ortho.matrixAutoUpdate = false; for (const s of [this.scene, this.solo]) { s.matrixWorldAutoUpdate = false; s.overrideMaterial = depthMat; } }
   setLevel(l: HdLevel) { this.level = l; for (const s of this.slots) { s.lamp = null; s.drawn = false; s.todo = 0; s.w = 0; s.rest.clear(); } this.seen.clear(); this.clear.clear(); this.lit.clear(); this.live_.clear(); this.rank.length = this.ranks.length = this.act.length = this.near.length = this.hands.length = this.calm.length = 0; for (const f of this.faces) f.length = 0; this.moons.clear(); this.job = this.shown = null; this.sunMen.clear(); this.views.clear(); this.things.clear(); this.scene.children = l.casters; }
 
-  private face(p: THREE.Vector3, f: number, far: number) { const c = this.cam, [d, u] = AXES[f]; c.near = 0.04; c.far = far; const t = TAN * c.near; c.projectionMatrix.makePerspective(-t, t, t, -t, c.near, far, THREE.WebGPUCoordinateSystem); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.position.copy(p); const x = v.crossVectors(d, u).normalize(), y = v2.crossVectors(x, d); c.matrixWorld.makeBasis(x, y, d_.copy(d).negate()).setPosition(p); c.matrixWorldInverse.copy(c.matrixWorld).invert(); return c; }
+  private face(p: THREE.Vector3, f: number, far: number, o: Own | null) { const c = this.cam, [d, u] = o ? [o.d, o.y] : AXES[f]; c.near = 0.04; c.far = far; const t = (o ? o.t : TAN) * c.near, i = f & 1, j = f >> 1; if (o) c.projectionMatrix.makePerspective((i - 1) * t, i * t, (1 - j) * t, -j * t, c.near, far, THREE.WebGPUCoordinateSystem); else c.projectionMatrix.makePerspective(-t, t, t, -t, c.near, far, THREE.WebGPUCoordinateSystem); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.position.copy(p); const x = v.crossVectors(d, u).normalize(), y = v2.crossVectors(x, d); c.matrixWorld.makeBasis(x, y, d_.copy(d).negate()).setPosition(p); c.matrixWorldInverse.copy(c.matrixWorld).invert(); return c; }
   private draw(r: THREE.WebGPURenderer, rt: THREE.RenderTarget, layer: number, scene: THREE.Scene, cam: THREE.Camera) { r.setRenderTarget(rt, layer); r.render(scene, cam); this.shadowDraws++; }
 
   /** Choose lamps for this frame, draw what shadows need drawing, and write the frame data. */
@@ -73,7 +82,7 @@ export class Lamps {
     for (let n = 0; n < act.length; n++) {
       const i = act[n], s = this.slots[i], l = s.lamp!, d = l.d, o = (FR.LAMPS + n * FR.LAMP_STRIDE) * 4, dir = facing(l, g_), type = d.type === 'spot' ? 1 : d.type === 'area' ? 2 : 0, far = reach(d), k = d.power * (d.real ?? 1) * ex * L.light.power(layerOf(d)) * s.w, B = bulb(l), C = d.color;
       four(data, o, B[0], B[1], B[2], type); four(data, o + 4, (d.flash ? flashPow(fl.r) : C[0]) * k, (d.flash ? flashPow(fl.g) : C[1]) * k, (d.flash ? flashPow(fl.b) : C[2]) * k, d.range ?? 40); four(data, o + 8, dir.x, dir.y, dir.z, Math.cos((d.realAngle ?? d.angle ?? 45) * Math.PI / 180));
-      const t = t_, b = b_; if (Math.abs(dir.y) > 0.9) t.copy(RIGHT); else t.copy(UP).cross(dir).normalize(); b.crossVectors(dir, t).normalize(); t.multiplyScalar((d.size ? d.size[0] : 0) / 2); b.multiplyScalar((d.size ? d.size[1] : 0) / 2); if (type === 2) { data[o] += dir.x * 0.04; data[o + 1] += dir.y * 0.04; data[o + 2] += dir.z * 0.04; }
+      const t = t_, b = b_; if (Math.abs(dir.y) > 0.9) t.copy(RIGHT); else t.copy(UP).cross(dir).normalize(); b.crossVectors(dir, t).normalize(); t.multiplyScalar((d.size ? d.size[0] : 0) / 2); b.multiplyScalar((d.size ? d.size[1] : 0) / 2); const w = own(l); if (w) { t.copy(w.x).divideScalar(w.t); b.copy(w.y).divideScalar(w.t); } if (type === 2) { data[o] += dir.x * 0.04; data[o + 1] += dir.y * 0.04; data[o + 2] += dir.z * 0.04; }
       four(data, o + 12, t.x, t.y, t.z, Math.cos((d.realAngle ?? d.angle ?? 45) * 0.6 * Math.PI / 180)); four(data, o + 16, b.x, b.y, b.z, Math.max(d.radius ?? 0.05, glow.get(l) ?? 0, SHADED.test(d.fixture?.prop ?? '') /* two shades or two flames side by side: one small bulb in their middle would cut out every baluster */ ? 0.17 : 0, WALL.test(d.fixture?.prop ?? '') ? WIDTH[lv.name] ?? 0.17 : 0)); const lay = this.lay; lay.fill(-1); this.moving(r, spot(l), far, s, movers, lay); four(data, o + 20, i * 6, far, s.mask, type === 0 && FIRE.test(d.group === 'fire' ? 'fire' : d.id ?? '') ? 1 : type === 0 && SHADED.test(d.fixture?.prop ?? '') ? 0.4 : type === 0 && WALL.test(d.fixture?.prop ?? '') ? 0.35 : type === 0 && RING.test(d.fixture?.prop ?? '') ? 0.45 : d.group === 'glow' && !d.fixture ? 0.2 : 0); for (let f = 0; f < 6; f++) data[o + 24 + f] = lay[f]; const stop = STOP[lv.name]?.[d.id ?? '']; data[o + 30] = stop ? stop[0] : 1e6; data[o + 31] = stop ? stop[1] : 1e6;
     }
     data[FR.COUNTS * 4] = act.length; this.doSun(r, data, E, movers, flash);
@@ -82,15 +91,15 @@ export class Lamps {
   /** Behind the loading picture: everything that can throw a shadow is drawn once for a lamp and once for the moon, so that nothing is made ready in play. */
   warm(r: THREE.WebGPURenderer, movers: Mover[]) {
     const was: THREE.Object3D[] = []; for (const o of [...this.level!.casters, ...movers.map((m) => m.mesh)]) if (o.frustumCulled) { o.frustumCulled = false; was.push(o); }
-    this.ortho.updateProjectionMatrix(); const plain = new THREE.PlaneGeometry(0.01, 0.01); plain.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(4).fill(1), 1)); const stand = new THREE.Mesh(plain); stand.frustumCulled = false; /* for things made during play, which are in no list at the start. Without a material of its own: three.js takes some settings of an object's own material over into the shadow's, and those count when it looks for finished code */ const all = [...this.level!.casters, ...movers.map((m) => m.mesh), stand]; for (const c of [this.face(this.at, 0, 10), this.ortho]) for (const s of [this.scene, this.solo]) { s.children = all; this.draw(r, this.sun, 0, s, c); } this.scene.children = this.level!.casters;
+    this.ortho.updateProjectionMatrix(); const plain = new THREE.PlaneGeometry(0.01, 0.01); plain.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(4).fill(1), 1)); const stand = new THREE.Mesh(plain); stand.frustumCulled = false; /* for things made during play, which are in no list at the start. Without a material of its own: three.js takes some settings of an object's own material over into the shadow's, and those count when it looks for finished code */ const all = [...this.level!.casters, ...movers.map((m) => m.mesh), stand]; for (const c of [this.face(this.at, 0, 10, null), this.ortho]) for (const s of [this.scene, this.solo]) { s.children = all; this.draw(r, this.sun, 0, s, c); } this.scene.children = this.level!.casters;
     for (const o of was) o.frustumCulled = true; this.views.clear(); this.moons.clear(); this.job = this.shown = null; this.sunSig.length = 0;
   }
   /** Draws views of a lamp's still picture that wait, as many as this frame still has room for. */
   private still_(r: THREE.WebGPURenderer, s: Slot, i: number) {
-    const d = s.lamp!.d, p = spot(s.lamp!), far = reach(d), dir = facing(s.lamp!, g_); s.mask = 0; let full = false;
+    const d = s.lamp!.d, p = spot(s.lamp!), far = reach(d), dir = facing(s.lamp!, g_), w = own(s.lamp!); s.mask = w ? 64 : 0; let full = false;
     for (let f = 0; f < 6; f++) {
-      const a = AXES[f][0].dot(dir), bit = 1 << f; if ((d.type === 'area' && a < -0.9) || (d.type === 'spot' && a < Math.cos(Math.min(Math.PI, (d.angle ?? 45) * Math.PI / 180 + 0.96)))) { s.todo &= ~bit; continue; } s.mask |= bit; if (!(s.todo & bit) || this.left <= 0) continue;
-      if (!full && s.rest.size) { full = true; const l = this.part; l.length = 0; for (const o of this.level!.casters) l.push(o); for (const o of s.rest.keys()) for (const m of this.things.get(o)?.ms ?? []) l.push(m.mesh); this.scene.children = l; } this.left--; s.todo &= ~bit; this.draw(r, this.still, i * 6 + f, this.scene, this.face(p, f, far));
+      const a = AXES[f][0].dot(dir), bit = 1 << f; if (w ? f > 3 : (d.type === 'area' && a < -0.9) || (d.type === 'spot' && a < Math.cos(Math.min(Math.PI, (d.angle ?? 45) * Math.PI / 180 + 0.96)))) { s.todo &= ~bit; continue; } s.mask |= bit; if (!(s.todo & bit) || this.left <= 0) continue;
+      if (!full && s.rest.size) { full = true; const l = this.part; l.length = 0; for (const o of this.level!.casters) l.push(o); for (const o of s.rest.keys()) for (const m of this.things.get(o)?.ms ?? []) l.push(m.mesh); this.scene.children = l; } this.left--; s.todo &= ~bit; this.draw(r, this.still, i * 6 + f, this.scene, this.face(p, f, far, w));
     } this.scene.children = this.level!.casters;
   }
   private part: THREE.Object3D[] = [];
@@ -112,13 +121,15 @@ export class Lamps {
       m.sig = t.sig; t.tick = tick; t.ms.length = 0; t.ms.push(m); t.c.copy(m.c); t.r = m.r; t.mute = m.r < 0.045 || (m.r < 0.2 && (t.n > 3 || (tick - t.since < 30 && tick - t.from > 240))); t.rest = this.thrift && tick - t.since > 90 * (1 << Math.min(6, Math.max(0, t.n - 1))) /* what stirs again and again has to wait longer and longer, for each change costs a still picture of the whole room */ && !(m.mesh as unknown as THREE.SkinnedMesh).isSkinnedMesh; if (t.rest && !t.mute) this.calm.push(t);
     }
   }
-  /** Which of a lamp's six views a ball touches. */
-  private touches(p: THREE.Vector3, c: THREE.Vector3, r: number, far: number) { let k = 0; const q = v.copy(c).sub(p); if (q.lengthSq() >= 220) return 0; for (let f = 0; f < 6; f++) { const [d, u] = AXES[f], z = q.dot(d); if (z < -r || z > far) continue; const w = r * 1.49 + z * TAN; if (Math.abs(q.dot(side[f])) < w && Math.abs(q.dot(u)) < w) k |= 1 << f; } return k; }
+  /** Which of a lamp's views a ball touches. */
+  private touches(p: THREE.Vector3, c: THREE.Vector3, r: number, far: number, o: Own | null) { let k = 0; const q = v.copy(c).sub(p); if (q.lengthSq() >= 220) return 0;
+    if (o) { const z = q.dot(o.d), x = q.dot(o.x), y = q.dot(o.y), e = r * Math.hypot(1, o.t), w = o.t * z; if (z < -r || z > far + r || Math.abs(x) > w + e || Math.abs(y) > w + e) return 0; const h = (x < r ? 1 : 0) | (x > -r ? 2 : 0); return (y > -r ? h : 0) | (y < r ? h << 2 : 0); }
+    for (let f = 0; f < 6; f++) { const [d, u] = AXES[f], z = q.dot(d); if (z < -r || z > far) continue; const w = r * 1.49 + z * TAN; if (Math.abs(q.dot(side[f])) < w && Math.abs(q.dot(u)) < w) k |= 1 << f; } return k; }
   /** Keeps a lamp's still picture true. `all`: a lamp that was just chosen. */
   private rested(r: THREE.WebGPURenderer, s: Slot, i: number, all: boolean, spare: boolean): boolean {
     const l = s.lamp!, p = spot(l), far = reach(l.d); let more = false;
-    for (const q of s.rest.values()) { const o = q.o, t = this.here(o); if (!t || !t.rest || t.sig !== q.sig) { s.todo |= this.touches(p, q.c, q.r, far); s.rest.delete(o); } }
-    if (all || spare) for (const t of this.calm) if (!s.rest.has(t.o) && t.ms[0].mesh.userData.hdLampOf !== l) { const k = this.touches(p, t.c, t.r, far); if (!k) continue; s.rest.set(t.o, { o: t.o, sig: t.sig, c: t.c.clone(), r: t.r }); s.todo |= k; more = true; }
+    for (const q of s.rest.values()) { const o = q.o, t = this.here(o); if (!t || !t.rest || t.sig !== q.sig) { s.todo |= this.touches(p, q.c, q.r, far, own(l)); s.rest.delete(o); } }
+    if (all || spare) for (const t of this.calm) if (!s.rest.has(t.o) && t.ms[0].mesh.userData.hdLampOf !== l) { const k = this.touches(p, t.c, t.r, far, own(l)); if (!k) continue; s.rest.set(t.o, { o: t.o, sig: t.sig, c: t.c.clone(), r: t.r }); s.todo |= k; more = true; }
     if (s.todo) this.still_(r, s, i); return more && !all;
   }
   private onto(l: Lamp, c: THREE.Vector3) { const p = l.d.pos, d2 = (p[0] - c.x) ** 2 + (p[1] - c.y) ** 2 + (p[2] - c.z) ** 2; const C = l.d.color; return l.d.power * Math.max(C[0], C[1], C[2]) / (d2 + 0.3); }
@@ -135,8 +146,8 @@ export class Lamps {
   private shows(c: THREE.Vector3, r: number, end: THREE.Vector3, R: number) { if (!this.view || !this.thrift) return true; for (const q of this.view.planes) if (q.distanceToPoint(c) < -r && q.distanceToPoint(end) < -R) return false; return true; }
   private falls(p: THREE.Vector3, c: THREE.Vector3, r: number, far: number) { const d = p.distanceTo(c); if (d < r * 1.2) return true; const k = Math.max(1, far / d); return this.shows(c, r + 0.1, this.to.copy(c).sub(p).multiplyScalar(k).add(p), (r + 0.1) * k * 1.2); }
   private moving(r: THREE.WebGPURenderer, p: THREE.Vector3, far: number, s: Slot, movers: Mover[], out: number[]) {
-    const lamp = s.lamp!, faces = this.faces, count = this.count; count.fill(0);
-    for (const m of movers) { if (m.mesh.userData.hdLampOf === lamp) continue; let ok = s.mask; if (!m.man) { const o = m.o ?? m.mesh; if (this.things.get(o)?.mute) continue; if (s.rest.has(o)) ok &= s.todo; /* views still to be drawn do not hold it yet */ } if (!ok) continue; const k = this.touches(p, m.c, m.r, far) & ok; if (!k || !this.falls(p, m.c, m.r, far) || (m.man && this.thrift && !this.meets(lamp, m.man, m.c))) continue; for (let f = 0; f < 6; f++) if ((k >> f) & 1) faces[f][count[f]++] = m; }
+    const lamp = s.lamp!, o_ = own(lamp), faces = this.faces, count = this.count; count.fill(0);
+    for (const m of movers) { if (m.mesh.userData.hdLampOf === lamp) continue; let ok = s.mask; if (!m.man) { const o = m.o ?? m.mesh; if (this.things.get(o)?.mute) continue; if (s.rest.has(o)) ok &= s.todo; /* views still to be drawn do not hold it yet */ } if (!ok) continue; const k = this.touches(p, m.c, m.r, far, o_) & ok; if (!k || !this.falls(p, m.c, m.r, far) || (m.man && this.thrift && !this.meets(lamp, m.man, m.c))) continue; for (let f = 0; f < 6; f++) if ((k >> f) & 1) faces[f][count[f]++] = m; }
     for (let f = 0; f < 6; f++) {
       const hit = faces[f], many = count[f]; if (!many) continue; const key = lamp.index * 6 + f; let w = this.views.get(key), drawn = true;
       if (!w) {
@@ -149,7 +160,7 @@ export class Lamps {
         const d = m.c.distanceToSquared(this.at), k = this.thrift && m.man ? this.onto(lamp, m.c) / Math.max(1e-6, this.best.get(m.man) ?? 0) : 1; const turn = (this.tick + lamp.index * 3 + f) >> Math.max(d > 200 ? 2 : d > 40 ? 1 : 0, k < 0.15 ? 2 : k < 0.5 ? 1 : 0); if (m.rev === undefined || !this.thrift) { note((m.man ?? m.mesh).id, -1 - turn); continue; }
         let q = w.men.get(m.mesh.id); if (!q) w.men.set(m.mesh.id, (q = [turn, m.rev])); else if (q[0] !== turn) { q[0] = turn; q[1] = m.rev; } note(m.mesh.id, q[1]); // stands as he stood: the picture is still true
       }
-      w.used = this.tick; out[f] = w.layer; if (same(w.sig) && drawn) continue; this.draw(r, this.live, w.layer, this.only(hit, many), this.face(p, f, far));
+      w.used = this.tick; out[f] = w.layer; if (same(w.sig) && drawn) continue; this.draw(r, this.live, w.layer, this.only(hit, many), this.face(p, f, far, o_));
     }
   }
   private doSun(r: THREE.WebGPURenderer, data: Float32Array, E: THREE.Vector3, movers: Mover[], flash: boolean) {

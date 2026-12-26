@@ -112,7 +112,7 @@ export class HdLevel {
       const q = new THREE.BufferGeometry(), a = (name: string, d: number[], s: number) => q.setAttribute(name, new THREE.BufferAttribute(new Float32Array(d), s)); a('position', c.pos, 3); a('normal', c.nor, 3); a('uv', c.uv, 2); a('lit', c.lit, 4); a('tint', c.tint, 1); q.setIndex(c.idx); q.computeBoundingSphere(); q.computeBoundingBox();
       const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; m.name = c.key; this.meshes.push({ key: c.key, at: c.at, mesh: m }); this.tris += c.idx.length / 3; if (isAlphaName(c.key) && !/#blend|#add/.test(c.key)) this.cutCasters.push({ key: c.key, at: c.at, mesh: m });
     }
-    if (this.land) for (const p of this.land.meshes(lay.grid)) { this.meshes.push({ key: p.key, at: p.at, mesh: p.mesh }); this.tris += p.mesh.geometry.index!.count / 3; if (p.caster) this.casters.push(p.caster); }
+    if (this.land) for (const p of this.land.meshes(lay.grid, (q) => { const v = b.volAt(q); return !!v?.air && !!v.o.name && !v.o.sky && v.o.space !== 'outdoor'; })) { this.meshes.push({ key: p.key, at: p.at, mesh: p.mesh }); this.tris += p.mesh.geometry.index!.count / 3; if (p.caster) this.casters.push(p.caster); }
     if (this.arch) for (const p of this.arch.meshes()) { this.meshes.push({ key: 'arch', at: p.at, mesh: p.mesh }); this.tris += p.tris; }
     const throws = (pos: Float32Array, idx?: Uint32Array) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (idx) q.setIndex(new THREE.BufferAttribute(idx, 1)); q.computeBoundingSphere(); const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; this.casters.push(m); };
     for (const c of cast.values()) for (const q of halves(c)) throws(new Float32Array(q));

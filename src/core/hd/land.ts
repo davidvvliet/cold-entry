@@ -12,6 +12,9 @@ export interface LandMesh { key: string; at: string; mesh: THREE.Mesh; /** thinn
 /** Missions that have a landscape of their own; others are not asked for. */
 const HAS = new Set(['m2_thunder', 'm5_castle']);
 
+/** places in a triangle that are asked for: its middle, or a net of 28 points for the large ones of the far ground */
+const MIDDLE = [[1 / 3, 1 / 3, 1 / 3]], WEB = Array.from({ length: 7 }, (_, a) => Array.from({ length: 7 - a }, (_, b) => [a / 6, b / 6, (6 - a - b) / 6])).flat();
+
 export type Spot = [string, number, number, number, number, number, Record<string, unknown>];
 export class Land {
   leaves: Set<string>; /** trees that stand outside the level: prop, x, y, z, turn in degrees, size, options */ spots: Spot[];
@@ -23,7 +26,8 @@ export class Land {
     return new Land(head, head.pieces.map((p) => { const v = new Uint8Array(p.v * 12); MeshoptDecoder.decodeVertexBuffer(v, p.v, 12, part(p.vb)); return { v, i: index(p.i, p.ib), c: p.ci && p.cb ? index(p.ci, p.cb) : null }; }));
   }
   /** Drawn like sculpted ground: light comes from the grid, read a little above the surface; beyond the grid from its nearest edge. */
-  meshes(g: HdLayout['grid']): LandMesh[] {
+  /** `indoors`: is this place in a room? The far ground is coarse, and where the level lies on a slope it came up through the floors: snow in the castle's larder and kitchen. */
+  meshes(g: HdLayout['grid'], indoors?: (p: [number, number, number]) => boolean): LandMesh[] {
     const lo = g.min.map((x, k) => x + (k === 1 ? 0.45 - Math.min(0, x) : g.sx * 0.75)), hi = g.min.map((x, k) => x + (g.n[k] - 1) * (k === 1 ? g.sy : g.sx) - g.sx * 0.75), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3();
     return this.head.pieces.map((p, k) => {
       let { v, i } = this.shapes[k]; const { c } = this.shapes[k]; if (p.flat) { const w = new Uint8Array(i.length * 12); i.forEach((q, t) => w.set(v.subarray(q * 12, q * 12 + 12), t * 12)); v = w; i = i.map((_, t) => t); }
@@ -36,8 +40,9 @@ export class Land {
         const x = pos[q * 3], y = pos[q * 3 + 1], z = pos[q * 3 + 2]; uv[q * 2] = (x * a.x + y * a.y + z * a.z) / size; uv[q * 2 + 1] = (x * b.x + y * b.y + z * b.z) / size;
         { const s = uv[q * 2], t = uv[q * 2 + 1]; uv[q * 2] += 0.22 * Math.sin(t * 1.7 + 1.3 * Math.sin(s * 0.9)); uv[q * 2 + 1] += 0.22 * Math.sin(s * 1.5 + 1.1 * Math.sin(t * 0.7 + 2)); } // or the picture would show its rows
       }
+      const dry = (t: Uint32Array) => { if (!indoors) return t; const out: number[] = [], near = (v: number) => pos[v * 3] > g.min[0] && pos[v * 3] < g.min[0] + (g.n[0] - 1) * g.sx && pos[v * 3 + 2] > g.min[2] && pos[v * 3 + 2] < g.min[2] + (g.n[2] - 1) * g.sx; for (let q = 0; q < t.length; q += 3) { const V = [t[q], t[q + 1], t[q + 2]]; if (V.some(near) && (p.name.startsWith('wide') ? WEB : MIDDLE).some((w) => indoors([0, 1, 2].map((e) => V.reduce((s, v, n) => s + pos[v * 3 + e] * w[n], 0)) as [number, number, number]))) continue; out.push(...V); } return out.length === t.length ? t : new Uint32Array(out); }; i = dry(i);
       const s = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(pos, 3), put = (name: string, w: Float32Array, m: number) => s.setAttribute(name, new THREE.BufferAttribute(w, m)); s.setAttribute('position', P); put('normal', nor, 3); put('uv', uv, 2); put('lit', lit, 4); put('tint', tint, 1); s.setIndex(new THREE.BufferAttribute(i, 1)); s.computeBoundingBox(); s.computeBoundingSphere();
-      const mesh = new THREE.Mesh(s); mesh.matrixAutoUpdate = false; mesh.name = p.mat; let caster: THREE.Mesh | null = null; if (c) { const t = new THREE.BufferGeometry(); t.setAttribute('position', P); t.setIndex(new THREE.BufferAttribute(c, 1)); t.boundingSphere = s.boundingSphere; caster = new THREE.Mesh(t); caster.matrixAutoUpdate = false; }
+      const mesh = new THREE.Mesh(s); mesh.matrixAutoUpdate = false; mesh.name = p.mat; let caster: THREE.Mesh | null = null; if (c) { const t = new THREE.BufferGeometry(); t.setAttribute('position', P); t.setIndex(new THREE.BufferAttribute(dry(c), 1)); t.boundingSphere = s.boundingSphere; caster = new THREE.Mesh(t); caster.matrixAutoUpdate = false; }
       return { key: p.mat, at: `land|${p.name}`, mesh, caster };
     });
   }

@@ -16,7 +16,7 @@ export class Player {
   crouchT = 0; prevCrouch = 0; lean = 0; prevLean = 0; grounded = true; surface: Surface = 'concrete'; inVent = false; speed = 0; eyeLag = 0; prevEyeLag = 0; private lagV = 0;
   dist = 0; foot = 0; events: PlayerEvent[] = []; hp = 1; hurtT = 0; dead = false; still = 0;
   /** Pulling himself up: from, the top of the edge, and through a window also the floor behind it. */
-  mantle: { from: THREE.Vector3; to: THREE.Vector3; over?: THREE.Vector3 | null; t: number; dur: number; low?: number; /** missing: moved by a script, up a ladder, and he stands still at the end */ slope?: number; /** share of the way per whole duration he already has when it begins: no stop before a swing */ enter?: number } | null = null; mustCrouch = false; private onSill = false; private easy = 0;
+  mantle: { from: THREE.Vector3; to: THREE.Vector3; over?: THREE.Vector3 | null; t: number; dur: number; low?: number; /** missing: moved by a script, up a ladder, and he stands still at the end */ slope?: number; /** share of the way per whole duration he already has when it begins: no stop before a swing */ enter?: number; /** carried by something: he is where `to` is, until whoever set it takes it away */ held?: boolean } | null = null; mustCrouch = false; private onSill = false; private easy = 0;
   private air = 0;
   /** Hanging on rungs. `key`: the direction kept while W stays down after he stepped on, 0 until he lets go of the key once: on stepping on, and at a way out. */
   hang: { c: ClimbDef; y: number; v: number; key: 0 | -1 | null; way: number; /** which way the stick was pushed when `key` was set */ was: number } | null = null; private off = false; private rung = 0;
@@ -164,6 +164,7 @@ export class Player {
   }
   /** One movement: the arms take the weight, up, forward and, through a window, down on the other side. Every part starts and ends softly. */
   private climb(dt: number) {
+    if (this.mantle!.held) { this.pos.copy(this.mantle!.to); this.vel.set(0, 0, 0); this.lean *= Math.max(0, 1 - dt * 10); return; }
     const q = this.mantle!, late = Math.max(0, q.t + dt / q.dur - 1) * q.dur; q.t = Math.min(1, q.t + dt / q.dur); const t = q.t;
     if (q.slope === undefined) { const u = sm(Math.min(1, t * 1.7)), f = sm(Math.max(0, (t - 0.38) / 0.62)); this.crouchT = Math.min(1, this.crouchT + dt * 5); this.pos.set(q.from.x + (q.to.x - q.from.x) * f, q.from.y + (q.to.y - q.from.y) * u, q.from.z + (q.to.z - q.from.z) * f); this.vel.set(0, 0, 0); if (t >= 1) { this.mantle = null; this.grounded = true; } return; }
     const low = q.low ?? 0, up = ease((t + 0.02) / (q.over ? 0.46 : 0.62)), x = q.enter !== undefined ? t : Math.max(0, (t - 1 + FORE) / FORE), fore = x * x * (3 - 2 * x) + q.slope * (x * x * x - x * x) + (q.enter ?? 0) * (x * x * x - 2 * x * x + x), l1 = Math.hypot(q.to.x - q.from.x, q.to.z - q.from.z), l2 = q.over ? Math.hypot(q.over.x - q.to.x, q.over.z - q.to.z) : 0, s = fore * (l1 + l2);

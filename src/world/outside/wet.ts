@@ -13,5 +13,5 @@ export function puddle(b: LevelBuilder, line: V2[], y: number, w: number, ground
   const strip = (mat: string, h: number, A: V2[], B: V2[], ta: number, tb: number, size: number) => { const p = m.part(mat); let v = p.pos.length / 3; for (let i = 1; i < A.length; i++) { for (const [q, t] of [[A[i - 1], ta], [A[i], ta], [B[i], tb], [B[i - 1], tb]] as const) m.vert(p, [q[0], y + h, q[1]], [0, 1, 0], [q[0] / size, q[1] / size], t); const up = (a: V2, c: V2, d: V2) => (c[0] - a[0]) * (d[1] - a[1]) - (c[1] - a[1]) * (d[0] - a[0]) < 0; if (up(A[i - 1], A[i], B[i])) p.idx.push(v, v + 1, v + 2); else p.idx.push(v, v + 2, v + 1); if (up(A[i - 1], B[i], B[i - 1])) p.idx.push(v, v + 2, v + 3); else p.idx.push(v, v + 3, v + 2); v += 4; } };
   const a = rows.map((r) => r.in[0]), c = rows.map((r) => r.in[1]); strip(F ? 'puddle' : 'puddle#spec0.8', F ? 0.004 : 0.014, a, c, 1, 1, 3);
   if (!F) { const wet = ground.split('#')[0] + '#spec0.35', o0 = rows.map((r) => r.out[0]), o1 = rows.map((r) => r.out[1]); strip(wet, 0.011, o0, a, 0.42, 0.42, 3); strip(wet, 0.011, c, o1, 0.42, 0.42, 3); }
-  if (F) { strip(ground, 0.003, rows.map((r) => r.out[0]), a, 1, 0.55, 3); strip(ground, 0.003, c, rows.map((r) => r.out[1]), 0.55, 1, 3); }
+  if (F) { strip(ground, 0.003, rows.map((r) => r.out[0]), a, 1, 0.8, 3); strip(ground, 0.003, c, rows.map((r) => r.out[1]), 0.8, 1, 3); }
 }

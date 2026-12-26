@@ -7,8 +7,16 @@ fn linz(d: f32, far: f32) -> f32 { return SH_NEAR * far / max(far - d * (far - S
 fn tap(S: texture_depth_2d_array, layer: i32, q: vec3f, far: f32) -> f32 { let n = f32(textureDimensions(S).x); return linz(textureLoad(S, vec2i(clamp(q.xy, vec2f(0.), vec2f(.9999)) * n), layer, 0), far); }
 struct Lamp { pos: vec3f, kind: f32, col: vec3f, range: f32, dir: vec3f, co: f32, u: vec3f, ci: f32, v: vec3f, rad: f32, base: i32, far: f32, mask: i32, fire: f32, d0: vec4f, d1: vec4f };
 fn lampOf(F: texture_2d<f32>, i: i32) -> Lamp { let l = LAMPS + i * LAMP_STRIDE; let a = fr(F, l); let b = fr(F, l + 1); let c = fr(F, l + 2); let d = fr(F, l + 3); let e = fr(F, l + 4); let f = fr(F, l + 5); return Lamp(a.xyz, a.w, b.rgb, b.w, c.xyz, c.w, d.xyz, d.w, e.xyz, e.w, i32(f.x), f.y, i32(f.z), f.w, fr(F, l + 6), fr(F, l + 7)); }
+// which picture of the lamp shows this direction, and where in it: xy, depth, number (below 0: none). A narrow spot (bit 64) looks along its own axis, in four pieces, instead of along the six axes of the world; its u and v are then the width and height of that view: Own in lamps.ts
+fn viewOf(l: ptr<function, Lamp>, d: vec3f) -> vec4f {
+  if (((*l).mask & 64) == 0) { let f = faceOf(d); return vec4f(faceUV(d, f), f32(f)); }
+  let z = dot(d, (*l).dir); let s = vec2f(dot(d, (*l).u), dot(d, (*l).v)) / max(z, 1e-4); if (z < SH_NEAR || max(abs(s.x), abs(s.y)) >= 1.) { return vec4f(0., 0., 0., -1.); }
+  let q = vec2f(1. + s.x, 1. - s.y); let t = floor(q); return vec4f(q - t, z, t.x + t.y * 2.);
+}
+// size of the squares of its picture, against those of the six views
+fn grain(l: ptr<function, Lamp>) -> f32 { return select(1., .5 * FACE_S / max(length((*l).u), 1e-3), ((*l).mask & 64) != 0); }
 fn lampBlock(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_depth_2d_array, x: vec3f) -> f32 {
-  let d = x - (*l).pos; let f = faceOf(d); let q = faceUV(d, f); var b = 1e3; if ((((*l).mask >> u32(f)) & 1) == 1) { b = tap(S, (*l).base + f, q, (*l).far); }
+  let w = viewOf(l, x - (*l).pos); if (w.w < 0.) { return 0.; } let f = i32(w.w); let q = w.xyz; var b = 1e3; if ((((*l).mask >> u32(f)) & 1) == 1) { b = tap(S, (*l).base + f, q, (*l).far); }
   let dl = i32(select((*l).d1[f & 3], (*l).d0[f & 3], f < 4)); if (dl >= 0) { b = min(b, tap(D, dl, q, (*l).far)); }
   return select(0., q.z - b, b < q.z - .006 - q.z * .002);   // how far behind the blocker we are, 0 = lit
 }
@@ -19,8 +27,8 @@ fn spread(B: mat3x3f, i: i32, n: f32, noise: f32, r: f32) -> vec3f { let q = vog
 fn vogel(i: i32, n: f32, a: f32) -> vec2f { let r = sqrt((f32(i) + .5) / n); let t = f32(i) * 2.399963 + a * 6.2831853; return vec2f(cos(t), sin(t)) * r; }
 // Each sample asks whether one point of the lamp sees this place. The map only knows the view from the lamp's middle, so the ray is followed: any depth it dips behind blocks it.
 fn lampShadow(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_depth_2d_array, P: vec3f, N: vec3f, noise: f32, share: f32) -> f32 {
-  if (P.z > (*l).d1.z && (P.y > (*l).d1.w || abs(P.x - (*l).pos.x) > 2.5)) { return 0.; } /* a wall the map cannot know: STOP in lamps.ts */ let c = (*l).pos; let dist = length(c - P); let p = P + N * (.004 + dist * .0078); var zb = 1e3; var nb = 0.; let B = basis((c - P) / max(dist, 1e-3)); // looks are also spread over a cell of the map, or its squares would show as teeth where the shadow is sharp
-  let cell = dist * .0065;
+  if (P.z > (*l).d1.z && (P.y > (*l).d1.w || abs(P.x - (*l).pos.x) > 2.5)) { return 0.; } /* a wall the map cannot know: STOP in lamps.ts */ let c = (*l).pos; let dist = length(c - P); let fine = grain(l); let p = P + N * (.004 + min(dist * .0078, dist * .0078 * fine + .02)); /* two centimetres more than the finer squares ask for: what throws the shadow may be a plainer shape than what is seen, and lie that much before it */ var zb = 1e3; var nb = 0.; let B = basis((c - P) / max(dist, 1e-3)); // looks are also spread over a cell of the map, or its squares would show as teeth where the shadow is sharp
+  let cell = dist * .0065 * fine;
   // a lamp that adds little here gets one look from its middle. Never sample far along the ray without knowing where the blocker is: past a thin wall everything looks lit
   // (but a wide bulb close by has shadows so soft that one hard look would show as a band)
   if (share < .02 || (share < .1 && (*l).rad < dist * .06)) { return select(0., 1., lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.); }

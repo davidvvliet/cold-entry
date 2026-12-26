@@ -167,7 +167,7 @@ reg('m3_city', (b) => {
     bx(b, dark('concrete_wall', 0.03), w, h + 8, d, x, -8, z); const f = z < 10 ? 1 : -1, n = Math.floor(w / 3), m = Math.floor(h / 3); for (let i = 0; i < n; i++) for (let j = 3; j < m; j++) if (r.chance(odds)) { const wx = x - w / 2 + (i + 0.5) * w / n, wy = j * 3, zz = z + f * (d / 2 + 0.05); b.quad(r.pick(['curtain_net#glow0.7', 'bed_linen#glow0.6', 'curtain_red#glow0.5']), [wx - f * 0.9, wy, zz], [wx + f * 0.9, wy, zz], [wx + f * 0.9, wy + 1.3, zz], [wx - f * 0.9, wy + 1.3, zz]); } bx(b, 'painted_metal_red#glow1', 0.5, 0.5, 0.5, x, h + 0.4, z); };
   block(-46, -128, 20, 14, 52, 0.16); block(4, -150, 17, 17, 66, 0.15); block(62, -120, 24, 12, 44, 0.18); block(-60, 150, 22, 14, 48, 0.16); block(30, 165, 18, 18, 72, 0.14); block(92, 140, 26, 14, 40, 0.18); block(132, -10, 14, 26, 50, 0.1); block(-118, 30, 14, 24, 46, 0.1);
   bx(b, dark('castle_stone', 0.05), 6, 30, 6, 44, -6, -58); b.cyl(dark('roof_slate', 0.05), 4.2, 0.05, 17, [44, 32.5, -58], { seg: 8 }); // a church
-  for (const [x, w] of [[7, 9], [17, 7], [25, 9]]) b.quad('light_cone#add#two#glow0.14', [x - w / 2, 19, 26.5], [x + w / 2, 19, 26.5], [x + w * 0.22, 6, 26.5], [x - w * 0.22, 6, 26.5], { uv: [[0, 0], [1, 0], [1, 1], [0, 1]] }); // floodlights over the edge of the parapet
+  if (!b.fine) /* flat cards: from the street one looks along them and sees a needle in the sky */ for (const [x, w] of [[7, 9], [17, 7], [25, 9]]) b.quad('light_cone#add#two#glow0.14', [x - w / 2, 19, 26.5], [x + w / 2, 19, 26.5], [x + w * 0.22, 6, 26.5], [x - w * 0.22, 6, 26.5], { uv: [[0, 0], [1, 0], [1, 1], [0, 1]] }); // floodlights over the edge of the parapet
   b.tess = keep;
 });
 /** Wooden service shelves. o.kind 'crockery' | 'linen' | 'tins', o.w, o.h, against a wall. */

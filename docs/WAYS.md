@@ -7,6 +7,24 @@ Whatever a briefing, tip, note or guide offers has a robot that has walked it an
 - "never" = it was played and lost every time. "not played" = there is no log at all.
 - The guide on Normal leads along one of these robots, in the same order.
 
+## The normal check: several dice
+
+Glances, recoil, who starts where and how long somebody stays differ from game to game, but only on Expert: there the game's own dice start from the clock (in tools/sim.ts from `--seed`). On Normal and Hard they always start from the same number (src/game.ts, `rng`), in the real game too. There `--seed` reaches only Math.random, so mostly how long the robot itself dawdles: four seeds on Hard are often the same evening, though not always (the Embassy's main way was lost on Hard with other seeds than 1). So the weight lies on Expert:
+
+    node tools/ways/chance.mjs <out folder> --seeds H2-3,N2,E1-10         first pass, every way in tools/ways/all.txt
+    node tools/ways/chance.mjs <out folder> m8:shaft,nave                 the full number, for ways that lost more than two of ten on Expert or one on Hard or Normal: Hard 1-4, Normal 1-2, Expert 1-20
+    node tools/ways/chance.mjs <out folder> m8:shaft --again              after a change
+    node tools/ways/chance.mjs <out folder> --table                       only print what is there
+
+- Enough is every one on Hard and Normal and 8 of 10 on Expert. The script marks what is below and names the seed and the reason of each loss; the whole log lies beside the results.
+- Every result is written as its run ends. The same command goes on where it was stopped. `--jobs 1` plays one at a time. It starts nothing below 27 % free memory and shares the three places for simulations with everybody else (tools/slot.mjs).
+- Lost ones are first looked at with `tools/sim.ts … --seed n --trace id,id --step 1`. Mostly it is the robot. The mission is changed only where a player could not have heard or seen it coming, never so that the robot wins.
+- three.js draws the ids of its objects from the same Math.random: one more object in a map moves every later draw. A lost seed after a change that only adds objects does not prove that the change broke the way; compare many seeds.
+- A change in a function that several ways share means playing all of them again.
+- A new way gets a word in tools/ways/all.txt.
+
+## The table
+
 | Mission | Way the text offers | Robot | Last won |
 |---|---|---|---|
 | Check-In | ducts, nobody hurt, safe, key from the control room, goods lift, garage duct (guide) | careful | N, H, E (seed 1) 4e8259f7 (Mac) |
