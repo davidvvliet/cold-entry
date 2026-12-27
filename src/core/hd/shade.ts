@@ -81,6 +81,8 @@ fn matte(s: Surf, L: vec3f, e: vec3f) -> vec3f {
   let nl = dot(s.n, L); var wrap = max(nl, 0.); if (s.kind == 2) { let w = vec3f(.32, .16, .1); let q = max((vec3f(nl) + w) / (1. + w), vec3f(0.)); return s.alb * e * q * q; }
   if (s.kind == 3 || s.kind == 1) { wrap += max(-nl, 0.) * select(.04, .35, s.kind == 3); } if (s.kind == 5) { wrap = max((nl + .25) / 1.25, 0.); } return s.alb * (1. - s.metal) * e * wrap;
 }
+/** At the edge of a shadow light goes on through the skin, red furthest: the edge is red and not grey. */
+fn bled(s: Surf, sh: f32) -> vec3f { if (s.kind != 2 || sh >= 1.) { return vec3f(sh); } return pow(vec3f(sh), vec3f(.74, 1.04, 1.12)); }
 fn lobe(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f {
   let nl = dot(s.n, L); var wrap = max(nl, 0.);
   if (s.kind == 2) { let w = vec3f(.32, .16, .1); let q = max((vec3f(nl) + w) / (1. + w), vec3f(0.)); return s.alb * e * q * q + spec(s, L, e, solid) * max(nl, 0.); }   // skin: light bleeds past the edge, red furthest
@@ -93,7 +95,7 @@ fn velvet(s: Surf, nh: f32, nl: f32) -> vec3f { let q = 1. / .45; let t = mix(ve
 fn strands(s: Surf, L: vec3f, blur: f32) -> vec3f {
   let sl = clamp(dot(s.t, L), -1., 1.); let sv = clamp(dot(s.t, s.v), -1., 1.); let ti = asin(sl); let tr = asin(sv); let h = (ti + tr) * .5; let cd = cos((tr - ti) * .5); let a = L - s.t * sl; let b = s.v - s.t * sv; let cp = clamp(dot(a, b) / sqrt(dot(a, a) * dot(b, b) + 1e-5), -1., 1.);
   let w = sqrt(sq(.03 + .13 * s.rough) + sq(blur * .5)); let w2 = w * 1.9; let f = min(.046 + .954 * pow(1. - sqrt(sat(.5 + .5 * dot(L, s.v))), 5.), .12); /* a lamp behind the head would make a grey edge of it: few hairs stand free */
-  let clear = exp(-sq((h + .07) / w) * .5) / (w * 2.5066) * .17 * sqrt(.5 + .5 * cp) * f; let deep = exp(-sq((h - .11) / w2) * .5) / (w2 * 2.5066) * exp(9. * cp - 8.8) * .24 * sq(1. - f);
+  let clear = exp(-sq((h + .07) / w) * .5) / (w * 2.5066) * .17 * sqrt(.5 + .5 * cp) * f; let deep = exp(-sq((h - .11) / w2) * .5) / (w2 * 2.5066) * exp(5. * cp - 5.2) * .14 * sq(1. - f);
   return (clear * mix(vec3f(1.), sqrt(s.alb) * 2., .6) /* a strand that lies in the shade of others has less of it: without this the gleam lies on brown hair like dust */ + deep * pow(s.alb, vec3f(.75))) / max(cd * cd, .1);
 }
 fn spec(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f { return specWide(s, L, e, solid, 0.); }

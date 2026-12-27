@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { reads } from './core/keys';
 import { Level, Door, Grate, type Lamp, type SkyDef } from './world/level';
 import { LevelBuilder } from './world/builder';
 import { Player } from './actors/player';
@@ -38,6 +39,8 @@ export interface MissionInfo {
 }
 export interface Mission { info: MissionInfo; build(b: LevelBuilder): void; start(g: Game): void; bot?: (g: Game, bot: unknown) => Generator<unknown, void, unknown> }
 export interface Objective { id: string; text: string; done: boolean; failed?: boolean; hidden?: boolean; optional?: boolean }
+/** What closes a crawlway is not always a grille: named by what it is made of. */
+const COVERS: Record<string, string> = { castle_wood: 'open the hatch', tread_plate: 'lift the plate', grating_floor: 'lift the grating', m7_floorgrid: 'lift the grating', book_old: 'move the books', wainscot: 'open the panel', rust_metal: 'open the iron door' };
 export interface Interact { id: string; pos: THREE.Vector3; r: number; hold: number; use: () => void; when?: () => boolean; once: boolean; done: boolean; sound?: string; holdSound?: string; noise?: number; obj?: THREE.Object3D; los: boolean; tick?: (f: number) => void; /** where his free hand has hold of it while he works it, written into the vector; true while the fingers are closed, false while they go back for the next pull. The weapon goes down for as long */ grip?: (at: THREE.Vector3) => boolean; /** it is the ball of a lever, not the rim of a wheel */ ball?: boolean; /** Normal shows beside the use key what it does here */ word?: string | (() => string); /** it is on a dead man: not offered while he aims at somebody, like the body itself */ onBody?: boolean }
 interface Zone { min: V3; max: V3; fn: () => void; leave?: () => void; in: boolean; once: boolean; done: boolean; when?: () => boolean }
 interface Timer { t: number; fn: () => void; every: number; id: number; dead: boolean }
@@ -54,7 +57,7 @@ export class Game {
   private probe: Probe = { amb: new THREE.Color(), key: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0), flash: 0 }; private occCache = new Map<string, { t: number; v: number }>(); private breath: Handle | null = null; private tension = 0; checkpoint: Snapshot | null = null; paused = false; noGun = false; timeScale = 1; lightning = 0; private vis: { p: Player } | null = null; onOver: (o: { won: boolean; reason: string }) => void = () => {}; silent = false; private slowUse = 0;
 
   constructor(public pipe: Pipeline, public input: Input, public mission: Mission, public skill: Skill) {
-    const b = new LevelBuilder(); mission.build(b); b.finish(); this.level = new Level(mission.info.id, b, (q) => mission.build(q)); this.player = new Player(this.level); this.level.scene.userData.eye = this.player.pos; this.level.scene.userData.player = this.player; this.level.scene.userData.arms = this.arms; /* for his picture in a looking-glass */ /* the realistic picture fetches what is near him first */ this.pistol = new Pistol({ ...mission.info.pistol, jams: mission.info.pistol.jams * skill.jams }); this.view = new ViewModel(); this.notebook = new Notebook(this); /* the realistic picture takes over the texture it finds while loading: the page has its own from the start */ this.view.setNotebook(this.notebook.texture); this.view.setNotebook(null); this.coins = skill.coins;
+    reads(skill.easy ? 'normal' : skill.expert ? 'expert' : 'hard'); const b = new LevelBuilder(); mission.build(b); b.finish(); this.level = new Level(mission.info.id, b, (q) => mission.build(q)); this.player = new Player(this.level); this.level.scene.userData.eye = this.player.pos; this.level.scene.userData.player = this.player; this.level.scene.userData.arms = this.arms; /* for his picture in a looking-glass */ /* the realistic picture fetches what is near him first */ this.pistol = new Pistol({ ...mission.info.pistol, jams: mission.info.pistol.jams * skill.jams }); this.view = new ViewModel(); this.notebook = new Notebook(this); /* the realistic picture takes over the texture it finds while loading: the page has its own from the start */ this.view.setNotebook(this.notebook.texture); this.view.setNotebook(null); this.coins = skill.coins;
   }
   async load(progress: (f: number, w: string) => void) { await this.level.load(progress); this.fx = new Fx(this.level); progress(0.95, 'people'); }
 
@@ -118,7 +121,7 @@ export class Game {
     return null;
   }
   /** What the use key would do now, in a word; for Normal. */
-  get reachWord(): string | null { const t = this.canReach; if (this.drag) return 'let go'; if (!t) return null; return t instanceof LooseGun ? 'take the ' + t.name : t instanceof Npc ? 'drag' + (this.bodySays?.(t) ?? '') : t instanceof Door ? (t.target < 0.5 ? 'open' : 'close') : t instanceof Grate ? t.d.word ?? 'open the grille' : (typeof t.word === 'function' ? t.word() : t.word ?? 'use') + (t.hold > 0 ? ' (hold)' : ''); }
+  get reachWord(): string | null { const t = this.canReach; if (this.drag) return 'let go'; if (!t) return null; return t instanceof LooseGun ? 'take the ' + t.name : t instanceof Npc ? 'drag' + (this.bodySays?.(t) ?? '') : t instanceof Door ? (t.target < 0.5 ? 'open' : 'close') : t instanceof Grate ? t.d.word ?? COVERS[(t.d.mat ?? '').split('#')[0]] ?? 'open the grille' : (typeof t.word === 'function' ? t.word() : t.word ?? 'use') + (t.hold > 0 ? ' (hold)' : ''); }
   /** Normal only: what comes next, worked out again and again from the state of the mission. It heads the notebook and is shown once on the screen. */
   next: string | null = null; private shown = new Set<string>();
   guide(step: () => string | null) { if (!this.skill.easy) return; const look = () => { if (this.done) return; const t = this.alarmed ? null : step(); if (t === this.next) return; this.next = t; this.notebook.dirty = true; if (t && !this.shown.has(t)) { this.shown.add(t); this.lastNote = { text: t, at: this.time }; } }; this.after(3, look); this.every(0.4, () => { if (this.time > 3 && !(this.lastNote && this.lastNote.text !== this.next && this.time - this.lastNote.at < 3 + this.lastNote.text.length * 0.03)) look(); }); }

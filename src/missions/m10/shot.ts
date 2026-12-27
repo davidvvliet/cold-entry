@@ -43,7 +43,7 @@ export function answer(g: Game, rules: Rules, crowd: Crowd) {
       if (racz.alive) { lost = racz.mode === 'alert' && racz.seesPlayer ? 0 : lost + 0.25; if (k++ % 2 === 0) racz.d.speed = left(racz) > left(him) - 4 ? Math.min(3.8, pace * 1.6) : pace * 0.9; if (lost > 2 && (racz.mode !== 'routine' || racz.d.route.length > 1 || racz.d.route[0].p !== side)) lead(racz, side, racz.d.speed); }
       // and the man from the doors of the foyer runs ahead to the water gate, so that it is safe when they come
       if (halmi.alive && t > 3) { away = halmi.mode === 'alert' && halmi.seesPlayer ? 0 : away + 0.25; if (away > 2 && (halmi.mode !== 'routine' || halmi.d.route[0].p !== 'k_canal' || halmi.d.route.length > 1)) lead(halmi, 'k_canal', 3.4); }
-      if (t >= all && (him.pos.distanceTo(exit) < 2.5 || t > all + 15)) g.fail(`The whole house heard the shot. ${Math.round(t)} seconds later the general was in his boat, and the list with him.`);
+      if (t >= all && (him.pos.distanceTo(exit) < 2.5 || t > all + 15)) g.fail(`The whole house heard the shot. ${Math.round(t)} seconds later the general was in his boat${rules.v.list ? '' : ', and the list with him'}.`);
     }, 0);
   };
 }

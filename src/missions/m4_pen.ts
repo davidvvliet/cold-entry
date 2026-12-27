@@ -16,21 +16,21 @@ import { F, L2, BOAT, SAIL, waterAt } from './m4/plan';
 export const info: MissionInfo = {
   id: 'm4_pen', order: 4, title: 'ONE ROUND', place: 'Kovsk-9 submarine pen', date: '19 January 1986, 23:48', line: 'The sea took your magazines. There is one round left in the pistol, and it has a name on it.',
   brief: [
-    'Commodore Varga sails tonight with the launch codes in his head. He must not board. The boat leaves at twelve minutes, on the bell, with or without a tide: they are flooding the dock to float her.',
+    'Commodore Varga sails tonight with the launch codes in his head. He must not board. The boat leaves at midnight, in twelve minutes, with or without a tide: they are flooding the dock to float her.',
     'You came in through the outfall, the big drain at the north end of the dock, and the sea kept your magazines. You have ONE ROUND in the pistol, and it will not jam. The shotgun on your back holds one shell. There is nothing to reload either with. The shotgun is louder: if anybody hears it, the alarm goes. Everybody else you deal with by hand, by dark, or by machine.',
-    'Varga wears a plate under his coat, so the round goes in the head. He is too big and too well watched to be taken by hand. He makes the same tour before every sailing: control cabin until the bell at 4, the gantry over his boat, the mess, bell at 8, a few minutes alone in the chapel corner, the landing square, bell at 11, and the brow, the gangway over to the boat. At the brow he says goodbye and goes aboard.',
+    'Varga wears a plate under his coat, so the round goes in the head. He is too big and too well watched to be taken by hand. {He makes the same tour before every sailing: control cabin until the bell at 4 minutes, the gantry over his boat, the mess, bell at 8, a few minutes alone in the chapel corner, the landing square, bell at 11|He makes the same tour before every sailing: control cabin until the bell at 4 minutes, the gantry over his boat, the mess, bell at 8, a few minutes alone in the chapel corner, the landing square, bell at 11|He makes a tour before every sailing, moved on by the bell at 4, 8 and 11 minutes: the control cabin, the gantry over his boat and the mess, the chapel corner and the landing square, in another order every night}. Last comes the brow, the gangway over to the boat. There he says goodbye and goes aboard.',
     'They are testing the horn. The lamp on the crane turns red for six seconds, then the horn sounds for four. A shot under the horn is a shot nobody hears.',
     'If you miss, they hide him, but he still has to walk up that brow, and there is a torpedo hanging over it. That is your second chance.',
     'The dock floor runs beneath the boat to a stair near her bow, and the stair comes up on the west quay. When he is dead, leave by the outfall under her stern, the way you came.',
   ],
   notes: [
-    'ONE ROUND in the pistol, one shell in the shotgun, nothing else. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells at 4, 8 and 11. Sails at 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early: cabin, gantry, chapel. The divers have a push for it in their store, west quay, south end, by the crawlway to the chapel. There is another in the cable loft.',
+    'ONE ROUND in the pistol, one shell in the shotgun, nothing else. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells after 4, 8 and 11 minutes. Sails after 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early{: cabin, gantry, chapel|: cabin, gantry, chapel|}. After the bell at 11 he boards. The divers have a push for it in their store, west quay, south end, by the crawlway to the chapel. There is another in the cable loft.',
     'Hoist release: upper catwalk, on the spur, the short arm that ends over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 
     'The cabin glass is 20 mm. A pistol will not go through it. They only open it when they are too hot: their heating comes from the plant room.',
-    'Hold the slide shut (B) and the shot is quieter still. The pistol has no second round to feed.',
+    'Hold the slide shut ({lock}) and the shot is quieter still. The pistol has no second round to feed.',
   ],
   tip: 'Do not fire at anybody but Varga. Take the others from behind, or go round them. The best place for the shot is the chapel corner: he goes there after the bell at 8 and stands still for a while. Be there first, in the dark. When the lamp on the crane turns red, aim at his head and fire as the horn begins.',
-  strictNote: 'Every rifle in the pen is on a count, by radio, man by man. Take one from a guard and the count begins at once. Half a minute later they know one is missing, and Varga goes behind a locked door.',
+  strictNote: 'Every rifle in the pen is on a count, by radio, man by man. Take one from a guard and the count begins at once. Half a minute later they know one is missing, and they keep Varga in the duty office.',
   expertNote: 'He changes his tour every night: find the watch bill. The horn sounds only twice.',
   fog: { color: '#1f160c', near: 12, far: 92, max: 0.8 }, grade: { sat: 0.94, contrast: 1.05, tint: [1.02, 1, 0.96] }, cold: 0.4,
   pistol: { mags: [], chambered: true, suppressor: 'good', jams: 0 }, start: 'start', par: 560,
@@ -41,7 +41,7 @@ export function start(g: Game) {
   // over the door of the divers' store
   hang(g, { at: [-12.492, 2.66, 9.7], yaw: 90, w: 1.44, h: 0.4, px: 900, draw: (q, w, h) => { sheet(q, w, h, '#16242b', 4); write(q, w, h, [['DIVERS', 0.66]], { font: '"Arial Narrow", Arial, sans-serif', ink: '#fbf5df', top: 0.17 }); } });
   const v = g.vars, X = g.skill.expert; v.clock ??= 0;
-  g.objective('kill', 'Kill Commodore Varga before the boat sails at 12:00. One round in the pistol, one shell in the shotgun.');
+  g.objective('kill', 'Kill Commodore Varga before the boat sails at midnight, in 12 minutes. One round in the pistol, one shell in the shotgun.');
   // one round: say plainly where it went
   g.on('shot', (x) => {
     if (!(x as Shot).own) return; // his own round, not a rifle he took
@@ -64,16 +64,16 @@ export function start(g: Game) {
 
   // Normal: to the chapel corner, one round, and out by the well
   g.guide(() => {
-    const p = g.player.pos, t = pp.varga, at = t.d.route![t.stop].p, store = p.x < -12.9 && p.z > 4 && p.z < 10.7, crawl = p.x < -12.9 && p.z >= 10.7 && p.z < 19.2;
+    const p = g.player.pos, t = pp.varga, at = t.d.route![t.stop].p, store = p.x < -12.9 && p.z > 4 && p.z < 10.7 && p.y > -1, crawl = p.x < -12.9 && p.z >= 10.7 && p.z < 19.2 && p.y > -1;
     if (v.killed) return store ? 'Down the well in this store. It leads under the quay into the dock.' : p.y < -1 ? 'North along the dock, under her stern, and out by the outfall.' : 'Varga is dead. Back to the divers\' store. The well in there leads into the dock, and the outfall is at its north end.';
-    if (v.torp) return null; if (v.spent || at === 'v_brow') return 'He still has to walk up the brow, the gangway to the boat, after the bell at 11. A torpedo hangs over it. The hoist release is on the upper catwalk, on the short arm above the brow.';
+    if (v.torp) return null; if (v.spent || at === 'v_brow' || at === 'v_land' || v.scare !== undefined) return 'He still has to walk up the brow, the gangway to the boat. A torpedo hangs over it. The hoist release is on the upper catwalk, on the short arm above the brow.';
     /* the clock can be put forward from here: nobody has to lie in the crawlway for six minutes */ const bells = (v.clock as number) < 226 ? 2 : (v.clock as number) < 466 && at !== 'v_chapel' && at !== 'v_land' ? 1 : 0;
-    if (crawl) return at === 'v_chapel' ? 'There he is. Wait for the red lamp. It turns for six seconds. Aim at his head and fire as the horn begins.' : 'The crawlway to the chapel. Open the far grille and stay back in the dark. After the bell at 8 he comes and stands here alone.' + (bells ? ' You need not wait for it: the push in the store strikes the bell.' : '');
-    if (store) return `${v.set ? '' : 'The breathing set on the bench is worth taking. '}${bells ? `The push beside the grille in the south wall strikes the pen's bell, and everybody here lives by it: ${bells === 2 ? 'strike it twice, for 4 and for 8,' : 'strike it once'} and Varga goes to the chapel now. ` : ''}The grille opens into the crawlway to the chapel.`;
-    if (p.y < -1) return p.z < -27 ? 'Up the outfall into the dry dock. Then along the dock floor beneath the boat, on the right as you walk, to the stair near her bow.' : 'South along the dock floor beneath the boat. The stair up to the west quay is near her bow.';
-    if (p.x > 4) return 'The divers\' store is on the other side, in the west wall. The stair in the east quay leads down into the dock, and under the boat to the stair of the west quay.';
+    if (crawl) return at === 'v_chapel' ? v.prayed === undefined ? 'He is on his way to the chapel. Stay back in the dark.' : 'There he is. Wait for the red lamp. It turns for six seconds. Aim at his head and fire as the horn begins.' : 'The crawlway to the chapel. Open the far grille and stay back in the dark. After the bell at 8 he comes and stands in the chapel alone.' + (bells ? ' You need not wait for it: the push in the store strikes the bell.' : '');
+    if (store) return `${bells ? `The push beside the grille in the south wall strikes the pen's bell. Strike it ${bells === 2 ? 'twice' : 'once'}, and Varga goes to the chapel now. ` : v.set ? '' : 'The breathing set on the bench is worth taking. '}The grille in the south wall opens into the crawlway to the chapel.`;
+    if (p.y < -1) return p.z < -31.5 && p.x < -1.7 ? 'Out by the steel door into the outfall, and south into the dry dock.' : p.z < -27 ? 'South through the outfall into the dry dock, and along its floor beneath the boat to the stair on the west side, near her bow.' : 'South along the dock floor beneath the boat. The stair up to the west quay is near her bow.';
+    if (p.x > 4) return 'The divers\' store is in the west wall, across the dock. The stair in the east quay leads down into the dock, and under the boat to the stair of the west quay.';
     if (p.y > 2) return 'Down from the catwalks: the steel stair at the south end of the lower one, on the west side, ends close to the door of the divers\' store.';
-    return p.z > 0 ? 'Straight across the west quay is the divers\' store. Wait until nobody looks this way, cross, and shut the door behind you.' : 'To the divers\' store, in the west wall towards the south end of the quay.';
+    return p.z > 0 ? 'The divers\' store is in the west wall, with DIVERS over the door. Wait until nobody looks, cross the quay, and shut the door behind you.' : 'To the divers\' store, in the west wall towards the south end of the quay.';
   });
 
   // ---- ways out -----------------------------------------------------------------------------------------------------

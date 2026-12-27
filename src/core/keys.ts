@@ -29,6 +29,9 @@ export const codeName = (c: string): string => NAMES[c] ?? (/^(Key|Digit)/.test(
 export const keyName = (a: Action): string => { const l = keysOf(a); return l.length ? codeName(l[0]) : 'NO KEY'; };
 /** For the controls page: both keys where they fit. */
 export const keyLabel = (a: Action): string => { const t = keysOf(a).slice(0, 2).map(codeName).join(' / '); return t.length > 13 ? keyName(a) : t; };
-/** Puts the player's own keys into a text: "{use}" becomes "E". */
-export const keyText = (t: string): string => t.replace(/\{(\w+)\}/g, (m, a) => (a in DEFAULTS ? keyName(a as Action) : m));
+let rank = 1;
+/** On which level the texts are read: the numbers in them differ. */
+export const reads = (level: 'normal' | 'hard' | 'expert') => { rank = level === 'normal' ? 0 : level === 'hard' ? 1 : 2; };
+/** Puts the player's own keys into a text: "{use}" becomes "E". And what differs by level, as "{110|90|70}": Normal, Hard, Expert. */
+export const keyText = (t: string): string => t.replace(/\{([^{}|]*)\|([^{}|]*)\|([^{}|]*)\}/g, (_m, ...q) => q[rank]).replace(/\{(\w+)\}/g, (m, a) => (a in DEFAULTS ? keyName(a as Action) : m));
 build();

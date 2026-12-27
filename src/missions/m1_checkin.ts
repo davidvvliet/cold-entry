@@ -40,7 +40,7 @@ export const info: MissionInfo = {
   line: 'Every man on the floor answers to a tune. Dead men do not answer.',
   brief: [
     'Halberg Treuhand is a private bank that washes money for an arms broker. The client ledger is in the director\'s safe on the 14th floor. Photograph three pages and go. Nobody may know until morning.',
-    'Seven guards. The control room calls five of them by radio, one after the other, every 80 seconds. Each man has his own five-note tune. He hears it, he answers.',
+    'Seven guards. The control room calls five of them by radio, one after the other, every {80|80|60} seconds. Each man has his own five-note tune. He hears it, he answers.',
     'If a man does not answer, control calls him once more. If he still does not answer, control sounds the alarm and we have lost you.',
     'So: leave them alive, or take the dead man\'s radio ({use} at the body) and when HIS tune plays, press {use} again within four seconds. You can carry one radio. Answer the wrong tune twice and they will know.',
     'Or silence the control room. Then nobody calls. But when a round stays silent, somebody will walk over to ask why.',
@@ -51,7 +51,7 @@ export const info: MissionInfo = {
   notes: [],
   fog: { color: '#0b0c10', near: 14, far: 130, max: 0.82 }, sky: { top: '#07080d', horizon: '#2a1d16', ground: '#0c0a0a', stars: 0, clouds: 0.8, glow: '#2a160c', glowDir: [0, 0.1, -1] }, weather: 'rain', weatherAmount: 1,
   pistol: { mags: [13, 13], chambered: true, suppressor: 'good', jams: 1 }, start: 'start', par: 720,
-  tip: 'Take the duct to the grille over the staff room and read the duty sheet there: it says which tune is whose. Dorn goes to the washroom alone, right after his call, and turns his back. His radio is the easiest to take, and the easiest to answer. Leave the control room alone. The safe is in the north-west corner. Its numbers are behind the photograph on the desk there.',
+  tip: 'Take the duct to the grille over the staff room and read the duty sheet there: it says which tune is whose. The guard Dorn goes to the washroom alone, right after his call, and turns his back. His radio is the easiest to take, and the easiest to answer. Leave the control room alone. The safe is in the north-west corner. Its numbers are behind the photograph on the desk there.',
   expertNote: 'The round comes every 60 seconds. The order and the tunes change every time.',
 };
 export function build(b: LevelBuilder) { shell(b); city(b); dress(b); light(b); marks(b); outsides(b); }

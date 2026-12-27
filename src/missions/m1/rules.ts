@@ -45,10 +45,10 @@ export function rules(g: Game) {
   g.objective('quiet', 'No alarm. Control must hear every man, every round.');
   const notes = (rustle = true) => {
     const v = m.v, n: string[] = [];
-    if (v.radio) n.push(`I carry ${NAME[v.radio]}'s radio. When HIS tune plays: {use}.${v.sheet ? ` It ${SHAPE[v.tune[v.radio]].split('  ')[1]}.` : ''}`); if (v.combo && v.ledger === 'safe') n.push('Behind the photograph: 14 - 62 - 31'); if (v.mistakes) n.push('I answered the wrong tune. Not again.');
-    if (v.sheet) n.push(v.order.map((q, i) => `${i + 1}\u00a0${NAME[q]}\u00a0${SHAPE[v.tune[q]].split('  ')[0].replace(/ /g, '')}`).join('   '), 'Coffee for control: Hoff, after every round.', 'House telephone: store to control. Whoever sits idle there walks to the wall set.', ...(v.ledger === 'safe' && !v.combo ? ['Under the sheet, in a secretary\'s hand: "The director cannot remember numbers. He writes them down. Please do not tidy his desk."'] : [])); else n.push('Control calls five men by tune. Two calls without an answer: alarm.', 'A duty sheet with the tunes hangs in the staff room.');
+    if (v.radio) n.push(`I carry ${NAME[v.radio]}'s radio. When HIS tune plays: {use}.${v.sheet ? ` It ${SHAPE[v.tune[v.radio]].split('  ')[1]}.` : ''}`); if (v.combo && v.ledger === 'safe') n.push('Behind the photograph: 14 - 62 - 31'); if (v.mistakes) n.push('I answered the wrong tune. Once more and it is the alarm.');
+    if (v.sheet) n.push(v.order.map((q, i) => `${i + 1}\u00a0${NAME[q]}\u00a0${SHAPE[v.tune[q]].split('  ')[0].replace(/ /g, '')}`).join('   '), 'Two calls without an answer: alarm.', 'Coffee for control: Hoff, after every round.', 'House telephone: store to control. Whoever sits idle there walks to the wall set.', ...(v.ledger === 'safe' && !v.combo ? ['Under the sheet, in a secretary\'s hand: "The director cannot remember numbers. He writes them down. Please do not tidy his desk."'] : [])); else n.push('Control calls five men by tune. Two calls without an answer: alarm.', 'A duty sheet with the tunes hangs in the staff room.');
     if (v.ledger === 'safe' && !v.combo) n.push('Another way in: window cleaners\' cradle, north edge of the roof. The ledge below runs west to the suite. One window stands open. {jump} climbs.');
-    if (v.key) n.push('Lift key: got it.', 'The lift bell carries. If Ruhl is in the goods lobby he looks into the cabin, finds it empty, and then searches the corners.'); else if (v.ledger === 'done' || v.ledger === 'back') n.push('Lift key: Adler\'s belt, or the board in the control room.');
+    if (v.key) n.push('Lift key: got it.', 'The lift bell carries. If the guard Ruhl is in the goods lobby he looks into the cabin, finds it empty, and then searches the corners.'); else if (v.ledger === 'done' || v.ledger === 'back') n.push('Lift key: on the belt of the guard Adler, or on the board in the control room.');
     g.notebook.notes = n.reverse(); /* the page puts the last one on top */ g.notebook.dirty = true; if (rustle && !g.restoring && g.time > 0) g.sound('paper', undefined, 0.5);
   }; notes(false);
 
@@ -157,20 +157,20 @@ export function rules(g: Game) {
   // Normal: one step at a time
   g.guide(() => {
     const v = m.v, p = pl.pos, suite = p.x < 10 && p.z < 10 && p.y > -1 && p.y < 2.5, over = lift.state;
-    if (v.down) return 'Out of the lift and across the garage to the ramp, then up into the street. A grille in the north wall leads into a duct that comes out by the ramp, past the booth.';
+    if (v.down) return 'Out of the lift and across the garage to the ramp, then up into the street. A grille in the north wall leads into a duct that comes out by the ramp, past the guard\'s booth.';
     if (v.ledger === 'hand') return 'Lay the ledger on the desk, under the lamp.';
     if (v.ledger === 'desk') return `Here you take the pictures. Hold {use} on the open ledger: page ${v.pages + 1} of 3.${lit() ? '' : ' Switch the desk lamp on first, in the dark it takes far longer.'}`;
     if (v.ledger === 'done' && L.dyn.ledgerC.visible) return 'All three pages are on film. Take the ledger from the desk again.';
     if (v.ledger === 'done' && suite) return 'Put the ledger back in the safe and shut it.';
-    if (v.pages >= 3) return !v.key ? 'Now the key for the goods lift. It hangs on the key board in the control room, and Adler has one on his belt.' : over === 'open' ? 'Into the lift, and press the button inside.' : over === 'coming' ? 'The lift is coming, and its bell carries. Wait in the dark.' : over === 'away' ? 'To the goods lift in the south-east corner. Hold {use} at the button by its doors.' : null;
+    if (v.pages >= 3) return !v.key ? 'Now the key for the goods lift. It hangs on the key board in the control room, and the guard Adler has one on his belt.' : over === 'open' ? 'Into the lift, and press the button inside.' : over === 'coming' ? 'The lift is coming, and its bell carries. Wait in the dark.' : over === 'away' ? 'To the goods lift in the south-east corner. Hold {use} at the button by its doors.' : null;
     if (v.dials === 3) return 'The safe is open. Take the ledger out.';
-    if (v.combo) return `The safe stands low in the corner of the same room. Hold {use} on it, once for each number: ${v.dials + 1} of 3.`;
+    if (v.combo) return `The safe stands low in the south-west corner of the director\'s suite. Hold {use} on it, once for each number: ${v.dials + 1} of 3.`;
     if (suite) return 'This is the director\'s suite. The numbers of the safe are written behind the framed photograph on the desk.';
     if (p.y > 3.8) return 'In the north-east corner of the roof stands the ventilation unit, a long grey metal cabinet as tall as you. The lit grille in its south end opens into the duct.';
     if (p.x < 10 && p.z > 9.8 && p.z < 11.2 && p.y < 2.5) return 'This low duct comes out in the director\'s suite.';
     if (p.x < 10 && p.z >= 11.2 && p.z < 18 && p.y < 2.5) return 'The archive. A low grille in the north wall leads into the director\'s suite, next door.';
     if (p.z < 0 && p.y > -1) return 'The ledge runs west along the wall to the director\'s suite. One window there stands open.';
-    return v.sheet ? 'To the director\'s suite in the north-west corner. The duct leads to the archive, right beside it: in the duct, turn left just before the last grille.' : (pl.inVent ? 'Follow the duct. ' : '') + 'The duty sheet in the staff room, under the last grille, tells you which tune is whose. For the director\'s suite in the north-west corner turn left just before that grille: the duct leads to the archive, right beside it.';
+    return v.sheet ? 'To the director\'s suite in the north-west corner. The duct leads to the archive, right beside it: south just before the grille of the staff room, then west.' : (pl.inVent ? 'Follow the duct. ' : '') + 'The duty sheet in the staff room, under the last grille, tells you which tune is whose. The way to the director\'s suite: south just before that grille, then west to the archive.';
   });
 
   // ---- keys, switches, breakers -----------------------------------------------------------------
@@ -196,7 +196,7 @@ export function rules(g: Game) {
   g.interact({ id: 'blind', word: () => (m.blind.down ? 'blind up' : 'blind down'), pos: [27.75, 1.3, 22.4], r: 0.3, once: false, sound: 'cloth', noise: 2, use: () => setBlind(!m.blind.down) });
   const doors = (f: '' | 'G', gap: number) => { for (const s of [-1, 1]) place(`lift${f}${s}`, cx + s * (0.482 + gap * 0.94), f ? GY : 0, 29.9); };
   const LP = P(37.6, 1.15, 29.7), inCar = () => pl.pos.x > LIFT.x0 && pl.pos.x < LIFT.x1 && pl.pos.z > LIFT.z0 + 0.12 && pl.pos.z < LIFT.z1;
-  g.interact({ id: 'liftcall', word: () => (m.v.key ? 'turn the key, call the lift' : 'call the lift'), pos: LP, r: 0.3, hold: 0.9, once: false, when: () => lift.state === 'away', use: () => { if (!m.v.key) { g.sound('door_locked', LP, 0.7); g.noise(LP, 2.5, 'odd'); g.objective('out', 'Leave through the garage. The goods lift needs a key: Adler\'s belt, or the board in the control room.'); return; } g.sound('key_jingle', LP, 0.7); g.sound('switch', LP, 0.8, { delay: 0.4 }); lift.state = 'coming'; lift.t = X ? 16 : 13; } });
+  g.interact({ id: 'liftcall', word: () => (m.v.key ? 'turn the key, call the lift' : 'call the lift'), pos: LP, r: 0.3, hold: 0.9, once: false, when: () => lift.state === 'away', use: () => { if (!m.v.key) { g.sound('door_locked', LP, 0.7); g.noise(LP, 2.5, 'odd'); g.objective('out', 'Leave through the garage. The goods lift needs a key: on the belt of the guard Adler, or on the board in the control room.'); return; } g.sound('key_jingle', LP, 0.7); g.sound('switch', LP, 0.8, { delay: 0.4 }); lift.state = 'coming'; lift.t = X ? 16 : 13; } });
   g.interact({ id: 'liftgo', word: 'down to the garage', pos: [LIFT.x1 - 0.06, 1.25, 31], r: 0.3, once: false, when: () => lift.state === 'open' && inCar(), sound: 'switch', use: () => { if (m.v.pages < 3) { g.objective('ledger', 'Not without the ledger. Three pages, from the director\'s safe.'); return; } lift.state = 'closing'; lift.t = 0; g.sound('elevator_doors', [cx, 1.2, 29.9], 0.8); } });
   let hum: { stop(f?: number): void } | null = null;
   g.every(1 / 60, () => {

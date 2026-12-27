@@ -73,7 +73,7 @@ export class Rules {
     g.interact({ id: 'chain2', word: 'take the chain off', pos: CHAIN2, r: 0.4, hold: 2.4, holdSound: 'chain_hoist', noise: 2.5, when: () => !g.vars.chain, use: () => { g.vars.chain = true; free(); g.sound('chain_snap', CHAIN2, 0.6); tell(); } });
     const tell = () => { if (g.vars.crew) return; const d = g.get('dunne'); if (!g.vars.chain || (d?.alive && this.gas.room(d.pos) === 'cine')) return; g.vars.crew = true; g.complete('crew'); g.tell('The crew is on its way to the lifeboat.'); g.openDoor(door, true, null, true); freeCrew(g); this.check(); this.save('crew'); };
     g.interact({ id: 'tell', word: 'send them to the boat', pos: [35.2, B + 1.0, 6.0], r: 1.2, hold: 0.6, once: false, when: () => !g.vars.crew, use: () => { if (!g.vars.chain) { g.note('Their way out is the steel door to the lifeboat. There is a chain on it.'); return; } tell(); if (!g.vars.crew) g.tell('Not while the man with the gun is in here.'); } });
-    if (g.vars.crew) free(); g.every(0.7, () => { if (!g.vars.crew && g.vars.chain && door.isOpen) tell(); });
+    g.on('door', (x) => { if (x === door && door.locked) g.tell('A chain holds the steel door shut.'); }); if (g.vars.crew) free(); g.every(0.7, () => { if (!g.vars.crew && g.vars.chain && door.isOpen) tell(); });
   }
   private check() { if (this.done && !this.g.vars.leave) { this.g.vars.leave = true; this.g.objective('out', 'Leave with the crew in the lifeboat, east side of the weather deck.'); this.g.tell('That was all of it. To the lifeboat.'); } }
   private end() {

@@ -74,6 +74,8 @@ Written for somebody who plays the mission for the first time.
 - **A loss names its cause:** who saw or found what and where, or which clock ran out, so that he knows what to do differently. After an alarm begin with `g.vars.alarmReason`: `g.alarm(reason)` keeps its sentence there. For people use `because(n, 'did this')` from `src/cause.ts`.
 - **North is -z** in every mission. The compass in the corner of the notebook shows it, and nothing else does, so check every "north" and "west" in a text against the plan.
 - Keys are written `{use}`, `{inspect}`, never as a letter: the player can change them.
+- **What differs by level** is written `{110|90|70}` in any text: Normal, Hard, Expert. An empty place says nothing there.
+- What was found wrong in the texts of each mission, and why: docs/WORDING-MISSIONS.md. Read a new mission against its seven points.
 
 ## Difficulty
 NORMAL (`g.skill.easy`) is for learning the mission: tips, slower guards, and the first alarms are only a search.

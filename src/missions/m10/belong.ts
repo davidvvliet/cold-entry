@@ -12,7 +12,7 @@ import { CUE, HZ } from './plan';
 
 export type Wear = 'kit' | 'stagehand' | 'tails' | 'waiter' | 'domino';
 export type Why = 'place' | 'known' | 'wanted' | 'run' | 'crouch' | 'gun' | 'drag' | 'tamper';
-export const SAY: Record<Wear, string> = { kit: 'your own black kit', stagehand: 'a stagehand\'s overall', tails: 'tails', waiter: 'a waiter\'s jacket', domino: 'cloak and mask' };
+export const SAY: Record<Wear, string> = { kit: 'a black kit', stagehand: 'a stagehand\'s overall', tails: 'tails', waiter: 'a waiter\'s jacket', domino: 'cloak and mask' };
 /** For the note at the alarm: what he has seen. */ const SEEN: Record<Why, string> = { place: 'saw you in %, where nobody in it has any business,', known: 'knew that you are not one of the men in %', wanted: 'knew you again, in %,', run: 'saw you running', crouch: 'saw you creeping', gun: 'saw the weapon in your hand', drag: 'saw you with a body', tamper: 'saw what your hands were doing' };
 const K: Record<Why, number> = { place: 0.42, known: 0.6, wanted: 0.7, run: 0.45, crouch: 0.45, gun: 1.6, drag: 1.7, tamper: 0.8 };
 const SOFT: Why[] = ['place', 'known', 'run', 'crouch', 'tamper', 'wanted'];
@@ -119,7 +119,7 @@ export class Belong {
   seen() { const p = this.g.player, c = p.chest(new THREE.Vector3()); return this.g.npcs.some((n) => n.alive && n.pos.distanceTo(p.pos) < 14 && Math.cos(Math.atan2(-(p.pos.x - n.pos.x), -(p.pos.z - n.pos.z)) - n.yaw) > 0.1 && this.g.level.physics.clear('sight', n.head(new THREE.Vector3()), c)); }
   change(to: Wear, place: string) {
     const g = this.g, was = this.s.on; this.s.left[place] = was; this.s.on = to; if (g.skill.expert && was !== 'kit') this.s.spent.push(was); this.dress(); g.sound('cloth', undefined, 1);
-    g.lastNote = { text: { kit: 'Your own kit. Nobody here wears anything like it.', stagehand: 'A stagehand\'s overall. You belong behind the scenes: dock, wings, stairs, flies, under the stage. The foreman knows his men.', tails: 'Tails. You belong with the orchestra, and in the interval at the bar. The inspector counts his musicians.', waiter: 'A waiter\'s jacket. You belong in pantry, foyer, salon and box corridor, nobody minds you fetching a coat, and into a box you go only with a tray. The maitre knows his waiters.', domino: 'Cloak and mask. You are a guest: foyer, salon, boxes. In the masked ball you may even walk on the stage. Behind a mask it takes people longer to be sure of you. The Contessa has greeted every guest.' }[to], at: g.time };
+    g.lastNote = { text: { kit: 'Your own kit. Nobody here wears anything like it.', stagehand: 'A stagehand\'s overall. You belong behind the scenes: dock, wings, stairs, flies, under the stage. The foreman, Bassan, knows his men.', tails: 'Tails. You belong with the orchestra, and in the interval at the bar. The inspector, Corti, counts his musicians.', waiter: 'A waiter\'s jacket. You belong in pantry, foyer, cloakroom, salon and box corridor, in a box only with a tray. The maitre, Orsini, knows his waiters.', domino: 'Cloak and mask. You are a guest: foyer, salon, boxes, and in the masked ball even the stage. A mask makes people slower to be sure. The Contessa has greeted every guest.' }[to], at: g.time };
     if (g.skill.expert && was !== 'kit') g.lastNote.text += ` You will not wear ${SAY[was]} again tonight.`;
     if (g.skill.easy) g.notebook.addNote(g.lastNote.text);
   }

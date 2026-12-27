@@ -43,10 +43,7 @@ What moved light: Check-in `ctl1` (0.8 m along its desk, the word "desk lamp" wi
 
 Small: an hour, no new light. Middle: a day, or a price in every frame. Chosen on 27 December 2026 from 250 new views in all ten maps. Not faults, though they look like it in single pictures: the glaring white mechanic in the pen (he is welding), and the folded cloth over the nose of the hoods (seen only from inside a head).
 
-| # | Map | What one sees | Cause | Cost |
-|---|---|---|---|---|
-| 7 | Flashpoint | forehead and nose nearly white close under a bright lamp (crew1) | light, hardly gloss, see below | small to middle, but every face has to be looked at again |
-| 8 | all bare faces | shadows on skin end hard and grey, no light through ears and nose | see below | middle, up to .2 ms where a face fills the picture |
+None of the ten is left.
 
 After these ten:
 
@@ -54,7 +51,9 @@ After these ten:
 |---|---|---|---|
 | all | a third looking-glass in one view, on Medium the second, shows a blurred picture of its room | two glasses at a time are drawn (src/core/hd/glass.ts) | middle: up to 1.6 ms a frame for one more. The three over the basins in Check-in share one picture already, so it hardly ever happens |
 | Night Express | nothing found yet: the hinged outer doors (`s…`, `s4ms`, `rear`) still let the light of the night through in the bake, because `shut: false` leaves them out | `prepare()` in tools/bake-common.ts takes only sliding leaves with `shut: false` as shut | new light for this map; the lobbies would get darker for eyes and guards |
-| Venice | Corti's fringe is darker below than above | see below | small |
+| all bare faces | no light through ears and nose when a lamp stands behind the head | the shader does not know how thick the head is there | small in price, half a day |
+| Flashpoint, Night Express | the fringe of the grey head is darker below than above, lamp overhead | its cards look down there; new shape for `crop_m2` | small |
+| Third Act | Ugo: the hair at his temples ends in a few teeth under the wool hat, seen from half a metre | `under_m1` is cut along triangles; the hair that lies flat under the other caps (`closer`) comes through this one, it sits too tight | small |
 
 The last lines of src/core/hd/nudge.json (Check-in, a box on a cabinet; Thunder, a newspaper on a bed; Castle, two packs of cards; Embassy, four tumbled folders) are no faults: the realistic object is lower or higher than the classic one, so it is moved in its own look. The pile of paper at 28.85, 7.1 in Flashpoint lies well on the desk in the realistic look.
 
@@ -75,13 +74,17 @@ For comparison: a truly dark duct has .11 to .17 in the grid. Pictures, one row 
 
 ### Faces of the realistic look
 
-Bare faces are few: the opera's people, the crew on the rig, two men on the train, sleepers in the barracks. All others wear a mask, a hood, or a hat with a scarf. Against the plastic look they have a film of oil, hair that shines along its strands, and eyes without red since 27 December. What is still missing, in the order one sees it:
+Bare faces are few: the opera's people, the crew on the rig, two men on the train, sleepers in the barracks. All others wear a mask, a hood, or a hat with a scarf. Against the plastic look they have a film of oil, hair that shines along its strands, and eyes without red since 27 December. The last look at them was on 27 December. Price of all of it on the card, old and new side by side, 1920x1080 on Ultra in the film room of Flashpoint: .08 ms with one face filling the picture, .05 ms with three at 1 to 2 m. From 3 to 4 m it fades out, beyond that nothing is reckoned.
 
-| What | Where it shows | Mending |
-|---|---|---|
-| no light through ears and nose, edges of shadows on skin are hard and grey | side light, a lamp behind the head | a red edge where light meets shadow, reckoned from the shadow's softness; middle, up to .2 ms where a face fills the picture. Hair, beard, brows and skin as they are cost nothing that can be measured: old and new version side by side in one browser, 12 frames each in turns, 150 rounds, 1920x1080, High, nothing else of ours running (Flashpoint, the room with the film). Four bare faces at 4.6 m: new less old -0.10 ms (95 of 100 between -0.23 and +0.03); one head from the lower to the upper edge of the picture: +0.09 ms (-0.06 to +0.24); the new version against itself: +0.07 ms (-0.05 to +0.18) |
-| forehead and nose nearly white close under a bright lamp | crew1 in Flashpoint | light, hardly gloss: without any highlight the forehead goes from 228 210 192 to 227 205 183. Would need less light on skin or another exposure |
-| Corti's fringe is darker below than above | from the front, lamp overhead | the cards of the fringe look down there; new shape for `crop_m2` |
+| What it was | Now |
+|---|---|
+| forehead and nose like wax in hard light, crew1 nearly white | fair skin throws back less light, blood lies in patches under it, and pores break the film of oil into points (src/actors/hdPeopleMat.ts) |
+| shadows on skin ended hard and grey | red reaches further into the shadow than green and blue: `bled()` in src/core/hd/shade.ts. No light through ears and nose: that needs the thickness of the head |
+| blue eyes glowed in the shade, no shadow of the lid on the white | lid and corners shade the eyeball, worked out once when a head is loaded; iris greyer |
+| a white patch on the hair as if lit from inside, a fringe like the rim of a cap, hair wide over the ears | the gleam breaks up lock by lock, the lip of the fringe is cut away at a different height for each lock (`fringed`), and what stands off more than 5 mm comes down to a third of that (`closer`) |
+| under a cap the hair ended in a row of teeth with bare skin above, up to 4 cm of it at the back | the whole hair, lying flat on the skull there (`closer` with `cap`) |
+| crown and forehead came through the officers' cap (skin between peak and gold cord) and the wool hat | the skull is a centimetre smaller under them (`sunk`); looked at on Sarkany, Lisec, Dusek, Wenzel and Dressler |
+| a full beard was an even tint up to the cheekbones and made another complexion of it | short hair over skin, thinning out below the cheekbones |
 
 Mended since, all of it by `tools/hd-people/hairline.py` (a step between make.py and pack.mjs) and the skin in src/actors/hdPeopleMat.ts:
 
@@ -128,7 +131,20 @@ Checked on 27 December 2026: all guards and named men of the ten missions, 119 w
 | Third Act | General Sarkany | olive, black mask | navy, face | olive and his face in both: the briefing says uniform, cap, no mask |
 | Third Act | footmen | white jacket with black lapels | white lapels | black lapels |
 
-Whoever has a `head` in the mission's people shows that face in the realistic look too (`kindOf` in src/actors/hdPeople.ts), and which of the four faces it is goes by the same number. Left as they are: masks at the ball in the Castle, sacks over the heads of hostages, the order in which helmets, hoods and gas masks are dealt out among soldiers.
+**Hair, beard and rough age** belong to the likeness as well. The classic picture has eight bare heads, the realistic one four, so `LIKE` in src/actors/hdPeople.ts says which face, which colour of hair, bald or not, moustache and beard stand for each:
+
+| Classic head | Who | Realistic until now | Now |
+|---|---|---|---|
+| `m0` dark brown | Hala, Orsini, Laszlo, Kass, Dressler, Dusek, Beppe, crew2 | Orsini with a black moustache, crew2 another face | brown hair, clean-shaven |
+| `m1` dark, forties | Kolb, Imre (train), Vidor, Fausto, Toni, Rask | Vidor and Fausto with another face, Toni old and grey | dark, smooth hair |
+| `m2` grey | Toller, Wenzel, Straka, Imre (opera), crew1 | the same | the same |
+| `m3` black hair and beard | Hauk, Fink, Lisec, Halmi, Ugo, crew0 | shaven, or Halmi and Ugo dark-skinned | black hair, moustache, beard cut short |
+| `m4` fair brown | Falk, Dobos | dark brown | fair brown |
+| `m5` dark-skinned | Benedikt, Moritz | the same | the same |
+| `m6` white hair and beard | the sorter, Osk | shaven | white hair, moustache, beard |
+| `m7` bald | Rehm, Kord, Lujan, Racz, Corti | short dark hair, Corti grey with a moustache | bald, a day's stubble |
+
+Whoever has a `head` in the mission's people shows that face in the realistic look too (`kindOf` in src/actors/hdPeople.ts), by the same number. Left as they are: masks at the ball in the Castle, sacks over the heads of hostages, the order in which helmets, hoods and gas masks are dealt out among soldiers.
 
 ### Mended on 27 December 2026, no new light needed
 

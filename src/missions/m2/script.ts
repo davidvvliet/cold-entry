@@ -66,10 +66,10 @@ export class Thunder {
       if (p.z > 48 && p.x < 8 && !Object.keys(v.cut).length) return 'A drain leads under the fence. Crawl through: it opens into the cable trench, and the trench reaches every building.';
       const house = p.x > 43 && p.z < 18 && !below, hut = p.x < 17 && p.z < 20 && !below; // whoever is in the hut already is told about that one
       if (hut && !v.cut.radar) return 'The cabinet with the red stripe is in the radar hut, under the dish.';
-      if (!g.isDone('orlov')) return house ? 'Orlov has the corner office at the end of this corridor. Be at his door when the wires hum. Then flash, count, and fire while the thunder rolls.' : `${Object.keys(v.cut).length ? 'Now Major Orlov, and soon: a dead station does not answer when he rings round, and after the second time somebody comes to look.' : 'Now Major Orlov.'} Radio house: along the trench to the last branch in the east, then north to the hatch in the store room.`;
+      if (!g.isDone('orlov')) return house ? 'Orlov has the corner office at the east end of this corridor. Be at his door when the wires hum. Then flash, count, and fire while the thunder rolls.' : `${Object.keys(v.cut).length ? 'Now Major Orlov, before he sends somebody to look.' : 'Now Major Orlov.'} Radio house: along the trench to its east end, then north to the grating in the store room.`;
       if (!v.cut.radio) return 'The cabinet in the radio house: the equipment room is next to Orlov\'s office. Hold {use} on the red stripe.';
-      if (!v.cut.radar) return 'Now the radar hut under the dish. Back west along the trench, and take the last branch to the north.';
-      if (!v.cut.power) return inHall(p) ? 'The switchboard is on the east wall. Hold {use} on the cabinet with the red stripe. The engines cover your shots in here.' : `${below ? 'Follow the trench to the main line and then east. The' : 'Back into the cable trench. From the main line, the'} first branch to the south ends under a hatch in the generator hall.`;
+      if (!v.cut.radar) return 'Now the radar hut under the dish. West along the trench, and into the branch to the north.';
+      if (!v.cut.power) return inHall(p) ? 'The switchboard is on the east wall. Hold {use} on the cabinet with the red stripe. The engines cover your shots in here.' : `${below ? `Follow the trench to the main line and then ${p.x > 19 ? 'west' : 'east'}.` : 'Back into the cable trench.'} The branch to the south ends under a grating in the generator hall.`;
       return null;
     });
     const jets = aircraft(g); g.interact({ id: 'rope', word: 'down the rope', pos: [56.7, 0.35, 54.9], r: 0.6, hold: 1.2, when: () => this.v.dark, los: false, use: () => { g.sound('rope_slide', undefined, 0.9); g.complete('rope'); g.after(0.8, () => overhead(g, this.storm, jets, 'Karsk Ridge is off the air.')); } });
@@ -81,7 +81,7 @@ export class Thunder {
   wreck(k: Cab, shot: boolean) {
     const g = this.g, v = this.v; if (v.cut[k]) return; v.cut[k] = true; v.cutT ??= v.T; const c = CABS[k], p = new THREE.Vector3(...c.hold); this.showWreck(k); g.sound('spark_burst', p, 0.9); if (!shot) g.noise(p, 3.4, 'odd'); g.oddity(p, 9, c.dyn); g.complete(c.obj);
     if (k === 'power') { v.power = false; this.powerOff(true); } else if (k === 'radio') { g.level.setLight('onair', false); g.level.setLight('onair2', false); g.sound('power_down', p, 0.7); } else g.sound('power_down', p, 0.8);
-    if (!g.isDone('orlov') && v.missed === 0) g.note(k === 'radio' ? 'Orlov cannot send now. He will find out at his next report and put a man on it.' : `Orlov checks all stations before he reports, every four minutes. He will send a man to the ${c.name}.`);
+    if (!g.isDone('orlov') && v.missed === 0) g.note(k === 'radio' ? 'Orlov cannot send now. When he finds out, he will put a man on it.' : `Orlov rings all stations before he reports, every four minutes. ${g.skill.expert ? 'He' : 'If it stays dead, he'} will send a man to the ${c.name}.`);
     this.progress();
   }
   private showWreck(k: Cab) { const L = this.g.level, c = CABS[k]; L.removeDyn(c.dyn); L.addDyn(c.dyn, 'm2_cabinet', c.pos, c.yaw, { dead: true }); }

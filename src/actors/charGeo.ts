@@ -72,6 +72,8 @@ function assemble(l: BodyLook): Body | null {
   if (kit && o.groups['kit' + kit] && l.hat !== false) parts.push({ geo: geometry(l.outfit, o, 'kit' + kit, undefined, 1, kit0.endsWith('^')), tex, hat: true, cut: true, double: true, spec: SOFT[l.outfit]?.includes(+kit) ? 0.04 : 0.5 }); // helmet, mask, hood ...
   return { rig: o.rig, parts };
 }
+/** The head the classic picture gives him, 'm0' to 'm9' or 'f0' to 'f2', with ':' and the cap or helmet over it; '' without the pack. */
+export function headOf(l: BodyLook): string { const hs = pack?.outfits[l.outfit]?.heads ?? []; return l.head ?? hs[(((l.face ?? 0) % hs.length) + hs.length) % hs.length] ?? ''; }
 export function bodyFor(l: BodyLook): Body {
   const stand = (): Body => ({ rig: DEFAULT_RIG, parts: [{ geo: standIn(), tex: texture('canvas_olive') }] });
   if (pack) return assemble(l) ?? stand(); const b = stand(); b.ready = load().then(() => (pack && assemble(l)) || b); return b;

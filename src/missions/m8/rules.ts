@@ -36,6 +36,8 @@ export function rules(g: Game, w: Water, pp: People) {
   for (const [i, c] of CELLS.entries()) { const d = g.door(c.id); g.interact({ id: c.id, pos: [c.x + 0.36, 3.05, c.z + 0.16], r: 0.5, once: false, hold: 0.7, holdSound: 'lock_pick', when: () => !v['open' + i], word: () => ((v.level as number) > 2.25 ? 'held shut by the water' : 'draw the bolt'),
     use: () => { if ((v.level as number) > 2.25) { g.sound('door_locked', [c.x, 3, c.z], 0.8); g.tell('The water stands against the cell doors. It has to go down to 0 before they open.'); return; } v['open' + i] = true; d.locked = false; g.openDoor(d, true); if (CELLS.every((_, k) => v['open' + k])) g.tell('All three are open. They will go down the stairs and out through the drain gallery, if nobody is in their way.'); } }); if (v['open' + i]) d.locked = false; }
 
+  g.on('door', (x) => { const d = x as { d: { id: string }; locked: boolean }; if (!d.locked) return; if (d.d.id === 'bridge') g.tell('The water holds this door shut.'); else if (d.d.id.startsWith('cell')) g.tell((v.level as number) > 2.25 ? 'The water stands against the cell doors. It has to go down to 0 before they open.' : 'Bolted. The bolt has to be drawn first.'); });
+
   // ---- outfall flap, door to the bridge, generator, needles
   const flap = L.dyn.flap, flapBox = L.dynBoxes.flap, needles = [0, 1, 2, 3].map((i) => L.dyn['needle' + i]); let fl = (v.level as number) < 0.4 ? 1 : 0, still = 0;
   g.every(DT, () => {

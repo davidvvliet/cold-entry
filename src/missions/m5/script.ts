@@ -135,7 +135,7 @@ export function start(g: Game): void {
     const how = victims[n.id] ?? (v.ground && n === real && n.pos.y < 7 && n.pos.z < -15 ? 'crypt' : n.deathBy === 'choke' ? 'hands' : 'pistol');
     if (n === real) { v.deadReal = true; v.how = how; g.complete('kill'); g.complete('who'); g.objective('out', 'Get out: the cable car on the keep terrace, a snowmobile in the court, or the ice.');
       if (how !== 'pistol' && how !== 'crypt' && how !== 'hands') { v.calm = true; g.after(3, () => g.tell('Aurel is dead and nobody is looking for me. Walk, do not run.')); } else g.after(3, () => g.tell('Aurel is dead. When they find him they will look for the man who did it.')); }
-    else if (n === dbl && !v.deadReal) { v.wrong = how; g.after(2.5, () => g.tell('Wrong man. Under the mask, somebody I have never seen.')); g.after(7, () => goGround('King Aurel heard that his double was dead and went below.')); }
+    else if (n === dbl && !v.deadReal) { v.wrong = how; g.after(2.5, () => g.tell('Wrong man. Under the mask, somebody I have never seen.')); g.after(7, () => goGround('King Aurel heard that his double was dead and went down to the crypt.')); }
   };
   g.on('kill', (x) => { const n = x as Npc; if (n === real || n === dbl) died(n); if (n.d.civilian && n !== real && n !== dbl) v.calm = false; });
   /** The captain and Kessel follow him down, but not at once: they are pulled out of the search upstairs, and he sits alone behind his door for half a minute. Whoever is down there hears them on the stairs first. */
@@ -158,14 +158,14 @@ export function start(g: Game): void {
   const bolted = (on: boolean) => { g.door('crypt').locked = on; };
   /** The house wakes: he runs for the crypt with two men at his back, and the iron door shuts. */
   const goGround = (why: string) => {
-    if (v.ground || v.deadReal || !real.alive || g.over) return; v.ground = true; g.objective('kill', 'Aurel has gone to ground in the crypt, behind the iron door. Finish it there.'); if (why) g.tell(why); if (why) g.note('The crypt: the iron door at the foot of the King\'s stair. Old bones were carried in some other way.');
+    if (v.ground || v.deadReal || !real.alive || g.over) return; v.ground = true; g.objective('kill', 'Aurel has gone to ground in the crypt, behind the iron door. Finish it there.'); if (why) g.note(why + ' It lies behind the iron door at the foot of the west stair. Old bones were carried in some other way.');
     real.d.route = [{ p: 'king_bolt', wait: 9999, pose: 'stand', yaw: -160, on: () => { g.closeDoor(g.door('crypt'), real); bolted(true); g.sound('door_locked', g.door('crypt').center, 0.9); } }]; real.d.speed = 3.1; real.stop = 0; real.resume(); escort();
     for (const n of g.npcs) if (n.hostile && n.alive) n.wary = 1; if (dbl.alive) { dbl.d.route = [{ p: 'bedside', wait: 9999, pose: 'cower' }]; dbl.stop = 0; dbl.resume(); }
     g.siren('alarm_bell', [18, 20, -12], 0.8, 30, { ref: 12, occlude: false });
   };
   const fled = new Set<string>();
-  for (const n of [real, dbl]) { n.panic = function (p: THREE.Vector3) { if (n.dead) return; if (n.d.passive || v.ground || fled.has(n.id)) return; fled.add(n.id); void p; g.after(0.4, () => { if (n.dead || g.over) return; g.emit('panic', n); g.say(n, 'guard_alert', 0.9); g.noise(n.pos, 16, 'shout', n); if (n === real) goGround('Aurel saw me. He has run for the crypt.'); else { n.d.route = [{ p: 'bedside', wait: 9999, pose: 'cower' }]; n.stop = 0; n.resume(); g.after(6, () => goGround('The double raised the house. Aurel has gone below.')); } }); }; }
-  g.on('alarm', () => { g.after(1.5, () => goGround('The house is awake. Aurel has gone below.')); });
+  for (const n of [real, dbl]) { n.panic = function (p: THREE.Vector3) { if (n.dead) return; if (n.d.passive || v.ground || fled.has(n.id)) return; fled.add(n.id); void p; g.after(0.4, () => { if (n.dead || g.over) return; g.emit('panic', n); g.say(n, 'guard_alert', 0.9); g.noise(n.pos, 16, 'shout', n); if (n === real) goGround('Aurel saw me. He has run for the crypt.'); else { n.d.route = [{ p: 'bedside', wait: 9999, pose: 'cower' }]; n.stop = 0; n.resume(); g.after(6, () => goGround('The double raised the house. Aurel has gone down to the crypt.')); } }); }; }
+  g.on('alarm', () => { g.after(1.5, () => goGround('The house is awake. Aurel has gone down to the crypt.')); });
   g.on('body', (x) => { const o = (x as { body: Npc }).body; if (o === dbl || o === real) v.calm = false; });
   // frightened people run to the guard room; if they get there about you, the house knows
   // who ran from the accident itself has only an accident to tell; who ran from a stranger fetches the guards
@@ -180,14 +180,14 @@ export function start(g: Game): void {
     const tm = g.every(1 / 60, () => { t += 1 / 60; cl.position.y = Math.max(floor, y0 - 6.4 * t * t); cl.rotation.z = Math.min(0.16, t * 0.2); cl.updateMatrixWorld(true); if (cl.position.y > floor) return; tm.dead = true; v.landed = true; cl.rotation.x = 0.08;
       g.sound('chandelier_crash', [CHAND[0], Y1 + 1, CHAND[2]], 1, { ref: 9 }); L.setLight('chand', false, true); const c = ph3([CHAND[0], Y1, CHAND[2]]); for (let i = 0; i < 16; i++) g.fx.puff(i % 2 ? 'spark' : 'smoke_puff', c.clone().setY(Y1 + 0.9), new THREE.Vector3((rng_cos() - 0.5) * 5, rng_cos() * 3, (rng_cos() - 0.5) * 5), i % 2 ? 0.05 : 0.3, 0.8, i % 2 ? { add: true, glow: 1, op: 1, g: 9, grow: 0 } : { grow: 3 });
       v.accident = g.time; for (const n of g.npcs) if (n.alive && Math.hypot(n.pos.x - c.x, n.pos.z - c.z) < 1.45 && Math.abs(n.pos.y - Y1) < 1.2) { accident(n, 'chandelier'); n.die('fall', 0); } const p = g.player; if (!p.dead && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < 1.5 && p.pos.y < Y1 + 1) { p.dead = true; g.fail('You were under the chandelier.'); }
-      g.noise(c.setY(Y1 + 1), 24, 'break'); for (const n of g.npcs) if (n.alive && n.d.civilian && n !== real && n !== dbl && inHall(n.pos)) n.panic(c); for (const n of [real, dbl]) if (n.alive && inHall(n.pos) && n.mode === 'routine') { v.accident = g.time; goGround('The iron came down and missed him. Aurel has gone below.'); } });
+      g.noise(c.setY(Y1 + 1), 24, 'break'); for (const n of g.npcs) if (n.alive && n.d.civilian && n !== real && n !== dbl && inHall(n.pos)) n.panic(c); for (const n of [real, dbl]) if (n.alive && inHall(n.pos) && n.mode === 'routine') { v.accident = g.time; goGround('The iron came down and missed him. Aurel has gone down to the crypt.'); } });
   };
   for (let y = 13.7; y < 18; y += 0.22) { const t = { pos: ph3([CHAND[0], y, CHAND[2]]), r: 0.13, on: true, hit: (p: THREE.Vector3) => { g.sound('bullet_metal', p, 0.9); for (let i = 0; i < 5; i++) g.fx.puff('spark', p, new THREE.Vector3((rng_cos() - 0.5) * 3, rng_cos() * 2, (rng_cos() - 0.5) * 3), 0.04, 0.4, { add: true, glow: 1, op: 1, g: 9, grow: 0 }); if (v.pawl) drop(); else g.note('The chain took the bullet and held. The winch in the gallery would have to be weakened first.'); } }; g.targets.push(t); chainPts.push(t); }
 
   // ---- 2. the wine
   const bins = BINS.map(([x, n], i) => ({ year: v.years![i], pos: [x, Y0 + 1.2, n ? -8.35 : -1.85] as V3 }));
   bins.forEach((b, i) => { const n = BINS[i][1]; paper([b.year], [b.pos[0], Y0 + 1.93, n ? -8.5 : -1.7], n ? 0 : 180, 0.3, 0.12, { px: 46 }); g.interact({ id: 'bin' + b.year, word: `dose the ${b.year}`, pos: b.pos, r: 0.5, hold: 2.4, sound: 'glass_clink', noise: 1.4, when: () => !v.dosed, use: () => { v.dosed = b.year; g.note(`Dosed the open bottle in the '${b.year.slice(2)} bin. That was the only vial.`); first(); } }); });
-  g.interact({ id: 'cellarbook', word: 'read the cellar book', pos: [8.5, Y0 + 0.88, -5.0], r: 0.35, sound: 'paper', use: () => g.note("Cellar book: '61 for H.M. alone, a bottle to the hall each half hour. The other gentleman gets white; red makes him cough.") });
+  g.interact({ id: 'cellarbook', word: 'read the cellar book', pos: [8.5, Y0 + 0.88, -5.0], r: 0.35, sound: 'paper', use: () => g.note("Cellar book: '61 for the king alone, a bottle to the hall each half hour. The other gentleman gets white; red makes him cough.") });
   g.every(0.5, () => {
     if (v.wine === 3 && seated(real) && v.poured === undefined && steward.alive && steward.mode === 'routine') { v.poured = g.time; g.sound('glass_clink', real.pos.clone().setY(real.pos.y + 0.9), 0.8); }
     if (v.wine === 3 && v.poured !== undefined) { const t = g.time - v.poured; if (t > 9) { v.wine = 4; v.wineT = g.time; coughs(real, 1); } }
@@ -211,7 +211,7 @@ export function start(g: Game): void {
   const answer = () => { if (rausch.alive && rausch.mode === 'routine') g.after(1.2, () => { if (v.rung! > (X ? 1 : 2)) { rausch.wary = 1; rausch.investigate(ph3([11.7, Y2, -12.6]), 'hear', true); } else rausch.investigate(ph3([4.6, Y2, -5.0]), 'hear', true); }); };
   g.interact({ id: 'bellwire', word: 'pull the bell wire', pos: [12.9, Y2 + 1.2, -10.35], r: 0.35, once: false, sound: 'key_jingle', use: () => {
     if (g.time - (v.bellT ?? -99) < 12) return; v.bellT = g.time; v.rung = (v.rung ?? 0) + 1; for (const k of [0.25, 0.75]) g.after(k, () => g.sound('bell_church', ph3([7.6, Y2 + 2.4, -11.0]), 0.5, { rate: 3.4, ref: 3 }));
-    if (v.rung === 1) g.note('A bell wire in the passage. It rings on the landing as if the king had called from his bedchamber. The captain goes to see.');
+    if (v.rung === 1) g.note('A bell wire in the passage. It rings on the landing as if the king had called from his bedchamber. The captain of the guard goes to see.');
     answer();
   } });
   const kneeling = () => (atStop(real, 'confess') && real.state.pose === 'kneel');
@@ -221,23 +221,23 @@ export function start(g: Game): void {
   g.guide(() => {
     const p = g.player.pos, out = p.z > 0.2 || p.x < -2.4;
     if (v.deadReal) return out ? 'Back over the ice to where you started. Lenz walks the shore path: let him pass.' : 'Aurel is dead. Leave the way you came: down the chimney, through the cellar and the drain, and out over the ice.';
-    if (v.ground) return 'Aurel is in the crypt. A crawlway leads there from the cellar: its grille is in the west wall, near the stair tower.';
+    if (v.ground) return 'Aurel is in the crypt. A crawlway leads there from the wine cellar: the northern of the two grilles in its west wall.';
     if (v.pawl) return 'Wait until Aurel sits under the chandelier in the great hall, then put a bullet into its chain. Make sure it is him: the dog goes only with the real one.';
     if (v.pins) return real.state.pose === 'smoke' && real.state.speed < 0.1 && real.mode === 'routine' ? 'The real king is smoking on the balcony. Out of the chimney, crouch, and make a noise behind him: {throw} throws a coin.'
       : 'Back into the chimney and onto the irons: the grille can be seen into from the bedchamber, and somebody always comes by. Hang there until the real king smokes on the balcony.';
     if (v.dosed) return 'The steward fetches the bottle himself. Keep out of sight, or be on your way out, until the king has drunk.';
     if (v.lamp) return g.player.pos.distanceTo(ph3([7.4, Y1, -25.4])) < 0.9 ? 'Stay in here. After the single stroke of the bell the king prays, and then he kneels on the other side of this grille. Then hold {use} on the grille.' : 'The lamp is lit. Now sit in the priest\'s part of the confessional, behind the curtain, and wait for the king.';
-    if (out) return 'Over the ice to the rocks at the left end of the castle. Mist comes out of the wall there: that is the drain. Open its grate and crawl in.';
+    if (out) return 'North over the ice, to the rocks at the west end of the castle. Mist comes out of the wall there: that is the drain. Open its grille and crawl in.';
     if (p.x < 0 && p.z > -7 && p.z < -4 && p.y > Y1 + 3) return 'This grille opens into the king\'s bedchamber. The robing room is one floor down.';
     if (p.x < 0 && p.z > -7 && p.z < -4) return p.y < Y1 - 0.4 ? 'Inside the old chimney. Climb the irons in its wall: forward goes up, back goes down. The next grille opens into the robing room, one floor up.' : 'Through the grille into the robing room, when nobody is in there.';
     if (inK(p)) return 'Inside the kitchen chimney. Climb the irons in its wall: forward goes up, back goes down.';
-    if (p.y < Y1 - 1 && p.x > 11.8 && p.x < 28 && p.z > -10 && v.damper) return 'The smoke is out of the chimney. In by the low iron door in the corner of the kitchen, and up the irons, before the cook comes back to her fire.';
-    if (p.y < Y1 - 1 && p.x > 11.8 && p.x < 28 && p.z > -10) return 'The kitchen. The low iron door in the corner is the foot of a chimney, and the hearth smokes into it. The chain beside it shuts the smoke out, until the cook comes back to her fire.';
+    if (p.y < Y1 - 1 && p.x > 11.8 && p.x < 28 && p.z > -10 && v.damper) return 'The smoke is out of the chimney. In by the low grille in the north-west corner of the kitchen, and up the irons, before the cook comes back to her fire.';
+    if (p.y < Y1 - 1 && p.x > 11.8 && p.x < 28 && p.z > -10) return 'The kitchen. The low grille in the north-west corner is the foot of a chimney full of smoke. The chain beside it shuts the smoke out, until the cook comes back to her fire.';
     if (p.y < Y1 - 1 && (p.x > 11.8 || p.z < -9.2)) return 'Below stairs. The wine cellar is at the west end, through the kitchen. An old chimney leads up from it.';
-    if (p.y < Y1 - 1) return 'The wine cellar. A low grille in the west wall opens into a dead chimney, one without a fire. It leads up to the robing room, where the king dresses.';
+    if (p.y < Y1 - 1) return 'The wine cellar. The southern of the two grilles in the west wall opens into a chimney without a fire. It leads up to the robing room, where the king dresses.';
     if (p.y < Y1 + 3 && p.z < -16.4 && p.x > 8.6) return 'The courtyard. The door in its south side leads into the long gallery. At the west end of that is the stair lobby, and from there the chapel.';
-    if (p.y < Y1 + 3 && p.z < -16.4) return 'The chapel. The confessional stands by the right-hand wall, near the altar. Light the small lamp inside it: the king comes when he sees that the priest is in.';
-    if (p.y < Y1 + 3 && p.x > 8.6) return p.z > -10.2 && p.x < 28.4 ? 'The great hall. The long gallery runs behind its north wall. At the west end of that is the stair lobby, and from there the chapel.' : 'To the chapel: west to the end of the long gallery, into the stair lobby, and there the door on the right.';
+    if (p.y < Y1 + 3 && p.z < -16.4) return 'The chapel. The confessional stands by the east wall, near the altar. Light the small lamp inside it: the king comes when he sees that the priest is in.';
+    if (p.y < Y1 + 3 && p.x > 8.6) return p.z > -10.2 && p.x < 28.4 ? 'The great hall. The long gallery runs behind its north wall. At the west end of that is the stair lobby, and from there the chapel.' : 'To the chapel: west to the end of the long gallery, into the stair lobby, and there the door on the north side.';
     if (p.y < Y1 + 3 && p.z < -9.2) return 'The stair lobby. The chapel is through the north door.';
     if (p.y < Y1 + 3) return 'To the chapel: through the north door of the robing room, across the stair lobby, and through the next door.';
     if (p.y > Y3 - 0.6) return 'The top of the keep. The cable car leaves from the terrace: a way home, when the king is dead.';
@@ -257,6 +257,7 @@ export function start(g: Game): void {
     const o = holdStill(mesh((b) => { b.tube('brass', [[0, 0, 0], [0, -0.13, 0]], 0.007, { seg: 4 }); b.tube('brass', Array.from({ length: 9 }, (_, i) => [Math.cos(i / 4 * Math.PI) * 0.028, 0.03 + Math.sin(i / 4 * Math.PI) * 0.028, 0] as V3), 0.006, { seg: 4 }); b.box('brass', [0.035, 0.03, 0.006], [0.018, -0.115, 0]); b.box(tag, [0.045, 0.07, 0.003], [-0.045, -0.055, 0]); }, [at[0], at[1], wall + 0.036], [at[0], at[1], wall + 0.3]));
     g.interact({ id, word: 'take the key', pos: at, r: 0.35, sound: 'key_jingle', noise: 1.2, use: () => { o.visible = false; use(); g.note(text); } }); return o; };
   const k1 = key('key', [-8.6, 1.55, 12.0], 11.9, 'painted_metal_yellow', 'Key from the boathouse wall. POSTERN on the tag.', () => { v.key = true; g.door('postern').locked = false; }), k2 = key('snowkey', [31.6, Y1 + 1.5, -8.9], -9, 'painted_metal_red', 'Key to the red snowmobile in the court.', () => { v.snowKey = true; }); if (v.key) { k1.visible = false; } if (v.snowKey) k2.visible = false; if (v.key) g.door('postern').locked = false;
+  g.on('door', (x) => { const d = x as { d: { id: string }; locked: boolean }; if (d.locked && d.d.id === 'postern') g.tell('The postern is locked. Its key is not here.'); });
   bolted(true); { const d = g.door('crypt'), at = new THREE.Vector3(d.d.w - 0.1, 1.15, 0).applyMatrix4(d.group.matrixWorld), inside = () => g.player.pos.z < d.d.pos[2], say = () => { if (inside() || v.bolt || g.player.pos.distanceTo(at) > 2.4) return; v.bolt = true; g.note('The iron door is bolted on the inside. A blade through the crack moves the bolt, slowly, and whoever is behind it hears it give. Old bones were carried in some other way.'); };
     g.on('door', (x) => { if (x === d && d.locked) say(); });
     const bolt = g.interact({ id: 'cryptbolt', pos: at, r: 0.5, once: false, los: true, word: () => (inside() ? 'draw the bolt' : 'work the bolt back with the knife'), hold: 7, when: () => { bolt.hold = inside() ? 0.8 : 7; return d.locked && d.target < 0.5; }, tick: say, use: () => { bolted(false); g.sound('metal_groan', at, 0.8); g.noise(at, inside() ? 3 : 10, 'odd'); } }); bolt.holdSound = 'lock_pick'; }
@@ -266,7 +267,7 @@ export function start(g: Game): void {
   // the diary, in one of three places
   // lying on: his desk (top at 0.740), the guards' table below (0.820), the king's writing desk (0.771)
   const [spot, turn] = ([[[33.62, Y2 + 0.74, -8.42], 4], [[34.15, Y0 + 0.82, -4.5], 93], [[13.42, Y2 + 0.771, -13.52], -86]] as [V3, number][])[v.diary!]; { const o = openDiary(spot, turn); L.scene.add(o); L.lightObj(o, ph3([spot[0], spot[1] + 0.25, spot[2]])); }
-  const said = () => { const t = tells.map((q) => TELL_TEXT[q]); return X ? `Tobias's diary: "All autumn he has drilled the other man, and the mask does the rest. Only two things give H.M. away to me: ${t[0]} and ${t[1]}. He does not know it."` : 'Tobias\'s diary: "Same mask, same sash, and I tie both. H.M. takes fork and pen in the left hand, prays at the half hour, winds his father\'s watch, and will not have a man behind him. The dog knows. The other one coughs, and empties the decanter."'; };
+  const said = () => { const t = tells.map((q) => TELL_TEXT[q]); return X ? `Tobias's diary: "All autumn he has drilled the other man, and the mask does the rest. Only two things give the king away to me: ${t[0]} and ${t[1]}."` : 'Tobias\'s diary: "The king takes fork and pen in the left hand, prays at the half hour, winds a watch, lets no man behind him. The dog knows him. The other coughs and empties the decanter."'; };
   g.interact({ id: 'diary', word: 'read the diary', pos: [spot[0], spot[1] + 0.03, spot[2]], r: 0.35, sound: 'paper', use: () => { v.read = true; g.note(said()); g.objective('who', 'Two men wear the king\'s mask. You have read what gives Aurel away.'); } });
   // mains board in the servants' passage. Brandl comes to put it right
   const fuse = g.fuseBox('fuse', [25.6, Y0 + 1.45, -13.02], 'mains', { hold: 2, onCut: (how) => { if (how === 'hand') g.after(35, () => { const n = guard('brandl'); if (n.alive && n.mode === 'routine') { n.investigate(ph3([25.6, Y0, -12.3]), 'odd', true); g.after(14, () => { if (n.alive && n.pos.distanceTo(ph3([25.6, Y0, -12.3])) < 3) fuse.restore(); }); } }); } });
@@ -281,6 +282,8 @@ export function start(g: Game): void {
   g.interact({ id: 'carlever', word: 'start the cable car', pos: [33.35, Y3 + 1.1, -4.0], r: 0.5, hold: 2.5, sound: 'power_up', noise: 9, when: () => !!v.deadReal, use: () => { v.car = g.time; hoist(); g.noise(ph3([34.65, Y3 + 2, -3.7]), 15, 'odd'); g.tell('The wheel is turning. The car goes in a few seconds: get in.'); } });
   g.interact({ id: 'board', word: 'get in', pos: [34.65, Y3 + 1.15, 0.15], r: 0.6, hold: 0.5, when: () => !!v.car && g.time > v.car + 4, use: () => leave('car') });
   g.interact({ id: 'sled', word: 'start the snowmobile', pos: [19.6, Y1 + 0.85, -29.6], r: 0.7, hold: 3, holdSound: 'key_jingle', sound: 'power_up', noise: 26, when: () => !!v.deadReal && !!v.snowKey, use: () => leave('sled') });
+
+  g.interact({ id: 'sledkey', word: 'start the snowmobile', pos: [19.6, Y1 + 0.85, -29.6], r: 0.7, once: false, when: () => !!v.deadReal && !v.snowKey, use: () => g.tell('There is no key in it. The guards will have it in their room.') });
 
   // spent bullets: subsonic rounds do nothing past thirty metres
   for (const n of [real, dbl]) { const hit = n.hit.bind(n); n.hit = (part, dir, ...how) => { if (n.pos.distanceTo(g.player.pos) > 30) { g.sound('bullet_whizz', n.pos, 0.8); n.panic(g.player.pos); return false; } return hit(part, dir, ...how) /* what hit him counts: a pellet is no pistol bullet */; }; }
