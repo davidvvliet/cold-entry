@@ -8,6 +8,7 @@ import { DOORS, DUCTS, HATCHES, type Room } from './build';
 import { BODY, BORDER, BORES, FAST, GAP, GROUND, KM0, LIST, LOOSE_CUT, NAVZ, NOSE, P, PART, PITCH, RAMPS, STATIONS, STEP, SUPPER, TAIL, X, afterValve, beside, clock, dist, where } from './plan';
 import type { People } from './people';
 import { World, onBridge } from './world';
+import { short } from '../../cause';
 import { ending } from './ending';
 import { busy } from './chance';
 
@@ -38,7 +39,7 @@ export function rules(g: Game, w: World, pp: People) {
     out.push(...v.facts.slice(-4).reverse()); g.notebook.notes = out.reverse(); g.notebook.dirty = true;
   };
   g.notebook.addNote = (t: string) => { if (!v.facts.includes(t)) v.facts.push(t); page(); };
-  if (!v.facts.length) v.facts.push('Outside in a tunnel: only the bellows, lying low, or the pocket beside them. Never the roof, never the footboard. 30 cm.', 'Crouched and still, with this page open, the minutes go by.');
+  if (!v.facts.length) v.facts.push('Outside in a tunnel: only the bellows, lying low, or the pocket beside them. Never the roof, never the footboard. 30 cm.', 'Crouched and still, with this page open, the minutes go by six times as fast. Near a tunnel they do not.');
   let was = -1; g.every(0.1, () => { const s = Math.floor(g.time); if (s !== was && (g.input.held.has('notebook') || was < 0)) { was = s; page(); } }); page();
 
   let seenOne = false; w.onBoard = (km, now, book) => { const t = `${now}  km ${km}. By the book ${book}.`; if (!seenOne) { seenOne = true; g.note(t); } else g.notebook.addNote(t); v.facts = v.facts.filter((f) => f === t || !/By the book/.test(f)); page(); };
@@ -58,6 +59,7 @@ export function rules(g: Game, w: World, pp: People) {
   };
   for (let i = 0; i < 7; i++) for (const z of [-1, 1]) ladder(`lad${i}${z}`, X(i, BODY) + 0.12, z * 1.05, [X(i, BODY + 0.72), STEP + 0.02, z * 1.2], [X(i, BODY + 0.72), 2.32, z * 0.3]);
   ladder('ladt', X(7, 13.42), 1.1, [X(7, 13.85), 0.02, 1.0], [X(7, 12.9), 3.26, 0.9]);
+  g.interact({ id: 'ladtw', pos: [X(7, 13.2), 3.9, 0], r: 0.4, los: false, once: false, word: 'climb down', when: () => pl.pos.y > 2.86 && pl.pos.x > X(7, 12.5) && !pl.mantle && g.cam.getWorldDirection(tv).x > 0.35, use: () => { lift([X(7, 13.85), 0.02, 1.0], 1.4); g.noise(pl.pos.clone(), 3, 'step'); } }); // along the whole edge: he feels his way to the ladder
 
   // ---- the ducts over the corridors: up from the floor and down again without a jump ---------------------------
   for (const i of DUCTS) for (const h of HATCHES) {
@@ -69,7 +71,9 @@ export function rules(g: Game, w: World, pp: People) {
   // steps on a roof come through the ceiling: sheet iron is a drum, and the train masks less inside than out in the wind
   const noise = g.noise.bind(g), QUIET = [1, 1, 1.1, 1.3, 0.6, 1.3, 1.7, 1.7]; g.noise = (p, r, kind, from) => { noise(p, r, kind, from); const c = where(p.x); if (from || p.y < 2.9 || p.y > 4 || c.gap || c.i < 1 || c.i > 7) return; noise(new THREE.Vector3(p.x, 1.7, c.i === 1 || c.i === 5 ? 0 : -0.96), r * QUIET[c.i], kind, from); };
 
-  for (const q of L.grates) if (q.d.id.startsWith('flap')) q.box.sight = true; // canvas, not a grille
+  let drum = -1e9; g.on('notice', (x) => { const n = x as Npc; if (n.noticeKind !== 'hear' || pl.pos.y < 2.9 || g.time - drum < 25 || Math.abs(n.pos.x - pl.pos.x) > 14) return; drum = g.time; g.tell(`${short(n)} has heard a step on the roof over his head.${g.skill.easy ? ' With {walk} held down nobody hears one.' : ''}`); });
+
+  for (const q of L.grates) if (q.d.id.startsWith('flap')) { q.box.sight = true; q.d.word = 'undo the canvas'; } // canvas, not a grille
 
   const kolb0 = pp.kolb; // somebody of theirs, so that a door falling shut is nobody's news
 
@@ -83,7 +87,7 @@ export function rules(g: Game, w: World, pp: People) {
   for (const id of LOCKED) {
     const d = g.door(id); if (!d) continue; const out = d.d.axis === 'x' ? d.d.pos[2] : 0, at = d.center.clone(); at.y = 1.32;
     if (id.startsWith('d')) continue; // somebody is asleep behind those
-    g.interact({ id: 'lock' + id, pos: at, r: 0.42, once: false, los: true, word: () => (v.key ? 'unlock' : 'force the lock' + (inTunnel(at.x) ? '' : ', loud')), hold: v.key ? 0.7 : 2.6, when: () => d.locked, use: () => { const q = v.key; d.locked = false; g.sound(q ? 'square_key' : 'metal_groan', at, 1); if (!q) g.sound('door_metal_open', at, 1); g.noise(at, q ? 2.5 : 17, 'odd'); } }).holdSound = 'lock_pick'; void out;
+    const it = g.interact({ id: 'lock' + id, pos: at, r: 0.5, once: false, los: true, word: () => (v.key ? 'unlock' : 'force the lock' + (inTunnel(at.x) ? '' : ', loud')), hold: v.key ? 0.7 : 2.6, when: () => { it.pos.y = pl.crouchT > 0.5 ? 0.9 : 1.32; /* whoever crouches looks at its lower half */ return d.locked; }, use: () => { const q = v.key; d.locked = false; g.sound(q ? 'square_key' : 'metal_groan', at, 1); if (!q) g.sound('door_metal_open', at, 1); g.noise(at, q ? 2.5 : 17, 'odd'); } }); it.holdSound = 'lock_pick'; void out;
   }
   g.on('door', (x) => { const d = x as { locked?: boolean; d?: { id: string } }; if (d.locked && d.d && !v.key && !d.d.id.startsWith('d')) g.note('Locked. A square key opens it: the van office has one, the steward has one, the conductor wears one. Or force it. Inside the train and on the tail platform only a tunnel covers that. On the footboard the wind covers some of it.'); });
   // the doors at the ends of the coaches are on springs: they fall shut behind everybody, and an open one means nothing to anybody
@@ -193,14 +197,15 @@ export function rules(g: Game, w: World, pp: People) {
   });
 
   // ---- waiting ------------------------------------------------------------------------------------------------------------
-  // Lying still in a safe place with the watch in his hand, the minutes go by. It stops by itself: well before every tunnel, wherever he lies,
+  // Lying still in a safe place with the watch in his hand, the minutes go by. It stops by itself: well before every tunnel, wherever he lies, and for nine seconds after it,
   // so that he hears the whistle and feels the pressure in his own time; before a ramp, once he has the case; and when anybody moves within a coach's length.
-  let still = 0, fast = 1; const at0 = new THREE.Vector3();
+  let still = 0, fast = 1, bored = false; const at0 = new THREE.Vector3();
   // whoever sits it out without it is told, once, on every difficulty
-  { const q = pl.pos.clone(); let idle = 0; const it = g.every(0.5, () => { if (g.input.held.has('notebook') && pl.crouchT > 0.5 && fast > 1) { it.dead = true; return; } if (pl.pos.distanceTo(q) > 0.3) { q.copy(pl.pos); idle = 0; return; } if (g.over || g.alarmed || w.bore || w.loose || !where(pl.pos.x).gap || !w.outside(pl.pos) || !World.safe(pl.pos, pl.height)) return; if ((idle += 0.5) < 18) return; it.dead = true; g.note(where(pl.pos.x).i === 6 && pp.part === 'supper' ? 'Nobody is at home in the last coach until they have eaten. I can go in and look round: he has a telephone there, and it rings in the dining car. Or I wait here, crouched, still, the notebook open. Then the minutes go by six times as fast.' : 'A long wait on a cold step. Crouch, keep still and hold the notebook open: the minutes go by six times as fast, and I hear the whistle in good time.'); }); }
+  { const q = pl.pos.clone(); let idle = 0; const it = g.every(0.5, () => { if (g.input.held.has('notebook') && pl.crouchT > 0.5 && fast > 1) { it.dead = true; return; } if (pl.pos.distanceTo(q) > 0.3) { q.copy(pl.pos); idle = 0; return; } if (g.over || g.alarmed || w.bore || w.loose || !where(pl.pos.x).gap || !w.outside(pl.pos) || !World.safe(pl.pos, pl.height)) return; if ((idle += 0.5) < 18) return; it.dead = true; g.note(where(pl.pos.x).i === 6 && pp.part === 'supper' ? 'Nobody is at home in the last coach until they have eaten. His telephone there rings in the dining car. Or I wait here, crouched, still, the notebook open: the minutes go by six times as fast.' : 'A long wait on a cold step. Crouch, keep still and hold the notebook open: the minutes go by six times as fast, and I hear the whistle in good time.'); }); }
   g.every(0.1, () => {
     const p = pl.pos; if (p.distanceTo(at0) > 0.06 || !g.input.held.has('notebook') || pl.crouchT < 0.5) { at0.copy(p); still = 0; } else still += 0.1;
     const next = RAMPS.find((r) => r.at > w.time()), near = g.npcs.some((n) => n.alive && !n.d.passive && Math.abs(n.pos.y - p.y) < 3 && Math.abs(n.pos.x - p.x) < (w.outside(p) ? 3 : n.state.speed > 0.1 ? 13 : 7) && (n.state.speed > 0.1 || n.mode !== 'routine')), low = World.safe(p, pl.height);
+    if (bored && !w.bore) busy.until = Math.max(busy.until, g.time + 9); bored = !!w.bore; /* out of a tunnel: this is the moment most people have waited for */
     const ok = still > 1.6 && g.time > busy.until && !g.over && !g.alarmed && !pp.hunt && !w.loose && !near && (w.bore ? low : w.until(p.x) > (low ? 8 : 16)) && (!v.mine || (w.v > 9 && !(next && next.at - w.time() < 18)));
     fast = ok ? Math.min(6, fast + 0.8) : 1; if (g.timeScale !== fast && (ok || g.timeScale > 1)) g.timeScale = fast;
   });

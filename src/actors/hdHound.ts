@@ -13,7 +13,7 @@ const FAR = [4.5, 11], V = () => new THREE.Vector3(), Q = () => new THREE.Quater
 const shade = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); shade.name = 'shade';
 const mix = (x: number, y: number, t: number) => x + (y - x) * t, soft = (t: number) => t * t * (3 - 2 * t);
 /** where a paw rests when he lies: height and place of the last joint, how far out, and which way the bone above it points */
-const LAID = { F: { y: 0.050, z: -0.600, x: 0.118, dir: V().set(0, 0.10, -1).normalize() }, H: { y: 0.052, z: 0.150, x: 0.165, dir: V().set(0, 0.04, -1).normalize() } };
+const LAID = { F: { y: 0.050, z: -0.600, x: 0.118, dir: V().set(0, 0.10, -1).normalize() }, H: { y: 0.052, z: 0.150, x: 0.150, dir: V().set(0, 0.04, -1).normalize() } };
 
 export class HdHounds {
   private kit: Promise<Kit | null> | null = null; private got: Kit | null = null; private on = new WeakMap<THREE.Object3D, HdHound>(); private all: HdHound[] = [];
@@ -79,6 +79,6 @@ export class HdHound {
     const top = trunk(rest[i], P[i]); if (front) { top.z += z * 0.26; top.y += Math.abs(z) * 0.05; } else top.z += z * 0.06;
     // two bones between: the elbow bends back, the knee forward and, lying, out
     const d = b.subVectors(ankle, top), L1 = len[i], L2 = len[i + 1], far = (L1 + L2) * 0.997, D = d.length(); if (D > far) { const over = D - far; d.multiplyScalar(1 / D); ankle.addScaledVector(d, -over); foot.addScaledVector(d, -over); } else d.multiplyScalar(1 / D); const r = Math.max(Math.abs(L1 - L2) + 0.002, Math.min(D, far)), x = (L1 * L1 - L2 * L2 + r * r) / (2 * r), y = Math.sqrt(Math.max(0, L1 * L1 - x * x));
-    c.set(s * (front ? 0.10 : 0.12 + 0.42 * k), 0, front ? 1 : -1); c.addScaledVector(d, -c.dot(d)).normalize(); const mid = P[i + 1].copy(top).addScaledVector(d, x).addScaledVector(c, y); this.point(i, c.subVectors(mid, top).normalize()); this.point(i + 1, c.subVectors(ankle, mid).normalize());
+    c.set(s * (front ? 0.10 : 0.12 + 0.16 * k), 0, front ? 1 : -1); c.addScaledVector(d, -c.dot(d)).normalize(); const mid = P[i + 1].copy(top).addScaledVector(d, x).addScaledVector(c, y); this.point(i, c.subVectors(mid, top).normalize()); this.point(i + 1, c.subVectors(ankle, mid).normalize());
   }
 }

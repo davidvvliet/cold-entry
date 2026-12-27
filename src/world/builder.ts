@@ -28,7 +28,7 @@ export interface DoorDef {
   /** guards close it behind them and find it odd when open */ shut?: boolean; guardsUse?: boolean; /** runs into the wall beside it instead of swinging: compartments on a train */ slide?: boolean; /** wrought bands with scrolls and studs on the face that looks this way along the wall's normal; drawing only */ iron?: 1 | -1;
   /** draws the leaf of the realistic picture, in the frame of level.ts (hinge at x = 0); without it the leaf comes from the library */ fineLeaf?: (b: MeshBuilder, w: number, h: number, t: number) => void;
 }
-export interface GrateDef { id: string; pos: V3; n: V3; size: V2; mat?: Mat; /** taken off, it hangs on the other side of the opening */ flip?: boolean; /** and this far from the wall, in front of panelling */ out?: number; /** hinged at its top edge: it folds up under the ceiling */ up?: boolean }
+export interface GrateDef { id: string; pos: V3; n: V3; size: V2; mat?: Mat; /** taken off, it hangs on the other side of the opening */ flip?: boolean; /** and this far from the wall, in front of panelling */ out?: number; /** hinged at its top edge: it folds up under the ceiling */ up?: boolean; /** what the hand does to it, when it is no grille */ word?: string }
 /** Something climbed hand over hand: rungs in a shaft, a ladder on a wall. W goes up (down when he looks down), S goes down; he cannot fall off. */
 export interface ClimbDef {
   id: string; /** where his feet hang, from the bottom to the top; bends are allowed */ path: V3[]; /** level direction from him to the rungs */ n: [number, number];

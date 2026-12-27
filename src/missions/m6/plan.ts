@@ -60,7 +60,7 @@ DECIDED WHILE BUILDING
                  Both live if you let them.
   lookout        a glass box on the roof of 6. When Fink sits in it (his window at the card table is empty then) the roofs of 5 to 7 are seen.
   platforms      a man with a lantern on each. Whoever is on a roof or on his side of the train when it passes is telephoned about.
-  waiting        crouched, still, watch in hand: the minutes go by six times as fast. It stops by itself 16 s before a tunnel (8 where he lies safe), 18 s before a ramp
+  waiting        crouched, still, watch in hand: the minutes go by six times as fast. It stops by itself 16 s before a tunnel (8 where he lies safe) and for 9 s after it, 18 s before a ramp
                  and when anybody walks within a coach's length.
   told apart     0 grey-green matchboard  1 ochre matchboard  2 pale green laminate, blue night lamps  3 mahogany, blue plush, rose lamps
                  4 white tiles and copper pans  5 honey maple with marquetry, red, candles  6 brown and smoke-yellow paint, straps  7 walnut and green silk

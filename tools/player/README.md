@@ -22,13 +22,15 @@ How to play for a report: start at the notebook. Go in steps of a second or two 
 
 | Command | What it does |
 |---|---|
-| `hold w+shift 2 [right 30 up 5]` | holds keys for seconds, turning meanwhile |
+| `hold w+shift 2 right 30 up 5` | holds keys for seconds; the turn after it, over the same time, may be left out |
 | `keep w` … `let w` | keeps keys down over the next commands |
 | `press e` · `fire` · `turn left 45` · `wait 1` | |
-| `click x y`, then `load` | menus; `load` after a button that starts a mission |
+| `click x y`, then `load` | menus; `load` after a button that starts a mission: it comes back when the mission stands there |
 | `shot` | a picture; one is always taken at the end |
 | `js code` | alone on its line, for trying out a repair (`ce.game` is the game); a playtest never uses it |
 | `strip 1` | four small pictures over one second, to see who moves and which way |
+
+With `--menu` it begins at the title page, with the level of `--level` chosen. When the mission is over the line stops too, and the picture shows the last page.
 
 A line stops at once when somebody notices him, sees him, raises the alarm, shoots or hits, and says which parts were not done: a person would let go of the keys too.
 

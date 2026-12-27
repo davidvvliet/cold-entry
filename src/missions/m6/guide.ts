@@ -5,6 +5,8 @@ import type { People } from './people';
 import type { Vars } from './rules';
 import { World } from './world';
 
+/** what he stands on or in, as the briefing calls it */ const NAME = ['the mail van', 'the mail coach', 'the first sleeping car', 'the second sleeping car', 'the kitchen coach', 'the dining car', 'the guards\' coach', 'Rehm\'s coach'];
+/** where men sit under the roof who hear crouched steps on it and come to look: Kolb, Dressler, Fink */ const EARS = [5, 6];
 export function guide(g: Game, w: World, pp: People) {
   if (!g.skill.easy) return; const v = g.vars as unknown as Vars, p = g.player.pos, hm = (t: number) => clock(t + w.late);
   const say = (text: string) => { g.lastNote = { text, at: g.time }; };
@@ -22,28 +24,33 @@ export function guide(g: Game, w: World, pp: People) {
     }
     if (i === 0 && !gap && !out) {
       const bm = g.get('toller'); if (u < 9.3 && bm?.alive && bm.mode === 'routine' && (bm.stop === 3 || bm.stop === 4)) return 'The baggage master comes through the hold with his torch. Crouch behind the crates by the window and keep still until he has gone back.';
-      if (t < 52) return 'The baggage master has just sat down: past his window now, crouched, or wait. Then look at the lantern outside the window beside you. The first tunnel comes in under a minute. See what it does.';
-      if (v.twin === 'hold') return 'An empty case like Rehm\'s stands on the floor a few steps further along this wall. Take it with you.';
-      return u < 9.3 ? 'The baggage master has the office. Wait until he sits at his desk, then walk past behind him, through both sliding doors.' : 'Through the end door, out of the van.';
+      if (u < 9.3 && t < 45) return 'The baggage master has just sat down. Go crouched through the grey door and past behind his back. Or watch the lantern outside this window first: a tunnel is near.';
+      if (v.twin === 'hold' && u < 5) return 'An empty case like Rehm\'s stands on the floor a few steps further along this wall. Take it with you.';
+      return u < 9.3 ? 'The baggage master has the office behind the grey door. When he sits at his desk, go past behind his back.' : u < 12.7 ? 'Past behind his back, crouched, and through the next door.' : 'Out of the van by the door with the frosted glass, at the end.';
     }
     if (i < 5 || (i === 5 && !gap)) {
       if (gap && !out) return i === 0 ? 'The mail coach is bolted. Undo the canvas at knee height, on the right, and crawl out. The ladder is beside you.' : i >= 4 && supper ? null : 'Undo the canvas at knee height, crawl out, and climb the ladder beside you.';
       if (out && !high) return 'Up the ladder, and lie low on the bellows between the coaches. There a tunnel passes over you.';
-      if (out && gap) return w.bore || w.until(p.x) < 17 ? 'Stay down on the bellows until this tunnel is behind you.' : 'The line is clear. Over the next roof, crouched, and down on the bellows behind it.';
-      if (out) return 'On, to the bellows behind this coach.';
-      if (i === 5) return supper ? 'The case stands in the cloakroom at the tail end of this coach. When the waiter has left their table, Kolb stands up and looks round. When he sits again he has his back to it: go then.' : 'Rehm has gone to his own coach, the last one. On over the roofs.';
+      if (out && gap) return w.bore || w.until(p.x) < 17 ? 'Stay down on the bellows until this tunnel is behind you.' : `The line is clear. Towards the tail, over the roof of ${NAME[i + 1]}, crouched${EARS.includes(i + 1) ? ' and with {walk} held: they hear steps' : ''}. Then down on the bellows behind it.`;
+      if (out && high) return `This is the roof of ${NAME[i]}. On towards the tail${EARS.includes(i) ? ' with {walk} held' : ''}, to the bellows behind it.`; if (out) return 'On, to the bellows behind this coach.';
+      if (i === 5) return supper ? 'The case stands in the cloakroom at the tail end of this coach. When the waiter leaves their table, Kolb gets up and looks round. Go when he sits again, with his back to it.' : 'Rehm has gone to his own coach, the last one. On over the roofs.';
       return i === 2 ? 'People sleep here, one of them stands smoking. The compartments are open. On towards the tail, or up over the roof.' : i === 3 ? 'The steward sees the whole corridor from his seat. A bell from one of his empty compartments fetches him. Or go over the roof.' : 'On towards the tail.';
     }
     if (i === 5) { // the gap between the dining car and the guards
       if (supper && v.twin === 'mine') return out && high ? 'Down the ladder on the left side, facing the tail. The canvas has a flap there. Behind it is the door of the dining car.' : out ? 'Undo the flap and look in. When the gangway is empty and Dressler is behind his closed door, go in and turn to the dining car.' : 'Into the dining car while Kolb sits. The cloakroom is the sliding door on the left. Leave your case and take his.';
       return out && high ? 'One more roof: the guards\' coach. They hear steps up there. Go when a tunnel has just ended and they are at rest, and stop on the bellows behind it.' : 'Back up to the bellows. Rehm\'s coach is the last one.';
     }
-    if (i === 6 && !gap) return out ? 'On, to the bellows behind this coach.' : p.y > 1.8 ? 'Dressler and Fink are below you. Crawl slowly, with SHIFT, and the tin keeps quiet. The last grille lets you down behind them. Fink walks almost to it and turns round there, and he hears it open: let him go back first.' : 'The guards\' coach. An air duct runs over the corridor, from the grille above this door to the one at the other end. Or outside, over the roof.';
-    const corner = i === 7 && !gap && u > 7.4 && u < 8.65 && p.z < 0.3 && p.z > PART, niche = corner && u > 7.95 /* the cloth hangs at 7.97 */;
+    if (i === 6 && !gap) return out ? (high ? 'This is the roof of the guards\' coach. On with {walk} held, to the bellows behind it. The coach after that is Rehm\'s.' : 'On, to the bellows behind this coach.') : p.y > 1.8 ? 'Dressler and Fink are below you. Crawl with {walk} held, and the tin keeps quiet. The last grille lets you down behind them. Fink turns round just before it: let him go back first.' : 'The guards\' coach. An air duct runs over the corridor, from the grille above this door to the one at the other end. Or outside, over the roof.';
+    const corner = i === 7 && !gap && !out && u > 7.4 && u < 8.65 && p.z < 0.3 && p.z > PART, niche = corner && u > 7.95 /* the cloth hangs at 7.97 */;
     if (i === 7 && !gap && !out && pp.part !== 'bed') return !supper ? (niche ? 'Stay behind the curtain, crouched. Kolb goes through the rooms first. Whatever he does, do not move.' : corner ? 'Further in, until the cloth hangs before your face.' : 'They are coming home. Behind the curtain at the foot of the bedroom, now.') : u < 3.7 ? 'Nobody is at home. Go through to the bedroom, the next door towards the tail, and shut the doors behind you.'
-      : v.ring ? (niche ? 'They are at supper until ten to two. Or bring them home now: a telephone stands on the desk in the next room, and it rings in the dining car.' : 'It will come away in your hand later. The telephone on the desk in the next room rings in the dining car. Lift it, and they come home. Then go behind the curtain in the corner of the bedroom.') : 'His case is chained to the bed at night. Loosen the ring under the bed now, while nobody hears it.';
+      : v.ring ? (niche ? 'They are at supper until ten to two. Or bring them home now: a telephone stands on the desk in the next room, and it rings in the dining car.' : 'The ring will come away later. The telephone on the desk in the next room calls them home. Lift it, then go behind the curtain in the corner of the bedroom.') : 'His case is chained to the bed at night. Loosen the ring under the bed now, while nobody hears it.';
     if (niche && !w.loose) return pp.lying ? 'He is asleep. Wait until Kolb has looked in and gone back to the front end. Then take the case from under the bed.' : 'He is going to bed. Not yet.';
-    if (pp.part !== 'bed') return supper ? out || gap ? 'Rehm is still at supper, with his case. His own coach is empty now. The first window on this side stands open. In there one can loosen the ring under his bed and call him home with the telephone on his desk. Waiting out here takes until ten to two.' : 'Rehm is still at supper, and his case with him, in the cloakroom of the dining car.' : 'He is on his way to bed. Wait in the pocket until his lamp is out.';
+    if (pp.part !== 'bed') {
+      if (supper && out && high) return `${gap ? 'The next coach' : 'This coach'} is Rehm's, the last one, and empty: he is at supper. ${gap ? 'Down' : 'Go back to the bellows in front of it and down'} the ladder on the right, facing the tail.`;
+      if (supper && out && !gap && u > 13.2) return 'Rehm\'s coach, and nobody is at home. This door is locked. The window at its other end stands open: along the footboard, on the right, facing the tail.';
+      if (supper && out && p.z < 0) return 'Rehm\'s coach is empty, he is at supper. The window that stands open is on the other side of it, the right one, facing the tail.';
+      return supper ? out || gap ? 'Rehm\'s coach is empty, he is at supper. Along the footboard to its first window, which stands open. Inside: the ring under his bed, then the telephone on his desk.' : 'Rehm is still at supper, and his case with him, in the cloakroom of the dining car.' : 'He is on his way to bed. Wait in the pocket until his lamp is out.';
+    }
     if (gap) return high ? 'Down the ladder on the right, facing the tail. Then along the footboard to the first window of the last coach.' : w.bore || w.until(X(7, 1)) < 16 ? 'A tunnel is near. Stay in the pocket, close in, until it is past.' : 'Along the footboard now, to the first window. It stands open: climb in.';
     if (out) return u > 13.4 ? 'The door is locked from inside. A square key opens it, or force, in a tunnel.' : 'The first window is open. Climb in.';
     if (u < 3.8 && p.z > -0.4) return 'The bath. Kolb smokes at the front end and looks in on Rehm now and then. When he has gone back to his place, the bedroom is the next door towards the tail.';

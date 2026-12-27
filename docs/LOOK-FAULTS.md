@@ -45,10 +45,8 @@ Small: an hour, no new light. Middle: a day, or a price in every frame. Chosen o
 
 | # | Map | What one sees | Cause | Cost |
 |---|---|---|---|---|
-| 4 | Flashpoint | film room: the shadow beside the curtain ends in a torn, speckled edge down the whole wall | the lamp `film` is half a metre wide; probably too few looks into its shadow picture so close to the curtain. Not measured yet | small to find out; mending perhaps up to .1 ms, or a narrower lamp for shadows only |
 | 7 | Flashpoint | forehead and nose nearly white close under a bright lamp (crew1) | light, hardly gloss, see below | small to middle, but every face has to be looked at again |
 | 8 | all bare faces | shadows on skin end hard and grey, no light through ears and nose | see below | middle, up to .2 ms where a face fills the picture |
-| 10 | Flashpoint | a black speck beside the nose and black corners of the mouth, only from half a metre | probably the black lining of the mouth, which comes through the skin | small |
 
 After these ten:
 
@@ -99,18 +97,46 @@ Mended since, all of it by `tools/hd-people/hairline.py` (a step between make.py
 
 The lamp `l0_blind` in the first gangway (src/missions/m6/build.ts, power 0.015) lets guards see a man from 7.7 m, where it was 5.3 before the doors shut. Dim it so that it is about 6 m. Not worth a bake of its own.
 
+### With the next bake of Flashpoint
+
+- Under the ceiling of the cinema a metal box, probably a supply duct (x 32.4 to 38.4, y 17.35 to 17.85, z 5.35 to 5.85), stands partly under the grille `g_cine` (middle at x 35.6, z 6, one metre square), and who comes down through it gets stuck there. Move the box about 0.4 m away from it.
+- The corners of the puddles in src/missions/m9/under.ts, in the same go.
+
 ### Looked at and left as it is
 
 | Map | What | Why |
 |---|---|---|
+| Flashpoint | film room: the shadow beside the curtain ends in a torn, speckled edge down the whole wall | the lamp `film` is half a metre wide and hangs 66 cm from the curtain, so its shadow fades over half a metre of wall. `lampShadow` in src/core/hd/shade.ts decides that with four looks and gives up after three that agree: the outer end is cut off hard, the inside speckled. 12 looks, only for lamps wider than a tenth of the way to the place they light, make it clean but for a faint line: 1.2 ms more on the card in this room (18.2 > 19.5 ms at 1080p). Too dear for one edge while most places are over 16 ms. A narrower lamp only swaps the speckles for a staircase |
 | Dead Air | cone and shaft of the tower below y -9 have no light grid | they borrow the glow of the fog (`b.litAt` in `below()`), and nobody would see more through it |
 | Thunder | tongues of gravel, mud and snow end in crumbs of three triangles, classic picture only | it is how that look is drawn; `scattered()` in src/missions/m2/build.ts |
+
+### The same man in both looks
+
+Checked on 27 December 2026: all guards and named men of the ten missions, 119 without guests, hostages and the crew of the rig, stood in the same light in both looks. Classic is the measure. Colours are dyes in public/hd/people/index.json (`DYE` in tools/hd-people), no new pictures. Not in the table: whoever was the same man already, and mere shades.
+
+| Mission | Who | Classic | Realistic until now | Now |
+|---|---|---|---|---|
+| Check-in | guards | navy, nearly black vest and helmet | grey, pale vest, light helmet | as classic, same dye as `escort` in CABIN ALTITUDE |
+| Check-in, Dead Air, High Water | Falk, Hala, Lujan | dark suit, bare head | hat, scarf and dark glasses | the suit, and their face |
+| Thunder, Dead Air, High Water, Night Express | soldiers | green coat, dark helmet, green hood | brown-grey greatcoat, light helmet and gas mask | green coat, dark green helmet and mask; the coat keeps its cut, and is as bright as the brown one was, so nobody is harder to see in the dark |
+| Embassy, Flashpoint | gunmen | green jacket, blue jeans | blue, brown or grey jacket, one in beige trousers | five greens, all in blue jeans |
+| Embassy, Castle, Night Express | castle guards | green coat | grey-green | greener, dark helmet |
+| Night Express | waiters | white jacket with black lapels, bow tie, face | cook's cap and a cloth before the mouth | as classic |
+| Night Express | Kolb, Rehm, Hauk, Dressler, Fink, Wenzel, Toller | their own face, some under a cap | white mask, hat and scarf, or wool mask | their face, cap where they wear one |
+| Dead Air | Dusek, Straka, Lisec, Kord | face under the cap | black wool mask, Kord a white one | face under the cap |
+| Flashpoint | men with life vests | navy | nearly black, pale helmet | navy, dark helmet |
+| Third Act | General Sarkany | olive, black mask | navy, face | olive and his face in both: the briefing says uniform, cap, no mask |
+| Third Act | footmen | white jacket with black lapels | white lapels | black lapels |
+
+Whoever has a `head` in the mission's people shows that face in the realistic look too (`kindOf` in src/actors/hdPeople.ts), and which of the four faces it is goes by the same number. Left as they are: masks at the ball in the Castle, sacks over the heads of hostages, the order in which helmets, hoods and gas masks are dealt out among soldiers.
 
 ### Mended on 27 December 2026, no new light needed
 
 | Map | What it was | Cause | Now |
 |---|---|---|---|
-| Castle | the king's hound in the great hall: tubes and balls stuck together, a seam round the neck, bark instead of fur | he was still the classic picture's body, nine parts that turn against each other | in the realistic look a rough-coated deerhound in one skin on 22 bones, 4701 tufts standing along the lie of the coat, a leather collar with a ring, eyes that catch the fire. Made by tools/hd-people/hound.py (body, tufts, bones) and hound_coat.py (pictures), worn by src/actors/hdHound.ts. Where he is, how he looks round, lies, walks and eats still comes from src/missions/m5/dog.ts, which only tells what it does (`userData.hound`); the realistic one sets his paws on the floor and lets elbow, knee and hock follow, and the folded thigh spreads when he lies. 28 800 / 13 300 / 5 100 triangles, 3.3 MB, loaded only where there is a hound. Lying at 1.5 m .4 ms on the card more than before; walking no more than before, as his shadow is one piece now. The classic look is as it was |
+| Check-in | the guards wore other clothes in each look: classic dark blue with a nearly black vest and helmet, realistic grey with a pale vest and a light helmet | the realistic garments had been dyed after a grey overall of their own | dyed after the classic ones: `GUARD` in tools/hd-people/make.py, the same three numbers as `escort` for the two men of CABIN ALTITUDE, who wear the same garments. No new picture, no price |
+| all maps, seen on the prisoners of Flashpoint | from half a metre a black speck beside the nose and hard black points in the corners of the mouth | the lining of the mouth, a bag of its own inside the head: its front wall came through the skin beside the nose, and it had the black of the pupil | `lining` in src/actors/hdPeople.ts moves it 5 mm behind the skin when a head is loaded, and it has the colour of skin in deep shade. No price in the picture |
+| Castle | the king's hound in the great hall: tubes and balls stuck together, a seam round the neck, bark instead of fur | he was still the classic picture's body, nine parts that turn against each other | in the realistic look a rough-coated deerhound in one skin on 22 bones, 4701 tufts standing along the lie of the coat, a leather collar with a ring, eyes that catch the fire. Made by tools/hd-people/hound.py (body, tufts, bones) and hound_coat.py (pictures), worn by src/actors/hdHound.ts. Where he is, how he looks round, lies, walks and eats still comes from src/missions/m5/dog.ts, which only tells what it does (`userData.hound`); the realistic one sets his paws on the floor and lets elbow, knee and hock follow, and the folded thigh spreads when he lies. 28 800 / 13 300 / 5 100 triangles, 3.3 MB, loaded only where there is a hound. Lying at 1.5 m .4 ms on the card more than before; walking no more than before, as his shadow is one piece now. In the classic look hip, shoulder and skull no longer look studded like golf balls (the coat's picture was repeated several times round each), and the bearskin before the fire, as pale as the flagstones there, has a dark coat (src/missions/m5/castle.ts, drawing only) |
 | Castle | on the four tombs in the crypt lay an egg and a ball | the stone figure was two stretched spheres | in the realistic look four figures of worn limestone, hands together, a cushion under the head: a knight with a shield and a lion at his feet, a lady with a circlet and two small dogs, a bishop with his mitre, his staff and a lion, and one that dripping water has nearly worn away, a dog at its feet. Each is one block: tools/hd-props/effigies.py (`Block`) keeps for every place of the lid how high the stone stands, body, cushion, animal and lid run into each other there, the folds are cut over the joins and the wear comes last. Made in tools/hd-props/sets/crypt.py, 27 000 to 37 000 triangles each close by, .6 MB for all four, no new pictures: they lie on the piece of `plaster_cracked_c` that has no stains. A figure more than 11 cm higher than the classic one would silently be swapped for another of the four (pick() in src/core/hd/pieces.ts). The classic look and the collision are as they were |
 | Embassy | stains of damp on the ceilings like holes; on the kitchen ceiling a dark oval, in the study a smudge across the moulding | two causes. The stains were a grey blot with rings; the oval and the smudge were shadows: the finished candle is 21 cm tall, and its light stood inside the wax | pale brown stains with a darker, uneven rim (`ring` in tools/hd-textures/london_hd.py), and in the realistic look the light of six candles burns in the flame (`realAt`, src/missions/m3/lamps.ts) |
 | Flashpoint | seven black patches with sharp points on the weather deck | eleven corners whose distance jumped | round puddles with uneven edges that mirror the lamps, both looks: `puddle()` in src/world/outside/wet.ts. With the next bake of the rig the old corners at the end of src/missions/m9/under.ts (in `b.hull`) can go |

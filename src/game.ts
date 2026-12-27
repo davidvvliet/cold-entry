@@ -118,7 +118,7 @@ export class Game {
     return null;
   }
   /** What the use key would do now, in a word; for Normal. */
-  get reachWord(): string | null { const t = this.canReach; if (this.drag) return 'let go'; if (!t) return null; return t instanceof LooseGun ? 'take the ' + t.name : t instanceof Npc ? 'drag' + (this.bodySays?.(t) ?? '') : t instanceof Door ? (t.target < 0.5 ? 'open' : 'close') : t instanceof Grate ? 'open the grille' : (typeof t.word === 'function' ? t.word() : t.word ?? 'use') + (t.hold > 0 ? ' (hold)' : ''); }
+  get reachWord(): string | null { const t = this.canReach; if (this.drag) return 'let go'; if (!t) return null; return t instanceof LooseGun ? 'take the ' + t.name : t instanceof Npc ? 'drag' + (this.bodySays?.(t) ?? '') : t instanceof Door ? (t.target < 0.5 ? 'open' : 'close') : t instanceof Grate ? t.d.word ?? 'open the grille' : (typeof t.word === 'function' ? t.word() : t.word ?? 'use') + (t.hold > 0 ? ' (hold)' : ''); }
   /** Normal only: what comes next, worked out again and again from the state of the mission. It heads the notebook and is shown once on the screen. */
   next: string | null = null; private shown = new Set<string>();
   guide(step: () => string | null) { if (!this.skill.easy) return; const look = () => { if (this.done) return; const t = this.alarmed ? null : step(); if (t === this.next) return; this.next = t; this.notebook.dirty = true; if (t && !this.shown.has(t)) { this.shown.add(t); this.lastNote = { text: t, at: this.time }; } }; this.after(3, look); this.every(0.4, () => { if (this.time > 3 && !(this.lastNote && this.lastNote.text !== this.next && this.time - this.lastNote.at < 3 + this.lastNote.text.length * 0.03)) look(); }); }
