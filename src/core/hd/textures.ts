@@ -18,16 +18,24 @@ const SURF: Record<Surface, Partial<Look>> = {
   concrete: { rough: 0.86, bump: 1 }, tile: { rough: 0.32, bump: 0.4 }, wood: { rough: 0.5, bump: 0.5 }, carpet: { rough: 1, kind: KIND.cloth, sheen: 0.25, bump: 1 }, metal: { rough: 0.42, metal: 0, bump: 0.4 }, snow: { rough: 0.78, kind: KIND.snow, bump: 0.6 },
   stone: { rough: 0.8, bump: 1.2 }, grass: { rough: 0.85, kind: KIND.leaf, bump: 0.5 }, gravel: { rough: 0.9, bump: 1.5 }, glass: { rough: 0.06, bump: 0 }, fabric: { rough: 0.92, kind: KIND.cloth, sheen: 0.4, bump: 0.8 }, dirt: { rough: 0.92, bump: 1.2 }, water: { rough: 0.04, bump: 0 }, ice: { rough: 0.12, bump: 0.3 }, flesh: { rough: 0.5, kind: KIND.skin, bump: 0.3 },
 };
+/** What single names are, where their surface (it decides how steps sound and what a bullet does) or a word in them says something else: printed paper, leather and rubber count as fabric there. Goes before everything else; tools/test-kinds.ts keeps watch. */
+const flat = (rough: number, bump = 0.3, more: Partial<Look> = {}): Partial<Look> => ({ rough, metal: 0, coat: 0, sheen: 0, kind: KIND.plain, bump, ...more });
+const EXACT = new Map<string, Partial<Look>>(([
+  ['newspaper paper_stack score_page cardboard backdrop_ball', flat(0.88, 0.2)], ['paper_form map_wall opera_playbill coach_posters wine_label', flat(0.7, 0.2)], ['poster_a poster_b poster_c poster_d', flat(0.42, 0.2)], ['parchment', flat(0.62)],
+  ['painting_a painting_b painting_c painting_d painting_e painting_f', flat(0.5, 0.3, { coat: 0.3 })], ['leather_black leather_brown glove_black', flat(0.48, 0.6)], ['m7_leatherette', flat(0.4, 0.5, { coat: 0.12 })],
+  ['gun_grip_black', flat(0.55, 0.6)], ['tyre m11_rubber', flat(0.83, 0.8)], ['cable_bundle', flat(0.5)], ['candle_wax', flat(0.38, 0.3, { kind: KIND.skin })], ['m7_spines', flat(0.42)], ['gilt_leaf', flat(0.3)],
+  ['blood_mist blood_pool blood_spat blood_spray', flat(0.22, 0)], ['coach_skin_blue coach_skin_green coach_skin_ochre coach_skin_red', flat(0.38)],
+] as [string, Partial<Look>][]).flatMap(([n, l]) => n.split(' ').map((q) => [q, l] as const)));
 /** What a classic name probably is, for as long as it has no scanned set. First match wins. */
 const NAME: [RegExp, Partial<Look>][] = [
   [/models.hands/, { rough: 0.74, bump: 0.6, fixed: true }], [/models.(pistol|guns)/, { rough: 0.46, metal: 0.35, fixed: true }],
   [/chrome|silver/, { metal: 1, rough: 0.12 }], [/brass_case|gold_frame/, { metal: 1, rough: 0.26 }], [/brass|copper/, { metal: 1, rough: 0.3 }], [/galvanised/, { metal: 1, rough: 0.42 }], [/vent_metal|vent_seam|vent_grate/, { metal: 1, rough: 0.4 }], [/gun_steel|suppressor/, { metal: 1, rough: 0.4 }], [/grating|tread_plate|corrugated|ladder|chain_link|rivet/, { metal: 0.9, rough: 0.5 }],
   [/rust/, { metal: 0.1, rough: 0.85 }], [/plastic|computer|keyboard|control_panel|radar|crt|light_switch|elevator|server|machinery|breaker|electrical/, { rough: 0.42, metal: 0, bump: 0.3 }], [/painted_metal|door_steel|file_cabinet|enamel|car_paint|barrel|hull/, { rough: 0.38, bump: 0.3 }],
-  [/skin|face_/, { rough: 0.5, kind: KIND.skin, bump: 0.3 }], [/hair|fur/, { rough: 0.45, kind: KIND.hair }], [/leaf|pine|branch|grass/, { rough: 0.7, kind: KIND.leaf }], [/linoleum/, { rough: 0.43, bump: 0.2, coat: 0.1 }], [/marble|terrazzo/, { rough: 0.14, bump: 0.05, coat: 0.3 }], [/parquet|desk_wood|table/, { rough: 0.36, bump: 0.25, coat: 0.35 }],
+  [/(?<!m11_)skin|face_/, { rough: 0.5, kind: KIND.skin, bump: 0.3 }], [/hair|fur/, { rough: 0.45, kind: KIND.hair }], [/leaf|pine|branch|grass/, { rough: 0.7, kind: KIND.leaf }], [/linoleum/, { rough: 0.43, bump: 0.2, coat: 0.1 }], [/marble|terrazzo/, { rough: 0.14, bump: 0.05, coat: 0.3 }], [/parquet|desk_wood|table/, { rough: 0.36, bump: 0.25, coat: 0.35 }],
   [/office_wall|wallpaper|plaster|ceiling/, { rough: 0.9, bump: 0.5 }], [/paper|book|poster|map_wall|form|cardboard|cork|news/, { rough: 0.85, bump: 0.2 }], [/leather/, { rough: 0.45, bump: 0.6 }], [/glove/, { rough: 0.6, bump: 0.6 }], [/uniform|suit|shirt|wool|canvas|curtain|velvet|upholstery|linen|tapestry|rug|webbing|balaclava|tarp/, { rough: 0.92, kind: KIND.cloth, sheen: 0.4 }], [/asphalt_wet|garage_floor/, { rough: 0.35 }], [/glass/, { rough: 0.06, bump: 0 }],
 ];
 export function guessLook(name: string): Look {
-  const o: Look = { rough: 0.7, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0.6, ...SURF[matInfo(name).surface] }; for (const [re, l] of NAME) if (re.test(name)) { Object.assign(o, l); break; } return o;
+  const o: Look = { rough: 0.7, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0.6, ...SURF[matInfo(name).surface] }, own = EXACT.get(name); if (own) return Object.assign(o, own); for (const [re, l] of NAME) if (re.test(name)) { Object.assign(o, l); break; } return o;
 }
 
 const white = (r: number, g: number, b: number, srgb = false) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };

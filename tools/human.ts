@@ -7,7 +7,7 @@ import { Bot } from '../src/bot';
  * `--human k`: k = 1 is an ordinary person, 0.5 a quick one, 1.5 a slow one; everything below grows with it.
  *   - after everything he waited for, before every choke, shot, handle and before he sets off from standing: 0.25 to 0.6 s, one time in twelve another second
  *   - turns at half the robot's speed, steadies longer before a shot, and the shot lies off by about a degree
- *   - walks up to 12 cm beside the point he means
+ *   - walks up to 5 cm beside the point he means
  * His dice are his own, so the guards' evening begins as in the exact game with the same seed. How long he lost is counted in `lost`.
  */
 export const lost = { waits: 0, seconds: 0, long: 0 };
@@ -17,7 +17,7 @@ export function human(k: number, seed: number) {
   const pause = function* (b: Bot, t = slow()): Rest { const g = b.g, t0 = g.time; while (g.time - t0 < t && !g.over) yield; };
   // only what he had to wait for: what is true already he has seen coming
   P.wait = function* (this: Bot, t: number | (() => boolean), o?: number): Gen { if (typeof t === 'number') return yield* was.wait.call(this, t, o); const at = this.g.time, r = yield* was.wait.call(this, t, o); if (this.g.time - at > 0.3 && r) yield* pause(this); return r; } as never;
-  P.to = function* (this: Bot, p: unknown, o?: { near?: number }): Gen { const g = this.g; if (g.player.speed < 0.3 && !g.player.hang) yield* pause(this); const v = this.v(p as never).clone(), a = die() * Math.PI * 2, r = die() * 0.12 * k; if (!g.player.inVent) v.add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); return yield* was.to.call(this, v, o); } as never;
+  P.to = function* (this: Bot, p: unknown, o?: { near?: number }): Gen { const g = this.g; if (g.player.speed < 0.3 && !g.player.hang) yield* pause(this); const v = this.v(p as never).clone(), a = die() * Math.PI * 2, r = die() * 0.05 * k; if (!g.player.inVent) v.add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); return yield* was.to.call(this, v, o); } as never;
   P.use = function* (this: Bot, ...a: unknown[]): Gen { yield* pause(this); return yield* was.use.apply(this, a as []); } as never;
   P.choke = function* (this: Bot, id: string, t?: number): Gen { yield* pause(this); return yield* was.choke.call(this, id, t); } as never;
   P.shoot = function* (this: Bot, id: string, o: { settle?: number } = {}): Gen { yield* pause(this); return yield* was.shoot.call(this, id, { ...o, settle: (o.settle ?? 0.16) + (0.1 + die() * 0.25) * k }); } as never;

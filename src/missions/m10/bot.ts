@@ -30,7 +30,13 @@ export function* bot(g: Game, x: unknown): Gen {
   const wear = function* (id: string, to: string): Gen { yield* press('wear_' + id, place(id), () => r.rule.s.on === to); if (!dead()) b.say('wearing ' + to); };
   // what a player sees from the door of the pantry: the maitre is upstairs, and not about to come down
   const alone = function* (): Gen { const o = N('orsini'); yield* idle('the maitre is upstairs', () => o.pos.y > 2 && o.stop !== 4, 150); };
-  const boat = function* (): Gen { yield* go([GONDOLA[0], C, -19.9]); yield* press('gondola', [GONDOLA[0], C + 0.35, -20.75], () => g.isDone('out')); };
+  // in clothes that do not belong at the water gate (tails on Expert): while the guard looks at the canal behind the crates where he came ashore, and on when the guard stands at the stair with his back to the water
+  const ashore = function* (): Gen {
+    const q = N('kass'), still = () => q.state.speed < 0.1, away = () => !q.alive || q.pos.distanceTo(new THREE.Vector3(...GONDOLA)) > 14; /* when they find the general he runs up to the box: then nobody is at the gate */ if (!q.alive || r.rule.s.on === 'stagehand') return; let since = 0, came = false; /* only once he has seen him arrive there: else he may turn round the next moment */ yield* go([-10.4, U, -7.6]);
+    yield* idle('the guard looks at the canal again', () => { if (away()) return true; if (!((q.stop === 1 || q.stop === 3) && still())) { since = 0; came = true; } else if (!since) since = g.time; return came && since > 0 && g.time - since < 2; }, 110); if (away()) return; yield* go([-13.1, C, -18.2], [-13.1, C, -22.7]);
+    yield* idle('the guard goes to the stair', () => away() || q.stop === 0 && still() && q.pos.z > -15.5, 110);
+  };
+  const boat = function* (): Gen { yield* ashore(); yield* go([GONDOLA[0], C, -19.9]); yield* press('gondola', [GONDOLA[0], C + 0.35, -20.75], () => g.isDone('out')); };
   // ashore, behind the crates until the guard looks at the water
   yield* b.wait(() => !!v.ashore && !g.player.mantle, 30); yield* go([-13.1, C, -22.7]);
   const k = N('kass'); yield* idle('the guard looks at the canal', () => k.stop === 1 && k.state.speed < 0.1 && k.state.pose === 'smoke', 60); yield* go([-13.1, C, -18.2]); yield* wear('locker', 'stagehand');
