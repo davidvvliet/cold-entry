@@ -36,22 +36,41 @@ export function joined(l: Pane[]): Pane[] {
 
 type Door = HdLevel['level']['doors'][number]; interface Way { to: number; hole: THREE.Box3; door?: Door }
 /** The rooms of a level and the holes between them. What the glass cannot show through open doors and gaps is not drawn: it sees along one wall into half the building, and none of that is hidden by anything the graphics chip has drawn before. */
-class Ways {
+export class Ways {
   private vols: Vol[]; private ways: Way[][]; private seen: (number[] | null)[] = []; private open: THREE.Box3[] = []; private p = new THREE.Vector4(); private box = new THREE.Box3();
-  constructor(hl: HdLevel) {
-    const l = (this.vols = hl.b.vols.filter((v) => v.air)); this.ways = l.map(() => []); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+  constructor(hl: HdLevel, /** only true openings: where the air of one touches the air of the other. Without it two rooms that overlap count as open to each other, and then everything lies in the open where one great volume of outside air has a house built into it */ exact = false) {
+    const l = (this.vols = hl.b.vols.filter((v) => v.air)); this.ways = l.map(() => []); if (exact) { this.all = hl.b.vols; this.touching(hl); return; } for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
       const a = l[i], b = l[j], lo: number[] = [], hi: number[] = []; let flat = 0, off = false; for (let k = 0; k < 3; k++) { lo[k] = Math.max(a.min[k], b.min[k]); hi[k] = Math.min(a.max[k], b.max[k]); if (hi[k] < lo[k] - 0.03) { off = true; break; } if (hi[k] - lo[k] < 0.05) flat++; } if (off || flat > 1) continue;
-      const hole = new THREE.Box3(new THREE.Vector3(...lo.map((x, k) => Math.min(x, hi[k]))), new THREE.Vector3(...hi.map((x, k) => Math.max(x, lo[k])))), door = hl.level.doors.find((d) => !d.d.glass && [a, b].some((v) => Math.abs((v.min[0] + v.max[0]) / 2 - d.d.pos[0]) < 0.1 && Math.abs((v.min[2] + v.max[2]) / 2 - d.d.pos[2]) < 0.1 && Math.abs(v.min[1] - d.d.pos[1]) < 0.2 && Math.min(v.max[0] - v.min[0], v.max[2] - v.min[2]) < 0.6)); this.ways[i].push({ to: j, hole, door }); this.ways[j].push({ to: i, hole, door });
+      const hole = new THREE.Box3(new THREE.Vector3(...lo.map((x, k) => Math.min(x, hi[k]))), new THREE.Vector3(...hi.map((x, k) => Math.max(x, lo[k])))), door = this.door(hl, a, b); this.ways[i].push({ to: j, hole, door }); this.ways[j].push({ to: i, hole, door });
     }
+  }
+  /** The later volume owns the space (builder.ts), so the airs of two rooms meet on a face of one of them: each face in the cells its neighbours cut it into, and who has the air on this side of a cell and on that. */
+  private touching(hl: HdLevel) {
+    const all = hl.b.vols, n = new Map(this.vols.map((v, i) => [v, i])), eps = 0.004, holes = new Map<string, THREE.Box3>(), p = [0, 0, 0], owner = (near: Vol[]) => { for (const q of near) if (p[0] > q.min[0] && p[0] < q.max[0] && p[1] > q.min[1] && p[1] < q.max[1] && p[2] > q.min[2] && p[2] < q.max[2]) return q; return null; };
+    for (const v of this.vols) for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
+      const at = s > 0 ? v.max[a] : v.min[a], u = (a + 1) % 3, w = (a + 2) % 3, near = all.filter((q) => q.min[a] <= at + 2 * eps && q.max[a] >= at - 2 * eps && q.min[u] < v.max[u] && q.max[u] > v.min[u] && q.min[w] < v.max[w] && q.max[w] > v.min[w]).sort((x, y) => y.i - x.i), cuts = (k: number) => [...new Set(near.flatMap((q) => [q.min[k], q.max[k]]).filter((x) => x >= v.min[k] && x <= v.max[k]))].sort((x, y) => x - y), U = cuts(u), W = cuts(w);
+      for (let i = 1; i < U.length; i++) for (let j = 1; j < W.length; j++) { p[u] = (U[i] + U[i - 1]) / 2; p[w] = (W[j] + W[j - 1]) / 2; p[a] = at - eps; const x = owner(near); p[a] = at + eps; const y = owner(near); if (!x?.air || !y?.air || x === y) continue; const f = n.get(x)!, t = n.get(y)!, key = `${Math.min(f, t)},${Math.max(f, t)},${a},${at}`; let b = holes.get(key); if (!b) holes.set(key, (b = new THREE.Box3())); p[a] = at; for (const [c, d] of [[U[i - 1], W[j - 1]], [U[i], W[j]]]) { p[u] = c; p[w] = d; b.expandByPoint(this.at.set(p[0], p[1], p[2])); } }
+    }
+    for (const [key, hole] of holes) { const [i, j] = key.split(',').map(Number), door = this.door(hl, this.vols[i], this.vols[j]); hole.expandByScalar(0.02); this.ways[i].push({ to: j, hole, door }); this.ways[j].push({ to: i, hole, door }); }
+  }
+  private at = new THREE.Vector3(); /** solids too, for true openings only */ private all: Vol[] | null = null; private times: number[] = [];
+  private door(hl: HdLevel, a: Vol, b: Vol) { return hl.level.doors.find((d) => !d.d.glass && [a, b].some((v) => Math.abs((v.min[0] + v.max[0]) / 2 - d.d.pos[0]) < 0.1 && Math.abs((v.min[2] + v.max[2]) / 2 - d.d.pos[2]) < 0.1 && Math.abs(v.min[1] - d.d.pos[1]) < 0.2 && Math.min(v.max[0] - v.min[0], v.max[2] - v.min[2]) < 0.6)); }
+  /** The room a thing stands in: the last one that holds all of it, give or take what is let into the wall. -1: none does. */
+  home(b: THREE.Box3): number { const p = b.min, q = b.max, e = 0.03; for (let i = this.vols.length - 1; i >= 0; i--) { const v = this.vols[i]; if (p.x > v.min[0] - e && q.x < v.max[0] + e && p.y > v.min[1] - e && q.y < v.max[1] + e && p.z > v.min[2] - e && q.z < v.max[2] + e) return i; } return -1; }
+  /** Can he see into the place where it stands? It is known from `home`; what hangs in no room may be seen from anywhere. */
+  shows(b: THREE.Box3, home: number): boolean {
+    if (home < 0 || this.seen[home]) return true; const near = this.box.copy(b).expandByScalar(0.3); for (let i = home + 1; i < this.vols.length; i++) if (this.seen[i]) { const v = this.vols[i]; if (near.max.x > v.min[0] && near.min.x < v.max[0] && near.max.y > v.min[1] && near.min.y < v.max[1] && near.max.z > v.min[2] && near.min.z < v.max[2]) return true; }
+    for (const w of this.ways[home]) if (this.seen[w.to] && w.hole.intersectsBox(near)) return true; /* a shut door in its opening, a sill */ return false;
   }
   /** false: the place lies in no room, nothing is known */
   look(from: THREE.Vector3, vp: THREE.Matrix4): boolean {
-    const l = this.vols, at = l.findIndex((v) => from.x > v.min[0] && from.x < v.max[0] && from.y > v.min[1] && from.y < v.max[1] && from.z > v.min[2] && from.z < v.max[2]); this.open.length = 0; if (at < 0) return false; this.seen.length = 0; const q: [number, number[]][] = [[at, [-1, -1, 1, 1]]];
-    for (let n = 0; n < q.length && n < 600; n++) {
-      const [i, r] = q[n], was = this.seen[i]; if (was && was[0] <= r[0] && was[1] <= r[1] && was[2] >= r[2] && was[3] >= r[3]) continue; if (!was) this.open.push(new THREE.Box3(new THREE.Vector3(...l[i].min), new THREE.Vector3(...l[i].max)).expandByScalar(0.3)); this.seen[i] = was ? [Math.min(was[0], r[0]), Math.min(was[1], r[1]), Math.max(was[2], r[2]), Math.max(was[3], r[3])] : r;
-      for (const w of this.ways[i]) { if (w.door && Math.abs(w.door.angle) < 0.02) continue; const s = this.rect(w.hole, vp), t = s && [Math.max(r[0], s[0]), Math.max(r[1], s[1]), Math.min(r[2], s[2]), Math.min(r[3], s[3])]; if (t && t[0] < t[2] && t[1] < t[3]) q.push([w.to, t]); }
-    } return true;
+    const l = this.vols, holds = (v: Vol) => from.x > v.min[0] && from.x < v.max[0] && from.y > v.min[1] && from.y < v.max[1] && from.z > v.min[2] && from.z < v.max[2], own = this.all?.findLast(holds) /* the space is the last one's */, at = this.all ? (own ? l.indexOf(own) : -1) : l.findIndex(holds); this.open.length = 0; if (at < 0) return false; this.seen.length = 0; const q: [number, number[]][] = [[at, [-1, -1, 1, 1]]];
+    const end = this.all ? 6000 : 600; for (let n = 0; n < q.length && n < end; n++) {
+      const i = q[n][0], was = this.seen[i]; let r = q[n][1]; if (was && was[0] <= r[0] && was[1] <= r[1] && was[2] >= r[2] && was[3] >= r[3]) continue; if (!was) this.open.push(new THREE.Box3(new THREE.Vector3(...l[i].min), new THREE.Vector3(...l[i].max)).expandByScalar(0.3)); /* and from here on with all of it: the two strips beside a post, noted as one, would else count for the way between them, which nobody has gone */ if (was) r = [Math.min(was[0], r[0]), Math.min(was[1], r[1]), Math.max(was[2], r[2]), Math.max(was[3], r[3])]; /* widened again and again: the whole picture then, or the search from outside a house with fifty windows finds no end */ if (this.all && (this.times[i] = (was ? this.times[i] : 0) + 1) > 4) r = [-1, -1, 1, 1]; this.seen[i] = r;
+      for (const w of this.ways[i]) { if (w.door && n && Math.abs(w.door.angle) < 0.02) continue; /* but he may stand in its frame himself: then he sees his own side */ const s = this.rect(w.hole, vp), t = s && [Math.max(r[0], s[0]), Math.max(r[1], s[1]), Math.min(r[2], s[2]), Math.min(r[3], s[3])]; if (t && t[0] < t[2] && t[1] < t[3]) q.push([w.to, t]); }
+    } this.whole = q.length <= end; return true;
   }
+  /** no way was left unsearched */ whole = true;
   /** where a box lies in the picture; null: behind the eye */
   private rect(b: THREE.Box3, vp: THREE.Matrix4): number[] | null { const r = [9, 9, -9, -9]; let back = 0; for (let k = 0; k < 8; k++) { const p = this.p.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z, 1).applyMatrix4(vp); if (p.w < 0.05) { back++; continue; } r[0] = Math.min(r[0], p.x / p.w); r[1] = Math.min(r[1], p.y / p.w); r[2] = Math.max(r[2], p.x / p.w); r[3] = Math.max(r[3], p.y / p.w); } return back === 8 ? null : back ? [-1, -1, 1, 1] : r; }
   has(b: THREE.Box3) { for (const o of this.open) if (o.intersectsBox(b)) return true; return false; }

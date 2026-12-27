@@ -2,15 +2,12 @@
  "$about": "Things that hang in the air or cut through a shelf where the mission puts them: moved in the realistic picture only, [x, y, z] in metres. Collision, sight and the classic picture stay as they are. Key: name x y z of the call. Found by tools/hd-props/stands.mjs. Instead of the three numbers also { d: [x, y, z], name: another prop, o: other options }: for a second copy of the same picture, for instance.",
  "m1": {
   "mirror 8 1.25 9.8": {
-   "name": "painting",
+   "name": "mirror_ornate",
    "d": [
-    0.12,
     0.05,
-    -0.036
-   ],
-   "o": {
-    "i": 3
-   }
+    0.02,
+    -0.03
+   ]
   },
   "cardboard_box 11.8 1.32 14.2": [
    0.04,

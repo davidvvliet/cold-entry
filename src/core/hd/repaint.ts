@@ -8,7 +8,7 @@ import type { Kit } from './fitout';
 import { around } from './joinery';
 
 /** Metres that a picture covers which only the realistic pack has (src/core/materials.json does not know it). */
-const ONLY: Record<string, number> = { opera_plaster: 1.8, drop_linen: 1.8 }, sizeOf = (m: Mat) => ONLY[m.split('#')[0]] ?? matInfo(m).size;
+const ONLY: Record<string, number> = { opera_plaster: 1.8, drop_linen: 1.8, bellows_canvas: 1.4 }, sizeOf = (m: Mat) => ONLY[m.split('#')[0]] ?? matInfo(m).size;
 /** The room that a face looks into. */
 export const inside = (b: LevelBuilder, f: LmFace): Vol | null => b.volAt([0, 1, 2].map((q) => (f.a[q] + f.c[q]) / 2 + f.n[q] * 0.06) as V3);
 /** Another surface on walls, floors and ceilings that `of` picks, at that surface's own size. */

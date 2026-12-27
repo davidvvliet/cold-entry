@@ -40,6 +40,9 @@ fn vnoise(p: vec3f) -> f32 {
 }
 fn fbm3(p: vec3f) -> f32 { return vnoise(p) * .55 + vnoise(p * 2.13 + 7.1) * .29 + vnoise(p * 4.37 + 3.7) * .16; }
 fn basis(n: vec3f) -> mat3x3f { let s = select(-1., 1., n.z >= 0.); let a = -1. / (s + n.z); let b = n.x * n.y * a; return mat3x3f(vec3f(1. + s * n.x * n.x * a, s * b, -s * n.x), vec3f(b, s + n.y * n.y * a, -n.y), n); }
+/** Which way the hair lies on the head, from root to tip, as one number: the angle in the surface. Kept where other stuffs keep their sheen */
+fn strandCode(n: vec3f, t: vec3f) -> f32 { let b = basis(n); return atan2(dot(t, b[1]), dot(t, b[0]) + 1e-9) / 6.2831853 + .5; }
+fn strandOf(n: vec3f, c: f32) -> vec3f { let a = (c - .5) * 6.2831853; let b = basis(n); return b[0] * cos(a) + b[1] * sin(a); }
 fn disk(u: vec2f) -> vec2f { let r = sqrt(u.x); let a = u.y * 6.2831853; return vec2f(cos(a), sin(a)) * r; }
 
 // ---- where a pixel is. The gun is drawn with its own lens into the first hundredth of the depth range.

@@ -20,7 +20,7 @@ const M = new THREE.Matrix4(), T = new THREE.Matrix4(), Q = new THREE.Quaternion
 
 export function sway(g: Game, w: World) {
   const S = g.level.scene as THREE.Scene & { coaches?: { m: THREE.Object3D; c: number; out: boolean }[] }, groups: Group[] = [], by = new Map<string, Swing[]>();
-  for (const s of SWINGS) { const k = `${s.i}|${s.prop}|${JSON.stringify(s.o ?? {})}`; const l = by.get(k); if (l) l.push(s); else by.set(k, [s]); }
+  for (const s of SWINGS) { const k = `${s.i}|${s.prop}|${JSON.stringify(s.o ?? {})}|${s.by === undefined ? '' : s.by * Math.sign(s.z)}`; /* one light for each group, and the curtains of a coach hang in several rooms: a window for itself */ const l = by.get(k); if (l) l.push(s); else by.set(k, [s]); }
   for (const list of by.values()) {
     const { prop, o, i } = list[0], make = (b: MeshBuilder) => props[prop](b, o ?? {}), b = new MeshBuilder(); make(b); const grp = toDynamic(b, make), meshes: THREE.InstancedMesh[] = [], mats = grp.userData.mats as PsMaterial[];
     for (const c of [...grp.children] as THREE.Mesh[]) { const m = new THREE.InstancedMesh(c.geometry, c.material as THREE.Material, list.length); m.frustumCulled = false; m.name = 'sway:' + prop; if (/#blend/.test((c.material as PsMaterial).userData.ps?.key ?? '')) m.renderOrder = 2; S.add(m); S.coaches!.push({ m, c: i, out: false }); meshes.push(m); }
@@ -42,7 +42,7 @@ export function sway(g: Game, w: World) {
     }
     for (const q of slits) { const on = Math.abs(g.cam.position.x - q.m.position.x) < 5 && Math.abs(g.cam.position.z) < 0.7 && g.cam.position.y < 2.2; q.m.visible = on; if (!on) continue; const u = (q.m.material as PsMaterial).uniforms, d = run - q.m.position.x, past = Math.max(0, Math.sin(d * 0.41) * 0.6 + Math.sin(d * 1.13 + 1) * 0.45 + Math.sin(d * 0.17) * 0.3), f = w.outsideLight(q.m.position.x), col = u.uColor.value as THREE.Color; u.uOpacity.value = Math.min(1, f.k * (0.35 + 0.65 * past)); col.copy(f.c); }
     // light from outside comes and goes: one group is looked after per picture
-    if (groups.length) { const q = groups[probe++ % groups.length], s = q.list[q.list.length >> 1]; if (q.meshes[0].visible) setProbe(q.mats, g.level.probe(V.set(X(s.i, s.u), s.y - 0.3, s.z * 0.8), { amb: new THREE.Color(), key: new THREE.Color(), dir: new THREE.Vector3(), flash: 0 })); }
+    for (let n = groups.length; n > 0; n--) { const q = groups[probe++ % groups.length], s = q.list[q.list.length >> 1]; if (!q.meshes[0].visible) continue; n = 0; setProbe(q.mats, g.level.probe(V.set(X(s.i, s.u), s.y - 0.3, s.z * 0.8), { amb: new THREE.Color(), key: new THREE.Color(), dir: new THREE.Vector3(), flash: 0 })); }
     // the other coaches roll against ours; ours holds still, because the view rolls instead
     if (w.loose) { if (!free) { free = true; for (const q of parts) if (q.c === 7) { q.m.matrix.identity(); q.m.matrixWorld.identity(); } } return; } // rules.ts moves the train away from it
     for (const q of parts) { if (!q.m.visible) continue; const d = roll(run, q.c, v) - mine, off = q.c === at && !here.gap ? 0 : d; T.makeRotationX(off * 0.0055); M.makeTranslation(0, 0, off * 0.011).multiply(T); q.m.matrix.copy(M); q.m.matrixWorld.copy(M); }

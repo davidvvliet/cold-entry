@@ -14,7 +14,7 @@ import { inTrench } from './kit';
 import { aircraft, overhead } from './end';
 
 type Cab = 'radar' | 'radio' | 'power';
-export interface Vars { T: number; cut: Partial<Record<Cab, boolean>>; power: boolean; dark: boolean; report: number; runner: null | { id: string; to: Cab; t: number; wreck: boolean }; alarmT: number; runners: number; saved: boolean; sent: number; warned: boolean; missed: number; awake: string[]; rang: number; cutT?: number; gaveUp?: boolean }
+export interface Vars { T: number; cut: Partial<Record<Cab, boolean>>; power: boolean; dark: boolean; report: number; runner: null | { id: string; to: Cab; t: number; wreck: boolean }; alarmT: number; runners: number; saved: boolean; sent: number; warned: boolean; missed: number; awake: string[]; rang: number; /** the report for which the set has called the dead Major */ called?: number; cutT?: number; gaveUp?: boolean }
 export const REPORT_EVERY = 240, FIRST_REPORT = 75, DEADLINE = 1800, /** below Expert nobody is sent to look sooner than this after the first wreck */ GRACE = 360;
 export const CABS: Record<Cab, { dyn: string; pos: V3; yaw: number; hold: V3; obj: string; name: string; check: V3 }> = {
   radar: { dyn: 'cabA', pos: [18.3, 2.2, 9.6], yaw: -90, hold: [18.0, 3.4, 9.6], obj: 'radar', name: 'radar hut', check: [16.6, 2.2, 9.6] },
@@ -104,7 +104,7 @@ export class Thunder {
     g.npc({ id: 'ilin', name: 'Ilin', look: { outfit: 'engineer', weapon: ak, face: 6, torch: true } as never, route: [S([11.6, 2.2, 7.95], x ? 26 : 45, 0, 'operate'), S([12.6, 2.2, 12.6], 8, 0), S([16.9, 2.2, 8.1], 9, 0, 'operate'), S([12.65, 2.2, 8.25], 16, 0, 'operate')] });
     g.npc({ id: 'rybak', name: 'Rybak', look: { outfit: 'engineer', weapon: ak, face: 7, build: 1.07, torch: true } as never, hearing: 0.12, sight: 0.85, route: [S([24.6, 0, 45.6], 18, 180, 'drink'), S([22.3, 0, 38.8], 6, 90), S([16.4, 0, 42.75], 13, 0, 'operate'), S([12.4, 0, 35.7], 15, 0, 'operate'), S([25.9, 0, 40.4], 10, -90, 'operate')], start: x ? rng.int(0, 4) : 0 });
     g.npc({ id: 'orlov', name: 'Major Orlov', look: { outfit: 'officer', weapon: 'aks74u', face: 0, hat: true } as never, hp: 2, route: [S([58.35, 0, 15.5], 46, 90, 'sit_desk', { until: () => due() }), S([56.6, 0, 17.05], 17, 180, 'stand', { until: () => due() }), S([54.8, 0, 14.5], 9, 0, 'read', { until: () => due() })] });
-    g.npc({ id: 'sedov', name: 'Sedov', look: { outfit: 'officer', face: 5, weapon: 'none', build: 0.95 } as never, armed: false, civilian: true, route: [S([50.35, 0, 16.0], 30, 180, 'type'), S([51.7, 0, 16.6], 10, -90), S([46.6, 0, 14.2], 9, -90, 'drink'), S([48.9, 0, 14.6], 6, 90)] });
+    g.npc({ id: 'sedov', name: 'Sedov', look: { outfit: 'officer', face: 5, weapon: 'none', build: 0.95 } as never, armed: false, civilian: true, route: [S([50.35, 0, 16.0], 30, 180, 'type'), S([51.7, 0, 16.6], 10, -90), S([46.6, 0, 14.2], g.skill.easy ? 18 : 9, -90, 'drink'), S([48.9, 0, 14.6], 6, 90)] });
     g.npc({ id: 'lukin', name: 'Lukin', look: { ...sol, face: 6, build: 0.95, torch: true } as never, route: [S([42.5, 0, 15.3], 9999, -90, 'sit')] }); g.npc({ id: 'mirov', name: 'Mirov', look: { ...sol, face: 2, build: 1.07, torch: true } as never, route: [S([44.3, 0, 15.7], 9999, 90, 'sit')] });
     for (const [id, name, bx, bz, by, head, face] of [['barin', 'Barin', 33.3, 6.5, 0.66, -1, 1], ['kostin', 'Kostin', 35.9, 6.5, 0.66, -1, 3], ['zubov', 'Zubov', 33.3, 11.4, 0.66, 1, 4]] as const) this.sleepers.push(new Sleeper(g, g.npc({ id, name, look: { ...sol, face, torch: true, hat: false } as never, route: [S([bx + 1.1, 0, bz + (head < 0 ? 0.9 : -0.9)], 9999, 180)] }), [bx, by, bz], head));
     this.beam = new Searchlight(this, vas);
@@ -117,14 +117,19 @@ export class Thunder {
   private onKill(n: Npc) { if (n.id === 'orlov') { this.g.complete('orlov'); this.g.level.setLight('onair', false); this.g.level.setLight('onair2', false); this.progress(); } if (this.v.runner?.id === n.id) this.v.runner = null; }
 
   // ---- the Major's timetable -------------------------------------------------------------------
+  private tea = 0;
   private schedule() {
     const g = this.g, v = this.v, o = g.get('orlov')!, left = v.report - v.T; if (g.alarmed || v.dark) { if (left < 0) v.report = v.T + REPORT_EVERY; return; }
     const sending = o.alive && !v.cut.radio && o.mode === 'routine' && left < 9 && left > -16; if (g.level.lamps.find((l) => l.d.id === 'onair')!.on !== sending) { g.level.setLight('onair', sending); g.level.setLight('onair2', sending); if (sending) g.sound('radio_squelch', RADIOS[1], 0.8); }
     if (sending && (this.n % 540) === 0) g.sound('radio_chatter', RADIOS[1], 0.7);
     // he rings round the stations before he reports: whoever hears it knows that a man may be on his way soon
     if (left < 14 && left > 0 && v.rang !== v.sent && o.alive && o.mode === 'routine') { v.rang = v.sent; for (const k of [0, 2.6, 5.2]) g.after(k, () => { for (const [p, a] of PHONES) g.sound('phone_ring', p, a, { ref: 6 }); }); if (v.sent === 0) g.after(3, () => g.note(g.skill.expert ? 'Field telephones ring: Orlov calls his stations just before he reports. A runner leaves half a minute later, every time.' : 'Field telephones ring: Orlov calls his stations just before he reports. If one does not answer, a man comes.')); }
+    // Sedov coughs when he has drunk his tea and sets off back to his desk: five to six seconds later he stands in the lit corridor and looks along it
+    { const c = g.get('sedov')!; if (!g.skill.expert && c.alive && c.mode === 'routine' && this.tea === 2 && c.stop === 3) g.sound('cough', c.head(new THREE.Vector3()), 1, { ref: 10 }); this.tea = c.stop; }
+    // the Major is dead and his report is due: the set calls him in vain, and next door Sedov coughs and gets up. Whoever stands in the light over the body hears that somebody is coming
+    if (o.dead && !g.skill.expert && left < 4.5 && left > 0 && v.called !== v.sent) { v.called = v.sent; const c = g.get('sedov')!; if (c.alive && !c.bodyFound && c.mode === 'routine') { g.sound('radio_chatter', RADIOS[1], 0.9); g.after(1.2, () => { if (c.alive && c.mode === 'routine') g.sound('cough', c.head(new THREE.Vector3()), 1, { ref: 10 }); }); } }
     if (left > 0) return; if (left > -16 && o.alive && !v.cut.radio) return; v.report += REPORT_EVERY; v.sent++;
-    if (o.dead) { const c = g.get('sedov')!; if (c.alive && !c.bodyFound) { this.detour(c, [{ p: [55.2, 0, 14.4], wait: 6, yaw: -110 }]); } else this.despatch('radio', 'mirov'); return; }
+    if (o.dead) { const c = g.get('sedov')!; if (c.alive && !c.bodyFound) { const go = () => this.detour(c, [{ p: [55.2, 0, 14.4], wait: 6, yaw: -110 }]); if (g.skill.easy) g.after(9, () => { if (c.alive && !c.bodyFound && c.mode === 'routine') go(); }); else go(); } else this.despatch('radio', 'mirov'); return; }
     const down = (['radio', 'power', 'radar'] as Cab[]).find((k) => v.cut[k]) ?? (!v.power ? 'power' : undefined); if (down) { v.missed++; if (!g.skill.expert && (v.missed === 1 || v.cutT !== undefined && v.T - v.cutT < GRACE)) { for (const k of [2, 5, 8, 11]) g.after(k, () => g.sound('phone_ring', PHONES[down === 'power' ? 0 : down === 'radar' ? 1 : 2][0], 2.2, { ref: 9 })); const soon = v.cutT === undefined || v.report - v.cutT >= GRACE; g.after(4, () => g.note(`A telephone rings and nobody answers. Orlov blames the storm. ${soon ? 'Next time, in four minutes,' : 'If it is still dead in eight minutes,'} he will send a man.`)); } else this.despatch(down); } else if (g.skill.expert) this.despatch((['radar', 'power'] as Cab[])[v.sent % 2]);
   }
   /** A runner goes to look at a building: Lukin, then Mirov, then the Major himself. */

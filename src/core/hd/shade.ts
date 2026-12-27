@@ -28,7 +28,7 @@ fn spread(B: mat3x3f, i: i32, n: f32, noise: f32, r: f32) -> vec3f { let q = vog
 fn vogel(i: i32, n: f32, a: f32) -> vec2f { let r = sqrt((f32(i) + .5) / n); let t = f32(i) * 2.399963 + a * 6.2831853; return vec2f(cos(t), sin(t)) * r; }
 // Each sample asks whether one point of the lamp sees this place. The map only knows the view from the lamp's middle, so the ray is followed: any depth it dips behind blocks it.
 fn lampShadow(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_depth_2d_array, P: vec3f, N: vec3f, noise: f32, share: f32) -> f32 {
-  if (P.z > (*l).d1.z && (P.y > (*l).d1.w || abs(P.x - (*l).pos.x) > 2.5)) { return 0.; } /* a wall the map cannot know: STOP in lamps.ts */ let c = (*l).pos; let dist = length(c - P); let fine = grain(l); let p = P + N * (.004 + min(dist * .0078, dist * .0078 * fine + .02)); /* two centimetres more than the finer squares ask for: what throws the shadow may be a plainer shape than what is seen, and lie that much before it */ var zb = 1e3; var nb = 0.; let B = basis((c - P) / max(dist, 1e-3)); // looks are also spread over a cell of the map, or its squares would show as teeth where the shadow is sharp
+  if ((*l).d1.z < -900.) { if (P.z > -.46 && P.z < 1.44 && (P.x < -1000. - (*l).d1.z || P.x > (*l).d1.w)) { return 0.; } } else if (P.z > (*l).d1.z && (P.y > (*l).d1.w || abs(P.x - (*l).pos.x) > 2.5)) { return 0.; } /* a wall the map cannot know: STOP in lamps.ts */ let c = (*l).pos; let dist = length(c - P); let fine = grain(l); let p = P + N * (.004 + min(dist * .0078, dist * .0078 * fine + .02)); /* two centimetres more than the finer squares ask for: what throws the shadow may be a plainer shape than what is seen, and lie that much before it */ var zb = 1e3; var nb = 0.; let B = basis((c - P) / max(dist, 1e-3)); // looks are also spread over a cell of the map, or its squares would show as teeth where the shadow is sharp
   let cell = dist * .0065 * fine;
   // a lamp that adds little here gets one look from its middle. Never sample far along the ray without knowing where the blocker is: past a thin wall everything looks lit
   // (but a wide bulb close by has shadows so soft that one hard look would show as a band)
@@ -74,7 +74,7 @@ fn beam(l: ptr<function, Lamp>, P: vec3f) -> Beam {
   if ((*l).fire > .42 && (*l).fire < .5) { f = 1. / (d2 + .12 + 1.7 * smoothstep(.2, .95, -b.l.y)); /* a chandelier is a ring of flames an arm's length wide, and arms and cups stand between them and the rose above: close over it the light does not pile up as over one point */ }
   f *= max(0., 1. - sq(b.d / (*l).range)); b.e = (*l).col * f; return b;
 }
-struct Surf { alb: vec3f, n: vec3f, v: vec3f, f0: vec3f, rough: f32, metal: f32, coat: f32, sheen: f32, kind: i32, nv: f32 };
+struct Surf { alb: vec3f, n: vec3f, v: vec3f, f0: vec3f, rough: f32, metal: f32, coat: f32, sheen: f32, kind: i32, nv: f32, /* hair: from root to tip */ t: vec3f };
 // what a surface throws back in all directions, without its highlight
 fn matte(s: Surf, L: vec3f, e: vec3f) -> vec3f {
   let nl = dot(s.n, L); var wrap = max(nl, 0.); if (s.kind == 2) { let w = vec3f(.32, .16, .1); let q = max((vec3f(nl) + w) / (1. + w), vec3f(0.)); return s.alb * e * q * q; }
@@ -88,9 +88,16 @@ fn lobe(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f {
   return s.alb * (1. - s.metal) * e * wrap + spec(s, L, e, solid) * max(nl, 0.);
 }
 fn velvet(s: Surf, nh: f32, nl: f32) -> vec3f { let q = 1. / .45; let t = mix(vec3f(1.), s.alb / max(max(s.alb.r, s.alb.g), max(s.alb.b, .002)), .75); /* light in the pile takes on the dye: red velvet shines red, not grey */ return t * (.4 + .6 * lum(s.alb)) / lum(t) * s.sheen * (2. + q) * pow(max(1. - nh * nh, 1e-4), q * .5) / 6.2831853 / (4. * (nl + s.nv - nl * s.nv)) * .5; }
+/** Hair is a bundle of glass threads. Each throws light back as a cone about itself, so on a head the highlight is a long band across the strands and no spot. Two of them: the clear one off the outside of the hair, tipped towards the root by its scales, and a wider one that has been through the hair and carries its colour. After Marschner; what goes round between the hairs is the matte part. */
+fn strands(s: Surf, L: vec3f, blur: f32) -> vec3f {
+  let sl = clamp(dot(s.t, L), -1., 1.); let sv = clamp(dot(s.t, s.v), -1., 1.); let ti = asin(sl); let tr = asin(sv); let h = (ti + tr) * .5; let cd = cos((tr - ti) * .5); let a = L - s.t * sl; let b = s.v - s.t * sv; let cp = clamp(dot(a, b) / sqrt(dot(a, a) * dot(b, b) + 1e-5), -1., 1.);
+  let w = sqrt(sq(.03 + .13 * s.rough) + sq(blur * .5)); let w2 = w * 1.9; let f = min(.046 + .954 * pow(1. - sqrt(sat(.5 + .5 * dot(L, s.v))), 5.), .12); /* a lamp behind the head would make a grey edge of it: few hairs stand free */
+  let clear = exp(-sq((h + .07) / w) * .5) / (w * 2.5066) * .17 * sqrt(.5 + .5 * cp) * f; let deep = exp(-sq((h - .11) / w2) * .5) / (w2 * 2.5066) * exp(9. * cp - 8.8) * .24 * sq(1. - f);
+  return (clear * mix(vec3f(1.), sqrt(s.alb) * 2., .6) /* a strand that lies in the shade of others has less of it: without this the gleam lies on brown hair like dust */ + deep * pow(s.alb, vec3f(.75))) / max(cd * cd, .1);
+}
 fn spec(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f { return specWide(s, L, e, solid, 0.); }
 fn specWide(s: Surf, L: vec3f, e: vec3f, solid: f32, blur: f32) -> vec3f {
-  let nl = max(dot(s.n, L), 1e-3); let H = normalize(L + s.v); let nh = sat(dot(s.n, H)); let vh = sat(dot(s.v, H)); let a = min(sqrt(sq(max(s.rough * s.rough, .006)) + blur * blur), 1.); let wide = a * a / (a * a + solid * .0796); let ac = min(sqrt(.0036 + blur * blur), 1.);
+  if (s.kind == 4) { return min(strands(s, L, blur + sqrt(solid)) * PI, vec3f(60.)) * e; } let nl = max(dot(s.n, L), 1e-3); let H = normalize(L + s.v); let nh = sat(dot(s.n, H)); let vh = sat(dot(s.v, H)); let a = min(sqrt(sq(max(s.rough * s.rough, .006)) + blur * blur), 1.); let wide = a * a / (a * a + solid * .0796); let ac = min(sqrt(select(.0036, .0144, s.kind == 2) /* the oil on skin is no varnish */ + blur * blur), 1.);
   var o = fres(s.f0, vh) * dggx(nh, a) * vsmith(s.nv, nl, a) * wide;
   if (s.coat > 0.) { let k = (.04 + .96 * pow(1. - vh, 5.)) * s.coat; let w2 = ac * ac / (ac * ac + solid * .0796); o = o * (1. - k) + k * dggx(nh, ac) * vsmith(s.nv, nl, ac) * w2; }
   if (s.sheen > 0.) { o += velvet(s, nh, nl); }
@@ -110,9 +117,9 @@ fn inPane(l: ptr<function, Lamp>, P: vec3f, v: vec3f, n: vec3f) -> vec3f {
 fn lampLit(l: ptr<function, Lamp>, P: vec3f, s: Surf, b: Beam) -> vec3f {
   let r = reflect(-s.v, s.n); let to = (*l).pos - P;
   if ((*l).kind > 1.5) {
-    if (dot(s.n, b.l) < -.2) { return vec3f(0.); } let g = onFace(l, to, r, max(s.rough * s.rough, .006)); let H = normalize(g.xyz + s.v); let nl = max(dot(s.n, g.xyz), 0.); let vh = sat(dot(s.v, H)); let a = max(s.rough * s.rough, .006); let nh = sat(dot(s.n, H));
+    if (dot(s.n, b.l) < -.2) { return vec3f(0.); } if (s.kind == 4) { return matte(s, b.l, b.e) + min(strands(s, b.l, (length((*l).u) + length((*l).v)) * .5 / max(b.d, .1)) * PI, vec3f(60.)) * b.e * max(dot(s.n, b.l), 0.); } let g = onFace(l, to, r, max(s.rough * s.rough, .006)); let H = normalize(g.xyz + s.v); let nl = max(dot(s.n, g.xyz), 0.); let vh = sat(dot(s.v, H)); let a = max(s.rough * s.rough, .006); let nh = sat(dot(s.n, H));
     var o = fres(s.f0, vh) * dggx(nh, a) * vsmith(s.nv, max(nl, 1e-3), a) * g.w * nl;
-    if (s.coat > 0.) { let c = onFace(l, to, r, .06); let Hc = normalize(c.xyz + s.v); let nc = max(dot(s.n, c.xyz), 0.); let k = (.04 + .96 * pow(1. - sat(dot(s.v, Hc)), 5.)) * s.coat; o = o * (1. - k) + k * dggx(sat(dot(s.n, Hc)), .06) * vsmith(s.nv, max(nc, 1e-3), .06) * c.w * nc; }
+    if (s.coat > 0.) { let ac = select(.06, .12, s.kind == 2); let c = onFace(l, to, r, ac); let Hc = normalize(c.xyz + s.v); let nc = max(dot(s.n, c.xyz), 0.); let k = (.04 + .96 * pow(1. - sat(dot(s.v, Hc)), 5.)) * s.coat; o = o * (1. - k) + k * dggx(sat(dot(s.n, Hc)), ac) * vsmith(s.nv, max(nc, 1e-3), ac) * c.w * nc; }
     if (s.sheen > 0.) { o += velvet(s, nh, max(nl, 1e-3)) * nl; }
     return matte(s, b.l, b.e) + min(o * PI, vec3f(60.)) * b.e;
   }

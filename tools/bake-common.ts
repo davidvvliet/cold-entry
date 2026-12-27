@@ -51,8 +51,8 @@ export function prepare(b: LevelBuilder, colors: Record<string, V3>): BakeCtx {
       for (let i = 0; i < p.idx.length; i += 3) { const [x, y, z] = [p.idx[i], p.idx[i + 1], p.idx[i + 2]], q = (j: number) => [p.pos[j * 3], p.pos[j * 3 + 1], p.pos[j * 3 + 2]]; occ.tri(q(x), q(y), q(z), add({ v: [first + x, first + y, first + z] })); }
     at += p.pos.length / 3;
   });
-  // doors that normally stand shut block light
-  for (const d of b.doors) if (!d.open && d.shut !== false && !d.glass) {
+  // doors that normally stand shut block light. `shut: false` only says that nobody minds finding one open: a leaf that slides (Night Express) is shut when the train leaves all the same
+  for (const d of b.doors) if (!d.open && (d.shut !== false || d.slide) && !d.glass) {
     const s: V3 = d.axis === 'x' ? [d.w, d.h, d.t] : [d.t, d.h, d.w], c: V3 = [d.pos[0], d.pos[1] + d.h / 2, d.pos[2]], v: V3[] = [];
     for (let i = 0; i < 8; i++) v.push([c[0] + (i & 1 ? 0.5 : -0.5) * s[0], c[1] + (i & 2 ? 0.5 : -0.5) * s[1], c[2] + (i & 4 ? 0.5 : -0.5) * s[2]]);
     for (const q of [[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]]) { occ.tri(v[q[0]], v[q[1]], v[q[2]], add({})); occ.tri(v[q[0]], v[q[2]], v[q[3]], add({})); }

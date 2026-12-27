@@ -103,6 +103,8 @@ export class Belong {
     this.away.add(n.id); set([...stops, { p: stops[stops.length - 1].p, wait: 0, on: () => { this.away.delete(n.id); set(r, Math.min(s, r.length - 1)); } }], 0);
   }
   busy(n: Npc) { return this.away.has(n.id); }
+  /** Somebody else decides where he goes from now on: no timetable, no errand. */
+  hold(n: Npc) { this.away.add(n.id); }
   private lastTold = '';
   private tell(n: Npc, why: Why) { if (this.g.skill.easy && n.sus > 0.12) this.explain(n, why, false); }
   /** Normal says why somebody stares; every level says it when he is asked. */

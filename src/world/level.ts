@@ -36,7 +36,7 @@ function ironwork(d: DoorDef, s: 1 | -1): [MeshBuilder, (b: MeshBuilder) => void
 }
 export class Door {
   group = new THREE.Group(); box: DynBox; angle = 0; target = 0; speed = 2.6; locked: boolean; leaf: THREE.Group; private pivot = new THREE.Vector3(); private yaw0: number; private closedAt = 0;
-  lastProbe = -1;
+  lastProbe = -1; /** which side of it the player looks at, see Level.frame */ seen = 0;
   constructor(public d: DoorDef) {
     this.locked = !!d.locked;
     const w = d.w, make = (b: MeshBuilder) => {
@@ -270,8 +270,11 @@ export class Level {
     if (this.sky) this.scene.remove(this.sky); this.sky = new THREE.Mesh(g, m); this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.scene.add(this.sky);
   }
 
-  /** Call once a frame. */
-  frame() { if (this.dirty) { this.dirty = false; this.compose(); this.relight(); } }
+  /** Call once a frame. `eye`: a sliding leaf stands between a lit corridor and a dark room, and one looks at it from one side at a time: it gets the light of that side (a hinged one stands in the light of its middle). */
+  frame(eye?: THREE.Vector3) {
+    if (this.dirty) { this.dirty = false; this.compose(); this.relight(); } if (!eye) return;
+    for (const o of this.doors) { if (!o.d.slide) continue; const k = o.d.axis === 'x' ? 2 : 0, s = eye.getComponent(k) > o.d.pos[k] ? 1 : -1; if (o.seen === s) continue; o.seen = s; const p = o.center; p.setComponent(k, p.getComponent(k) + s * 0.3); this.lightObj(o.group, p); }
+  }
   space(p: THREE.Vector3): Space { const v = this.volAt(p); return v?.o.space ?? 'smallroom'; }
   volAt(p: THREE.Vector3): Vol | null { return this.b.volAt([p.x, p.y, p.z]); }
   surfaceOf(mat: string) { return matInfo(mat).surface; }

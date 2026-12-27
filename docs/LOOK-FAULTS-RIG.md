@@ -1,6 +1,6 @@
 # Faults of placing on the rig and in the tower
 
-Found while the realistic objects of `m9_flashpoint` and `m7_deadair` were looked at in the game. All are faults of the map, so both looks have them. Moving a prop changes the fingerprint of the map and with it the baked light. **All rows are cured on the branch `next-bake` (26 December 2026); what stands under "What would cure it" as "Cured" shows after the next bake.**
+Found while the realistic objects of `m9_flashpoint` and `m7_deadair` were looked at in the game. All are faults of the map, so both looks have them. Moving a prop changes the fingerprint of the map and with it the baked light. **All rows are cured, and the new light is in (27 December 2026): both looks show it.**
 
 | # | Map | What one sees | Where (x, y, z, yaw) | In the source | What would cure it |
 |---|---|---|---|---|---|

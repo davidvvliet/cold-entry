@@ -19,7 +19,7 @@ const PIECES: [name: string, from: number, to: number, out: number, at: V3, gain
 export function orchestra(g: Game) {
   audio.preload(PIECES.map((p) => p[0])).catch(() => { /* no sound here */ }); let now = -1, h: Handle | null = null, loud = 1;
   g.every(0.1, () => {
-    const t = g.time, i = g.alarmed || g.over ? -1 : PIECES.findIndex(([, a, z]) => t >= a && t < z); if (i === now) return; if (h) h.stop(now >= 0 ? (g.alarmed ? 1.2 : PIECES[now][3]) : 0.3); h = null; now = i; if (i < 0) return;
+    const t = g.time, shot = (g.vars.goals as { shot?: number } | undefined)?.shot, i = g.alarmed || g.over || shot !== undefined && t > shot + 0.8 ? -1 : PIECES.findIndex(([, a, z]) => t >= a && t < z); if (i === now) return; if (h) h.stop(now >= 0 ? (g.alarmed || shot !== undefined ? 1.2 : PIECES[now][3]) : 0.3); h = null; now = i; if (i < 0) return;
     const [name, a, , , at, gain, once] = PIECES[i]; if (once && t - a > 1) return; /* he has come in the middle of it: a piece that is played once cannot be joined */ loud = gain; h = g.sound(name, at, gain);
   }, 0);
   // what a guard close by says to him comes first: the orchestra gives way for a second and a half, as somebody at a mixing desk would see to it

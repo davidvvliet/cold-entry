@@ -4,8 +4,9 @@ import { coachLeaf, panelled, type Motif } from '../../core/hd/panelling';
 import { cableLadder, nut, pipe, Plating, tube } from '../../core/hd/plating';
 import { along } from '../../core/hd/joinery';
 import { on, rosette } from '../../core/hd/rooms';
+import { reface, repart } from '../../core/hd/repaint';
 import { DOORS } from './build';
-import { IN, PART, X } from './plan';
+import { BODY, GAP, IN, PART, X } from './plan';
 // The steward lights the coaches from his seat: passengers find a brass toggle in their compartment and nothing in the corridor.
 const all = (n: string[], e: RoomEntry): Record<string, RoomEntry> => Object.fromEntries(n.map((q) => [q, e])), beds = (i: number) => ['a', 'b', 'c', 'd', 'e'].map((r) => `${i}${r}`);
 const corridor: RoomEntry = { switch: 'none', wear: 0.35 }, lobby: RoomEntry = { switch: 'none', sill: 'none', wear: 0.8 }, bellows: RoomEntry = 'none', wet: RoomEntry = { foot: 'cove', switch: 'none', wear: 0.6 };
@@ -38,9 +39,14 @@ function van(k: Kit, room: string, wires: number, air: number, say: [number, num
   for (const w of k.runs(v, 0.1)) if (w.l > 3) for (const [a, c] of open(k, w, 0.1, 0.12, 1.2, 0.09)) on(m, w, () => m.at([a, 0.1, 0.048], [0, 0, 0], () => pipe(m, c - a, [c - a > w.l - 0.1, c - a > w.l - 0.1], 0.2, { r: 0.024, mat: 'pipe_lagged', joint: 3.4, back: true })));
   P.overhead(v, 2.41, wires, 0.13, (q, l, e, up) => cableLadder(q, l, e, up, { w: 0.16, seed: 17 }), 'x'); P.overhead(v, 2.44, air, 0.06, (q, l, e, up) => pipe(q, l, e, up, { r: 0.021, mat: 'painted_metal_red', joint: 3.1 }), 'x');
 }
+/** The bellows are rubber on canvas: the olive tent cloth stays with the classic picture. Its folds are drawn in the picture, one every 20 cm, and the strips that hang over them get the piece of it that belongs to their place, so that dust and wear lie on every ridge. */
+function bellowsCloth(k: Kit) {
+  const { b } = k, from = 'canvas_olive', to = 'bellows_canvas', S = 1.4, gap = (x: number) => { const u = ((x % (BODY + GAP)) + BODY + GAP) % (BODY + GAP); return u > BODY - 0.02 || u < 0.02; }; reface(b, from, to, (_f, v) => /^g\d$/.test(v?.o.name ?? '')); repart(b.detail, from, to, 1.15, (p) => gap(p[0]) && Math.abs(p[2]) < 0.62 && p[1] < 2.2);
+  const q = b.detail.part(to); for (let i = 0; i < q.uv.length / 2; i++) { const [x, y, z] = q.pos.slice(i * 3, i * 3 + 3), n = q.nor.slice(i * 3, i * 3 + 3), a = Math.abs; q.uv[i * 2] = (a(n[0]) > 0.7 ? x + Math.sign(n[0]) * (a(z) - 0.52) : x) / S; q.uv[i * 2 + 1] = (a(n[1]) > 0.7 ? z : y) / S; }
+}
 /** What a carriage builder screws in: handrail under the corridor windows, strips over the joints of the panels, a slide for fresh air. */
 function own(k: Kit) {
-  for (const v of k.rooms()) panelled(k, v, MOTIFS);
+  for (const v of k.rooms()) panelled(k, v, MOTIFS); bellowsCloth(k);
   van(k, 'hold', -1.0, 1.0, [[X(0, 7.0), 1.9, -IN], [X(0, 4.2), 1.9, IN]]); van(k, 'mail', 1.0, -1.05, [[X(1, 9.0), 1.9, -IN]]);
   for (const d of k.b.doors) if (/^coach_door/.test(d.mat)) coachLeaf(k, d, { glass: d.mat.startsWith('coach_door_b'), wood: d.metal ? 'painted_metal_grey' : 'desk_wood', metal: d.mat.startsWith('coach_door_b') ? STEEL : BRASS });
   const { b, m } = k, outer = (n: string, y: number, side = -1) => { const v = b.vols.find((q) => q.air && q.o.name === n); return v ? k.runs(v, y).filter((w) => w.ax === 2 && w.n === -side && Math.abs(Math.abs(w.plane) - IN) < 0.02) : []; };

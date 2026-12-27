@@ -82,6 +82,8 @@ export function start(g: Game): void {
   const from = (w: W[]) => { let best = 0, bd = 1e9; w.forEach(([, t], i) => { const d = (t - ph() + T) % T; if (d < bd) { bd = d; best = i; } }); return best; };
   const king = (id: string, name: string, w: W[], left: boolean) => { const n = g.npc({ id, name, look: { ...kingLook, left }, armed: false, civilian: true, route: route(w), start: from(w), speed: 1.38, sight: 0.8, tag: id }); return n; };
   const real = king('aurel', 'King Aurel', A, true), dbl = king('double', 'the double', B, !live('hand')); dbl.d.hp = real.d.hp = dbl.hp = real.hp = 3;
+  // the shelf at his elbow opens: he looks up from his papers, does not believe it, rises, and then shouts. On Expert he is quicker
+  { const e = real as unknown as { sight(): number }, see = e.sight.bind(real); e.sight = () => { const s = see(); if (s <= 0 || g.skill.expert || real.mode === 'flee' || !g.level.grates.some((q) => q.d.id === 'shelf' && q.open)) return s; const p = g.where('desk'); return Math.hypot(real.pos.x - p.x, real.pos.z - p.z) < 1.2 && Math.abs(real.pos.y - p.y) < 1.5 ? s * 0.85 : s; }; }
   const seated = (n: Npc) => n.alive && n.mode === 'routine' && n.state.pose === 'eat' && Math.hypot(n.pos.x - g.where('seat').x, n.pos.z - g.where('seat').z) < 0.6;
   const atStop = (n: Npc, m: string) => { const p = g.where(m); return n.alive && n.mode === 'routine' && n.state.speed < 0.3 && Math.hypot(n.pos.x - p.x, n.pos.z - p.z) < 0.55 && Math.abs(n.pos.y - p.y) < 1; };
 
@@ -271,7 +273,7 @@ export function start(g: Game): void {
   g.interact({ id: 'sled', word: 'start the snowmobile', pos: [19.6, Y1 + 0.85, -29.6], r: 0.7, hold: 3, holdSound: 'key_jingle', sound: 'power_up', noise: 26, when: () => !!v.deadReal && !!v.snowKey, use: () => leave('sled') });
 
   // spent bullets: subsonic rounds do nothing past thirty metres
-  for (const n of [real, dbl]) { const hit = n.hit.bind(n); n.hit = (part, dir) => { if (n.pos.distanceTo(g.player.pos) > 30) { g.sound('bullet_whizz', n.pos, 0.8); n.panic(g.player.pos); return false; } return hit(part, dir); }; }
+  for (const n of [real, dbl]) { const hit = n.hit.bind(n); n.hit = (part, dir, ...how) => { if (n.pos.distanceTo(g.player.pos) > 30) { g.sound('bullet_whizz', n.pos, 0.8); n.panic(g.player.pos); return false; } return hit(part, dir, ...how) /* what hit him counts: a pellet is no pistol bullet */; }; }
 
   // ---- how the place sounds
   g.loop('amb_wind_mountain', [18, 24, -12], 0.5, { r: 70, ref: 18 }); g.loop('amb_wind_snow', [14, 2, 30], 0.6, { r: 60, ref: 16 }); g.loop('amb_banquet', [17, Y1 + 1.3, -5.6], 0.55, { r: 30, ref: 4 }); g.loop('amb_fire', [16.75, Y1 + 0.6, -9.2], 0.8, { r: 18 }); g.loop('amb_fire', [17.7, Y0 + 0.6, -9.2], 0.7, { r: 14 }); g.loop('amb_fire', [25.8, Y3 + 0.9, -13.8], 0.5, { r: 14 }); g.loop('amb_castle', [16, Y1 + 2, -13], 0.4, { r: 40, ref: 10 }); g.loop('amb_generator', [6.9, Y0 + 0.7, -18], 0.35, { r: 14 });

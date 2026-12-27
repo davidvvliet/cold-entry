@@ -8,7 +8,7 @@ import { bowed, rowed } from './end';
 import { Stagecraft } from './stagecraft';
 
 export type How = 'pistol' | 'sun' | 'drink' | 'shot' | 'hands';
-export interface Goals { score?: boolean; box?: boolean; live?: boolean; tray?: boolean; dosed?: boolean; served?: number; how?: How; dead?: number; found?: boolean; fell?: boolean; cp?: string[]; ashore?: boolean; /** struck the thunder sheet on the cue */ thunder?: boolean; /** has the flyman's opera glasses */ glasses?: boolean; /** the second list, from his coat */ list?: boolean; /** what is said in box 14 */ heard?: boolean; /** when his shadow was called away */ called?: number }
+export interface Goals { score?: boolean; box?: boolean; live?: boolean; tray?: boolean; dosed?: boolean; served?: number; how?: How; dead?: number; found?: boolean; fell?: boolean; cp?: string[]; ashore?: boolean; /** struck the thunder sheet on the cue */ thunder?: boolean; /** has the flyman's opera glasses */ glasses?: boolean; /** the second list, from his coat */ list?: boolean; /** what is said in box 14 */ heard?: boolean; /** when his shadow was called away */ called?: number; /** when the whole house heard a shot: see shot.ts */ shot?: number }
 /** Wardrobe places: where one reaches for the clothes, and what hangs there at first. */
 const PLACES: Record<string, { at: V3; has: Wear }> = { locker: { at: [LOCKER[0] + 0.25, C + 1.15, LOCKER[2]], has: 'stagehand' }, tails: { at: [TAILS[0], TAILS[1] + 1.2, TAILS[2] - 0.1], has: 'tails' }, jackets: { at: [JACKETS[0], C + 1.3, JACKETS[2] + 0.1], has: 'waiter' }, cloaks: { at: [CLOAKS[0] - 0.36, C + 1.25, CLOAKS[2]], has: 'domino' }, cloaks2: { at: [CLOAKS2[0] + 0.36, B + 1.25, CLOAKS2[2]], has: 'domino' } };
 export const place = (id: string): V3 => PLACES[id].at;
@@ -28,7 +28,7 @@ export class Rules {
     this.calls(); this.goals(); this.clothes(); this.ways(); this.rest(); this.end();
   }
   /** The loudspeaker behind the scenes: how long until the tenor fires. Who sits in front hears nothing of it. */
-  private calls() { const g = this.g; for (const [m, w] of [[5, 'Five minutes'], [3, 'Three minutes'], [1, 'One minute']] as const) { const t = CUE.shot - m * 60; if (t > g.time) g.after(t - g.time, () => { if (g.over || g.alarmed || ['foyer', 'salon', 'box corridor', 'parterre', 'box', 'box 14', 'pantry', 'serving', 'cloakroom', 'canal', 'drain'].includes(this.rule.area())) return; g.sound('radio_squelch', undefined, 0.5); g.note(`Loudspeaker: "Signor Moroni. ${w} to the shot."`); }); } }
+  private calls() { const g = this.g; for (const [m, w] of [[5, 'Five minutes'], [3, 'Three minutes'], [1, 'One minute']] as const) { const t = CUE.shot - m * 60; if (t > g.time) g.after(t - g.time, () => { if (g.over || g.alarmed || this.v.shot !== undefined || ['foyer', 'salon', 'box corridor', 'parterre', 'box', 'box 14', 'pantry', 'serving', 'cloakroom', 'canal', 'drain'].includes(this.rule.area())) return; g.sound('radio_squelch', undefined, 0.5); g.note(`Loudspeaker: "Signor Moroni. ${w} to the shot."`); }); } }
   get done() { return !!this.v.how; }
   // ---- clothes ---------------------------------------------------------------------------------------------------
   private clothes() {
@@ -36,7 +36,7 @@ export class Rules {
       const to = has(); if (r.s.spent.includes(to)) { g.note(`You have been seen in ${SAY[to]} once this evening. Not a second time.`); return; } this.v.tray = false; r.change(to, id); if (seen) { r.s.wanted[to] = g.time + (g.skill.expert ? 1e6 : 90); g.lastNote = { text: 'Somebody saw you change. For a while the guards will know you in these clothes.', at: g.time }; } else this.cp('wear_' + to); } }); }
   }
   /** A checkpoint, once for each occasion. */
-  private cp(what: string) { const l = (this.v.cp ??= []); if (l.includes(what)) return; l.push(what); this.g.after(0.6, () => { if (!this.g.alarmed && !this.g.over) this.g.saveCheckpoint(); }); }
+  private cp(what: string) { const l = (this.v.cp ??= []); if (l.includes(what) || this.v.shot !== undefined) return; l.push(what); this.g.after(0.6, () => { if (!this.g.alarmed && !this.g.over) this.g.saveCheckpoint(); }); }
 
   // ---- four ways, and the fifth with bare hands ---------------------------------------------------------------------
   private goals() {
@@ -63,7 +63,7 @@ export class Rules {
     const at = (t: number, fn: () => void) => { if (t > g.time) g.after(t - g.time, () => { if (!g.over) fn(); }); };
     // the pistol: at his hip from the prop table on, raised at the throne two seconds before the cue
     { const at_ = new THREE.Vector3(TRAP[0], S + 1.2, TRAP[2] - 0.15); let m = g.get('moroni'); g.every(0.1, () => { m ??= g.get('moroni'); if (!m?.alive) return; m.model.actor('p1'); const t = g.time; m.model.stageGun(t > CUE.take + 9 && t < CUE.curtain + 3); m.aimAtStage = t > CUE.shot - 2.4 && t < CUE.shot + 1.6 && m.mode === 'routine' ? at_ : null; }, 0); }
-    at(CUE.shot, () => { const m = g.get('moroni'); if (!m?.alive || g.alarmed || m.mode !== 'routine') return; g.stageShot(m); if (v.live && this.onThrone()) { /* he sinks forward out of the throne, to the side of the west gallery, into the light: from there one sees all of it */ him().model.over = [-0.85, 0.5]; end('pistol', 'chest'); } });
+    at(CUE.shot, () => { const m = g.get('moroni'); if (!m?.alive || g.alarmed || v.shot !== undefined || m.mode !== 'routine') return; g.stageShot(m); if (v.live && this.onThrone()) { /* he sinks forward out of the throne, to the side of the west gallery, into the light: from there one sees all of it */ him().model.over = [-0.85, 0.5]; end('pistol', 'chest'); } });
     // 2. the sun
     g.interact({ id: 'line', word: 'let the line go', pos: [LINE[0], LINE[1] + 1.0, LINE[2]], r: 0.45, hold: 2.2, noise: 3, when: () => !v.fell && g.time > CUE.throne && g.time < CUE.trap, use: () => { v.fell = true; this.stage.drop(); g.sound('chain_snap', LINE, 0.7); g.after(1.05, () => { g.sound('chandelier_crash', [0, 0.5, -6], 1, { ref: 8 }); if (this.onThrone()) { g.complete('o_sun'); end('sun', 'fall'); } g.after(0.5, () => g.sound('crowd_gasp', [0, 2, 8], 1, { ref: 10 })); }); } });
     // 3. the drink
@@ -105,10 +105,10 @@ export class Rules {
   // ---- how it ends ---------------------------------------------------------------------------------------------------
   private end() {
     const g = this.g, way = () => ({ pistol: 'The tenor bowed three times before anybody looked at the throne.', sun: 'The house blamed the ropes, and the ropes said nothing.', drink: 'The doctor wrote: heart. The champagne was excellent.', shot: 'They looked for the marksman in every box and never looked up.', hands: 'He left the opera before the end.' }[this.v.how!] + (this.v.list ? ' The second list never found a buyer.' : ''));
-    g.interact({ id: 'gondola', word: 'step into the gondola', pos: [GONDOLA[0], C + 0.35, -20.75], r: 0.8, hold: 1.2, los: false, when: () => this.done, use: () => { g.sound('water_splash', GONDOLA, 0.5); g.complete('out'); rowed(g, this.v.how!, g.alarmed || !!this.v.found, way()); } });
+    g.interact({ id: 'gondola', word: 'step into the gondola', pos: [GONDOLA[0], C + 0.35, -20.75], r: 0.8, hold: 1.2, los: false, when: () => this.done, use: () => { g.sound('water_splash', GONDOLA, 0.5); g.complete('out'); rowed(g, this.v.how!, g.alarmed || !!this.v.found || this.v.shot !== undefined, way()); } });
     // whoever waits behind the scenes as a mask is sent on with the others
-    if (g.time < CUE.trap + 5) g.after(CUE.trap + 5 - g.time, () => { if (!g.over && !g.alarmed && this.done && this.rule.s.on === 'domino' && ['stage', 'wings'].includes(this.rule.area())) g.note('Livia, from the wing: "All masks to the front! When the curtain is down, three bows, and smile."'); });
-    g.interact({ id: 'bow', word: 'take a bow', pos: [0, S + 1.0, -0.4], r: 1.6, hold: 1.6, los: false, when: () => this.done && this.rule.s.on === 'domino' && g.time > CUE.curtain + 4 && g.time < CUE.calls && g.player.pos.y < 1, use: () => { g.complete('out'); bowed(g, way() + ' You bowed with the chorus and left with the audience.'); } });
+    if (g.time < CUE.trap + 5) g.after(CUE.trap + 5 - g.time, () => { if (!g.over && !g.alarmed && this.v.shot === undefined && this.done && this.rule.s.on === 'domino' && ['stage', 'wings'].includes(this.rule.area())) g.note('Livia, from the wing: "All masks to the front! When the curtain is down, three bows, and smile."'); });
+    g.interact({ id: 'bow', word: 'take a bow', pos: [0, S + 1.0, -0.4], r: 1.6, hold: 1.6, los: false, when: () => this.done && this.rule.s.on === 'domino' && this.v.shot === undefined && g.time > CUE.curtain + 4 && g.time < CUE.calls && g.player.pos.y < 1, use: () => { g.complete('out'); bowed(g, way() + ' You bowed with the chorus and left with the audience.'); } });
     if (CUE.boat > g.time) g.after(CUE.boat - g.time, () => { if (!this.done && !g.over) g.fail(`${clock(CUE.boat)}. The general stepped into his boat and went home.`); });
     g.zone([-11, -2.5, -24], [-2, -1.9, -20.4], () => { g.sound('water_splash', undefined, 0.8); g.noise(g.player.pos, 8, 'odd'); }, { once: false });
   }

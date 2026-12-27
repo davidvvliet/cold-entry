@@ -135,7 +135,7 @@ function* kitchenFlue(g: Game, b: Bot): Gen {
 /** The passage behind the shelves, and one round at the writing desk. */
 function* pistol(g: Game, b: Bot): Gen {
   yield* kitchenFlue(g, b);
-  yield* b.to([11.7, Y2, -10.7], { mode: 'crouch' }); const real = m5(g).real; yield* b.wait(() => within(g, 108, 118), 330); if (!clear(g, 'rausch', [5, Y2, -7], 5)) yield* b.use([12.9, Y2 + 1.2, -10.35]); yield* b.to([11.7, Y2, -10.7], { mode: 'crouch' }); yield* b.wait(() => real.state.pose === 'sit_desk' && real.state.speed < 0.1 && clear(g, 'rausch', [13, Y2, -13], 5), 30); yield* open(g, b, 'shelf');
+  yield* b.to([11.7, Y2, -10.7], { mode: 'crouch' }); const real = m5(g).real; /* the king shouts when the shelf opens, or his fall is heard: on Expert only in a round in which Rausch is not next door */ const t0 = g.time; yield* b.wait(() => within(g, 108, 118) && (!g.skill.expert || g.time - t0 > 900 || clear(g, 'rausch', [13, Y2, -13], 9)), 1300); if (!clear(g, 'rausch', [5, Y2, -7], 5)) yield* b.use([12.9, Y2 + 1.2, -10.35]); yield* b.to([11.7, Y2, -10.7], { mode: 'crouch' }); yield* b.wait(() => real.state.pose === 'sit_desk' && real.state.speed < 0.1 && clear(g, 'rausch', [13, Y2, -13], 5), 30); yield* open(g, b, 'shelf');
   yield* b.to([11.7, Y2, -11.15], { mode: 'crouch', look: [12.6, Y2 + 1.2, -13.9] }); yield* b.shoot('aurel'); yield* b.to([11.7, Y2, -10.6], { mode: 'crouch' }); yield* flue(g, b, KF, Y0);
   yield* b.wait(() => clear(g, 'cook', [13, Y0, -8], 5) && clear(g, 'steward', [13, Y0, -6], 12), 90); yield* b.to([13.06, Y0, -9.2], { mode: 'crouch' }); g.input.crouchOn = false; yield* b.go([12.9, Y0, -2.8]); yield* b.go([10, Y0, -3.0]); yield* b.go([2.2, Y0, -2.6]); yield* backOverIce(g, b);
 }

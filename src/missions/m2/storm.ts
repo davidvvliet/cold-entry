@@ -4,7 +4,8 @@ import type { Game } from '../../game';
 import { G } from '../../core/psmaterial';
 import { hash, rng } from '../../core/rng';
 
-const TICK = 1 / 120, LOUD = 3.4;
+/** Seconds a roll covers a shot, on Expert; on the other levels it rolls on for `LONGER`: whoever waits for the crack before he touches the Major's door is through it, on him and has fired after three seconds. */
+const TICK = 1 / 120, LOUD = 3.4, LONGER = 1.1;
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Seconds from flash to thunder at mission time T: 5 s far off, 1.5 s overhead at about seven minutes, then away again. */
 export const delayAt = (T: number) => 1.5 + 3.5 * Math.pow(0.5 + 0.5 * Math.cos(Math.PI * T / 410), 1.15);
@@ -30,10 +31,12 @@ export class Storm {
     this.elmo = new THREE.Points(eg, new THREE.ShaderMaterial({ ...add, uniforms: { k: this.uElmo, t: G.uTime }, vertexShader: 'attribute float i; uniform float k, t; varying float a; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); a = k * (.7 + .3 * sin(t * 9. + i * 2.4)); gl_Position = projectionMatrix * p; gl_PointSize = clamp(260. / max(1., -p.z), 5., 60.); }', fragmentShader: 'varying float a; void main(){ vec2 q = gl_PointCoord - .5; float r = length(q) * 2.; float v = pow(max(0., 1. - r), 2.4) + .8 * smoothstep(.22, 0., r); gl_FragColor = vec4(vec3(.36,.5,1.) * v * a, 1.); }' })); this.elmo.frustumCulled = false; this.elmo.renderOrder = 3; g.level.scene.add(this.elmo);
   }
   get s() { return this.g.vars.storm as StormState; }
+  /** how long a roll covers */ get loud() { return this.g.skill.expert ? LOUD : LOUD + LONGER; }
+  /** it dies away as the cover ends, not before */ get fade() { return this.g.skill.expert ? 0.5 : 0.25; }
   /** How much of a noise the thunder swallows now. */
-  mask() { const t = this.clock() - this.s.roll; return t < 0 || t > LOUD ? 0 : 0.97 * Math.min(1, t / 0.12) * smooth(LOUD, LOUD - 0.35, t); }
+  mask() { const t = this.clock() - this.s.roll; return t < 0 || t > this.loud ? 0 : 0.97 * Math.min(1, t / 0.12) * smooth(this.loud, this.loud - 0.35, t); }
   /** Seconds of cover left, 0 when there is none. */
-  left() { const t = this.clock() - this.s.roll; return t < 0.1 ? 0 : Math.max(0, LOUD - 0.35 - t); }
+  left() { const t = this.clock() - this.s.roll; return t < 0.1 ? 0 : Math.max(0, this.loud - 0.35 - t); }
   get lead() { return this.g.skill.expert ? 1.4 : 2.3; }
   /** 0..1 while the wires sing before a strike. */
   warn() { const t = this.s.flash - this.clock(); return t > 0 && t < this.lead ? 1 - t / this.lead : 0; }
@@ -49,12 +52,12 @@ export class Storm {
     if (t >= 0 && this.shown !== s.n) { this.shown = s.n; if (!quiet) { this.strike(near); for (const r of this.radios) if (Math.hypot(r[0] - g.player.pos.x, r[2] - g.player.pos.z) < 11) g.sound('radio_squelch', r, 0.55, { rate: 0.7 }); } }
     this.bolt.visible = this.glow.visible = f > 0.004; this.uGlow.value = f * (0.5 + 0.35 * near); this.uBolt.value = t < 0.36 ? Math.min(1, f * 1.5) : f;
     // the thunder
-    const v = this.pick(near); if (this.rolled !== s.n && T >= s.roll - v.far.lead) { this.rolled = s.n; if (!quiet) { const h = g.sound('thunder_far', undefined, 1.5 + near, { variant: v.far.v } as never); this.voices.push({ setGain: (a, b) => h.setGain(a, b), at: s.roll + LOUD - 0.5 }); } }
-    if (this.crackled !== s.n && T >= s.roll) { this.crackled = s.n; if (!quiet) { const h = g.sound('thunder_near', undefined, 0.3 + 0.7 * near, { variant: v.near.v } as never); this.voices.push({ setGain: (a, b) => h.setGain(a, b), at: s.roll + LOUD - 0.5 }); } }
+    const v = this.pick(near); if (this.rolled !== s.n && T >= s.roll - v.far.lead) { this.rolled = s.n; if (!quiet) { const h = g.sound('thunder_far', undefined, 1.5 + near, { variant: v.far.v } as never); this.voices.push({ setGain: (a, b) => h.setGain(a, b), at: s.roll + this.loud - this.fade }); } }
+    if (this.crackled !== s.n && T >= s.roll) { this.crackled = s.n; if (!quiet) { const h = g.sound('thunder_near', undefined, 0.3 + 0.7 * near, { variant: v.near.v } as never); this.voices.push({ setGain: (a, b) => h.setGain(a, b), at: s.roll + this.loud - this.fade }); } }
     this.voices = this.voices.filter((q) => { if (T < q.at) return true; q.setGain(0.16, 0.7); return false; });
     // turn the light round between strikes, when nobody can see it happen
     if (this.side !== s.dir && T > s.roll + 1) this.swap(s.dir);
-    if (T > s.roll + LOUD + 0.6) { const x = g.skill.expert, first = s.n < 2 && !x, gap = first ? 11.5 : rng.range(x ? 20 : 14, x ? 34 : 24), n = Math.max(s.flash + gap, T + 2.6); g.vars.storm = { flash: n, roll: n + delayAt(n), n: s.n + 1, dir: hash(s.n * 3.7 + 1) > 0.5 ? 1 : 0 } satisfies StormState; }
+    if (T > s.roll + this.loud + 0.6) { const x = g.skill.expert, first = s.n < 2 && !x, gap = first ? 11.5 : rng.range(x ? 20 : 14, x ? 34 : 24), n = Math.max(s.flash + gap, T + 2.6); g.vars.storm = { flash: n, roll: n + delayAt(n), n: s.n + 1, dir: hash(s.n * 3.7 + 1) > 0.5 ? 1 : 0 } satisfies StormState; }
   }
   private pick(near: number) { const n = this.s.n; return { near: NEAR[n % NEAR.length], far: FAR[(n >> 1) % FAR.length], nearness: near }; }
   /** The second set of flash shadows lives in its own light layer. */

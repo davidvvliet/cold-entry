@@ -119,7 +119,7 @@ python3 docs.py             # this section
 | [Poly Haven: brown_mud_02](https://polyhaven.com/a/brown_mud_02) | 2K maps | mud_b |
 | [Poly Haven: asphalt_02](https://polyhaven.com/a/asphalt_02) | 2K maps | asphalt_b |
 | [Poly Haven: asphalt_04](https://polyhaven.com/a/asphalt_04) | 2K maps | asphalt, asphalt_wet |
-| [Poly Haven: rough_linen](https://polyhaven.com/a/rough_linen) | 2K maps | banquet_cloth, bed_linen, curtain_net, flag_fictional, pipe_lagged, scene_canvas, shirt_blue, shirt_white, tarpaulin, tarpaulin_b |
+| [Poly Haven: rough_linen](https://polyhaven.com/a/rough_linen) | 2K maps | banquet_cloth, bed_linen, bellows_canvas, curtain_net, flag_fictional, pipe_lagged, scene_canvas, shirt_blue, shirt_white, tarpaulin, tarpaulin_b |
 | [Poly Haven: hessian_230](https://polyhaven.com/a/hessian_230) | 2K maps | sandbag |
 | [Poly Haven: hessian_380](https://polyhaven.com/a/hessian_380) | 2K maps | bullet_hole_fabric, canvas_olive, uniform_soldier, uniform_winter, webbing |
 | [Poly Haven: poly_wool_herringbone](https://polyhaven.com/a/poly_wool_herringbone) | 2K maps | suit_black, suit_brown, suit_grey, uniform_castle, uniform_office_guard, wool_olive |

@@ -10,7 +10,7 @@ import type { Level } from '../../world/level';
 import { HdLevel } from './hdlevel';
 import { loadLand } from './land';
 import { Arch } from './arch';
-import { Glass } from './glass';
+import { Glass, Ways } from './glass';
 import { ownTwins } from './gale';
 import { SlatLight, slatLib } from './slats';
 import { Still } from './still';
@@ -184,11 +184,18 @@ class Real implements RealView {
   /** Could he be seen? With room for the steps he took since the depth was read. */
   private manSeen(man: CharacterModel, o: THREE.Object3D) { if (this.warming) return true; const c = man.bounds.center, r = man.bounds.radius + 0.25; this.manBox.min.copy(c).applyMatrix4(o.matrixWorld); this.manBox.max.copy(this.manBox.min).addScalar(r); this.manBox.min.addScalar(-r); return this.cull.sees(this.manBox); }
 
+  private ways = new WeakMap<HdLevel, Ways>(); private waysOf(hl: HdLevel) { let w = this.ways.get(hl); if (!w) this.ways.set(hl, (w = new Ways(hl, true))); return w; } private housed = new WeakMap<PropGroup, { x: number; y: number; z: number; in: number }>();
+  /** A lamp, a door, a telephone in a room that cannot be looked into from here. A level has hundreds of them, and each piece costs the processor its own command. Asked of the rooms and their doorways and not of the depth read back (`cull`): that is some frames old, and close by a door post one step uncovers whole rooms, so that lamps came on late. */
+  private shut(w: Ways, g: PropGroup, M: THREE.Matrix4): boolean {
+    BOX.copy(g.box).applyMatrix4(M); const e = M.elements; let h = this.housed.get(g); if (!h || h.x !== e[12] || h.y !== e[13] || h.z !== e[14]) this.housed.set(g, (h = { x: e[12], y: e[13], z: e[14], in: w.home(BOX) })); return !w.shows(BOX, h.in);
+  }
+
   // ---- one frame ------------------------------------------------------------------------------------
   private collect(world: THREE.Scene, view: THREE.Scene | undefined, movers: Mover[] | undefined) {
     this.sky0 = null; const S = this.S; for (const k in S) S[k as keyof typeof S].children.length = 0; const hl = this.hl; const C = this.cull, all = this.warming, Q = this.still; Q.begin(this.view, [this.sh.lit.value, this.sh.dir.value, this.sh.roof.value]); if (hl) for (const m of Q.level(hl, (b) => C.sees(boxNow(b, OFF)), this.cam.position, S.solid.children, all)) { if (!C.sees(boxNow(m.mesh.geometry.boundingBox!, OFF))) continue; const w = m.mesh.userData.hdWay as string; (w === 'solid' ? S.solid : w === 'decal' ? S.decal : S.clear).children.push(m.mesh); }
     const E = this.cam.position, put = (g: PropGroup, d: number) => { for (const q of this.lod(g, d)) (q.way === 'solid' ? S.solid : q.way === 'decal' ? S.decal : S.clear).children.push(q.mesh); }; if (hl) for (const g of hl.props) if (C.sees(boxNow(g.box, OFF))) { const d = g.c.distanceTo(E), l = this.lod(g, d); if (!Q.prop(l, g.box, S.solid.children, all)) put(g, d); else for (const q of l) if (q.way !== 'solid') (q.way === 'decal' ? S.decal : S.clear).children.push(q.mesh); }
     if (this.lampsOf !== hl) { this.lampsOf = hl; this.lampOf.clear(); if (hl) for (const l of hl.level.lamps) for (const o of [l.onObj, l.offObj]) if (o) this.lampOf.set(o, l); } const lampOf = this.lampOf;
+    const ways = hl && !all && !curve.on && this.hides ? this.waysOf(hl) : null, rooms = ways && ways.look(E, this.view) && ways.whole ? ways : null;
     this.many.begin(world, this.cam, this.jump || all); rolled.x = this.many.step; let bearer: THREE.Object3D | undefined, /** he is behind a wall: he and his gun only cast shadows */ gone = false; const walk = (o: THREE.Object3D, solid: THREE.Scene, decal: THREE.Scene | null, clear: THREE.Scene, lamp: unknown) => {
       if (o.userData.gleams) gleams(o.userData.gleams); if (!o.visible || o.userData.classicOnly) return; if (o.userData.hdTwin && hl) { for (const k of (o.userData.hdTwin as THREE.Object3D).children) { k.matrixWorld.copy(o.matrixWorld); walk(k, solid, decal, clear, lamp); } return; } if (o.userData.hdRing) { const q = this.rings.of(o as THREE.Mesh); if (q) clear.children.push(q); return; } if ((o as THREE.Points).isPoints && ((o as THREE.Points).material as THREE.ShaderMaterial).uniforms?.hm) { this.sky0 = o; return; } if (o.userData.hdOwn) { S.clear.children.push(...ownTwins(o, this.sh, this.quality)); return; } /* a sea, a flare: gale.ts */ if (o.userData.rail && hl && (o as THREE.InstancedMesh).isInstancedMesh && this.many.put(o as THREE.InstancedMesh, E, this.size, (q) => (q.way === 'solid' ? solid : q.way === 'decal' && decal ? decal : clear).children.push(q.mesh))) return; lamp ??= lampOf.get(o); const pr = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined;
       const crowd = o.userData.crowd ? this.people.crowd(o as THREE.InstancedMesh) : null; if (crowd) { crowd.update(E, this.frame, all ? this.size : -1, { frustum: Q.frustum, cam: this.cam }); if (all || (o as THREE.InstancedMesh).count && C.sees(crowd.box)) for (const q of crowd.meshes) if (q.count) solid.children.push(q); return; }
@@ -204,8 +211,8 @@ class Real implements RealView {
       if (pr && hl) {
         let g = o.userData.hdProp as PropGroup | 0 | undefined; if (g === undefined) { g = o.userData.hdProp = this.spare(pr.name, pr.o) ?? this.props.loose(pr.name, pr.o) ?? 0; if (g && !this.spares.some((q) => q.g === g)) this.loose.push(g); }
         if (g) {
-          const M = o.matrixWorld, at = GC.copy(g.c).applyMatrix4(M);
-          for (const q of this.lod(g, at.distanceTo(E))) { const m = q.mesh; const u = m.userData as { was?: THREE.Matrix4; now?: THREE.Matrix4 }; if (u.now && u.was) { u.was.copy(u.now); u.now.copy(M); } else { u.was = M.clone(); u.now = M.clone(); } m.matrixWorld.copy(M); (q.way === 'solid' ? solid : q.way === 'decal' && decal ? decal : clear).children.push(m); if (movers && q.way === 'solid' && !lamp) this.mover(movers, m, g.r, bearer, o).c.copy(at); }
+          const M = o.matrixWorld, at = GC.copy(g.c).applyMatrix4(M), hid = !!rooms && solid === S.solid && this.shut(rooms, g, M);
+          for (const q of this.lod(g, at.distanceTo(E))) { const m = q.mesh; const u = m.userData as { was?: THREE.Matrix4; now?: THREE.Matrix4 }; if (u.now && u.was) { u.was.copy(u.now); u.now.copy(M); } else { u.was = M.clone(); u.now = M.clone(); } m.matrixWorld.copy(M); if (!hid || q.way === 'air') (q.way === 'solid' ? solid : q.way === 'decal' && decal ? decal : clear).children.push(m); else if (q.way === 'solid' && this.glass.now) this.inGlass.push(m); if (movers && q.way === 'solid' && !lamp) this.mover(movers, m, g.r, bearer, o).c.copy(at); }
           return;
         }
       }
@@ -260,7 +267,7 @@ class Real implements RealView {
   }
   /** GPU milliseconds per part of the frame, last few frames; filled while `measure` is on. */
   /** look at one part: 1 baked light, 2 occlusion, 3 without reflections, 4 normals, 5 roughness metal coat, 6 colour, 7 reflections only */
-  debug = 0; /** looking-glasses show the room; off for comparisons */ mirrors = true; measure = false; gpuMs: Record<string, number[]> = {}; private tm: Record<string, THREE.GPUTimer> = {}; private at = '';
+  debug = 0; /** looking-glasses show the room; off for comparisons */ mirrors = true; /** loose things in rooms he cannot look into are left out; off for comparisons */ hides = true; measure = false; gpuMs: Record<string, number[]> = {}; private tm: Record<string, THREE.GPUTimer> = {}; private at = '';
   private mark(k: string) { if (!this.measure) return; if (this.at) { const a = this.at; void this.tm[a].end().then((q: { delta: number } | null) => { if (q) { const l = (this.gpuMs[a] ??= []); l.push(q.delta); if (l.length > 60) l.shift(); } }); } this.at = k; if (k) (this.tm[k] ??= new THREE.GPUTimer(this.r)).begin(); }
   private gun!: HdGun; private lightRT!: THREE.RenderTarget; private reactRT!: THREE.RenderTarget;
   /** Pictures of the rooms: taken with every lamp's light read from the bake, so they do not depend on where the player stands. */
