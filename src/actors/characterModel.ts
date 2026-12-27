@@ -108,7 +108,7 @@ export class CharacterModel {
     this.toWorld(p.set(0, 0, -0.13).applyQuaternion(this.torch.quaternion).add(this.torch.position)); d.set(0, 0, -1).applyQuaternion(this.torch.quaternion).applyQuaternion(this.group.quaternion);
   }
   /** Nearest hit against capsules round the bones in the current pose. */
-  raycast(origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number): { t: number; part: 'head' | 'torso' | 'limb'; point: THREE.Vector3 } | null {
+  raycast(origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number, /** as if he had neither arms nor legs: what is behind them */ trunk = false): { t: number; part: 'head' | 'torso' | 'limb'; point: THREE.Vector3 } | null {
     invG.copy(this.group.quaternion).invert(); const o = a1.copy(origin).sub(this.group.position).applyQuaternion(invG), d = a2.copy(dir).normalize().applyQuaternion(invG);
     let best = maxDist, part: 'head' | 'torso' | 'limb' | null = null; const { P, O, rig } = this, s = rig.scale.x;
     const cap = (a: THREE.Vector3, b: THREE.Vector3, r: number, k: 'head' | 'torso' | 'limb') => { const t = rayCapsule(o, d, a, b, r * s); if (t >= 0 && t < best) { best = t; part = k; } };
@@ -116,8 +116,8 @@ export class CharacterModel {
     cap(pt(B.head, 0, 0.055, -0.035, a3), pt(B.head, 0, 0.12, -0.005, a4), 0.108, 'head');
     cap(P[B.neck], P[B.head], 0.062, 'head');
     cap(pt(B.chest, -0.09, 0.17, 0, a3), pt(B.chest, 0.09, 0.17, 0, a4), 0.135, 'torso'); cap(pt(B.hips, 0, -0.02, 0, a3), P[B.chest], 0.155, 'torso'); cap(P[B.chest], pt(B.chest, 0, 0.2, 0, a4), 0.15, 'torso');
-    for (const l of [rig.armL, rig.armR]) { cap(P[l.a], P[l.b], 0.06, 'limb'); cap(P[l.b], P[l.c], 0.05, 'limb'); cap(P[l.c], P[l.c + 1], 0.045, 'limb'); }
-    for (const l of [rig.legL, rig.legR]) { cap(P[l.a], P[l.b], 0.088, 'limb'); cap(P[l.b], P[l.c], 0.065, 'limb'); cap(P[l.c], P[l.c + 1], 0.05, 'limb'); }
+    if (!trunk) for (const l of [rig.armL, rig.armR]) { cap(P[l.a], P[l.b], 0.06, 'limb'); cap(P[l.b], P[l.c], 0.05, 'limb'); cap(P[l.c], P[l.c + 1], 0.045, 'limb'); }
+    if (!trunk) for (const l of [rig.legL, rig.legR]) { cap(P[l.a], P[l.b], 0.088, 'limb'); cap(P[l.b], P[l.c], 0.065, 'limb'); cap(P[l.c], P[l.c + 1], 0.05, 'limb'); }
     return part ? { t: best, part, point: V().copy(origin).addScaledVector(a2.copy(dir).normalize(), best) } : null;
   }
 

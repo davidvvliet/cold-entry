@@ -218,10 +218,10 @@ export class Npc {
 
   // ---- harm ----------------------------------------------------------------------------------
   /** `harm`: hit points; left out, the pistol's. `force`: a cartridge against the pistol's. */
-  hit(part: 'head' | 'torso' | 'limb', dir: THREE.Vector3, harm?: number, force = 1): boolean {
+  hit(part: 'head' | 'torso' | 'limb', dir: THREE.Vector3, harm?: number, force = 1, /** seconds until he can shoot again */ stun = 0): boolean {
     if (this.dead) return false; const a = wrap(Math.atan2(-dir.x, -dir.z) - this.yaw); this.hp -= harm !== undefined ? harm : force * (part === 'head' ? 9 : part === 'torso' ? (this.mode === 'routine' || this.mode === 'notice' ? 1.6 : 1.1) * (this.d.plate && force > 1.3 ? 0.25 : 1) : 0.6);
     if (this.hp <= 0) { this.die(part === 'head' ? 'head' : 'chest', a); return true; }
-    this.model.flinch(a); this.state.hurt = 1; this.g.say(this, 'guard_pain', 1); this.shotT = Math.max(this.shotT, 0.7); if (!this.why && !this.g.alarmed) this.why = `You wounded ${short(this)}${place(this.g, this.pos)}`; this.g.noise(this.pos, 8, 'shout', this); if (this.d.civilian) this.panic(this.g.player.pos); else { this.goAlert(false); this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.radioT = Math.max(this.radioT, this.g.skill.radio * 1.25); } return false;
+    this.model.flinch(a); this.state.hurt = 1; this.g.say(this, 'guard_pain', 1); this.shotT = Math.max(this.shotT, 0.7); if (!this.why && !this.g.alarmed) this.why = `You wounded ${short(this)}${place(this.g, this.pos)}`; this.g.noise(this.pos, 8, 'shout', this); if (this.d.civilian) this.panic(this.g.player.pos); else { this.goAlert(false); this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.radioT = Math.max(this.radioT, this.g.skill.radio * 1.25); this.shotT = Math.max(this.shotT, stun); } return false;
   }
   die(kind: 'head' | 'chest' | 'choke' | 'fall', dir = 0) {
     if (this.dead) return; this.mode = 'dead'; this.radioT = -1; this.state.speed = 0; this.state.torchOn = false; this.deathBy = kind; this.model.die(kind, dir); this.d.onDeath?.(kind); this.g.npcDied(this, kind);

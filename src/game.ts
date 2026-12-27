@@ -6,7 +6,7 @@ import { Npc, type NpcDef } from './actors/npc';
 import type { Pose } from './actors/characterModel';
 import { Pistol, type PistolOptions, type PistolContext, type PistolInput } from './weapon/pistol';
 import { Arms, LooseGun, type ArmsSave } from './weapon/arms';
-import { WORK, type GunName, type LongGun } from './weapon/longgun';
+import { WORK, type GunName, type LongGun, type Work } from './weapon/longgun';
 import { known } from './weapon/longHolds';
 import { ViewModel, KNIFE, type Held, type WeaponName } from './weapon/viewmodel';
 import { audio, type Handle, type PlayOpts } from './audio/audio';
@@ -239,7 +239,7 @@ export class Game {
       const h = ph.ray('bullet', o, dir, max), wall = h ? h.t : max; let best: { n: Npc; t: number; part: 'head' | 'torso' | 'limb'; point: THREE.Vector3 } | null = null; for (const n of this.npcs) { if (n.pos.distanceTo(o) > wall + 2 || done.has(n)) continue; const r = n.model.raycast(o, dir, wall); if (r && (!best || r.t < best.t)) best = { n, ...r }; }
       const near = best ? best.t : wall, lamp = this.level.lampAt(o, dir, near); if (lamp && lamp.t < near + 0.35 && !lamp.lamp.broken) { this.breakLamp(lamp.lamp); if (lamp.t < near) return; }
       for (const t of this.targets) if (t.on) { tmp.copy(t.pos).sub(o); const a = tmp.dot(dir); if (a > 0 && a < near + 0.3 && Math.sqrt(Math.max(0, tmp.lengthSq() - a * a)) < t.r) { t.hit(o.clone().addScaledVector(dir, a)); return; } }
-      if (best) { const n = best.n, was = n.dead, first = !shot?.men.has(n); if (first) { this.stats.hits += !shot || !shot.men.size ? 1 : 0; shot?.men.add(n); audio.play('bullet_flesh', { pos: best.point, gain: 0.9 }); } this.bleed(best.point, dir, best.part, n); if (!was) n.hit(best.part, dir, undefined, shot ? force * spent(far + best.t) * (n.d.plate && best.part === 'torso' ? 0.25 : 1) : force); if (!W?.pen || done.size) return; done.add(n); force *= 0.6; o.copy(best.point).addScaledVector(dir, 0.05); max -= best.t; continue; /* a rifle bullet goes through a man */ }
+      if (best) { const n = best.n, was = n.dead, first = !shot?.men.has(n); if (first) { this.stats.hits += !shot || !shot.men.size ? 1 : 0; shot?.men.add(n); audio.play('bullet_flesh', { pos: best.point, gain: 0.9 }); } this.bleed(best.point, dir, best.part, n); if (!was) { let part = best.part, k = 1; const m = far + best.t, P = W?.pellets; /* an arm or the gun hand in front of the chest does not save him: the pellet goes on into the body */ if (shot && P?.through && part === 'limb' && m < P.near) { const b = n.model.raycast(o, dir, wall, true); if (b && b.t - best.t < 0.7 && !(n.d.plate && b.part === 'torso') /* a plate stops it there: then the arm is the worse wound */) { part = b.part; k = P.through; } } n.hit(part, dir, undefined, shot && P ? spent(P, m) * k * (n.d.plate && part === 'torso' ? 0.25 : 1) * (force / W!.harm) : force, shot && P && m < P.stun[0] ? P.stun[1] : undefined); } if (!W?.pen || done.size) return; done.add(n); force *= 0.6; o.copy(best.point).addScaledVector(dir, 0.05); max -= best.t; continue; /* a rifle bullet goes through a man */ }
       if (!h) return; far += h.t; this.fx.impact(h.surface, h.point, h.normal, !!shot); if (!shot || shot.n++ < 3) audio.play(`bullet_${HIT[h.surface] ?? 'concrete'}`, { pos: h.point, gain: shot ? 0.5 : 0.8 }); if (!shot || shot.n === 1) this.noise(h.point, h.surface === 'metal' ? 9 : h.surface === 'glass' ? 10 : 5, 'break'); const thin = h.surface === 'glass' || (h.box?.tag instanceof Door && (!h.box.tag.d.metal || !!W?.pen)) || (!!W?.pen && this.thinHere(h, dir)); if (!thin) return; if (h.surface !== 'glass') force *= 0.75; o.copy(h.point).addScaledVector(dir, 0.08); max -= h.t; // through glass and thin doors
     }
   }
@@ -429,8 +429,8 @@ declare module './actors/npc' { interface Npc { prb?: Probe; lampFor?: { pos: TH
   for (const d of this.level.doors) { const q = s.doors[d.d.id]; if (q) { d.locked = q.locked; d.d.swing = q.swing; d.angle = d.target = q.open ? 1 : 0; d.place(); this.level.sound.closed.set(d.d.id, q.open ? 0 : d.d.metal ? 11 : 7); } } for (const q of this.level.grates) if (s.grates.includes(q.d.id) && !q.open) { q.setOpen(); this.level.sound.closed.set(q.d.id, 0); } for (const l of s.lamps) this.level.setLight(l.id, l.on, l.broken); for (const i of this.interacts) if (s.used.includes(i.id)) i.done = true; this.notebook.dirty = true;
 };
 export interface Game { restore(s: Snapshot): void }
-/** What a pellet still does after so many metres: all of it to twelve, half at twenty-five, a third at forty. */
-const spent = (m: number) => (m < 12 ? 1 : 1 / (1 + (m - 12) / 13));
+/** What one pellet does after so many metres: close by by the gun's table, then half at twenty-five, a third at forty. */
+const spent = (p: NonNullable<Work['pellets']>, m: number) => { for (let i = 0; i < p.harm.length; i++) { const [b, y] = p.harm[i]; if (m <= b) { if (!i) return y; const [a, x] = p.harm[i - 1]; return x + (y - x) * (m - a) / (b - a); } } return p.far / (1 + (m - 12) / 13); };
 const REST: PistolInput = { firePressed: false, fireHeld: false, ads: false, reloadPressed: false, reloadHeld: false, rackPressed: false, checkPressed: false, lockPressed: false };
 const UP = new THREE.Vector3(0, 1, 0), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), tmp3 = new THREE.Vector3();
 const STEP: Partial<Record<Surface, string>> = { concrete: 'concrete', tile: 'tile', wood: 'wood', carpet: 'carpet', metal: 'metal', snow: 'snow', stone: 'stone', gravel: 'gravel', grass: 'grass', dirt: 'dirt', water: 'water', ice: 'stone', glass: 'tile', fabric: 'carpet' };
