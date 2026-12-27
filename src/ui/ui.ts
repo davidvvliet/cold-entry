@@ -4,11 +4,13 @@ export class Ui {
   constructor(public el: HTMLCanvasElement) {
     this.c = el.getContext('2d')!; const pos = (e: MouseEvent) => { this.mx = e.clientX / innerWidth * this.w; this.my = e.clientY / innerHeight * this.h; };
     el.addEventListener('mousemove', (e) => { if (!this.click) pos(e); this.sel = -1; }); el.addEventListener('mousedown', (e) => { pos(e); this.down = true; }); addEventListener('mouseup', () => { if (this.down) this.click = true; this.down = false; }); el.addEventListener('wheel', (e) => { this.wheel += e.deltaY; });
-    addEventListener('keydown', (e) => { if (el.style.display === 'none') return; if (e.key === 'ArrowDown') this.sel = Math.min(this.items.length - 1, this.sel + 1); else if (e.key === 'ArrowUp') this.sel = Math.max(0, this.sel - 1); else if (e.key === 'Enter' || e.key === ' ') this.keyGo = true; else if (e.key === 'ArrowLeft') this.keyDir = -1; else if (e.key === 'ArrowRight') this.keyDir = 1; }); this.resize();
+    addEventListener('keydown', (e) => { if (el.style.display === 'none') return; if (e.key === 'ArrowDown') this.sel = Math.min(this.items.length - 1, this.sel + 1); else if (e.key === 'ArrowUp') this.sel = Math.max(0, this.sel - 1); else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) this.keyGo = true; else if (e.key === 'ArrowLeft') this.keyDir = -1; else if (e.key === 'ArrowRight') this.keyDir = 1; }); this.resize();
   }
   resize() { this.h = 360; this.w = Math.round(360 * innerWidth / Math.max(1, innerHeight)); this.el.width = this.w; this.el.height = this.h; }
   show(v: boolean) { this.el.style.display = v ? 'block' : 'none'; }
-  begin(bg = 0) { this.c.clearRect(0, 0, this.w, this.h); if (bg) { this.c.fillStyle = `rgba(4,5,7,${bg})`; this.c.fillRect(0, 0, this.w, this.h); } this.next = []; this.nhot = ''; }
+  /** Forget what was pressed before, and take nothing for so long: a page that comes by itself is not turned by the key he still holds. */
+  hush(ms: number) { this.click = this.down = this.keyGo = false; this.deaf = performance.now() + ms; if (ms) this.mx = this.my = -1; /* nor is the button under the resting mouse chosen */ } private deaf = 0;
+  begin(bg = 0) { if (performance.now() < this.deaf) this.click = this.down = this.keyGo = false; this.c.clearRect(0, 0, this.w, this.h); if (bg) { this.c.fillStyle = `rgba(4,5,7,${bg})`; this.c.fillRect(0, 0, this.w, this.h); } this.next = []; this.nhot = ''; }
   private next: string[] = []; private nhot = '';
   end() { this.items = this.next; this.hot = this.nhot; if (this.hot && this.hot !== this.last) this.onHover(); this.last = this.hot; this.click = false; this.keyGo = false; this.keyDir = 0; this.wheel = 0; if (!this.down) this.drag = ''; this.el.style.cursor = this.hot ? 'pointer' : 'default'; }
   font(px: number, b = false) { this.c.font = `${b ? 'bold ' : ''}${px}px "Courier New", Courier, monospace`; }
@@ -25,7 +27,7 @@ export class Ui {
   /** Text button. Returns true on the frame it is activated. */
   btn(id: string, t: string, x: number, y: number, px = 14, o: { a?: CanvasTextAlign; dim?: boolean; col?: string; w?: number } = {}): boolean {
     this.font(px, true); const w = o.w ?? this.c.measureText(t).width + 4, x0 = o.a === 'right' ? x - w : o.a === 'center' ? x - w / 2 : x, i = this.next.push(id) - 1, over = (this.sel < 0 && this.mx > x0 - 8 && this.mx < x0 + w + 8 && this.my > y - px && this.my < y + px * 0.45) || this.sel === i; if (over) this.nhot = id;
-    if (over) { this.c.fillStyle = '#b3261e'; this.c.fillRect(Math.round(x0 - 9), Math.round(y - px * 0.72), 3, Math.round(px * 0.8)); } this.text(t, x, y, px, over ? '#f1ecdc' : o.dim ? '#949080' : o.col ?? '#c2bdab', { b: true, a: o.a }); const go = over && (this.click || this.keyGo); if (go) this.onClick(); return go;
+    if (over) { this.c.fillStyle = '#b3261e'; this.c.fillRect(Math.round(x0 - 9), Math.round(y - px * 0.72), 3, Math.round(px * 0.8)); } this.text(t, x, y, px, performance.now() < this.deaf ? '#6a665a' : over ? '#f1ecdc' : o.dim ? '#949080' : o.col ?? '#c2bdab', { b: true, a: o.a }); const go = over && (this.click || this.keyGo); if (go) this.onClick(); return go;
   }
   slider(id: string, label: string, v: number, min: number, max: number, x: number, y: number, w: number, fmt: (v: number) => string, /** while dragging, and for one press of an arrow key */ step?: [number, number]): number {
     const i = this.next.push(id) - 1, bx = x + 150, bw = w - 205; const over = (this.sel < 0 && this.my > y - 10 && this.my < y + 4 && this.mx > x && this.mx < x + w) || this.sel === i; if (over) this.nhot = id; if (over && this.down && !this.drag) this.drag = id; if (this.drag === id) { v = min + (max - min) * Math.min(1, Math.max(0, (this.mx - bx) / bw)); if (step) v = Math.max(min, Math.round(v / step[0]) * step[0]); } if (this.sel === i && this.keyDir) v = Math.min(max, Math.max(min, v + this.keyDir * (step ? step[1] : (max - min) / 20)));

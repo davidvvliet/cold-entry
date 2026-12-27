@@ -98,6 +98,10 @@ export const speedAt = (t: number) => { let v = FAST; for (const r of RAMPS) { c
 const DT = 0.25, N = Math.ceil((BORDER + 900) / DT), TAB = new Float64Array(N + 1); for (let i = 0; i < N; i++) TAB[i + 1] = TAB[i] + speedAt((i + 0.5) * DT) * DT;
 /** Metres of line behind the engine's nose since 01:40. */
 export const dist = (t: number) => { const q = Math.max(0, Math.min(N - 1.001, t / DT)), i = Math.floor(q); return TAB[i] + (TAB[i + 1] - TAB[i]) * (q - i); };
+/** When the engine's nose has run so many metres: `dist` the other way round. */
+export const when = (d: number) => { let a = 0, b = N; while (b - a > 1) { const m = (a + b) >> 1; if (TAB[m] <= d) a = m; else b = m; } return (a + Math.max(0, Math.min(1, (d - TAB[a]) / Math.max(1e-6, TAB[b] - TAB[a])))) * DT; };
+/** From when until when something on the line, `d0` to `d1`, is beside place `x` of the train, in whole seconds and on the safe side: it holds a coach further to either end, so that he may read it, climb up and walk on. */
+export const beside = (d0: number, d1: number, x: number): [number, number] => [Math.floor(when(d0 + x - PITCH - NOSE)), Math.ceil(when(d1 + x + PITCH - NOSE))];
 export interface Bore { name: string; d0: number; d1: number; at: number; dur: number }
 /** The tunnels as stretches of line. */
 export const BORES: Bore[] = LIST.map((q) => ({ ...q, d0: dist(q.at), d1: dist(q.at + q.dur) }));

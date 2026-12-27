@@ -4,6 +4,7 @@ import { MeshBuilder } from '../../core/mesh';
 import { toDynamic } from '../../core/toMesh';
 import { setProbe, type Probe, type PsMaterial } from '../../core/psmaterial';
 import type { Npc } from '../../actors/npc';
+import type { HoundPose } from '../../actors/hdHound';
 
 /** King Aurel's wolfhound: keeps to his master's heel, lies down when he settles, and does not like strangers. */
 export class Hound {
@@ -17,8 +18,10 @@ export class Hound {
     this.neck = mk((b) => { b.tube(F, [[0, -0.05, 0.08], [0, 0.1, -0.06], [0, 0.24, -0.16]], [0.12, 0.095, 0.075], { seg: 8 }); b.sphere(F, [0.075, 0.075, 0.1], [0, 0.28, -0.2], o); b.tube(F, [[0, 0.265, -0.26], [0, 0.25, -0.36], [0, 0.245, -0.42]], [0.052, 0.042, 0.032], { seg: 7 }); b.sphere('hull_black', 0.018, [0, 0.262, -0.445], { seg: 5, rings: 3 }); for (const s of [-1, 1]) { b.sphere('hull_black#spec0.6', 0.011, [s * 0.047, 0.305, -0.265], { seg: 5, rings: 3 }); b.tri(F + '#two', [s * 0.03, 0.34, -0.17], [s * 0.075, 0.32, -0.17], [s * 0.09, 0.24, -0.13]); } b.tube('leather_brown', Array.from({ length: 9 }, (_, i) => [Math.cos(i / 4 * Math.PI) * 0.1, 0.11 + Math.sin(i / 4 * Math.PI) * 0.03, -0.07 + Math.sin(i / 4 * Math.PI) * 0.09] as [number, number, number]), 0.013, { seg: 4 }); }, [0, 0.06, -0.38], this.body);
     this.tail = mk((b) => b.tube(F, [[0, 0, 0], [0, -0.14, 0.1], [0, -0.32, 0.15], [0, -0.42, 0.24]], [0.03, 0.028, 0.024, 0.008], { seg: 5 }), [0, 0.05, 0.44], this.body);
     for (const [x, z, f] of [[-0.1, -0.29, 1], [0.1, -0.29, 1], [-0.1, 0.33, 0], [0.1, 0.33, 0]]) this.legs.push(mk((b) => { b.tube(F, f ? [[0, 0, 0], [0, -0.24, 0.05], [0, -0.42, 0], [0, -0.58, 0]] : [[0, 0, 0], [0, -0.22, -0.07], [0, -0.4, 0.1], [0, -0.58, 0.02]], [0.055, 0.036, 0.024, 0.024], { seg: 6 }); b.sphere(F, [0.036, 0.025, 0.055], [0, -0.63, f ? -0.02 : 0], { seg: 6, rings: 4 }); }, [x, -0.07, z], this.body));
+    this.root.userData.hound = this.pose = { ph: 0, w: 0, run: 0, k: 0, eat: false, body: this.body, neck: this.neck, tail: this.tail, mat: this.mats[0] as unknown as THREE.Material };
     this.pos.copy(at); this.root.position.copy(at); g.level.scene.add(this.root);
   }
+  /** for the realistic one, src/actors/hdHound.ts */ private pose: HoundPose;
   private wake: THREE.Vector3[] | null = null;
   /** Not allowed up to the altar: he waits inside the chapel door until his master comes back. */
   private stays(q: THREE.Vector3) { return q.y > 7 && q.y < 12 && q.z < -19.5 && this.pos.z < -17.2 && this.pos.distanceTo(q) < 9 || q.y > 7 && q.y < 12 && q.z < -19.5 && this.pos.z < -18.6; }
@@ -50,6 +53,7 @@ export class Hound {
   draw(dt: number) {
     const lie = this.still > 4 && this.look < 0.3 ? 1 : 0; this.down += (lie - this.down) * Math.min(1, dt * 1.6); this.ph += dt * this.speed * 5.2; const w = Math.min(1, this.speed / 1.0), run = Math.max(0, Math.min(1, (this.speed - 1.7) / 1)), k = this.down;
     this.root.position.copy(this.pos); this.root.rotation.y = this.yaw; this.body.position.y = 0.72 - k * 0.5 + Math.abs(Math.sin(this.ph)) * 0.025 * w + Math.sin(this.t * 1.6) * 0.004; this.body.rotation.z = k * 0.12;
+    Object.assign(this.pose, { ph: this.ph, w, run, k, eat: this.eating });
     this.legs.forEach((l, i) => { const off = [0, Math.PI, Math.PI * 0.9, -Math.PI * 0.1][i]; l.rotation.x = Math.sin(this.ph + off) * (0.42 + run * 0.25) * w * (1 - k) + k * (i < 2 ? 1.45 : 1.25); l.position.y = -0.07 + k * -0.03; });
     this.neck.rotation.x = k * -0.12 + Math.sin(this.t * 0.7) * 0.05 + this.look * 0.12 + (this.eating ? -1.0 : 0); const p = this.g.player.pos, a = Math.atan2(-(p.x - this.pos.x), -(p.z - this.pos.z)) - this.yaw; this.neck.rotation.y = Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)))) * this.look + Math.sin(this.t * 0.31) * 0.25 * (1 - this.look); this.tail.rotation.x = -this.look * 0.5 + k * 0.4; this.tail.rotation.z = Math.sin(this.t * 3) * 0.12 * w;
     this.root.visible = this.pos.distanceTo(p) < 60; this.probe = this.g.level.probe(new THREE.Vector3(this.pos.x, this.pos.y + 0.7, this.pos.z), this.probe); setProbe(this.mats, this.probe);

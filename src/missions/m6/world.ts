@@ -32,7 +32,7 @@ export class World {
   /** coach 7 rolls alone since this moment */ loose: { t: number; s: number; v: number; a: number } | null = null; /** the rest of the train has gone this far ahead */ gone = 0;
   private kinds: Kind[] = []; private sweeps: Sweep[] = []; private k = 0; private key = { value: new THREE.Color(0.2, 0.24, 0.34) }; private keyDir = { value: new THREE.Vector3(-0.3, 0.66, -0.78).normalize() }; root = new THREE.Group();
   private whistled = new Set<number>(); private eared = 0; private station = 0; private wasIn = false; huts: [number, number][] = []; posts: number[] = []; onEnter: (b: Bore) => void = () => {};
-  private tick = 0; private paceK = -1; private noise: Record<string, ReturnType<Game['loop']>> = {};
+  private used = 0; private mine = false; private tick = 0; private paceK = -1; private noise: Record<string, ReturnType<Game['loop']>> = {};
 
   /** height of the ground beside the line, over the floor of the coaches */ ground: (x: number, z: number) => number = () => GROUND;
   /** The ending (ending.ts): the noise of the train as it goes away, 1..0, and the curve it goes into, or null for the line's own. */ far = 1; curl: number | null = null;
@@ -40,7 +40,7 @@ export class World {
     this.late = g.vars.late as number ?? 0; const L = g.level.scene; L.add(this.root);
     const chunk = (f: (d: number) => boolean) => { const o: number[] = []; for (let d = FROM; d < END; d += CH) if (f(d)) o.push(d); return o; };
     const open = (d: number) => !BORES.some((q) => d - CH / 2 > q.d0 - 2 && d + CH / 2 < q.d1 + 2), bridge = (d: number) => !!inside(BR, d, -4), stop = (d: number) => !!inside(ST, d, 12);
-    this.add('rail_track', {}, Array.from({ length: (END - FROM) / 12 }, (_, i) => FROM + i * 12), 6, 'dim');
+    const bed = Array.from({ length: (END - FROM) / 12 }, (_, i) => FROM + i * 12), under = (d: number) => BORES.some((q) => d > q.d0 && d < q.d1); this.add('rail_track', {}, bed.filter((d) => !under(d)), 6, 'dim'); this.add('rail_track', {}, bed.filter(under), 6, 'bore'); // no moon on the sleepers in there
     for (const n of [0, 1]) this.add('rail_track_snow', { seed: 1 + n }, Array.from({ length: (END - FROM) / 12 }, (_, i) => FROM + i * 12).filter((d) => ((d / 12) & 1) === n && !BORES.some((q) => d + 6 > q.d0 && d - 6 < q.d1)), 6, 'open');
     // how the land lies at every 24 m: long stretches of cutting, of open snow, of slope falling away. Stations and portals stand on open ground
     const land = (d: number) => { if (stop(d) || BORES.some((q) => Math.abs(d - q.d0) < 40 || Math.abs(d - q.d1) < 40)) return 0; const k = Math.sin(d / 230 + 0.8) + 0.5 * Math.sin(d / 97); return Math.max(-1, Math.min(1, Math.sign(k) * Math.round(Math.max(0, Math.abs(k) - 0.45) * 4) / 2)); };
@@ -143,6 +143,8 @@ export class World {
     if (this.loose) { const l = this.loose; l.v = Math.max(0, l.v - DT * l.a); this.v = l.v; l.s += l.v * DT; this.s = l.s; this.gone += Math.max(0.25, speedAt(t) - l.v) * DT; } else { const k = this.braking(); if (k < 1) { this.late += (1 - k) * DT; g.vars.late = this.late; } this.s = dist(t); this.v = speedAt(t) * k; }
     const s = this.s, b = boreAt(p.x, s); this.bore = b; if (b && !this.wasIn) this.onEnter(b); this.wasIn = !!b;
     this.dark += ((b ? 1 : 0) - this.dark) * Math.min(1, DT * 14);
+    // on a roof or between the coaches in a tunnel: the eye gets used to it, and the lining runs past at arm's length. For the eye only, nobody is seen better by it
+    this.used += Math.max(-DT * 3, Math.min(DT / 1.5, (b && this.outside(p) ? 1 : 0) - this.used)); if (!g.ending) { const k = this.used * (g.pipe?.drawn === 'real' ? 0.3 : 0.45); if (k > 0.004) { g.still = { pos: g.cam.position.toArray() as [number, number, number], col: [k, k * 0.93, k * 0.84], range: 9 }; this.mine = true; } else if (this.mine) { g.still = null; this.mine = false; } }
     // light from outside: moon between the trees, lamps of a station
     const d = NOSE + s - p.x, wood = forest(d), cut = wood * (0.5 + 0.5 * Math.sin(d * 0.9) * Math.sin(d * 0.37 + 1)) * 0.55, m = (1 - this.dark) * (inside(ST, d, 0) ? 0.35 : 0.95 - cut); let lamp = 0; const near: Sweep[] = [];
     { let a = 0, e = this.sweeps.length; while (a < e) { const q = (a + e) >> 1; if (this.sweeps[q].d < d - 16) a = q + 1; else e = q; } for (let i = a; i < this.sweeps.length && this.sweeps[i].d < d + 16; i++) { const w = this.sweeps[i], q = (w.d - d) / 3.4; near.push(w); lamp += w.k * Math.exp(-q * q) * (w.k < 1 ? 0.25 : 1.15); } }
@@ -185,7 +187,7 @@ export class World {
     if (p.pos.y < -0.95) { p.dead = true; g.sound('body_fall', undefined, 1); g.fail(this.v < 1 ? 'You fell under the coach.' : 'You fell from the train, under the wheels.'); return; }
     if (!b || p.mantle && World.safe(p.mantle.to, 0.9) || World.safe(p.pos, p.height) || !this.outside(p.pos)) return;
     p.dead = true; g['shake' as never] = 1 as never; g.sound('body_fall', undefined, 1); g.sound('tunnel_hit', undefined, 1); const roof = p.pos.y > 1.5;
-    g.fail(roof ? (where(p.pos.x).gap ? `Standing up between the coaches. The arch of the ${b.name} tunnel is lower than a man.` : `The ${b.name} tunnel took you off the roof. ${LIST_AT(b)} in the notebook.`) : `The wall of the ${b.name} tunnel is thirty centimetres from the coach. ${LIST_AT(b)} in the notebook.`);
+    g.fail(roof ? (where(p.pos.x).gap ? `Standing up between the coaches. The arch of the ${b.name} tunnel is lower than a man.` : `The ${b.name} tunnel took you off the roof. Its times are in the notebook.`) : `The wall of the ${b.name} tunnel is thirty centimetres from the coach. Its times are in the notebook.`);
   }
   /** The man on the platform sees a figure on the roof, or on the footboard on his side. He goes to his telephone. */
   men: number[] = []; onSeen: (station: string) => void = () => {}; private spotted = -1;
@@ -212,6 +214,5 @@ export class World {
     if (Math.abs(k - this.paceK) > 0.015) { this.paceK = k; for (const id of ['in', 'out', 'bore', 'bridge']) N[id].rate(0.62 + 0.38 * k); }
   }
 }
-const LIST_AT = (b: Bore) => `${Math.round(b.dur)} seconds,`;
 const tmp = new THREE.Vector3(), tm2 = new THREE.Vector3(), tm3 = new THREE.Vector3(), tm4 = new THREE.Vector3();
 export { BODY, GAP, KM0, RAMPS, X };

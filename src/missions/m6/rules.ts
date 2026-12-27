@@ -5,7 +5,7 @@ import type { Npc, Stop } from '../../actors/npc';
 import type { V3 } from '../../core/mesh';
 import { dynBox } from '../../world/physics';
 import { DOORS, DUCTS, HATCHES, type Room } from './build';
-import { BODY, BORDER, BORES, GAP, GROUND, KM0, LIST, LOOSE_CUT, NAVZ, NOSE, P, PART, RAMPS, STATIONS, STEP, SUPPER, TAIL, X, afterValve, clock, where } from './plan';
+import { BODY, BORDER, BORES, FAST, GAP, GROUND, KM0, LIST, LOOSE_CUT, NAVZ, NOSE, P, PART, PITCH, RAMPS, STATIONS, STEP, SUPPER, TAIL, X, afterValve, beside, clock, dist, where } from './plan';
 import type { People } from './people';
 import { World, onBridge } from './world';
 import { ending } from './ending';
@@ -20,19 +20,25 @@ export const LOCKED = ['s6wn', 's6ws', 's6en', 's6es', 's7wn', 's7ws', 'rear', '
 
 export function rules(g: Game, w: World, pp: People) {
   const v = g.vars as unknown as Vars, L = g.level, pl = g.player, hard = !g.skill.easy, dyn = (id: string, on: boolean) => { const q = L.dyn[id]; if (q) q.visible = on; };
-  v.facts ??= []; v.c ??= { a: false, b: false, hose: false, screw: false }; v.twin ??= 'hold'; v.chain ??= 'on';
+  v.facts = (v.facts ?? []).filter((f) => !f.startsWith('These are the engine')); /* it stands under the list now */ v.c ??= { a: false, b: false, hose: false, screw: false }; v.twin ??= 'hold'; v.chain ??= 'on';
   g.objective('case', 'Take the courier\'s case. Forty of our people are in it.'); g.objective('off', 'Leave the train with it before the border, 02:30.');
 
   // ---- the page: watch, the next tunnels, what has been learnt -------------------------------------------------
-  /** Hard and Expert read what was printed. Normal has somebody who corrects it. */
+  /** Everybody but Expert puts the list right when she runs late. Hard and Expert read the engine's times, as printed; on Normal it says from when to when it is beside the place where he stands. */
   const shift = () => (g.skill.expert ? 0 : w.late), sec = (n: number) => `${Math.round(n)} s`;
   const page = () => {
     const now = g.time, out: string[] = [], t = now - shift(), km = (d: number) => (KM0 + d / 1000).toFixed(1);
-    out.push(`Watch  ${clock(now)}`); if (!w.loose) { const l = LIST.map((q, i) => ({ q, i })).filter(({ q }) => q.at + q.dur > t - 8).slice(0, 5); for (const { q, i } of l) out.push(`${clock(q.at + shift())}   ${sec(q.dur)}   ${q.name}${g.skill.expert ? `  km ${km(BORES[i].d0)}` : ''}`); const r = RAMPS.find((q) => q.at + q.dur > t); if (r) out.push(`${clock(r.at + shift())}   ${sec(r.dur)}   on the ramp, walking pace`); const s = STATIONS.find((q) => q.at + q.dur > t); if (s) out.push(`${clock(s.at + shift())}   ${sec(s.dur)}   ${s.name} station, a man on the platform`); }
+    out.push(`Watch  ${clock(now)}`); if (!w.loose) {
+      const x = Math.max(0, pl.pos.x), line: [number, string][] = [], put = (at: number, dur: number, d0: number, what: string) => { if (hard) { line.push([at, `${clock(at + shift())}   ${sec(dur)}   ${what}`]); return; } const [a, e] = beside(d0, dist(at + dur), x); line.push([a, `${clock(a + shift())} to ${clock(e + shift())}   ${what}`]); }, gone = (at: number, dur: number) => at + dur < t - (hard ? 0 : (x + PITCH - NOSE) / FAST);
+      LIST.map((q, i) => ({ q, i })).filter(({ q }) => !gone(q.at, q.dur + 8)).slice(0, hard ? 5 : 4).forEach(({ q, i }) => put(q.at, q.dur, BORES[i].d0, `${q.name}${g.skill.expert ? `  km ${km(BORES[i].d0)}` : ''}`));
+      const r = RAMPS.find((q) => q.at + q.dur > t); if (r) line.push([r.at, hard ? `${clock(r.at + shift())}   ${sec(r.dur)}   ramp, walking pace` : `${clock(r.at + shift())} to ${clock(r.at + r.dur + shift())}   ramp, walking pace`]); // she slows down everywhere at once
+      const s = STATIONS.find((q) => !gone(q.at, q.dur)); if (s) put(s.at, s.dur, dist(s.at), `${s.name}, man on the platform`);
+      if (!hard) out.push('Tunnels, for the place where I stand:'); out.push(...line.sort((a, b) => a[0] - b[0]).map((q) => q[1])); if (hard) out.push('These are the engine\'s times. The last coach goes in 7 seconds later and comes out 7 seconds later.');
+    }
     out.push(...v.facts.slice(-4).reverse()); g.notebook.notes = out.reverse(); g.notebook.dirty = true;
   };
   g.notebook.addNote = (t: string) => { if (!v.facts.includes(t)) v.facts.push(t); page(); };
-  if (!v.facts.length) v.facts.push('Outside in a tunnel: only the bellows, lying low, or the pocket beside them. Never the roof, never the footboard. 30 cm.', 'These are the engine\'s times. The last coach goes in 7 seconds later.', 'Crouched and still, with this page open, the minutes go by.');
+  if (!v.facts.length) v.facts.push('Outside in a tunnel: only the bellows, lying low, or the pocket beside them. Never the roof, never the footboard. 30 cm.', 'Crouched and still, with this page open, the minutes go by.');
   let was = -1; g.every(0.1, () => { const s = Math.floor(g.time); if (s !== was && (g.input.held.has('notebook') || was < 0)) { was = s; page(); } }); page();
 
   let seenOne = false; w.onBoard = (km, now, book) => { const t = `${now}  km ${km}. By the book ${book}.`; if (!seenOne) { seenOne = true; g.note(t); } else g.notebook.addNote(t); v.facts = v.facts.filter((f) => f === t || !/By the book/.test(f)); page(); };
