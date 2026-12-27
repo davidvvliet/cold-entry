@@ -710,6 +710,64 @@
     }
    ]
   },
+  "air_hose": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "air_hose.0.glbz",
+     "bytes": 40043,
+     "node": "air_hose.0",
+     "lo": [
+      -0.49,
+      -0.4004,
+      -0.0445
+     ],
+     "hi": [
+      0.49,
+      0.031,
+      0.083
+     ],
+     "tris": [
+      5296,
+      2222,
+      758
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "parted": true
+     },
+     "file": "air_hose.1.glbz",
+     "bytes": 36502,
+     "node": "air_hose.1",
+     "lo": [
+      -0.49,
+      -0.6013,
+      -0.031
+     ],
+     "hi": [
+      0.49,
+      0.031,
+      0.0745
+     ],
+     "tris": [
+      5298,
+      2222,
+      922
+     ],
+     "mats": [
+      "plain",
+      "metal"
+     ]
+    }
+   ]
+  },
   "altar": {
    "on": "floor",
    "variants": [
@@ -1390,6 +1448,133 @@
       10034
      ],
      "mats": [
+      "plain"
+     ]
+    }
+   ]
+  },
+  "bell_board": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "bell_board.0.glbz",
+     "bytes": 32368,
+     "node": "bell_board.0",
+     "lo": [
+      -0.21,
+      -0.0798,
+      0
+     ],
+     "hi": [
+      0.21,
+      0.2,
+      0.0507
+     ],
+     "tris": [
+      3936,
+      1810,
+      610
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "plain",
+      "paint",
+      "glass",
+      "lacquer"
+     ]
+    },
+    {
+     "opts": {
+      "n": 2
+     },
+     "file": "bell_board.1.glbz",
+     "bytes": 32421,
+     "node": "bell_board.1",
+     "lo": [
+      -0.21,
+      -0.0798,
+      0
+     ],
+     "hi": [
+      0.21,
+      0.2,
+      0.0507
+     ],
+     "tris": [
+      3936,
+      1806,
+      610
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "plain",
+      "paint",
+      "glass",
+      "lacquer"
+     ]
+    },
+    {
+     "opts": {
+      "n": 5
+     },
+     "file": "bell_board.2.glbz",
+     "bytes": 32150,
+     "node": "bell_board.2",
+     "lo": [
+      -0.21,
+      -0.0798,
+      0
+     ],
+     "hi": [
+      0.21,
+      0.2,
+      0.0507
+     ],
+     "tris": [
+      3936,
+      1808,
+      610
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "plain",
+      "paint",
+      "glass",
+      "lacquer"
+     ]
+    }
+   ]
+  },
+  "bell_push": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "bell_push.0.glbz",
+     "bytes": 10825,
+     "node": "bell_push.0",
+     "lo": [
+      -0.0375,
+      -0.055,
+      0
+     ],
+     "hi": [
+      0.0375,
+      0.055,
+      0.018
+     ],
+     "tris": [
+      1341,
+      1053,
+      373
+     ],
+     "mats": [
+      "metal",
+      "lacquer",
       "plain"
      ]
     }
@@ -2076,6 +2261,37 @@
       "glass",
       "decal",
       "metal"
+     ]
+    }
+   ]
+  },
+  "brake_wheel": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "brake_wheel.0.glbz",
+     "bytes": 35019,
+     "node": "brake_wheel.0",
+     "lo": [
+      -0.1849,
+      0,
+      -0.1848
+     ],
+     "hi": [
+      0.1855,
+      1.033,
+      0.185
+     ],
+     "tris": [
+      5296,
+      2222,
+      796
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "desk_wood"
      ]
     }
    ]
@@ -4610,6 +4826,1427 @@
      "mats": [
       "ph_clipboard",
       "decal"
+     ]
+    }
+   ]
+  },
+  "clothes_niche": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "clothes_niche.0.glbz",
+     "bytes": 91890,
+     "node": "clothes_niche.0",
+     "lo": [
+      -0.35,
+      0,
+      -0.1217
+     ],
+     "hi": [
+      0.391,
+      2.2465,
+      0.6689
+     ],
+     "tris": [
+      11026,
+      4866,
+      1779
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "curtain_green",
+      "ph_wool",
+      "desk_wood",
+      "leather_black",
+      "plain",
+      "lacquer"
+     ]
+    }
+   ]
+  },
+  "coach_door_gear": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "lamp": false
+     },
+     "file": "coach_door_gear.0.glbz",
+     "bytes": 34993,
+     "node": "coach_door_gear.0",
+     "lo": [
+      -0.52,
+      -0.84,
+      0.0109
+     ],
+     "hi": [
+      0.37,
+      1.789,
+      0.41
+     ],
+     "tris": [
+      6120,
+      2564,
+      906
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "paint",
+      "tread_plate",
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "lamp": true
+     },
+     "file": "coach_door_gear.1.glbz",
+     "bytes": 39876,
+     "node": "coach_door_gear.1",
+     "lo": [
+      -0.52,
+      -0.84,
+      0.008
+     ],
+     "hi": [
+      0.645,
+      2.02,
+      0.41
+     ],
+     "tris": [
+      6776,
+      2839,
+      1017
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "paint",
+      "tread_plate",
+      "snow"
+     ]
+    }
+   ]
+  },
+  "coach_notice": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "n": 6
+     },
+     "file": "coach_notice.0.glbz",
+     "bytes": 11215,
+     "node": "coach_notice.0",
+     "lo": [
+      -0.133,
+      -0.068,
+      0
+     ],
+     "hi": [
+      0.133,
+      0.0717,
+      0.0121
+     ],
+     "tris": [
+      1376,
+      658,
+      244
+     ],
+     "mats": [
+      "paint",
+      "coach_notices",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 4
+     },
+     "file": "coach_notice.1.glbz",
+     "bytes": 11303,
+     "node": "coach_notice.1",
+     "lo": [
+      -0.133,
+      -0.068,
+      0
+     ],
+     "hi": [
+      0.133,
+      0.0717,
+      0.0121
+     ],
+     "tris": [
+      1376,
+      660,
+      237
+     ],
+     "mats": [
+      "paint",
+      "coach_notices",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3
+     },
+     "file": "coach_notice.2.glbz",
+     "bytes": 11342,
+     "node": "coach_notice.2",
+     "lo": [
+      -0.133,
+      -0.068,
+      0
+     ],
+     "hi": [
+      0.133,
+      0.0717,
+      0.0121
+     ],
+     "tris": [
+      1376,
+      660,
+      211
+     ],
+     "mats": [
+      "paint",
+      "coach_notices",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 5,
+      "w": 0.2
+     },
+     "file": "coach_notice.3.glbz",
+     "bytes": 11153,
+     "node": "coach_notice.3",
+     "lo": [
+      -0.103,
+      -0.053,
+      0
+     ],
+     "hi": [
+      0.103,
+      0.0567,
+      0.0121
+     ],
+     "tris": [
+      1387,
+      684,
+      258
+     ],
+     "mats": [
+      "paint",
+      "coach_notices",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 0,
+      "w": 0.3
+     },
+     "file": "coach_notice.4.glbz",
+     "bytes": 10603,
+     "node": "coach_notice.4",
+     "lo": [
+      -0.153,
+      -0.078,
+      0
+     ],
+     "hi": [
+      0.153,
+      0.0817,
+      0.0121
+     ],
+     "tris": [
+      1488,
+      658,
+      207
+     ],
+     "mats": [
+      "paint",
+      "coach_notices",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 7,
+      "w": 0.22
+     },
+     "file": "coach_notice.5.glbz",
+     "bytes": 11311,
+     "node": "coach_notice.5",
+     "lo": [
+      -0.113,
+      -0.058,
+      0
+     ],
+     "hi": [
+      0.113,
+      0.0617,
+      0.0121
+     ],
+     "tris": [
+      1500,
+      680,
+      236
+     ],
+     "mats": [
+      "paint",
+      "coach_notices",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    }
+   ]
+  },
+  "coach_plate": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "n": 6
+     },
+     "file": "coach_plate.0.glbz",
+     "bytes": 10691,
+     "node": "coach_plate.0",
+     "lo": [
+      -0.213,
+      -0.108,
+      0
+     ],
+     "hi": [
+      0.213,
+      0.1117,
+      0.0121
+     ],
+     "tris": [
+      1490,
+      606,
+      227
+     ],
+     "mats": [
+      "paint",
+      "coach_plates",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 5
+     },
+     "file": "coach_plate.1.glbz",
+     "bytes": 10769,
+     "node": "coach_plate.1",
+     "lo": [
+      -0.213,
+      -0.108,
+      0
+     ],
+     "hi": [
+      0.213,
+      0.1117,
+      0.0121
+     ],
+     "tris": [
+      1490,
+      608,
+      206
+     ],
+     "mats": [
+      "paint",
+      "coach_plates",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 4
+     },
+     "file": "coach_plate.2.glbz",
+     "bytes": 11171,
+     "node": "coach_plate.2",
+     "lo": [
+      -0.213,
+      -0.108,
+      0
+     ],
+     "hi": [
+      0.213,
+      0.1117,
+      0.0121
+     ],
+     "tris": [
+      1490,
+      606,
+      224
+     ],
+     "mats": [
+      "paint",
+      "coach_plates",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3
+     },
+     "file": "coach_plate.3.glbz",
+     "bytes": 10947,
+     "node": "coach_plate.3",
+     "lo": [
+      -0.213,
+      -0.108,
+      0
+     ],
+     "hi": [
+      0.213,
+      0.1117,
+      0.0121
+     ],
+     "tris": [
+      1490,
+      606,
+      224
+     ],
+     "mats": [
+      "paint",
+      "coach_plates",
+      "plain",
+      "metal",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "n": 2
+     },
+     "file": "coach_plate.4.glbz",
+     "bytes": 10039,
+     "node": "coach_plate.4",
+     "lo": [
+      -0.213,
+      -0.108,
+      0
+     ],
+     "hi": [
+      0.213,
+      0.108,
+      0.0121
+     ],
+     "tris": [
+      1360,
+      604,
+      200
+     ],
+     "mats": [
+      "paint",
+      "coach_plates",
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 7
+     },
+     "file": "coach_plate.5.glbz",
+     "bytes": 10042,
+     "node": "coach_plate.5",
+     "lo": [
+      -0.213,
+      -0.108,
+      0
+     ],
+     "hi": [
+      0.213,
+      0.108,
+      0.0121
+     ],
+     "tris": [
+      1360,
+      604,
+      200
+     ],
+     "mats": [
+      "paint",
+      "coach_plates",
+      "plain",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 0
+     },
+     "file": "coach_plate.6.glbz",
+     "bytes": 10354,
+     "node": "coach_plate.6",
+     "lo": [
+      -0.213,
+      -0.108,
+      0
+     ],
+     "hi": [
+      0.213,
+      0.108,
+      0.0121
+     ],
+     "tris": [
+      1360,
+      604,
+      200
+     ],
+     "mats": [
+      "paint",
+      "coach_plates",
+      "plain",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "coach_poster": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "n": 0
+     },
+     "file": "coach_poster.0.glbz",
+     "bytes": 6599,
+     "node": "coach_poster.0",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      281,
+      105
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 1
+     },
+     "file": "coach_poster.1.glbz",
+     "bytes": 6703,
+     "node": "coach_poster.1",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      280,
+      108
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 2
+     },
+     "file": "coach_poster.2.glbz",
+     "bytes": 6685,
+     "node": "coach_poster.2",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      280,
+      104
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3
+     },
+     "file": "coach_poster.3.glbz",
+     "bytes": 6843,
+     "node": "coach_poster.3",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      280,
+      106
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 4
+     },
+     "file": "coach_poster.4.glbz",
+     "bytes": 6813,
+     "node": "coach_poster.4",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      281,
+      106
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 5
+     },
+     "file": "coach_poster.5.glbz",
+     "bytes": 6691,
+     "node": "coach_poster.5",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      280,
+      106
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 6
+     },
+     "file": "coach_poster.6.glbz",
+     "bytes": 6605,
+     "node": "coach_poster.6",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      280,
+      105
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 7
+     },
+     "file": "coach_poster.7.glbz",
+     "bytes": 6632,
+     "node": "coach_poster.7",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      280,
+      105
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 0,
+      "mat": "galvanised#spec0.4"
+     },
+     "file": "coach_poster.8.glbz",
+     "bytes": 7095,
+     "node": "coach_poster.8",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      300,
+      127
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "galvanised",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 1,
+      "mat": "galvanised#spec0.4"
+     },
+     "file": "coach_poster.9.glbz",
+     "bytes": 7138,
+     "node": "coach_poster.9",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      299,
+      125
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "galvanised",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 2,
+      "mat": "galvanised#spec0.4"
+     },
+     "file": "coach_poster.10.glbz",
+     "bytes": 7098,
+     "node": "coach_poster.10",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      299,
+      126
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "galvanised",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 3,
+      "mat": "galvanised#spec0.4"
+     },
+     "file": "coach_poster.11.glbz",
+     "bytes": 7037,
+     "node": "coach_poster.11",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      300,
+      126
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "galvanised",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 4,
+      "mat": "galvanised#spec0.4"
+     },
+     "file": "coach_poster.12.glbz",
+     "bytes": 7138,
+     "node": "coach_poster.12",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      300,
+      128
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "galvanised",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 5,
+      "mat": "galvanised#spec0.4"
+     },
+     "file": "coach_poster.13.glbz",
+     "bytes": 7135,
+     "node": "coach_poster.13",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      298,
+      127
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "galvanised",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 6,
+      "mat": "galvanised#spec0.4"
+     },
+     "file": "coach_poster.14.glbz",
+     "bytes": 7061,
+     "node": "coach_poster.14",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      299,
+      127
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "galvanised",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "n": 7,
+      "mat": "galvanised#spec0.4"
+     },
+     "file": "coach_poster.15.glbz",
+     "bytes": 7078,
+     "node": "coach_poster.15",
+     "lo": [
+      -0.165,
+      -0.315,
+      0
+     ],
+     "hi": [
+      0.165,
+      0.315,
+      0.0192
+     ],
+     "tris": [
+      656,
+      299,
+      125
+     ],
+     "mats": [
+      "plain",
+      "coach_posters",
+      "glass",
+      "galvanised",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "coach_roof_gear": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "kind": "van",
+      "len": 15.4
+     },
+     "file": "coach_roof_gear.0.glbz",
+     "bytes": 137821,
+     "node": "coach_roof_gear.0",
+     "lo": [
+      0.03,
+      -0.392,
+      -1.627
+     ],
+     "hi": [
+      15.37,
+      3.7117,
+      1.627
+     ],
+     "tris": [
+      15070,
+      6451,
+      2513
+     ],
+     "mats": [
+      "coach_roof",
+      "galvanised",
+      "metal",
+      "paint",
+      "glass"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "mail",
+      "len": 15.4
+     },
+     "file": "coach_roof_gear.1.glbz",
+     "bytes": 137521,
+     "node": "coach_roof_gear.1",
+     "lo": [
+      0.03,
+      -0.392,
+      -1.627
+     ],
+     "hi": [
+      15.37,
+      3.3416,
+      1.627
+     ],
+     "tris": [
+      15269,
+      6632,
+      2849
+     ],
+     "mats": [
+      "coach_roof",
+      "galvanised",
+      "metal",
+      "paint",
+      "glass"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "sleeper",
+      "len": 15.4
+     },
+     "file": "coach_roof_gear.2.glbz",
+     "bytes": 136535,
+     "node": "coach_roof_gear.2",
+     "lo": [
+      0.03,
+      -0.392,
+      -1.627
+     ],
+     "hi": [
+      15.37,
+      3.3487,
+      1.627
+     ],
+     "tris": [
+      15249,
+      6711,
+      2685
+     ],
+     "mats": [
+      "coach_roof",
+      "galvanised",
+      "metal",
+      "paint",
+      "glass"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "diner",
+      "len": 15.4
+     },
+     "file": "coach_roof_gear.3.glbz",
+     "bytes": 148347,
+     "node": "coach_roof_gear.3",
+     "lo": [
+      0.03,
+      -0.392,
+      -1.627
+     ],
+     "hi": [
+      15.37,
+      3.7717,
+      1.627
+     ],
+     "tris": [
+      15532,
+      7311,
+      2951
+     ],
+     "mats": [
+      "coach_roof",
+      "galvanised",
+      "metal",
+      "paint",
+      "glass",
+      "plain",
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "dining",
+      "len": 15.4
+     },
+     "file": "coach_roof_gear.4.glbz",
+     "bytes": 138325,
+     "node": "coach_roof_gear.4",
+     "lo": [
+      0.03,
+      -0.392,
+      -1.627
+     ],
+     "hi": [
+      15.37,
+      3.3416,
+      1.627
+     ],
+     "tris": [
+      15268,
+      6525,
+      2842
+     ],
+     "mats": [
+      "coach_roof",
+      "galvanised",
+      "metal",
+      "paint",
+      "glass"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "sleeper",
+      "len": 15.4,
+      "hole": [
+       8.55,
+       9.65,
+       0.5
+      ]
+     },
+     "file": "coach_roof_gear.5.glbz",
+     "bytes": 137529,
+     "node": "coach_roof_gear.5",
+     "lo": [
+      0.03,
+      -0.392,
+      -1.627
+     ],
+     "hi": [
+      15.37,
+      3.3487,
+      1.627
+     ],
+     "tris": [
+      14995,
+      6600,
+      2747
+     ],
+     "mats": [
+      "coach_roof",
+      "galvanised",
+      "metal",
+      "paint",
+      "glass"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "saloon",
+      "len": 13.3
+     },
+     "file": "coach_roof_gear.6.glbz",
+     "bytes": 139861,
+     "node": "coach_roof_gear.6",
+     "lo": [
+      0.03,
+      -0.392,
+      -1.627
+     ],
+     "hi": [
+      13.27,
+      3.6917,
+      1.627
+     ],
+     "tris": [
+      15217,
+      6501,
+      2848
+     ],
+     "mats": [
+      "coach_roof",
+      "galvanised",
+      "metal",
+      "paint",
+      "glass"
+     ]
+    }
+   ]
+  },
+  "coach_underframe": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "kind": "van",
+      "first": true,
+      "last": false
+     },
+     "file": "coach_underframe.0.glbz",
+     "bytes": 266310,
+     "node": "coach_underframe.0",
+     "lo": [
+      -0.885,
+      -1.016,
+      -1.3825
+     ],
+     "hi": [
+      15.965,
+      -0.162,
+      1.3825
+     ],
+     "tris": [
+      29068,
+      12190,
+      4454
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "pipe_lagged",
+      "galvanised",
+      "castle_wood_c",
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "van",
+      "first": false,
+      "last": false
+     },
+     "file": "coach_underframe.1.glbz",
+     "bytes": 267598,
+     "node": "coach_underframe.1",
+     "lo": [
+      -0.565,
+      -1.016,
+      -1.3825
+     ],
+     "hi": [
+      15.965,
+      -0.162,
+      1.3825
+     ],
+     "tris": [
+      28942,
+      12158,
+      4434
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "pipe_lagged",
+      "galvanised",
+      "castle_wood_c",
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "sleeper",
+      "first": false,
+      "last": false
+     },
+     "file": "coach_underframe.2.glbz",
+     "bytes": 283220,
+     "node": "coach_underframe.2",
+     "lo": [
+      -0.565,
+      -1.016,
+      -1.3825
+     ],
+     "hi": [
+      15.965,
+      -0.162,
+      1.3825
+     ],
+     "tris": [
+      28454,
+      12062,
+      4500
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "pipe_lagged",
+      "galvanised",
+      "plain",
+      "snow",
+      "glass"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "diner",
+      "first": false,
+      "last": false
+     },
+     "file": "coach_underframe.3.glbz",
+     "bytes": 291094,
+     "node": "coach_underframe.3",
+     "lo": [
+      -0.565,
+      -1.016,
+      -1.3825
+     ],
+     "hi": [
+      15.965,
+      -0.162,
+      1.3825
+     ],
+     "tris": [
+      29317,
+      12478,
+      4536
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "pipe_lagged",
+      "galvanised",
+      "plain",
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "dining",
+      "first": false,
+      "last": false
+     },
+     "file": "coach_underframe.4.glbz",
+     "bytes": 278607,
+     "node": "coach_underframe.4",
+     "lo": [
+      -0.565,
+      -1.016,
+      -1.3825
+     ],
+     "hi": [
+      15.965,
+      -0.162,
+      1.3825
+     ],
+     "tris": [
+      28176,
+      11824,
+      4311
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "pipe_lagged",
+      "galvanised",
+      "plain",
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "kind": "saloon",
+      "first": false,
+      "last": true
+     },
+     "file": "coach_underframe.5.glbz",
+     "bytes": 282467,
+     "node": "coach_underframe.5",
+     "lo": [
+      -0.565,
+      -1.016,
+      -1.3825
+     ],
+     "hi": [
+      15.576,
+      -0.162,
+      1.3825
+     ],
+     "tris": [
+      29322,
+      12411,
+      4249
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "pipe_lagged",
+      "galvanised",
+      "plain",
+      "snow",
+      "glass",
+      "glow"
      ]
     }
    ]
@@ -8331,6 +9968,59 @@
     }
    ]
   },
+  "door_light": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "mat": "candle_wax"
+     },
+     "file": "door_light.0.glbz",
+     "bytes": 995,
+     "node": "door_light.0",
+     "lo": [
+      -0.35,
+      0.001,
+      0
+     ],
+     "hi": [
+      0.35,
+      0.007,
+      0.003
+     ],
+     "tris": [
+      12
+     ],
+     "mats": [
+      "glow"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "plastic_white"
+     },
+     "file": "door_light.1.glbz",
+     "bytes": 1037,
+     "node": "door_light.1",
+     "lo": [
+      -0.35,
+      0.001,
+      0
+     ],
+     "hi": [
+      0.35,
+      0.007,
+      0.003
+     ],
+     "tris": [
+      12
+     ],
+     "mats": [
+      "glow"
+     ]
+    }
+   ]
+  },
   "drinks_trolley": {
    "on": "floor",
    "variants": [
@@ -8714,6 +10404,38 @@
       "metal",
       "plain",
       "glow"
+     ]
+    }
+   ]
+  },
+  "emergency_brake": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "emergency_brake.0.glbz",
+     "bytes": 19427,
+     "node": "emergency_brake.0",
+     "lo": [
+      -0.107,
+      -0.072,
+      0
+     ],
+     "hi": [
+      0.107,
+      0.072,
+      0.0996
+     ],
+     "tris": [
+      2426,
+      1154,
+      432
+     ],
+     "mats": [
+      "lacquer",
+      "paint",
+      "plain",
+      "metal"
      ]
     }
    ]
@@ -15269,6 +16991,70 @@
       "bark",
       "ph_deal",
       "ph_logend"
+     ]
+    }
+   ]
+  },
+  "lookout_dome": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "lookout_dome.0.glbz",
+     "bytes": 40948,
+     "node": "lookout_dome.0",
+     "lo": [
+      -0.55,
+      -0.03,
+      -0.37
+     ],
+     "hi": [
+      0.55,
+      0.5552,
+      0.37
+     ],
+     "tris": [
+      5420,
+      2388,
+      1176
+     ],
+     "mats": [
+      "paint",
+      "glass",
+      "plain",
+      "snow",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "lookout_step": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "lookout_step.0.glbz",
+     "bytes": 27383,
+     "node": "lookout_step.0",
+     "lo": [
+      -0.3,
+      0,
+      -0.24
+     ],
+     "hi": [
+      0.36,
+      2.0594,
+      0.24
+     ],
+     "tris": [
+      5460,
+      2290,
+      774
+     ],
+     "mats": [
+      "paint",
+      "tread_plate",
+      "leather_brown"
      ]
     }
    ]
@@ -24053,6 +25839,98 @@
     }
    ]
   },
+  "mail_frame": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "w": 1.5
+     },
+     "file": "mail_frame.0.glbz",
+     "bytes": 94263,
+     "node": "mail_frame.0",
+     "lo": [
+      -0.765,
+      0,
+      0
+     ],
+     "hi": [
+      0.765,
+      2.131,
+      0.5
+     ],
+     "tris": [
+      15504,
+      9698,
+      3295
+     ],
+     "mats": [
+      "plain",
+      "desk_wood",
+      "metal",
+      "ph_print_train"
+     ]
+    },
+    {
+     "opts": {
+      "w": 1.9
+     },
+     "file": "mail_frame.1.glbz",
+     "bytes": 143183,
+     "node": "mail_frame.1",
+     "lo": [
+      -0.965,
+      0,
+      0
+     ],
+     "hi": [
+      0.965,
+      2.131,
+      0.5
+     ],
+     "tris": [
+      17020,
+      11486,
+      3953
+     ],
+     "mats": [
+      "plain",
+      "desk_wood",
+      "metal",
+      "ph_print_train"
+     ]
+    },
+    {
+     "opts": {
+      "w": 2.3
+     },
+     "file": "mail_frame.2.glbz",
+     "bytes": 170568,
+     "node": "mail_frame.2",
+     "lo": [
+      -1.165,
+      0,
+      0
+     ],
+     "hi": [
+      1.165,
+      2.131,
+      0.5
+     ],
+     "tris": [
+      19272,
+      13914,
+      4888
+     ],
+     "mats": [
+      "plain",
+      "desk_wood",
+      "metal",
+      "ph_print_train"
+     ]
+    }
+   ]
+  },
   "mail_sacks": {
    "on": "floor",
    "variants": [
@@ -29150,6 +31028,38 @@
     }
    ]
   },
+  "pantograph": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "pantograph.0.glbz",
+     "bytes": 101364,
+     "node": "pantograph.0",
+     "lo": [
+      -1.1507,
+      0,
+      -0.8817
+     ],
+     "hi": [
+      1.1507,
+      2.2539,
+      0.8817
+     ],
+     "tris": [
+      14348,
+      6776,
+      2288
+     ],
+     "mats": [
+      "lacquer",
+      "metal",
+      "paint",
+      "plain"
+     ]
+    }
+   ]
+  },
   "paper_pile": {
    "on": "floor",
    "variants": [
@@ -31204,6 +33114,78 @@
     }
    ]
   },
+  "rail_bogie": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "rail_bogie.0.glbz",
+     "bytes": 244310,
+     "node": "rail_bogie.0",
+     "lo": [
+      -1.8317,
+      -0.0285,
+      -1.103
+     ],
+     "hi": [
+      1.8317,
+      0.97,
+      1.103
+     ],
+     "tris": [
+      29197,
+      12633,
+      5029
+     ],
+     "mats": [
+      "metal",
+      "rust_metal",
+      "paint"
+     ]
+    }
+   ]
+  },
+  "rail_engine": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "rail_engine.0.glbz",
+     "bytes": 486682,
+     "node": "rail_engine.0",
+     "lo": [
+      -7.6473,
+      -1.1929,
+      -1.5549
+     ],
+     "hi": [
+      7.6473,
+      3.4795,
+      1.5549
+     ],
+     "tris": [
+      49320,
+      21066,
+      9377
+     ],
+     "mats": [
+      "coach_skin_green",
+      "coach_roof",
+      "castle_wood_c",
+      "galvanised",
+      "lacquer",
+      "metal",
+      "plain",
+      "paint",
+      "glass",
+      "snow",
+      "glow",
+      "tread_plate",
+      "coach_plates"
+     ]
+    }
+   ]
+  },
   "rain_cape": {
    "on": "ceiling",
    "variants": [
@@ -31629,6 +33611,38 @@
     }
    ]
   },
+  "roof_ventilator": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "roof_ventilator.0.glbz",
+     "bytes": 30387,
+     "node": "roof_ventilator.0",
+     "lo": [
+      -0.25,
+      -0.04,
+      -0.083
+     ],
+     "hi": [
+      0.25,
+      0.2552,
+      0.083
+     ],
+     "tris": [
+      4683,
+      2055,
+      891
+     ],
+     "mats": [
+      "galvanised",
+      "paint",
+      "metal",
+      "snow"
+     ]
+    }
+   ]
+  },
   "rubble": {
    "on": "floor",
    "variants": [
@@ -31815,6 +33829,118 @@
       "metal",
       "plain",
       "glow"
+     ]
+    }
+   ]
+  },
+  "screw_coupling": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "screw_coupling.0.glbz",
+     "bytes": 38055,
+     "node": "screw_coupling.0",
+     "lo": [
+      -0.665,
+      -0.3205,
+      -0.0756
+     ],
+     "hi": [
+      0.665,
+      0.114,
+      0.0756
+     ],
+     "tris": [
+      6190,
+      2706,
+      1102
+     ],
+     "mats": [
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "slack": 1
+     },
+     "file": "screw_coupling.1.glbz",
+     "bytes": 37223,
+     "node": "screw_coupling.1",
+     "lo": [
+      -0.665,
+      -0.4105,
+      -0.0756
+     ],
+     "hi": [
+      0.665,
+      0.114,
+      0.0756
+     ],
+     "tris": [
+      6182,
+      2736,
+      1020
+     ],
+     "mats": [
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "off": true
+     },
+     "file": "screw_coupling.2.glbz",
+     "bytes": 38486,
+     "node": "screw_coupling.2",
+     "lo": [
+      -0.665,
+      -0.601,
+      -0.0756
+     ],
+     "hi": [
+      0.665,
+      0.114,
+      0.0756
+     ],
+     "tris": [
+      6162,
+      2721,
+      1008
+     ],
+     "mats": [
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "slack": 1,
+      "off": true
+     },
+     "file": "screw_coupling.3.glbz",
+     "bytes": 38957,
+     "node": "screw_coupling.3",
+     "lo": [
+      -0.665,
+      -0.601,
+      -0.0756
+     ],
+     "hi": [
+      0.665,
+      0.114,
+      0.0756
+     ],
+     "tris": [
+      6108,
+      2719,
+      1062
+     ],
+     "mats": [
+      "metal",
+      "paint"
      ]
     }
    ]
@@ -32451,6 +34577,38 @@
       "plain",
       "metal",
       "paint"
+     ]
+    }
+   ]
+  },
+  "station_clock": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "station_clock.0.glbz",
+     "bytes": 21362,
+     "node": "station_clock.0",
+     "lo": [
+      -0.17,
+      -0.17,
+      0
+     ],
+     "hi": [
+      0.17,
+      0.17,
+      0.0655
+     ],
+     "tris": [
+      2566,
+      1271,
+      509
+     ],
+     "mats": [
+      "paint",
+      "lacquer",
+      "plain",
+      "glass"
      ]
     }
    ]
@@ -34198,6 +36356,956 @@
      "mats": [
       "plain",
       "marks"
+     ]
+    }
+   ]
+  },
+  "train_ashtray": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "train_ashtray.0.glbz",
+     "bytes": 12170,
+     "node": "train_ashtray.0",
+     "lo": [
+      -0.0764,
+      0,
+      -0.0764
+     ],
+     "hi": [
+      0.0764,
+      0.0353,
+      0.0764
+     ],
+     "tris": [
+      1473,
+      1079,
+      438
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "stand": true
+     },
+     "file": "train_ashtray.1.glbz",
+     "bytes": 24828,
+     "node": "train_ashtray.1",
+     "lo": [
+      -0.12,
+      0,
+      -0.12
+     ],
+     "hi": [
+      0.12,
+      0.6353,
+      0.12
+     ],
+     "tris": [
+      3937,
+      1650,
+      585
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "train_bench": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "w": 1.1
+     },
+     "file": "train_bench.0.glbz",
+     "bytes": 33416,
+     "node": "train_bench.0",
+     "lo": [
+      -0.55,
+      -0.0024,
+      -0.219
+     ],
+     "hi": [
+      0.55,
+      0.4522,
+      0.219
+     ],
+     "tris": [
+      5298,
+      2225,
+      935
+     ],
+     "mats": [
+      "castle_wood_c",
+      "paint",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "train_berth": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "plush": "leather_brown",
+      "blanket": "wool_olive",
+      "wood": "desk_wood#spec0.2",
+      "made": true,
+      "upper": true
+     },
+     "file": "train_berth.0.glbz",
+     "bytes": 98258,
+     "node": "train_berth.0",
+     "lo": [
+      -0.4128,
+      0,
+      -0.92
+     ],
+     "hi": [
+      0.4222,
+      2.045,
+      0.92
+     ],
+     "tris": [
+      13081,
+      5781,
+      2053
+     ],
+     "mats": [
+      "desk_wood",
+      "metal",
+      "bed_linen",
+      "ph_wool",
+      "ph_canvas"
+     ]
+    },
+    {
+     "opts": {
+      "plush": "leather_brown",
+      "blanket": "wool_olive",
+      "wood": "desk_wood#spec0.2",
+      "made": false,
+      "upper": true
+     },
+     "file": "train_berth.1.glbz",
+     "bytes": 101754,
+     "node": "train_berth.1",
+     "lo": [
+      -0.4128,
+      0,
+      -0.9277
+     ],
+     "hi": [
+      0.4222,
+      2.045,
+      0.92
+     ],
+     "tris": [
+      13108,
+      5720,
+      2045
+     ],
+     "mats": [
+      "desk_wood",
+      "metal",
+      "bed_linen",
+      "ph_wool",
+      "ph_canvas"
+     ]
+    },
+    {
+     "opts": {
+      "plush": "leather_brown",
+      "blanket": "wool_olive",
+      "wood": "desk_wood#spec0.2",
+      "made": false
+     },
+     "file": "train_berth.2.glbz",
+     "bytes": 63848,
+     "node": "train_berth.2",
+     "lo": [
+      -0.409,
+      0,
+      -0.9277
+     ],
+     "hi": [
+      0.4121,
+      0.7066,
+      0.92
+     ],
+     "tris": [
+      8002,
+      3607,
+      1418
+     ],
+     "mats": [
+      "desk_wood",
+      "metal",
+      "bed_linen",
+      "ph_wool"
+     ]
+    },
+    {
+     "opts": {
+      "plush": "leather_brown",
+      "blanket": "wool_olive",
+      "wood": "desk_wood#spec0.2",
+      "seat": true
+     },
+     "file": "train_berth.3.glbz",
+     "bytes": 60656,
+     "node": "train_berth.3",
+     "lo": [
+      -0.4192,
+      0,
+      -0.9281
+     ],
+     "hi": [
+      0.3868,
+      1.2003,
+      0.9281
+     ],
+     "tris": [
+      8068,
+      3444,
+      1426
+     ],
+     "mats": [
+      "desk_wood",
+      "plain",
+      "metal",
+      "leather_brown",
+      "bed_linen"
+     ]
+    },
+    {
+     "opts": {
+      "plush": "plush_blue",
+      "blanket": "plush_blue",
+      "made": true
+     },
+     "file": "train_berth.4.glbz",
+     "bytes": 59553,
+     "node": "train_berth.4",
+     "lo": [
+      -0.4128,
+      0,
+      -0.92
+     ],
+     "hi": [
+      0.4128,
+      0.7191,
+      0.92
+     ],
+     "tris": [
+      8059,
+      3460,
+      1185
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "bed_linen",
+      "ph_wool"
+     ]
+    },
+    {
+     "opts": {
+      "plush": "plush_blue",
+      "blanket": "plush_blue",
+      "made": false
+     },
+     "file": "train_berth.5.glbz",
+     "bytes": 64060,
+     "node": "train_berth.5",
+     "lo": [
+      -0.409,
+      0,
+      -0.9277
+     ],
+     "hi": [
+      0.4121,
+      0.7066,
+      0.92
+     ],
+     "tris": [
+      8000,
+      3593,
+      1411
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "bed_linen",
+      "ph_wool"
+     ]
+    },
+    {
+     "opts": {
+      "plush": "velvet_red",
+      "blanket": "velvet_red",
+      "made": false
+     },
+     "file": "train_berth.6.glbz",
+     "bytes": 62576,
+     "node": "train_berth.6",
+     "lo": [
+      -0.409,
+      0,
+      -0.9277
+     ],
+     "hi": [
+      0.4121,
+      0.7066,
+      0.92
+     ],
+     "tris": [
+      8001,
+      3592,
+      1297
+     ],
+     "mats": [
+      "desk_wood_b",
+      "metal",
+      "bed_linen",
+      "ph_wool"
+     ]
+    }
+   ]
+  },
+  "train_counter": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "w": 1
+     },
+     "file": "train_counter.0.glbz",
+     "bytes": 42087,
+     "node": "train_counter.0",
+     "lo": [
+      -0.52,
+      0,
+      -0.01
+     ],
+     "hi": [
+      0.52,
+      0.9976,
+      0.51
+     ],
+     "tris": [
+      5980,
+      2606,
+      1388
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "lacquer"
+     ]
+    },
+    {
+     "opts": {
+      "w": 2.2,
+      "bar": true
+     },
+     "file": "train_counter.1.glbz",
+     "bytes": 123762,
+     "node": "train_counter.1",
+     "lo": [
+      -1.12,
+      0,
+      -0.01
+     ],
+     "hi": [
+      1.12,
+      1.2368,
+      0.5415
+     ],
+     "tris": [
+      17644,
+      7838,
+      2859
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "desk_wood",
+      "marble_wall",
+      "metal",
+      "glass",
+      "decal"
+     ]
+    },
+    {
+     "opts": {
+      "w": 1.8
+     },
+     "file": "train_counter.2.glbz",
+     "bytes": 48283,
+     "node": "train_counter.2",
+     "lo": [
+      -0.92,
+      0,
+      -0.01
+     ],
+     "hi": [
+      0.92,
+      0.9976,
+      0.51
+     ],
+     "tris": [
+      6796,
+      2902,
+      1254
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "lacquer"
+     ]
+    },
+    {
+     "opts": {
+      "w": 0.9
+     },
+     "file": "train_counter.3.glbz",
+     "bytes": 41730,
+     "node": "train_counter.3",
+     "lo": [
+      -0.47,
+      0,
+      -0.01
+     ],
+     "hi": [
+      0.47,
+      0.9976,
+      0.51
+     ],
+     "tris": [
+      6054,
+      2586,
+      1146
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "lacquer"
+     ]
+    }
+   ]
+  },
+  "train_curtain_rod": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "w": 1.2
+     },
+     "file": "train_curtain_rod.0.glbz",
+     "bytes": 15959,
+     "node": "train_curtain_rod.0",
+     "lo": [
+      -0.626,
+      -0.0217,
+      0
+     ],
+     "hi": [
+      0.626,
+      0.0217,
+      0.0612
+     ],
+     "tris": [
+      3232,
+      1356,
+      534
+     ],
+     "mats": [
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "w": 1.5
+     },
+     "file": "train_curtain_rod.1.glbz",
+     "bytes": 15726,
+     "node": "train_curtain_rod.1",
+     "lo": [
+      -0.776,
+      -0.0217,
+      0
+     ],
+     "hi": [
+      0.776,
+      0.0217,
+      0.0612
+     ],
+     "tris": [
+      3232,
+      1356,
+      460
+     ],
+     "mats": [
+      "metal"
+     ]
+    }
+   ]
+  },
+  "train_diner": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "seats": 4
+     },
+     "file": "train_diner.0.glbz",
+     "bytes": 160367,
+     "node": "train_diner.0",
+     "lo": [
+      -0.962,
+      0,
+      -0.012
+     ],
+     "hi": [
+      0.962,
+      1.18,
+      1.0491
+     ],
+     "tris": [
+      21202,
+      9634,
+      3613
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "metal",
+      "ph_velvet",
+      "desk_wood",
+      "banquet_cloth",
+      "glow",
+      "glass",
+      "ph_print_train",
+      "decal"
+     ]
+    },
+    {
+     "opts": {
+      "seats": 2
+     },
+     "file": "train_diner.1.glbz",
+     "bytes": 117324,
+     "node": "train_diner.1",
+     "lo": [
+      -0.962,
+      0,
+      -0.012
+     ],
+     "hi": [
+      0.962,
+      1.18,
+      0.6286
+     ],
+     "tris": [
+      15446,
+      6923,
+      2468
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "metal",
+      "ph_velvet",
+      "desk_wood",
+      "banquet_cloth",
+      "glow",
+      "glass",
+      "ph_print_train"
+     ]
+    },
+    {
+     "opts": {
+      "seats": 2,
+      "set": false
+     },
+     "file": "train_diner.2.glbz",
+     "bytes": 77233,
+     "node": "train_diner.2",
+     "lo": [
+      -0.962,
+      0,
+      -0.012
+     ],
+     "hi": [
+      0.962,
+      1.18,
+      0.6241
+     ],
+     "tris": [
+      9406,
+      4386,
+      1706
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "metal",
+      "ph_velvet",
+      "desk_wood",
+      "banquet_cloth",
+      "glow"
+     ]
+    }
+   ]
+  },
+  "train_flap_table": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "train_flap_table.0.glbz",
+     "bytes": 18048,
+     "node": "train_flap_table.0",
+     "lo": [
+      -0.311,
+      0.377,
+      0
+     ],
+     "hi": [
+      0.311,
+      0.745,
+      0.468
+     ],
+     "tris": [
+      2108,
+      882,
+      316
+     ],
+     "mats": [
+      "castle_wood_c",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "dressed": true
+     },
+     "file": "train_flap_table.1.glbz",
+     "bytes": 30691,
+     "node": "train_flap_table.1",
+     "lo": [
+      -0.311,
+      0.377,
+      0
+     ],
+     "hi": [
+      0.311,
+      0.98,
+      0.468
+     ],
+     "tris": [
+      4006,
+      1881,
+      671
+     ],
+     "mats": [
+      "castle_wood_c",
+      "metal",
+      "plain",
+      "glass",
+      "decal"
+     ]
+    }
+   ]
+  },
+  "train_fold_seat": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "train_fold_seat.0.glbz",
+     "bytes": 27010,
+     "node": "train_fold_seat.0",
+     "lo": [
+      -0.19,
+      0.088,
+      0
+     ],
+     "hi": [
+      0.19,
+      1.02,
+      0.3654
+     ],
+     "tris": [
+      3368,
+      1412,
+      476
+     ],
+     "mats": [
+      "desk_wood_b",
+      "leather_brown",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
+  "train_heater": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {
+      "w": 0.9
+     },
+     "file": "train_heater.0.glbz",
+     "bytes": 47492,
+     "node": "train_heater.0",
+     "lo": [
+      -0.46,
+      0.05,
+      0.002
+     ],
+     "hi": [
+      0.46,
+      0.268,
+      0.0779
+     ],
+     "tris": [
+      6664,
+      3236,
+      1171
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain",
+      "lacquer"
+     ]
+    },
+    {
+     "opts": {
+      "w": 0.9,
+      "mat": "galvanised#spec0.4"
+     },
+     "file": "train_heater.1.glbz",
+     "bytes": 48543,
+     "node": "train_heater.1",
+     "lo": [
+      -0.46,
+      0.05,
+      0.002
+     ],
+     "hi": [
+      0.46,
+      0.268,
+      0.0779
+     ],
+     "tris": [
+      6665,
+      3237,
+      1164
+     ],
+     "mats": [
+      "paint",
+      "galvanised",
+      "metal",
+      "plain",
+      "lacquer"
+     ]
+    }
+   ]
+  },
+  "train_luggage_rack": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "train_luggage_rack.0.glbz",
+     "bytes": 50142,
+     "node": "train_luggage_rack.0",
+     "lo": [
+      -0.8619,
+      -0.18,
+      -0.0008
+     ],
+     "hi": [
+      0.8619,
+      0.0696,
+      0.38
+     ],
+     "tris": [
+      7339,
+      2901,
+      1074
+     ],
+     "mats": [
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "bags": true
+     },
+     "file": "train_luggage_rack.1.glbz",
+     "bytes": 65405,
+     "node": "train_luggage_rack.1",
+     "lo": [
+      -0.8619,
+      -0.18,
+      -0.0008
+     ],
+     "hi": [
+      0.8619,
+      0.2253,
+      0.4231
+     ],
+     "tris": [
+      7621,
+      2937,
+      1003
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "leather_brown",
+      "ph_canvas"
+     ]
+    },
+    {
+     "opts": {
+      "w": 1.5,
+      "bags": true
+     },
+     "file": "train_luggage_rack.2.glbz",
+     "bytes": 59427,
+     "node": "train_luggage_rack.2",
+     "lo": [
+      -0.7619,
+      -0.18,
+      -0.0008
+     ],
+     "hi": [
+      0.7619,
+      0.2253,
+      0.4231
+     ],
+     "tris": [
+      7113,
+      3078,
+      1043
+     ],
+     "mats": [
+      "metal",
+      "plain",
+      "leather_brown",
+      "ph_canvas"
+     ]
+    }
+   ]
+  },
+  "train_railing": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "w": 2
+     },
+     "file": "train_railing.0.glbz",
+     "bytes": 36660,
+     "node": "train_railing.0",
+     "lo": [
+      -1.055,
+      0,
+      -0.055
+     ],
+     "hi": [
+      1.055,
+      1.046,
+      0.055
+     ],
+     "tris": [
+      7022,
+      2852,
+      1014
+     ],
+     "mats": [
+      "metal",
+      "paint"
+     ]
+    },
+    {
+     "opts": {
+      "w": 2.9
+     },
+     "file": "train_railing.1.glbz",
+     "bytes": 36674,
+     "node": "train_railing.1",
+     "lo": [
+      -1.505,
+      0,
+      -0.055
+     ],
+     "hi": [
+      1.505,
+      1.046,
+      0.055
+     ],
+     "tris": [
+      6799,
+      2854,
+      968
+     ],
+     "mats": [
+      "metal",
+      "paint"
+     ]
+    }
+   ]
+  },
+  "train_washstand": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "train_washstand.0.glbz",
+     "bytes": 59549,
+     "node": "train_washstand.0",
+     "lo": [
+      -0.28,
+      0,
+      0
+     ],
+     "hi": [
+      0.28,
+      1.7,
+      0.4439
+     ],
+     "tris": [
+      8178,
+      3424,
+      1502
+     ],
+     "mats": [
+      "desk_wood_b",
+      "plain",
+      "desk_wood",
+      "metal",
+      "marble_wall",
+      "lacquer",
+      "mirror",
+      "glass",
+      "bed_linen"
      ]
     }
    ]

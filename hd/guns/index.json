@@ -47,6 +47,13 @@
     3000,
     838
    ]
+  },
+  "ferrant": {
+   "set": "held_ferrant",
+   "tris": [
+    48106
+   ],
+   "held": true
   }
  },
  "sets": {
@@ -60,6 +67,10 @@
   },
   "smg": {
    "ppm": 3600,
+   "normalXY": true
+  },
+  "held_ferrant": {
+   "ppm": 5809,
    "normalXY": true
   }
  },
@@ -91,6 +102,10 @@
   "p1": {
    "ppm": 11886,
    "tris": 14112
+  },
+  "ferrant": {
+   "ppm": 5809,
+   "tris": 48106
   }
  }
 }
