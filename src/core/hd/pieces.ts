@@ -144,7 +144,7 @@ export function outline(name: string, o: Opts): Box | null { const f = classic[n
 export function compare(name: string, real: Box, old: Box, all = false): string[] { const ok = (harmless as unknown as Record<string, Record<string, number | string>>)[name] ?? {}; return SIDES.flatMap((s, i) => { const k = i >> 1, d = (i % 2 ? real[1][k] - old[1][k] : old[0][k] - real[0][k]) * 100; return Math.abs(d) > (all ? LIMIT : Math.max(LIMIT, Number(ok[s] ?? 0))) ? [`${s} ${d.toFixed(0)}`] : []; }); }
 
 /** Options that say what the classic prop is anyway, or that it does not know. */
-const PLAIN: Record<string, (o: Opts) => Opts> = { crate: ({ kind, ...o }) => (kind === 'wood' ? o : { kind, ...o }), side_table_lamp: ({ lamp, ...o }) => o, potted_plant: (o) => (o.kind ? o : { ...o, kind: rngOf(o).pick(['rubber', 'yucca', 'fern']) }) /* the lot the classic one draws first */ };
+const PLAIN: Record<string, (o: Opts) => Opts> = { crate: ({ kind, ...o }) => (kind === 'wood' ? o : { kind, ...o }), potted_plant: (o) => (o.kind ? o : { ...o, kind: rngOf(o).pick(['rubber', 'yucca', 'fern']) }) /* the lot the classic one draws first */ };
 /** The version for the options; if its outline is off, the one that comes nearest among those that differ only in size. */
 function pick<V extends Sized>(name: string, vs: V[], o0: Opts, was: Box | null): { variant: V; off: string[] } {
   const o = PLAIN[name]?.(o0) ?? o0, same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b), variant = best(vs, o); if (!was) return { variant, off: [] }; const off = compare(name, [variant.lo, variant.hi], was); if (!off.length) return { variant, off };

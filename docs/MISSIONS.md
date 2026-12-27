@@ -10,7 +10,7 @@ Maps are small and dense (roughly 35 x 45 m, two or three storeys), 8-15 minutes
 Where the answer is nothing, hang up what such a place really has: a door plate, the board of the evening, a slate with an order, a work rule. It says what is so, not what to do ("Nobody lets go of this line"), and it hangs in the light.
 How: `src/missions/m10/signs.ts`. Plates are drawn when the mission starts and lit like things that move, so neither geometry nor baked light changes. Look at them from where the player stands, in both pictures.
 
-**Before the light of a new geometry is baked** it passes `npx tsx tools/checks/run.mts <mission>`: stairs, headroom, rails, doors, ducts, cut-off floors, open edges, floors drawn upside down and gaps too narrow for the player, against the limits in `tools/checks/limits.mts`; what is meant to be otherwise stands there with its reason.
+**Before the light of a new geometry is baked** it passes `npx tsx tools/checks/doubles.mts <mission>` (things in one another, floating lamps; read it, not everything it names is a fault) and `npx tsx tools/checks/run.mts <mission>`: stairs, headroom, rails, doors, ducts, cut-off floors, open edges, floors drawn upside down and gaps too narrow for the player, against the limits in `tools/checks/limits.mts`; what is meant to be otherwise stands there with its reason.
 
 ## 1. THE CHECK-IN  `m1_checkin`
 Frankfurt, November 1984, 02:10, rain. The 14th floor of Halberg Treuhand, a private bank that launders for a weapons broker. Copy the client ledger; nobody may know until morning.

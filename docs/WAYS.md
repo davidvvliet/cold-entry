@@ -100,5 +100,10 @@ First pass with Hard 2-3, Normal 2 and Expert 1-10; ways that were repaired also
 | Dead Air | tape; valve; general | 2/2 each | 1/1 each | 9/10; 10/10; 10/10 | |
 | | hala | 2/2 | 1/1 | 27/30 | 7/10, then 20/20: on Expert Lisec looks for her after 30 s, and which way he turns in the washroom is chance |
 | High Water | shaft; flood | 4/4 each | 2/2 each | 19/20; 20/20 | repaired 622c185f |
-| | nave; rescue | 2/2 each | 1/1 each | 10/10; 9/10 | nave repaired 622c185f |
+| | nave | 2/2 | 1/1 | 10/10 | repaired 622c185f |
+| | rescue | 2/2 | 1/1 | 20/20 | was 9/10: went out under Ibarra as he crossed the footbridge; now waits until he is in from the rain, like the other ways. Repaired with the commit of this line |
 | | hall | 4/4 | 2/2 | 16/20 | repaired e5df87f6 |
+
+Again on join21 51d87685, where Fink walks to the far end after his lookout and Lisec looks for the announcer later: duct 20/20 and hala 20/20 on Expert; every other way of both missions once on Hard and three times on Expert, all won but swap and missed on Expert 1 and 2 (they share their beginning). There the robot stepped out in front of the conductor and of Kolb, who gets up early when the waiter passes him. Repaired: swap 30/30, missed 10/10.
+
+With the shotgun, on join21 9bdf4274 (17 games of m3, m8 and m9 on c80cef8b): every way of all ten missions once on Hard and once on Normal, all 108 won. On Expert three evenings for each way of m1 to m5 and m8 to m10; Night Express swap, missed and duct 20, sleep, niche, loose and dark 5; Dead Air not. All won but Thunder careful (0/3, never meant for Expert) and rescue on evening 1, a mistake of the robot, repaired.

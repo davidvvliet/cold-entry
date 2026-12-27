@@ -14,7 +14,6 @@ function own(k: Kit) {
   for (const [r, n] of [['mud pits', 24], ['mud pumps', 24], ['generator room', 36], ['fan room', 36], ['shale shakers', 9], ['machine corridor', 3], ['moon pool', 9]] as const) P.frames(k.room(r), 2.13, 0.055, n, 3);
   for (const n of ['shale shakers', 'mud pits', 'mud pumps', 'fan room', 'generator room']) { const v = k.room(n); P.swages(v, 1.3, 2.3); P.swages(v, 2.76, 3.42); P.swages(v, 0.18, 0.92, { mat: LOW, base: 0.014 }); }
   for (const n of ['machine corridor', 'store', 'drying room', 'doghouse', 'west stair']) { const v = k.room(n), H = v.max[1] - v.min[1]; P.swages(v, 1.32, Math.min(H - 0.12, 2.75)); if (H > 4) P.swages(v, 3.0, H - 0.2); P.swages(v, 0.18, 1.1, { mat: LOW, base: 0.014 }); }
-  k.m.box(LOW, [2.2, 1.2, 0.014], [2.1, A + 0.6, 15.307]); k.m.box('hull_black', [2.2, 0.055, 0.024], [2.1, A + 1.2075, 15.312]); // the west stair's blind end is a block put in later, which the band of green in plant.ts passes by
   stringers(k, k.room('moon pool'), [3.2, 4.7, 6.2], 0.75, PAINT);
   // under the beams: power on one side, what the rig drinks and burns on the other
   const top = (n: string) => { const v = k.room(n); return v.max[1] - v.min[1]; };

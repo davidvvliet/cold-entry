@@ -18,13 +18,13 @@ export function lamps(b: LevelBuilder) {
   b.lamp('chandelier', 4.6, 7.3, 14.6, { id: 'chandelier', power: 17, radius: 0.5, pos: [4.6, 5.35, 14.6], po: { drop: 1.0, k: 1.35 }, hitR: 0.6, ...m });
   b.lamp('sconce', 11.58, F + 1.75, 17.8, { id: 'gal1', yaw: -90, power: 2.6, ...m });
   // ---- study
-  b.lamp('banker', 25.2, F + 0.77, 17.0, { id: 'study1', power: 3.4, ...m }); b.lamp('table', 20.95, F + 0.72, 14.2, { id: 'study2', power: 3.4, ...m });
+  b.lamp('banker', 25.2, F + 0.772, 17.0, { id: 'study1', power: 3.4, ...m }); b.lamp('table', 20.95, F + 0.842, 14.0, { id: 'study2', power: 3.4, ...m });
   b.light({ id: 'fire', pos: [23.8, F + 0.42, 14.05], color: [1, 0.45, 0.16], power: 2.4, radius: 0.18, breakable: false, group: 'candles' });
   b.lamp('bulb', 28.5, 7.0, 19.2, { id: 'wash1', power: 3.4, color: [1, 0.86, 0.66], ...m });
   b.lamp('sconce', 21.6, F + 1.75, 9.02, { id: 'corr1', yaw: 0, power: 3.2, ...m });
-  b.lamp('table', 8.55, F + 0.6, 2.0, { id: 'bed1', power: 6.5, ...m }); b.lamp('bulb', 16.6, 7.1, 4.6, { id: 'linen1', power: 2.2, ...m });
+  b.lamp('table', 8.55, F + 0.6, 1.98, { id: 'bed1', power: 6.5, ...m }); b.lamp('bulb', 16.6, 7.1, 4.6, { id: 'linen1', power: 2.2, ...m });
   // ---- back of house
-  b.lamp('bulb', 16, 2.8, 4.8, { id: 'pantry1', power: 4.5, ...m }); b.lamp('sconce', 10.6, 1.9, 1.22, { id: 'dine1', yaw: 0, power: 4.2, ...m });
+  b.lamp('bulb', 16, 2.8, 4.8, { id: 'pantry1', power: 4.5, ...m }); b.lamp('sconce', 9.4, 1.9, 1.22, { id: 'dine1', yaw: 0, power: 4.2, ...m });
   const cage = (id: string, x: number, y: number, z: number, p: number) => b.lamp('cage', x, y, z, { id, power: p, po: { ceiling: true }, ...m });
   cage('stair1', 28.1, 1.88, 5.3, 2.6); cage('stair2', 28.1, 7.1, 7.6, 3.4); cage('below1', 24.2, -1.0, 9.6, 2.8); cage('boiler1', 24.4, -0.8, 6.0, 3.4);
   b.light({ id: 'kitchen1', pos: [16, -1.62, 5.4], color: [1, 0.8, 0.52], power: 6, radius: 0.1, hitR: 0.3, fixture: { prop: 'pendant_industrial', pos: [16, -0.8, 5.4], yaw: 0, o: { drop: 0.4 } }, ...m });
@@ -53,7 +53,7 @@ export function lamps(b: LevelBuilder) {
   // ---- battery circuit
   const red = (id: string, x: number, y: number, z: number, yaw: number, p = 3) => b.lamp('emergency', x, y, z, { id, yaw, power: p, on: false, group: 'red', po: { uk: true } });
   red('r_hall', 12.02, 3.1, 16.8, 90, 4.5); red('r_land', 17.2, F + 2.1, 9.02, 0, 3.6); red('r_gal', 18.98, F + 1.9, 15.2, -90, 2.8); red('r_chan', 20.42, 2.2, 11.4, 90, 2.4); red('r_visa', 26.18, 2.2, 8.6, -90, 2.4);
-  red('r_telex', 27.18, 2.1, 15.7, -90, 3.4); red('r_ball', 0.02, 3.6, 12.6, 90, 6.5); red('r_ballg', 11.58, F + 2.0, 11.0, -90, 3); red('r_study', 20.42, F + 2.15, 19.6, 90, 3.6); red('r_corr', 23.2, F + 2.1, 9.02, 0, 2.6);
+  red('r_telex', 27.18, 2.1, 15.7, -90, 3.4); red('r_ball', 0.02, 3.6, 12.6, 90, 6.5); red('r_ballg', 11.58, F + 2.0, 11.0, -90, 3); red('r_study', 20.42, F + 2.15, 20.65, 90, 3.6); red('r_corr', 23.2, F + 2.1, 9.02, 0, 2.6);
   red('r_dine', 2.02, 2.3, 5.5, 90, 3); /* beside the portrait over the fireplace */ red('r_pant', 18.38, 2.1, 5.0, -90, 2); red('r_stair', 29.58, 1.4, 8.0, -90, 2.4); red('r_stairb', 29.58, B + 2.3, 9.9, -90, 2); red('r_stairt', 29.58, F + 2, 9.9, -90, 2.2); red('r_kit', 13.02, B + 2.2, 7.4, 90, 3.6); red('r_below', 21, B + 2.1, 10.48, 180, 2); red('r_boil', 20.02, B + 2.2, 6.6, 90, 2.8); red('r_bed', 14.38, F + 2.1, 3.0, -90, 2.4);
 }
 const DUCT_Y = 3.7;

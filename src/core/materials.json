@@ -374,6 +374,7 @@
   "shirt_blue": {"size": 0.6, "surface": "fabric", "alpha": false},
   "shirt_white": {"size": 0.6, "surface": "fabric", "alpha": false},
   "sign_exit": {"size": 0.4, "surface": "glass", "alpha": false, "fit": [0.4, 0.2]},
+  "sign_exit_cs": {"size": 0.4, "surface": "glass", "alpha": false, "fit": [0.4, 0.2]},
   "sign_restricted": {"size": 0.4, "surface": "metal", "alpha": false, "fit": [0.4, 0.4]},
   "silver": {"size": 0.3, "surface": "metal", "alpha": false},
   "skin_base": {"size": 0.3, "surface": "fabric", "alpha": false},

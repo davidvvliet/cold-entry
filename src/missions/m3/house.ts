@@ -1,7 +1,7 @@
 /** The embassy itself: rooms, stairs, flues, ducts, doors, windows. Furniture is in dress.ts, lamps in lamps.ts. */
 import type { LevelBuilder, DoorDef } from '../../world/builder';
 import type { MeshBuilder, V3 } from '../../core/mesh';
-import { rail, sash, trim, type Room } from './kit';
+import { cased, rail, sash, string, trim, type Room } from './kit';
 import * as fine from '../../core/hd/joinery';
 
 /** Floor heights. */ export const F = 4.4, B = -3.6, ROOF = 8.9, DUCT = 3.0, LOFT = 7.5;
@@ -105,6 +105,7 @@ export function house(b: LevelBuilder) {
   for (const x of [14.12, 16.88]) rail(b, [x, 0.12, 18.15], [x, F, 10.85], { step: 0.3 });
   rail(b, [9.26, F, 9.05], [9.26, F, 21.55], { mat: 'desk_wood_b' });
   rail(b, [28.1, -3.5, 9.1], [28.1, -1.8, 6.05], { mat: 'painted_metal_green', step: 0.4, post: false }); rail(b, [28.1, 0, 9.2], [28.1, 2.2, 6.05], { mat: 'painted_metal_green', step: 0.4, post: false }); rail(b, [28.1, -1.8, 6.05], [28.1, 0, 9.15], { mat: 'painted_metal_green', step: 0.4, post: false }); rail(b, [28.1, 2.2, 6.05], [28.1, F, 9.15], { mat: 'painted_metal_green', step: 0.4, post: false }); rail(b, [26.65, F, 9.24], [28.1, F, 9.24], { mat: 'painted_metal_green', post: false });
+  for (const [p, q] of [[[28.1, -3.5, 9.1], [28.1, -1.8, 6.05]], [[28.1, 0, 9.2], [28.1, 2.2, 6.05]], [[28.1, -1.8, 6.05], [28.1, 0, 9.15]], [[28.1, 2.2, 6.05], [28.1, F, 9.15]]] as [V3, V3][]) string(b, p, q, 'painted_metal_green');
   const column = (x: number, y: number, z: number, h: number, r = 0.2) => { const d = b.detail; if (d.fine) fine.column(d, x, y, z, h, r); else d.box('marble_wall', [r * 2.6, 0.16, r * 2.6], [x, y + 0.08, z], { bevel: 0.015 }); if (!d.fine) d.lathe('marble_wall_c', [[r * 1.18, 0.16], [r * 1.22, 0.22], [r, 0.3], [r * 0.97, h * 0.4], [r * 0.85, h - 0.4], [r * 0.95, h - 0.36], [r * 0.9, h - 0.32], [r * 1.3, h - 0.14]], [x, y, z], { seg: 12 }); if (!d.fine) d.box('marble_wall', [r * 2.7, 0.14, r * 2.7], [x, y + h - 0.07, z], { bevel: 0.015 }); d.collide([r * 1.9, h, r * 1.9], [x, y + h / 2, z], { surface: 'stone' }); };
   for (const z of [11.4, 14.2, 19.2]) column(9.45, 0, z, 4.1); for (const x of [13.75, 17.25]) for (const z of [10.55, 19.9]) column(x, 0, z, 4.1);
 
@@ -204,6 +205,8 @@ function mouldings(b: LevelBuilder) {
   trim(b, r.ball, { skirt: p, h: 0.24, panel: 'wainscot', dado: p, dadoY: 1.0 }); trim(b, up(r.ball, F), { skirt: null, cornice: p, picture: 'gold_frame' });
   trim(b, r.chancery, { skirt: w, dado: w }); trim(b, r.telex, { skirt: w, h: 0.12 }); trim(b, r.visa, { skirt: w, h: 0.12, dado: w, dadoY: 0.86 }); trim(b, r.dining, { skirt: p, panel: 'wainscot', dado: w, cornice: p });
   trim(b, r.study, { skirt: w, h: 0.22, panel: 'wainscot', dado: w, cornice: p, picture: w }); trim(b, r.corridor, { skirt: p, dado: p, cornice: p }); trim(b, r.bed, { skirt: p, cornice: p, picture: p }); trim(b, r.linen, { skirt: p, h: 0.12 });
+  // the ways without a door: study to washroom, gallery to corridor, hall to chancery
+  cased(b, 27.2, 27.4, F, 18.925, 19.875, 2.1, ['desk_wood_b', 0.12], [p, 0.1]); cased(b, 19, 19.2, F, 9.2, 10.5, 2.3, ['desk_wood_b', 0.15], ['desk_wood_b', 0.15]); cased(b, 19, 20.4, 0, 11.15, 12.65, 2.4, ['desk_wood_b', 0.15], ['desk_wood_b', 0.12]);
   // plaster ceilings: a border, panels, and a rose where the lamp hangs
   ceiling(b, { ...r.ball, x1: 9.2 }, 7.3, 3, 4, [4.6, 14.6]); ceiling(b, { x0: 12, y0: 0, z0: 17.6, x1: 19, y1: 7.3, z1: 21.6 }, 7.3, 3, 1); ceiling(b, { x0: 12, y0: 0, z0: 9, x1: 19, y1: 7.3, z1: 13.2 }, 7.3, 3, 1); ceiling(b, r.study, 7.3, 2, 3, [23.8, 17.6]); ceiling(b, r.dining, 3.0, 4, 2, [7.4, 4.4]); ceiling(b, r.bed, 7.1, 2, 2, [10.6, 4.9]);
   // the slabs of the galleries: a moulded edge towards the hall and the ballroom

@@ -1,71 +1,63 @@
-# Faults in the shared geometry, to be mended together at the next bake
+# Faults in the shared geometry, mended together for the next bake
 
-Seen in the realistic look. Each of these lies in geometry that both looks share, so mending it changes the fingerprint of the baked light: do them all, then bake once.
-What could be mended in the realistic layer alone is done already and stands under "covered up": when the geometry is right, the cover can go.
+Seen in the realistic look. Each of these lay in geometry that both looks share, so mending it changes the fingerprint of the baked light.
+**State of 26 December 2026, branch `next-bake`: all are mended but the two under "Left".** The light of all ten maps, classic and realistic, has to be computed once more (`npx tsx tools/check-bakes.ts`), and after that the robots have to run again: they ran on the old light, laid into the new layout. The covers in the realistic layer are gone where the geometry is right.
 
-## Venice (m10_thirdact)
+## Mended
+
+| Map | Where | What it was | What was done | Cover |
+|---|---|---|---|---|
+| Venice | passage from the foyer into the parterre, x ±0.95, z 16.88 to 19 | both side walls faced outwards | turned, `auditorium()` in src/missions/m10/build.ts | `mend()` gone |
+| Venice | end walls of the first and last boxes, three tiers | faced the wrong way | turned | `mend()` gone |
+| Venice | ceiling of the same passage | a strip of the salon's damask, y 1.3 to 2.32, showed above the way in | a lintel closes it | lintel gone |
+| Venice | ground tier, bays 9 and 10 | a pilaster stood half over the way in, bay 10 had none | bay 9 stands clear of the opening, bay 10 has both, src/missions/m10/trim.ts | gone |
+| Venice | every flat, backdrop and drape | the narrow end faces of `sheet()` looked inwards | turned, src/missions/m10/kit.ts | second pair gone |
+| Venice | painted ceiling round the hole of the chandelier | the rim was 3 cm of nothing | rim in the shared geometry | gone |
+| Venice | wardrobe, cutting table | Ines stood in the table | her place `w_table` is (-9, -17.45) since 40e2247c, outside the edge of the table; nothing more to do | none |
+| Venice | doors with a frame in the picture of a leaf | rails showed as a step in two colours | `X.frame` is plain plaster | `plaster()` gone |
+| Venice | band room, mirror | hung five centimetres off the wall without a frame | on the wall, wooden frame | frame gone |
+| Venice | band room, tables | cabbages and bread among the players | `dressed: false`. In the realistic look copper pots still stand on the shelf below | nudge gone |
+| Venice | arms store, ceiling | the picture of one beam over the whole ceiling | boards, `castle_wood_b` | boards gone, joists stay as decoration |
+| Venice | trap room, timber frame | the braces leaned the wrong way | turned, 5 cm higher | `d.fine` gone |
+| High Water | lake side of the villa, x -23.6 | a strip of plaster ran down in front of the study's window | split over and under the window | gone |
+| High Water | puddles on the crest and in the upper gallery | cut off in a straight line | `uv` from 0 to 1 | `whole()` gone |
+| High Water | paintings of vestibule and bedroom | hung across the top of a door | 1.75 m to the east | nudge gone |
+| High Water | living room and bedroom of the villa | two lamps in one another on a little round table | the one that gives the light stays, `side_table_lamp` with `lamp: false` | - |
+| Embassy | back stair, well between the flights | the balusters ended in the air | a string under the rail, `string()` in src/missions/m3/kit.ts | `strings()` gone |
+| Embassy | three openings without a door | no architrave, rails ended ragged | `cased()` in src/missions/m3/kit.ts, both looks | the one in rooms_m3.ts gone |
+| Embassy | curtains of the ballroom and the other tall windows | cut through sill and skirting, stepped edge | hang clear of the sill, end 2 cm above the floor | - |
+| Castle | bedchamber, mirror | hung half behind the panelling | above it, y 13.67 | nudge gone |
+| Flashpoint | foot of the west stair | the band of green plate stopped short | `dado()` clothes blocks put in later too | gone |
+| Flashpoint | corridor of the quarters, pipes | cut off the light of the tube | half a metre to the wall | nudge gone |
+| Flashpoint | mess, grille `g_mess` over the end of the lamp `mess1` | the lamp lay across the grille | the lamp is 40 cm further west (33.8). Duct and grille are untouched; every route won before and after, Hard and Expert | none |
+| Submarine pen | bollards | the ropes ended in the air between the posts | two turns round the post nearer to the hawse | - |
+| Submarine pen | workshop | the same torpedo twice | the loose one is out | - |
+
+## Doubles: things put on furniture that is dressed already
+
+Found by `npx tsx tools/checks/doubles.mts [mission …]`: it compares the boxes of everything that stands in, on or over something else, with the parts of the furniture's own dressing, and also says which lamps float or stand in a surface. `npx tsx tools/hd-props/clash.ts <mission>` does the same for the realistic objects. Mended in all ten maps (see the history of `next-bake`). What the script still names was looked at and is meant so or invisible: a lamp beside the ashtray of its little table, a toolbox on the tools of an open chest, papers under a mug, the lantern under the roof of the veranda (`vi6`), a lamp over the crack between two cabinets (`arch3`).
+
+What moved light: Check-in `ctl1` (0.8 m along its desk, the word "desk lamp" with it), `arch1`, `pool3`, `arch3`; Embassy `study1`, `study2`, `bed1`, `dine1`, emergency light of the study; Pen `u2` (0.6 m, onto its desk); Castle `bed`, `lib2`, `boat`, workbench lantern; Night Express `l7_desk` (0.2 m), `l7_bed` (hung in the air, now a wall lamp in the same corner), `l0_desk`; Dead Air `green1`, `green2`, `gen2` (floated, now on tables, 5 to 8 cm higher), `regie1`, `zgr3`; High Water `vi3`, `vi5`, `co2`; Flashpoint `mess1`, `cab1`, `rad1`; Venice, stage manager's desk (2 cm).
+
+## Left, with the reason
+
+| Map | Where | What | Why |
+|---|---|---|---|
+| Thunder | every tongue of gravel, mud and snow over another ground | flat cuts with straight edges and crumbs of three triangles | `scattered()` in src/missions/m2/build.ts thins the edge out stone by stone with `#scree`, a material only the realistic look has. The classic picture has nothing to draw it with and keeps its crumbs; both are right as they are |
+| Dead Air | cone and shaft of the tower below the pod, y -9 to -46 | outside every room, so the light grid has nothing for them | `b.litAt` in `below()` is no cover but the way such scenery reads light in the realistic look. A room down there would change sound, sight and the light of the shaft for something seen only through the fog |
+| Check-in | bar of the suite, mirror at (8, 1.25, 9.8) | the realistic look hangs a painting there | belongs to the work on the mirrors; left in nudge.json |
+| Check-in, Thunder, Castle, Embassy | the last lines of src/core/hd/nudge.json: a box on a cabinet, a newspaper on a bed, two packs of cards, four tumbled folders | the realistic object is lower or higher than the classic one | right in one look only, so they stay there |
+| Flashpoint | paper pile 28.85, 7.1 and radio 31.9, 9.5 | papers on knobs, a radio among binders | on furniture that is dressed in one look only; hardly to be seen |
+
+## Night Express (m6_express)
 
 | Where | What | Source | Covered up in the realistic look |
 |---|---|---|---|
-| passage from the foyer into the parterre, x ±0.95, z 16.88 to 19, y -1.2 to 1.3 | both side walls face outwards, so from inside one looks through them | `auditorium()` in src/missions/m10/build.ts | yes, `mend()` and the new entrance in src/missions/m10/repaint.ts |
-| end walls of the first and last boxes, z 0.5, x ±7.4 to ±9.4, all three tiers | face the wrong way | `auditorium()` | yes, `mend()` |
-| ceiling of the same passage, y 1.3 | ends at z 18.98, two centimetres before the wall at z 19: a strip of the salon's damask, y 1.3 to 2.32, shows above the way in | `auditorium()` | yes, lintel in repaint.ts |
-| ground tier, bay 9 and bay 10 | the pilaster of bay 9 stands half over the way in; bay 10 has none (`if (i !== 10)`) | src/missions/m10/trim.ts | yes, pilasters in repaint.ts |
-| every flat, backdrop and drape | the two narrow end faces of `sheet()` look inwards | src/missions/m10/kit.ts | yes, a second pair in `b.outer` |
-| painted ceiling round the hole of the chandelier, about (0, 9.6, 9.6) | the rim is 3 cm of nothing under the slab, closed by hand | src/missions/m10/build.ts line 24 | yes |
-| wardrobe, cutting table at (-8.7, 2.6, -18.35), 2.4 x 1.14 m | Ines's place `w_table` (-9, -18) lies inside the table: she stands in the middle of it, in both looks. Her place belongs at about z -17.5, outside the edge at -17.78. This is a guard's place, not only geometry: left alone here | `w_table` in src/missions/m10/people.ts, table in src/missions/m10/house.ts | no |
-| box doors with a real door, passB | the frame and reveal wear `box_door`, the picture of the whole leaf, so its rails show as a step in two colours: `frame` should be a plain paint | `b.door(... frame: X.boxdoor)` in src/missions/m10/build.ts lines 91 and 167 | yes, `plaster()` in repaint.ts |
-| band room, mirror at (-6.45, -2.5, -2.6) | hangs five centimetres off the wall and has no frame | src/missions/m10/dress.ts line 22 | yes, a deep frame in repaint.ts |
-| band room, both tables | `kitchen_table_set`: cabbages, a rolling pin and bread among the players. Copper pots still stand on the shelf below | src/missions/m10/dress.ts line 22 | in part, src/core/hd/nudge.json takes the food away |
-| arms store, ceiling | `castle_beam`, the picture of one beam, over the whole ceiling | `under()` in src/missions/m10/build.ts | yes, boards and joists in repaint.ts |
-
-| trap room, the timber frame, x ±2 and ±4.4, z -2.4, -4.6, -8.4, -10.8, y -1.15 | the braces at the heads of the sixteen posts lean the wrong way: they come down from the post and end in the air (`rot: [q * -0.75, ...]`, it should be `+0.75`, and the middle 5 cm higher) | src/missions/m10/dress.ts line 31 | yes, the same line asks `d.fine` |
-
-## High Water (m8_highwater)
-
-| Where | What | Source | Covered up in the realistic look |
-|---|---|---|---|
-| lake side of the villa, x -23.6, z -10.62, y 12.84 to 14.46 | a strip of plaster outside runs down 25 cm deep in front of the study's window | `villa()` in src/missions/m8/dress.ts, the loop from x -25.2 in steps of 1.6 | yes, src/missions/m8/hdrooms.ts |
-| crest road, twelve puddles, and one in the upper gallery at (7.6, 8, 0) | their quads have no uv, so the picture is cut off in a straight line on two sides: give them `uv` 0 to 1 | `crest()` and `upper()` in src/missions/m8/dress.ts | yes, `whole()` in src/core/hd/repaint.ts |
-| vestibule, painting at (-17.6, 13.4, -3.58); bedroom, painting at (-23.2, 13.4, -4.18) | both hang across the top of a door: 1.75 m to the east there is free wall | `villa()` in src/missions/m8/dress.ts | yes, src/core/hd/nudge.json |
-
-## The Embassy (m3_embassy)
-
-| Where | What | Source | Covered up in the realistic look |
-|---|---|---|---|
-| back stair, well between the flights, x 28.1, y -3.5 to 4.4 | the balusters end in the air beside the treads: there is a gap of 20 cm between the flights and nothing under the rail | `rail()` in src/missions/m3/house.ts line 107 | yes, `strings()` in src/core/hd/rooms_m3.ts |
-| openings without a door: hall to chancery (19 to 20.4, 0, 11.9), gallery to corridor (19 to 19.2, 4.4, 9.85), study to washroom (27.2 to 27.4, 4.4, 19.4) | no architrave, rails and skirting end ragged at the bare edge | src/missions/m3/house.ts, `b.opening` | yes, `cased()` in rooms_m3.ts |
-
-## The castle (m5_castle)
-
-| Where | What | Source | Covered up in the realistic look |
-|---|---|---|---|
-| bedchamber, mirror at (4.9, 13.1, -8.95) | hangs half behind the panelling, its rail runs across the glass | src/missions/m5/castle.ts line 237, `y + 0.6` should be `y + 1.17` | yes, src/core/hd/nudge.json |
-
-## Flashpoint (m9_flashpoint)
-
-| Where | What | Source | Covered up in the realistic look |
-|---|---|---|---|
-| foot of the west stair, wall at z 15.3, x 1 to 3.2, y 11 to 12.2 | the band of green plate and its dark line stop short: the wall is a block put in later and `dado()` only asks for the outer faces of the room | `dado()` in src/missions/m9/plant.ts, the block in src/missions/m9/build.ts line 30 | yes, src/missions/m9/hdrooms.ts |
-
-| corridor of the quarters, pipes at (31, 17.9, 19.9) | they hang four centimetres under the tube lamp and cut its light off from both walls | `ceiling_pipes` in src/missions/m9/dress.ts | yes, src/core/hd/nudge.json moves them half a metre to the wall |
-| mess, grille `g_mess` at (35, 17.9, 14) | lies 30 cm over the end of the tube lamp `mess1` (34.2, 17.9, 14, which reaches from 33.6 to 34.8): move the grille 40 cm east, or the lamp west. Lamp and way through the duct both belong to the game, so left alone here | src/missions/m9/build.ts | no |
-
-## Thunder (m2_thunder)
-
-| Where | What | Source | Covered up in the realistic look |
-|---|---|---|---|
-| every tongue of gravel, mud and snow over another ground | flat cuts with straight edges, and round them crumbs of three triangles each, 10 to 25 cm wide: pale chips like scraps of paper beside the asphalt | `ragged()` in src/missions/m2/build.ts | yes, `scattered()` there: the tongue thins out stone by stone |
-
-## Dead Air (m7_deadair)
-
-| Where | What | Source | Covered up in the realistic look |
-|---|---|---|---|
-| cone and shaft of the tower below the pod, y -9 to -46 | they lie outside every room, so the light grid has nothing for them: pitch black | `below()` in src/missions/m7/build.ts | yes, `b.litAt` there: they read the light of the open air before the niche |
+| all sliding doors of the compartments, seen at coach 6, bunk compartment a (104, 1.5, 0.4) | the bake leaves the leaf of a door with `shut: false` out, so the corridor lamp `l6_30` shines through the shut door: a patch of lamplight over the upper bunk in the classic picture. The realistic picture stops that light at the leaf, and shows the same patch as soon as the door is open. The game's own light (`probe`, what men see him by) is the baked one: at (104.4, 1.2, 0.5) 0.18 with the lamp and 0.07 without, although the door is shut | `slide()` in src/missions/m6/build.ts line 92 | no: it is the classic picture and the light he is seen by that are wrong. A door that knows its lamp, or leaves that take part in the bake, would mend both |
+| same place, curtain of the window | bright yellow in the classic picture, also with that lamp off | src/missions/m6/dress.ts | not needed, dark in the realistic one |
 
 ## Seen, not mended, no fault of the geometry
 
 | Where | What | What it would take |
 |---|---|---|
-| every mirror but the one the glass has chosen | one looking-glass at a time shows the room (src/core/hd/glass.ts): the largest in view within reach. A second one beside it, as in Venice's salon, still shows the blurred picture of its room | a second picture, at the same price again |
-| Night Express, washstands in three compartments | their small mirror is a quad of `silver` in the drawn prop (src/props/train.ts), not a prop of the realistic set: it keeps the blurred picture | pack `train_washstand` from tools/hd-props/sets/train3.py, whose glass is `mirror`, and add the name in `panes()` of src/core/hd/props.ts |
+| a third mirror in the same view, and on Medium the second | two looking-glasses at a time show the room (src/core/hd/glass.ts), on Medium one. Any others still show the blurred picture of their room | another picture, at the price of up to 1.6 ms a frame |

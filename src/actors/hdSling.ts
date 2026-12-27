@@ -12,12 +12,13 @@ export class Sling {
   constructor(private s: SlingData) { const k = s.n[0] + s.n[1] + s.n[2]; this.p = Array.from({ length: k }, V); this.n = Array.from({ length: k }, V); }
   /** Places the chain in the group's space. dt 0: no time has passed. */
   update(man: CharacterModel, P: THREE.Vector3[], O: THREE.Quaternion[], dt: number) {
-    const { s, p, n } = this, j = man.joints, [nf, nw, nr] = s.n, g = j.mesh, spec = j.gun ? GUN[j.gun as GunName] : null, C = P[B.chest], Q = O[B.chest], rest = j.rest[B.chest];
+    const { s, p, n } = this, j = man.joints, [nf, nw, nr] = s.n, g = j.strap ?? j.mesh, name = j.strap ? j.strap.gun : j.gun, spec = name ? GUN[name as GunName] : null, C = P[B.chest], Q = O[B.chest], rest = j.rest[B.chest];
     if (!g || !spec) return;
     a.copy(g.position).sub(C).applyQuaternion(Q.clone().invert()); const back = THREE.MathUtils.smoothstep(a.z, 0.02, 0.14);
     for (let i = 0; i < nw; i++) { const at = (o: THREE.Vector3, k: 0 | 1) => { const f = s.worn[0][k], q = s.worn[1][k]; o.set(f[i * 3] + (q[i * 3] - f[i * 3]) * back, f[i * 3 + 1] + (q[i * 3 + 1] - f[i * 3 + 1]) * back, f[i * 3 + 2] + (q[i * 3 + 2] - f[i * 3 + 2]) * back); }; at(p[nf + i], 0); at(n[nf + i], 1); p[nf + i].multiply(j.scale).sub(rest).applyQuaternion(Q).add(C); n[nf + i].normalize().applyQuaternion(Q); }
     // where it is hooked to the gun
-    const F = c.set(-0.02, spec.sight[1] - 0.046, spec.fore[2] - (HOOK[j.gun ?? ''] ?? 0.045)).applyQuaternion(g.quaternion).add(g.position), R = d.set(-0.014, spec.sight[1] - 0.055, 0.075).applyQuaternion(g.quaternion).add(g.position), side = n0.set(-1, 0, 0).applyQuaternion(g.quaternion);
+    const F = c.set(-0.02, spec.sight[1] - 0.046, spec.fore[2] - (HOOK[name ?? ''] ?? 0.045)).applyQuaternion(g.quaternion).add(g.position), R = d.set(-0.014, spec.sight[1] - 0.055, 0.075).applyQuaternion(g.quaternion).add(g.position), side = n0.set(-1, 0, 0).applyQuaternion(g.quaternion);
+    if (name === 'ferrant') { F.set(0, -0.029, -0.602).applyQuaternion(g.quaternion).add(g.position); R.set(0, -0.1, 0.186).applyQuaternion(g.quaternion).add(g.position); } // its swivels: on the tube, under the butt
     if (j.gun === 'skorpion') { R.set(-0.004, spec.sight[1] - 0.031, 0.041).applyQuaternion(g.quaternion).add(g.position); F.copy(R); F.y -= 0.004; } // too short for two hooks: one ring at the back of the receiver
     if (j.dropped) { F.copy(p[nf]).addScaledVector(n[nf], 0.12); F.y -= 0.16; R.copy(p[nf + nw - 1]).addScaledVector(n[nf + nw - 1], 0.1); R.y -= 0.14; side.copy(n[nf]); } // let go: the ends lie by the body
     const side0 = side.clone(), d0 = F.distanceTo(p[nf]), d1 = R.distanceTo(p[nf + nw - 1]);

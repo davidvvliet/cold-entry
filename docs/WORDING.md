@@ -12,6 +12,7 @@ The Russian and the German have not been read by a native speaker. Place names, 
 | sign_exit | Check-in | AUSGANG | Exit |
 | sign_exit | in no mission yet | ВЫХОД | Exit |
 | sign_exit | in no mission yet | EXIT | (English) |
+| sign_exit | Dead Air | VÝCHOD | Exit |
 | poster_a | Check-in, Embassy, Castle | VALDORRA / WINTER | Valdorra (invented resort), winter |
 | poster_a | Thunder | ВАЛЬДОРРА / ЗИМА | Valdorra (invented resort), winter |
 | poster_b | in no mission yet | SHUT THAT DOOR / FIRE SPREADS IN 90 SECONDS | (English) |

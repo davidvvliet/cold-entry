@@ -48,10 +48,11 @@ export function sash(b: LevelBuilder, x: number, y: number, w: number, h: number
   else { for (const s of [-1, 1]) d.box(f, [0.13, h + 0.16, 0.035], [x + s * (w / 2 + 0.065), y + h / 2 + 0.02, 21.585]);
   d.box(f, [w + 0.3, 0.16, 0.05], [x, y + h + 0.08, 21.58]); d.box(f, [w + 0.26, 0.045, 0.14], [x, y - 0.02, 21.54]); }
   if (o.net && d.fine) fine.cloth(d, 'curtain_net#blend#two', x, y + 0.02, 21.62, w, h - 0.03, { fold: 0.07, deep: 0.012 }); else if (o.net) d.quad('curtain_net#blend#two', [x + w / 2, y + 0.02, 21.6], [x - w / 2, y + 0.02, 21.6], [x - w / 2, y + h, 21.6], [x + w / 2, y + h, 21.6]);
-  if (o.curtain && d.fine) { // hung from a brass pole, down to the floor, clear of the sill
-    let foot = y; while (foot > y - 1.3 && b.isAir([x, foot - 0.03, 21.45])) foot -= 0.01; const m = `curtain_${o.curtain}#two`, cw = w * (o.shut ?? 0.28) + 0.2, top = y + h + 0.3, rings: number[] = [];
+  let foot = y; while (o.curtain && foot > y - 1.3 && b.isAir([x, foot - 0.03, 21.45])) foot -= 0.01; // cloth hangs down to the floor, clear of the sill
+  if (o.curtain && d.fine) { // from a brass pole
+    const m = `curtain_${o.curtain}#two`, cw = w * (o.shut ?? 0.28) + 0.2, top = y + h + 0.3, rings: number[] = [];
     for (const s of [-1, 1]) { const c = x + s * (w / 2 + 0.2 - cw / 2); fine.cloth(d, m, c, foot + 0.012, 21.43, cw, top - 0.03 - foot - 0.012, { seed: x + s, deep: 0.045 }); for (let i = 0; i < 7; i++) rings.push(c - cw / 2 + cw * (i + 0.5) / 7); } fine.pole(d, x, top, 21.43, w + 0.62, 21.6, rings);
-  } else if (o.curtain) { const m = `curtain_${o.curtain}#two`, cw = w * (o.shut ?? 0.28); for (const s of [-1, 1]) drape(d, m, x + s * (w / 2 + 0.14 - cw / 2), y - 0.45, 21.5, cw + 0.16, h + 0.75); d.box('gold_frame', [w + 0.75, 0.05, 0.05], [x, y + h + 0.33, 21.5]); }
+  } else if (o.curtain) { const m = `curtain_${o.curtain}#two`, cw = w * (o.shut ?? 0.28); for (const s of [-1, 1]) drape(d, m, x + s * (w / 2 + 0.14 - cw / 2), foot - 0.01, 21.42, cw + 0.16, y + h + 0.31 - foot); d.box('gold_frame', [w + 0.75, 0.05, 0.05], [x, y + h + 0.33, 21.42]); for (const s of [-1, 1]) d.box('gold_frame', [0.03, 0.03, 0.18], [x + s * (w / 2 + 0.33), y + h + 0.33, 21.51]); }
   if (o.board) for (let i = 0; i < o.board; i++) d.box('castle_wood_b', [w + 0.36, 0.17, 0.03], [x + 0.03 * (i % 2), y + h * (0.18 + i * 0.62 / o.board), 21.55], { rot: [0, 0, i % 2 ? 0.06 : -0.04] });
 }
 /** Hanging cloth with folds, facing north. */
@@ -67,6 +68,18 @@ export function rail(b: LevelBuilder, p: V3, q: V3, o: { mat?: Mat; post?: boole
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; d.lathe('plastic_white', d.fine ? [...fine.BALUSTER, [0.0235, h - 0.02]] : [[0.026, 0.03], [0.026, 0.12], [0.014, 0.16], [0.034, 0.34], [0.013, 0.58], [0.024, 0.64], [0.024, h - 0.02]], [p[0] + dx * t, p[1] + dy * t, p[2] + dz * t], { seg: 5, tess: 9 }); }
   if (o.post !== false) for (const e of [p, q]) { d.box(m, [0.105, h + 0.06, 0.105], [e[0], e[1] + (h + 0.06) / 2, e[2]], { bevel: 0.01, tess: 9, tint: 0.85 }); d.box(m, [0.15, 0.035, 0.15], [e[0], e[1] + h + 0.075, e[2]], { bevel: 0.01, tess: 9 }); d.sphere(m, 0.055, [e[0], e[1] + h + 0.135, e[2]], { seg: 8, rings: 5 }); }
   b.clipBox([len, 1.0, 0.1], [c[0], c[1] + 0.5, c[2]], 0, { surface: 'wood', sight: false, bullet: false, rot: [0, yaw, sl] });
+}
+
+/** The well of a stair: a string of painted boards under the balusters, a cap on it. Without it they stand in the air between the flights. */
+export function string(b: LevelBuilder, p: V3, q: V3, mat: Mat) {
+  const d = b.detail, L = Math.hypot(q[2] - p[2], q[1] - p[1]) + 0.06, a = Math.atan2(q[1] - p[1], Math.abs(q[2] - p[2])) * (q[2] < p[2] ? 1 : -1);
+  d.at([p[0], (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], [a, 0, 0], () => { d.box(mat, [0.075, 0.36, L], [0, -0.155, 0], { bevel: 0.004, tint: 0.85, tess: 1.2 }); d.box(mat, [0.115, 0.03, L], [0, 0.038, 0], { bevel: 0.008, tess: 1.2 }); d.box(mat, [0.1, 0.022, L], [0, -0.335, 0], { bevel: 0.006, tess: 1.2 }); });
+}
+/** A way without a door leaf gets an architrave on both faces. x0, x1: the faces of the wall, z0 to z1: the opening. Call it after `trim`: rails and skirting run up to the bare edge and are drawn back to the architrave. */
+export function cased(b: LevelBuilder, x0: number, x1: number, y: number, z0: number, z1: number, h: number, west: [Mat, number], east: [Mat, number]) {
+  const d = b.detail, w = z1 - z0; for (const [x, k] of [[x0, west[1]], [x1, east[1]]]) for (const p of d.parts.values()) for (let i = 0; i < p.pos.length; i += 3) { if (Math.abs(p.pos[i] - x) > 0.09 || p.pos[i + 1] < y - 0.01 || p.pos[i + 1] > y + h + k) continue; const z = p.pos[i + 2]; if (z > z0 - k && z < z0 + 0.07) p.pos[i + 2] = z0 - k + 0.004; else if (z < z1 + k && z > z1 - 0.07) p.pos[i + 2] = z1 + k - 0.004; }
+  const put = ([m, k]: [Mat, number]) => { if (d.fine) { fine.architrave(d, m, w, h, k, 0.045); return; } for (const x of [-k / 2, w + k / 2]) d.box(m, [k, h + k, 0.045], [x, (h + k) / 2, 0.0225], { skip: 'nz', bevel: 0.008, tess: 1.2 }); d.box(m, [w, k, 0.045], [w / 2, h + k / 2, 0.0225], { skip: 'nz', tess: 1.2 }); };
+  d.at([x0 - 0.0005, y, z0], [0, -Math.PI / 2, 0], () => put(west)); d.at([x1 + 0.0005, y, z1], [0, Math.PI / 2, 0], () => put(east));
 }
 
 const reg = (n: string, f: PropFn) => { props[n] = f; };

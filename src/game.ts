@@ -54,7 +54,7 @@ export class Game {
   private probe: Probe = { amb: new THREE.Color(), key: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0), flash: 0 }; private occCache = new Map<string, { t: number; v: number }>(); private breath: Handle | null = null; private tension = 0; checkpoint: Snapshot | null = null; paused = false; noGun = false; timeScale = 1; lightning = 0; private vis: { p: Player } | null = null; onOver: (o: { won: boolean; reason: string }) => void = () => {}; silent = false; private slowUse = 0;
 
   constructor(public pipe: Pipeline, public input: Input, public mission: Mission, public skill: Skill) {
-    const b = new LevelBuilder(); mission.build(b); b.finish(); this.level = new Level(mission.info.id, b, (q) => mission.build(q)); this.player = new Player(this.level); this.level.scene.userData.eye = this.player.pos; /* the realistic picture fetches what is near him first */ this.pistol = new Pistol({ ...mission.info.pistol, jams: mission.info.pistol.jams * skill.jams }); this.view = new ViewModel(); this.notebook = new Notebook(this); /* the realistic picture takes over the texture it finds while loading: the page has its own from the start */ this.view.setNotebook(this.notebook.texture); this.view.setNotebook(null); this.coins = skill.coins;
+    const b = new LevelBuilder(); mission.build(b); b.finish(); this.level = new Level(mission.info.id, b, (q) => mission.build(q)); this.player = new Player(this.level); this.level.scene.userData.eye = this.player.pos; this.level.scene.userData.player = this.player; this.level.scene.userData.arms = this.arms; /* for his picture in a looking-glass */ /* the realistic picture fetches what is near him first */ this.pistol = new Pistol({ ...mission.info.pistol, jams: mission.info.pistol.jams * skill.jams }); this.view = new ViewModel(); this.notebook = new Notebook(this); /* the realistic picture takes over the texture it finds while loading: the page has its own from the start */ this.view.setNotebook(this.notebook.texture); this.view.setNotebook(null); this.coins = skill.coins;
   }
   async load(progress: (f: number, w: string) => void) { await this.level.load(progress); this.fx = new Fx(this.level); progress(0.95, 'people'); }
 
@@ -370,7 +370,7 @@ export class Game {
     c.getWorldDirection(v); const wh = this.level.physics.ray('move', c.position, v, 0.8); this.wall += ((wh ? 1 - (wh.t - 0.25) / 0.55 : 0) - this.wall) * Math.min(1, dt * 9); this.wall = Math.max(0, Math.min(1, this.wall));
     this.level.probe(tmp.copy(c.position), this.probe); if (!this.paused) { this.view.reach = !!this.canReach && !this.drag && !this.done; this.view.grasp = this.away && !this.drag && !!this.takedownTarget(); this.view.rail = this.leaning(dt); this.view.sync(this.cam); this.view.update(dt, this.pistol, { ...(this.ctx ?? { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, cold: 0, dirt: 0, expert: false }), wall: this.wall } as never, this.probe); 
       if (this.view.flash > 0.02) { const f = this.view.flash; G.uPointPos.value.copy(this.view.muzzle).applyMatrix4(c.matrixWorld); G.uPointCol.value.setRGB(3 * f, 2.1 * f, 1.1 * f); G.uPointRange.value = 6; } else if (this.flash <= 0) { const q = this.still; if (q) { G.uPointPos.value.set(...q.pos); G.uPointCol.value.setRGB(...q.col); G.uPointRange.value = q.range; } else G.uPointCol.value.setRGB(0, 0, 0); } }
-    this.view.camera.aspect = c.aspect; this.view.camera.updateProjectionMatrix(); this.sounds(dt); if (!this.silent) pipe.render(this.level.scene, c, this.noGun && !this.input.held.has('notebook') || this.ending && (this.ending.away || this.ending.t > 0.5) ? undefined : this.view.scene, this.view.camera);
+    this.view.camera.aspect = c.aspect; this.view.camera.updateProjectionMatrix(); if (!this.quiet) this.sounds(dt); if (!this.silent) pipe.render(this.level.scene, c, this.noGun && !this.input.held.has('notebook') || this.ending && (this.ending.away || this.ending.t > 0.5) ? undefined : this.view.scene, this.view.camera);
   }
   /** Draw everything once, seen or not, so that no shader or texture is prepared in the middle of play. The screen is black meanwhile. */
   warm() {
@@ -380,6 +380,13 @@ export class Game {
     try { for (let i = 0; i < 3; i++) pipe.setSpot(i, lamp, this.level.scene); pipe.fade = 0; pipe.render(this.level.scene, this.cam, this.view.scene, this.view.camera); const gl = pipe.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); /* wait for the GPU */ }
     finally { for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } for (let i = 0; i < 3; i++) pipe.setSpot(i, null); pipe.fade = fade; }
   }
+  /** The realistic picture from where he stands, before anyone sees it. The first one is dear, half a second and more: shadows and mirror images of the rooms around him, and everything that lies still is recorded. No time passes and no dice are thrown: the evening goes as it would have gone (tools/test-preview.mjs). */
+  async preview() {
+    const pipe = this.pipe; for (let i = 0; i < 3 && pipe.mode === 'real'; i++) {
+      const fade = pipe.fade; pipe.fade = 0; this.quiet = true; try { this.draw(0, 1); } finally { this.quiet = false; pipe.fade = fade; } await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+  /** nothing is heard yet */ private quiet = false;
   private fr = 0; private spT = 0; private body = new PlayerBody();
   /** Strongest lamp that actually reaches a person, for the shadow he throws. */
   private lampOn(p: THREE.Vector3): { pos: THREE.Vector3; power: number } | null {

@@ -30,6 +30,7 @@ export interface RealView {
 export class ModeSwitch {
   hold = false; progress = 0; what = ''; error = ''; busy = false; private want: PictureMode = 'classic'; private run: Promise<void> | null = null;
   scenes: () => { world: THREE.Scene; view?: THREE.Scene } | null = () => null;
+  /** Draws the first pictures from where he stands, while the screen is still dark. */ first: () => Promise<void> = async () => {};
   constructor(private pipe: Pipeline) {}
   get mode() { return this.pipe.mode; }
   /** Resolves when the picture asked for is on screen, or `error` says why it cannot be. */
@@ -45,7 +46,7 @@ export class ModeSwitch {
           if (!p.real) { this.what = 'the realistic picture'; const { createRealView } = await again(/./, () => import('./hd/index')); p.real = await createRealView(p, (f, w) => { this.progress = f * 0.3; this.what = w; }); }
           p.real.setQuality(this.quality); const s = this.scenes(); if (s) await p.real.prepare(s.world, s.view, (f, w) => { this.progress = 0.3 + f * 0.7; this.what = w; }); p.real.cut();
         }
-        p.setMode(to);
+        p.setMode(to); if (to === 'real') await this.first();
       } catch (e) { this.fail(e); }
       this.busy = false; await this.fade(1); this.hold = false;
     }

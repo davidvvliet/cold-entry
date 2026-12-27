@@ -201,7 +201,7 @@ function lamps(b: LevelBuilder) {
   const at = (i: number, u: number, y: number, z: number, p: number, c: V3, o: Record<string, unknown> = {}) => b.light({ id: `l${i}_${Math.round(u * 10)}`, pos: P(i, u, y, z), power: p, color: c, radius: 0.05, fixture: { prop: 'train_dome_lamp', pos: P(i, u, y + 0.1, z), yaw: 0 }, hitR: 0.16, ...o });
   const night: V3 = [0.42, 0.6, 1], warm: V3 = [1, 0.74, 0.44];
   for (let i = 0; i < 8; i++) { if (i === 1) continue; const high = DUCTS.includes(i), y = high ? 2.91 : 2.18, p = high ? 0.5 : 0.35; if (i > 0) at(i, 0.7, y, 0, p, i === 4 ? warm : night); if (i < 7) at(i, 14.7, y, 0, p, i === 4 || i === 5 ? warm : night); }
-  b.lamp('bulb', X(0, 6.6), CEIL, 0, { id: 'l0_hold', power: 0.9 }); b.lamp('desk', X(0, 11.9), 0.78, 1.15, { id: 'l0_desk', power: 1.5, yaw: 180 }); at(0, 12.9, 2.08, CORZ, 0.5, warm); at(0, 10.6, 2.42, 0.45, 0.55, warm);
+  b.lamp('bulb', X(0, 6.6), CEIL, 0, { id: 'l0_hold', power: 0.9 }); b.lamp('desk', X(0, 11.9), 0.742, 1.15, { id: 'l0_desk', power: 1.5, yaw: 180 }); at(0, 12.9, 2.08, CORZ, 0.5, warm); at(0, 10.6, 2.42, 0.45, 0.55, warm);
   for (const u of [3.8, 7.7, 11.6]) b.lamp('batten', X(1, u), CEIL, 0.3, { id: `l1_${u * 10}`, power: 5 });
   const smoke: V3 = [1, 0.82, 0.4], rose: V3 = [1, 0.58, 0.36]; for (const u of [3.0, 8.0, 12.9]) { at(2, u, CORTOP - 0.1, CORZ, 0.34, night); at(6, u, CORTOP - 0.1, CORZ, 0.4, smoke); } at(3, 3.0, CORTOP - 0.1, CORZ, 0.2, rose); at(3, 12.9, CORTOP - 0.1, CORZ, 0.16, rose);
   // the sleeping car: a tulip lamp between every two doors, each with a pool of its own; and in every dark room one blue eye over the door
@@ -214,7 +214,7 @@ function lamps(b: LevelBuilder) {
   for (const u of [5.6, 9.8]) b.lamp('batten', X(4, u), CEIL, 0.6, { id: `l4_${u * 10}`, power: 4.4, color: [1, 0.86, 0.62] }); at(4, 3.2, 2.02, CORZ, 0.5, warm); at(4, 13.0, 2.02, CORZ, 0.4, warm);
   for (const u of [3.85, 7, 10.1]) at(5, u, 2.45, 0, 1.15, warm, { group: 'dining' });
   at(5, 13.35, 2.45, 0.5, 0.5, warm, { id: 'l5_cloak' }); at(6, 6.65, 2.45, 0.5, 1.6, warm, { id: 'l6_card' });
-  b.lamp('banker', X(7, 11.6), 0.78, 1.1, { id: 'l7_desk', power: 1.4, yaw: 180 }); b.lamp('table', X(7, 8.3), 0.62, 1.2, { id: 'l7_bed', group: 'bed7', power: 0.8 });
+  b.lamp('banker', X(7, 11.38), 0.77, 1.1, { id: 'l7_desk', power: 1.4, yaw: 180 }); b.light({ id: 'l7_bed', group: 'bed7', type: 'point', pos: [X(7, 8.43), 1.14, 1.28], power: 0.8, color: [1, 0.76, 0.46], radius: 0.06, fixture: { prop: 'train_tulip_lamp', pos: [X(7, 8.569), 1.0, 1.28], yaw: -90 }, hitR: 0.12 }); /* on the end wall, for the armchair */
   // by the bedroom door, so that one sees the curtain in the corner; out when he sleeps, and then the blue one is left
   b.light({ id: 'l7_door', group: 'bed7', type: 'point', pos: P(7, 5.75, 1.9, PART + 0.14), power: 0.2, color: [1, 0.66, 0.36], radius: 0.04, fixture: { prop: 'train_tulip_lamp', pos: P(7, 5.75, 1.76, PART + 0.001), yaw: 0 }, hitR: 0.12 });
   b.light({ id: 'l7_night', type: 'point', pos: P(7, 7.55, 2.12, PART + 0.1), power: 0.05, color: [0.3, 0.45, 1], radius: 0.03, fixture: { prop: 'train_night_lamp', pos: P(7, 7.55, 2.12, PART + 0.002), yaw: 0 }, hitR: 0.05 });

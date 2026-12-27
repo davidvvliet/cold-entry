@@ -274,7 +274,7 @@ function lights(b: LevelBuilder) {
   b.light({ id: 'h3', pos: [-17.26, 1.52, 15.5], color: [1, 0.62, 0.28], power: 2.4, range: 9, breakable: false, radius: 0.08 }); b.light({ id: 'h2', pos: [STAND[0], 1.38, STAND[2]], color: [1, 0.62, 0.28], power: 1.5, range: 8, breakable: false, radius: 0.05 });
   // east rooms
   cage('t1', 19.6, 3.2, -18, -90, 3.8); cage('t2', 16.2, 3.0, -11, 180, 3); cage('t3', 19.6, 2.9, -12.3, -90, 3.4);
-  b.lamp('fluoro', 16.4, 2.7, 1, { id: 'u1', power: 6, range: 10 }); b.lamp('desk', 14, 0.74, -2.4, { id: 'u2', yaw: 90 });
+  b.lamp('fluoro', 16.4, 2.7, 1, { id: 'u1', power: 6, range: 10 }); b.lamp('desk', 13.47, 0.742, -2.06, { id: 'u2', yaw: 90 });
   cage('g1', 15.4, 3.4, 20, 180, 4.2); cage('g2', 21, 3.2, 10.5, -90, 3.6); b.light({ id: 'fire', type: 'spot', dir: [-1, -0.5, 0], angle: 44, pos: [18.3, 0.62, 15.6], color: [1, 0.42, 0.12], power: 4.5, range: 9, breakable: false, radius: 0.15 });
   b.light({ id: 'brazier', pos: [-11.05, 1.12, -5.4], color: [1, 0.45, 0.13], power: 2.6, range: 10, breakable: false, radius: 0.15 }); b.light({ id: 'rangefire', pos: [-20.1, 0.6, -0.1], color: [1, 0.45, 0.14], power: 0.7, range: 6, breakable: false, radius: 0.1 });
   cage('l1', -18.6, 7.4, -21.4, 90, 1.5);

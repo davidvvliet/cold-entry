@@ -15,9 +15,10 @@ fn viewOf(l: ptr<function, Lamp>, d: vec3f) -> vec4f {
 }
 // size of the squares of its picture, against those of the six views
 fn grain(l: ptr<function, Lamp>) -> f32 { return select(1., .5 * FACE_S / max(length((*l).u), 1e-3), ((*l).mask & 64) != 0); }
+/** the player's own body in a looking-glass: what throws his shadow is a plainer body in the same place, and would keep every lamp from him */ var<private> gHim: bool;
 fn lampBlock(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_depth_2d_array, x: vec3f) -> f32 {
   let w = viewOf(l, x - (*l).pos); if (w.w < 0.) { return 0.; } let f = i32(w.w); let q = w.xyz; var b = 1e3; if ((((*l).mask >> u32(f)) & 1) == 1) { b = tap(S, (*l).base + f, q, (*l).far); }
-  let dl = i32(select((*l).d1[f & 3], (*l).d0[f & 3], f < 4)); if (dl >= 0) { b = min(b, tap(D, dl, q, (*l).far)); }
+  let dl = i32(select((*l).d1[f & 3], (*l).d0[f & 3], f < 4)); if (dl >= 0 && !gHim) { b = min(b, tap(D, dl, q, (*l).far)); }
   return select(0., q.z - b, b < q.z - .006 - q.z * .002);   // how far behind the blocker we are, 0 = lit
 }
 fn onLamp(l: ptr<function, Lamp>, u: vec2f) -> vec3f { if ((*l).kind > 1.5) { return (*l).u * u.x + (*l).v * u.y; } return vec3f(u.x, u.y, (u.x * 7.3 + u.y * 3.1) % 1.) * (*l).rad; }

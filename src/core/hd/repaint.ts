@@ -42,10 +42,3 @@ export function field(m: MeshBuilder, x0: number, z0: number, x1: number, z1: nu
 }
 /** Posts and the cheeks of openings: wood stands along them, as FineBuilder.box has it for loose timber. */
 export function grain(b: LevelBuilder) { for (const f of b.faces) if (/^castle_beam(#|$)/.test(f.mat) && Math.abs(f.n[1]) < 0.3) { const P = [f.a, f.b, f.c, f.d], e = [0, 1, 2].map((q) => Math.max(...P.map((p) => p[q])) - Math.min(...P.map((p) => p[q]))); if (e[1] > Math.hypot(e[0], e[2]) * 1.2) f.uv = f.uv.map((q) => [q[1], q[0]]) as typeof f.uv; } }
-/** A picture that is no tile (a puddle, a stain) laid on a quad without uv shows only a corner of itself and ends in a straight line. Stretches it over the whole quad; every other one is turned about, so that they do not look alike. */
-export function whole(m: MeshBuilder, mat: Mat) {
-  const p = m.parts.get(mat); if (!p) return; const at = new Map<number, number>(), up = (i: number): number => { let r = i; while (at.get(r) !== undefined && at.get(r) !== r) r = at.get(r)!; return r; };
-  for (let i = 0; i < p.pos.length / 3; i++) at.set(i, i); for (let i = 0; i < p.idx.length; i += 3) for (const k of [1, 2]) { const a = up(p.idx[i]), c = up(p.idx[i + k]); if (a !== c) at.set(c, a); }
-  const box = new Map<number, [number, number, number, number, number]>(); for (let i = 0; i < p.pos.length / 3; i++) { const r = up(i), u = p.uv[i * 2], v = p.uv[i * 2 + 1], q = box.get(r); if (!q) box.set(r, [u, v, u, v, box.size]); else { q[0] = Math.min(q[0], u); q[1] = Math.min(q[1], v); q[2] = Math.max(q[2], u); q[3] = Math.max(q[3], v); } }
-  for (let i = 0; i < p.pos.length / 3; i++) { const q = box.get(up(i))!, u = (p.uv[i * 2] - q[0]) / Math.max(1e-6, q[2] - q[0]), v = (p.uv[i * 2 + 1] - q[1]) / Math.max(1e-6, q[3] - q[1]); p.uv[i * 2] = q[4] & 1 ? 1 - u : u; p.uv[i * 2 + 1] = q[4] & 2 ? 1 - v : v; }
-}

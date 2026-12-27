@@ -34,7 +34,7 @@ export function light(b: LevelBuilder) {
   // meeting room: the projector still running
   b.light({ id: 'proj', type: 'spot', pos: [22.62, 0.98, 4.74], dir: [-1, 0.09, 0], angle: 13, color: [0.9, 0.95, 1], power: 60, radius: 0.02, breakable: true, hitR: 0.22 }); b.lamp('fluoro', 19.4, 2.7, 4.7, { id: 'meet1', group: 'meet', yaw: 90, power: 9, on: false });
   // archive: reading lamp at the back
-  b.lamp('desk', 8.25, 0.742, 20.85, { id: 'arch1', yaw: 180, power: 2.6 }); b.lamp('batten', 7.6, 2.7, 15.5, { id: 'arch2', group: 'arch', yaw: 0, power: 8, on: false });
+  b.lamp('desk', 8.82, 0.742, 20.75, { id: 'arch1', yaw: 180, power: 2.6 }); b.lamp('batten', 7.6, 2.7, 15.5, { id: 'arch2', group: 'arch', yaw: 0, power: 8, on: false });
   // washroom
   b.lamp('batten', 18.0, 2.5, 14.9, { id: 'wc1', group: 'wc', yaw: 0, power: 7, color: [0.9, 1, 0.94] });
   // tape room: cold and noisy
@@ -45,16 +45,16 @@ export function light(b: LevelBuilder) {
   // what the lit screen gives back to the table and the first chairs
   b.light({ id: 'screen', type: 'area', pos: [15.42, 1.65, 4.7], dir: [1, -0.22, 0], size: [1.5, 2.1], color: [0.86, 0.92, 1], power: 3.4, breakable: false, group: 'proj' });
   // archive: the reading lamp on the cabinets and the sign over the door show the rolling shelves
-  b.lamp('exit', 9.9, 2.2, 15.9, { id: 'ex3', yaw: -90, breakable: true }); b.lamp('banker', 5.6, 1.33, 12.6, { id: 'arch3', yaw: 180, power: 2.6 });
+  b.lamp('exit', 9.9, 2.2, 15.9, { id: 'ex3', yaw: -90, breakable: true }); b.lamp('banker', 5.6, 1.32, 12.71, { id: 'arch3', yaw: 180, power: 2.6 });
   // typing pool: two tubes left on for the patrol, one desk lamp, the city
-  b.lamp('fluoro', 9.8, 2.7, 23.6, { id: 'pool1', group: 'pool', yaw: 90, power: 7, color: TUBE }); b.lamp('fluoro', 19.4, 2.7, 28.6, { id: 'pool2', group: 'pool', yaw: 90, power: 7, color: TUBE }); b.lamp('desk', 5.85, 0.742, 29.95, { id: 'pool3', yaw: 0, power: 2.4 });
+  b.lamp('fluoro', 9.8, 2.7, 23.6, { id: 'pool1', group: 'pool', yaw: 90, power: 7, color: TUBE }); b.lamp('fluoro', 19.4, 2.7, 28.6, { id: 'pool2', group: 'pool', yaw: 90, power: 7, color: TUBE }); b.lamp('desk', 5.42, 0.742, 29.96, { id: 'pool3', yaw: 0, power: 2.4 });
   for (const [i, x, z, dx, dz, w] of [[1, 5.6, 32.5, 0, -1, 6], [2, 15.4, 32.5, 0, -1, 7], [3, 0.5, 27.4, 1, 0, 7]]) b.light({ id: 'cityS' + i, type: 'area', pos: [x, 1.65, z], dir: [dx, -0.25, dz], size: [w, 1.2], color: [0.75, 0.62, 0.72], power: 1.7, breakable: false, group: 'cityS' });
   // the same city through the north and west windows: enough to see shapes by
   for (const [i, x, z, dx, dz, w, q] of [[1, 5.4, 0.5, 0, 1, 7, 3.4], [2, 0.5, 4.2, 1, 0, 5, 2.4], [3, 12.6, 0.5, 0, 1, 2.4, 1.3], [4, 19.7, 0.5, 0, 1, 6, 3.0]]) b.light({ id: 'cityN' + i, type: 'area', pos: [x, 1.65, z], dir: [dx, -0.25, dz], size: [w, 1.2], color: [0.72, 0.62, 0.74], power: q, breakable: false, group: 'cityN' });
   // light that comes up through the grilles into the ducts; it goes out with the room below. Faint: a man under the grille must not see who lies on it (tools/grilles.ts measures it: the place should count as about 0.2)
   for (const [g, x, z, q] of [['staff', 29.6, 3.6, 0.02], ['corrN', 26.1, 11, 0.007], ['srv', 21.4, 13.6, 0.02], ['wc', 17.2, 13.6, 0.007], ['corrW', 11.2, 13.6, 0.02], ['corrS', 26.1, 21, 0.008], ['cityN', 3, 13.6, 0.02], ['cityN', 28.4, 23.6, 0.028]] as const) b.light({ id: `leak_${x}_${z}`, type: 'area', pos: [x, 2.98, z], dir: [0, 1, 0], size: [0.5, 0.5], color: TUBE, power: q, breakable: false, group: g, fixture: { prop: 'slat_light', pos: [x, 2.98, z], yaw: 0, o: { n: 8 } } }); // the slats' own pattern on the duct's ceiling, so that he sees from afar where one can look down
   // control room: the picture wall and one lamp
-  b.light({ id: 'mon', type: 'area', pos: [24.75, 1.5, 25.4], dir: [1, 0, 0], size: [1.1, 2.2], color: CRT, power: 3.2, breakable: false }); b.lamp('desk', 30.1, 0.742, 22.75, { id: 'ctl1', group: 'ctl', yaw: 180, power: 2.4 }); b.lamp('fluoro', 29.4, 2.7, 26.4, { id: 'ctl2', group: 'ctl', power: 8, on: false });
+  b.light({ id: 'mon', type: 'area', pos: [24.75, 1.5, 25.4], dir: [1, 0, 0], size: [1.1, 2.2], color: CRT, power: 3.2, breakable: false }); b.lamp('desk', 30.83, 0.742, 23.05, { id: 'ctl1', group: 'ctl', yaw: 180, power: 2.4 }); b.lamp('fluoro', 29.4, 2.7, 26.4, { id: 'ctl2', group: 'ctl', power: 8, on: false });
   // store and goods lobby
   b.lamp('exit', 24.1, 2.25, 31.2, { id: 'ex4', yaw: 90, power: 2.4, breakable: true }); // enough to find the telephone by
   b.lamp('bulb', 28.4, 2.7, 31.2, { id: 'store1', group: 'store', power: 4, on: false }); b.lamp('cage', 36.2, 2.62, 29.68, { id: 'goods1', group: 'goods', yaw: 180, power: 5 });

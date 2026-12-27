@@ -382,7 +382,7 @@ Build the fixed prop with the option, then add the moving part as its own object
 | painting | 0.99 x 0.06 x 1.01 | 234 | 0 | frame, h, i, light, on, tilt, w | o.i 0..5 picture (0,1,4 portraits), o.w, o.h, o.frame 'gold'/'wood', o.tilt crooked, o.light picture lamp (lit unless o.on false) |
 | persian_rug | 3.1 x 2 x 0.01 | 132 | 0 | d, i, ruck, seed, w | 3 x 2 m (long along X). o.i 0/1 pattern, o.w, o.d, o.ruck pushes up a fold |
 | rubble | 2.01 x 2.06 x 0.41 | 776 | 1 | r, seed | Fallen plaster, laths and brick after a breach. o.r 0.9 radius |
-| side_table_lamp | 0.51 x 0.5 x 1.14 | 1324 | 2 | color, dressed, on | Round occasional table with a lit lamp; light at y 1.02. o.on Glow at [0, 1.02, -0.02]. |
+| side_table_lamp | 0.51 x 0.5 x 1.14 | 1324 | 2 | color, dressed, on, lamp | Round occasional table with a lit lamp; light at y 1.02. `lamp: false` where the mission's own lamp stands on it (table top y 0.6). o.on Glow at [0, 1.02, -0.02]. |
 | stanchion | 0.32 x 0.32 x 1.01 | 168 | 1 | to | Brass post; o.to [x, z] slings a red rope to the next one |
 | telex_machine | 0.72 x 0.99 x 1.28 | 1922 | 1 | on | Teleprinter on a pedestal with paper, 0.6 x 1.05 x 0.65 |
 | umbrella_stand | 0.29 x 0.28 x 0.88 | 498 | 0 |  |  |

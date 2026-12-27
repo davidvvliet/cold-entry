@@ -1,21 +1,6 @@
 {
  "$about": "Things that hang in the air or cut through a shelf where the mission puts them: moved in the realistic picture only, [x, y, z] in metres. Collision, sight and the classic picture stay as they are. Key: name x y z of the call. Found by tools/hd-props/stands.mjs. Instead of the three numbers also { d: [x, y, z], name: another prop, o: other options }: for a second copy of the same picture, for instance.",
  "m1": {
-  "pipe_valve 33.2 1.1 3.2": [
-   0,
-   -1.1,
-   0
-  ],
-  "painting 5.6 1.3 9.8": [
-   0.66,
-   0,
-   0
-  ],
-  "painting 1 1.35 9.8": {
-   "o": {
-    "i": 1
-   }
-  },
   "mirror 8 1.25 9.8": {
    "name": "painting",
    "d": [
@@ -27,96 +12,20 @@
     "i": 3
    }
   },
-  "painting 10.2 1.25 2.6": {
-   "o": {
-    "i": 4
-   }
-  },
-  "painting 15 1.3 6.4": {
-   "o": {
-    "i": 5
-   }
-  },
-  "painting 10.2 1.25 19.6": {
-   "o": {
-    "i": 2
-   }
-  },
   "cardboard_box 11.8 1.32 14.2": [
    0.04,
    0.071,
    0.86
-  ],
-  "console_table 8 0 9.55": {
-   "o": {
-    "dressed": false
-   }
-  },
-  "console_table 17.2 0 0.6": {
-   "o": {
-    "dressed": false
-   }
-  }
+  ]
  },
  "m2": {
-  "desk_fan 13.55 3.5 6.75": [
-   0,
-   0.69,
-   -0.12
-  ],
-  "radio_transistor 24.7 1.12 43.9": [
-   0,
-   -0.15,
-   0
-  ],
-  "mug 25.9 1.12 43.9": [
-   0,
-   -0.217,
-   0
-  ],
   "newspaper 26.8 0.55 45.8": [
    0,
    -0.035,
    0
-  ],
-  "binders 48 1 14.6": [
-   0,
-   0.99,
-   0
-  ],
-  "paper_pile 52.6 1 15.7": [
-   0,
-   -0.999,
-   0
-  ],
-  "cardboard_box 40.3 0.9 6.6": [
-   0,
-   1.09,
-   0
-  ],
-  "cardboard_box 45.3 1.4 5.55": [
-   -0.2,
-   0.59,
-   0
-  ],
-  "ammo_box 46.4 0.95 5.55": [
-   0,
-   1.04,
-   0
-  ],
-  "toolbox 40.3 0.45 7.7": [
-   0,
-   1.54,
-   0
-  ],
-  "holdall 45.3 0.45 5.55": [
-   0.28,
-   1.54,
-   0
   ]
  },
  "m5": {
-    "mirror 4.9 13.1 -8.95": [0, 0.57, 0.02],
   "playing_cards 34.1 4.31 -4.9": [
    0,
    0.0105,
@@ -126,135 +35,9 @@
    0,
    0.0105,
    0
-  ],
-  "mirror 4.4 8.5 -8.93": {
-   "name": "mirror_ornate",
-   "d": [
-    0.4,
-    1.05,
-    -0.068
-   ]
-  },
-  "mirror 5.2 8.5 -8.93": {
-   "name": "photo_frame",
-   "d": [
-    0.02,
-    0.345,
-    0.13
-   ]
-  },
-  "console_table 22.4 8 -9.65": {
-   "o": {
-    "dressed": false
-   }
-  },
-  "console_table 11 8.18 -1.55": {
-   "o": {
-    "dressed": false
-   }
-  },
-  "console_table 16.8 8 -11.5": {
-   "o": {
-    "dressed": false
-   }
-  },
-  "ashtray 6.1 8.43 -3.4": [
-   0.32,
-   0,
-   -0.02
-  ],
-  "photo_frame 0.3 13.35 -2.8": [
-   0,
-   0,
-   -0.1
-  ],
-  "photo_frame 0.3 13.35 -3.2": [
-   0,
-   0,
-   0.05
-  ],
-  "console_table 4.8 8 -8.75": {
-   "o": {
-    "dressed": false
-   }
-  },
-  "hanging_pans 24.6 5.25 -6.4": {
-   "d": [
-    0,
-    2.35,
-    0
-   ],
-   "o": {
-    "drop": 1.9
-   }
-  },
-  "boots 31.2 3.5 -8.3": [
-   1.33,
-   0,
-   -0.02
-  ],
-  "boots 31.7 3.5 -8.35": [
-   1.12,
-   0,
-   0.33
   ]
  },
  "m3": {
-  "candelabra 5.95 0.85 9.2": [
-   -0.21,
-   0,
-   0
-  ],
-  "plate 5.94 0.86 9.26": [
-   0,
-   0,
-   -0.07
-  ],
-  "ashtray 5.95 0.86 9.33": [
-   0.11,
-   0,
-   0.02
-  ],
-  "bottle 6.07 0.86 9.26": [
-   0.03,
-   0,
-   -0.14
-  ],
-  "mug 6.18 0.86 9.27": [
-   0.01,
-   0,
-   -0.04
-  ],
-  "plate 24.52 0.45 9.14": [
-   0,
-   0,
-   0.36
-  ],
-  "mug 24.53 0.45 9.08": [
-   0.05,
-   0,
-   0.16
-  ],
-  "bottle 24.57 0.45 9.12": [
-   0,
-   0,
-   -0.22
-  ],
-  "tumbler 24.61 0.45 9.12": [
-   -0.03,
-   0,
-   -0.12
-  ],
-  "ashtray 8.05 0.75 20.34": [
-   0,
-   0,
-   0.17
-  ],
-  "tumbler 3.59 0.01 17.49": [
-   0.1,
-   0,
-   0.07
-  ],
   "folder 11.38 4.41 6.1": [
    0,
    0.022,
@@ -274,64 +57,6 @@
    -0.15,
    0,
    -0.12
-  ]
- },
- "m4": {
-  "radio_transistor -2.4 -2.82 -41.2": [
-   0.04,
-   0,
-   1.03
-  ],
-  "telephone 14 0.76 -0.8": {
-   "name": "ashtray",
-   "d": [
-    0.02,
-    0,
-    -1.1
-   ]
-  }
- },
- "m10": {
-  "kitchen_table_set -9.3 -3.6 -4.6": {
-   "o": {
-    "dressed": false
-   }
-  },
-  "kitchen_table_set -9.3 -3.6 -3": {
-   "o": {
-    "dressed": false
-   }
-  },
-  "op_mask 7.4 3.46 22.6": [
-   0.26,
-   0,
-   0.02
-  ]
- },
- "m7": {
-  "binders 7.15 0.74 11.05": [
-   0.08,
-   0,
-   0.08
-  ]
- },
- "m8": {
-  "painting -17.6 13.4 -3.58": [
-   1.75,
-   0,
-   0
-  ],
-  "painting -23.2 13.4 -4.18": [
-   1.75,
-   0,
-   0
-  ]
- },
- "m9": {
-  "ceiling_pipes 31 17.9 19.9": [
-   -0.52,
-   0,
-   0
   ]
  }
 }

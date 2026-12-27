@@ -115,8 +115,10 @@ const decalFn = T.wgslFn(/* wgsl */`fn stain(F: texture_2d<f32>, sl: f32, mA: te
   gN = vec4f(n, k * over); gM = vec4f(rough, 0., c.x / 8., k); gL = vec4f(0.); gV = vec4f(0.); return vec4f(sqrt(A.rgb * gammaIn(col.rgb) * shade), k);
 }`, [common, surface]);
 
+/** the colour a thing's own glass carries in its `tint`, see glassOf() in props.ts; w 0: none */
+const glassPaint = T.wgslFn('fn glassPaint(x: f32) -> vec4f { if (x > -.5) { return vec4f(1., 1., 1., 0.); } let k = floor(-x - .5); return vec4f(vec3f(floor(k / 1024.), floor(k / 32.) % 32., k % 32.) / 31., 1.); }');
 /** Glass, smoke, sparks: lit where they are, laid over the finished picture. Second output marks pixels whose history cannot be trusted. */
-const clearFn = T.wgslFn(/* wgsl */`fn seeThrough(F: texture_2d<f32>, sl: f32, mA: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, shS: texture_depth_2d_array, shD: texture_depth_2d_array, shT: texture_depth_2d_array, E: texture_2d_array<f32>, dep: texture_depth_2d, px: vec2f, uv: vec2f, P: vec3f, Ng: vec3f, tint: f32, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, mode: f32) -> vec4f {
+const clearFn = T.wgslFn(/* wgsl */`fn seeThrough(F: texture_2d<f32>, sl: f32, mA: texture_2d<f32>, s: sampler, C: texture_2d<f32>, D: texture_2d<f32>, Ls: sampler, shS: texture_depth_2d_array, shD: texture_depth_2d_array, shT: texture_depth_2d_array, E: texture_2d_array<f32>, dep: texture_depth_2d, px: vec2f, uv: vec2f, P: vec3f, Ng: vec3f, tint: f32, own: vec4f, front: f32, col: vec4f, a: vec4f, b: vec4f, c: vec4f, mode: f32) -> vec4f {
   let A = finer(mA, s, uv, dpdx(uv), dpdy(uv), fineOf(F, sl)); var al = A.a * col.a; let cam = fr(F, CAM).xyz; let V = normalize(cam - P); var n = normalize(Ng) * select(-1., 1., front > .5); let base = A.rgb * gammaIn(col.rgb) * pow(max(tint, .02), 2.2); let noise = ign(px, fr(F, SIZE).w);
   let fog = fr(F, FOG); let dist = length(cam - P); let q = sat((dist - fog.x) / (fog.y - fog.x)); let clear = 1. - q * (2. - q) * fog.z;
   if (mode > 1.5) { gM = vec4f(min(al * lum(base) * 4., .9)); let dim = select(1., pow(b.x, 1.5), b.x > 0. && b.x < .98); return vec4f(base * al * b.y * dim * clear, 1.); }          // adds light; a faint glow is given as the classic picture adds it, on top of its gamma
@@ -138,6 +140,10 @@ const clearFn = T.wgslFn(/* wgsl */`fn seeThrough(F: texture_2d<f32>, sl: f32, m
   var S: Surf; S.alb = base; S.n = n; S.v = V; S.f0 = vec3f(.04); S.rough = .09; S.nv = max(nv, .02); let cnt = i32(fr(F, COUNTS).x);
   for (var i = 0; i < cnt; i++) { var l = lampOf(F, i); let bm = beam(&l, P); if (lum(bm.e) < .004) { continue; } let sh = lampSoft(&l, shS, shD, P + n * .03, noise); if (sh <= 0.) { continue; } let d = base * bm.e * max(dot(n, bm.l), 0.); if (l.kind < .5 && (l.fire < .1 || (l.fire > .3 && l.fire < .5))) { sp += inPane(&l, P, V, n) * f * sh; } else { sp += max(lampLit(&l, P, S, bm) - d, vec3f(0.)) * sh; } df += bm.e * abs(dot(n, bm.l)) * sh; }
   for (var i = 0; i < 4; i++) { let t = torch(F, shT, i, P, n * .5, noise, 1); if (t.w > 0.) { let e = fr(F, SPOTS + i * SPOT_STRIDE + 1).rgb * t.w; df += e; sp += spec(S, t.xyz, e, .0005) * max(dot(n, t.xyz), 0.); } }
+  if (own.w > .5) {                                                                                             // a bottle, a tumbler, the red cap of a lamp: glass with a colour of its own and hardly any dirt. What it swallows it shows in its colour; the longer the way through it, the more
+    let g = pow(own.rgb, vec3f(2.2)); let k = (1. - pow(clamp(lum(g), .02, 1.), .9 / max(nv, .5))) * select(1., .2, front > .5); /* the far wall shows the colour: the near one lies over the label too, and what is inside has its colour of its own */ gM = vec4f(sat(k * .4 + lum(sp)));
+    return vec4f((sp + df * (g * k * .28 + base * al * .07)) * clear, 1. - sat(k + al * .15 + f));
+  }
   gM = vec4f(sat(al * .4 + lum(sp))); let cover = sat(al + f); return vec4f((sp + df * base * al * .3) * clear, 1. - cover); // a thin film of dirt catches far less light than a painted wall
 }`, [common, surface, surfaceLib]);
 
@@ -194,7 +200,7 @@ export class Twins {
       m.fragmentNode = T.outputStruct(decalFn({ F, sl: T.uniform(set?.unit?.slot ?? 0), mA, mN, mO, s, uv, P: W, Ng, front, col: colr, a: A, b: B, c: C, pool: T.uniform(e?.surface === 'water' ? 1 : 0) }), T.expression('gN', 'vec4'), T.expression('gM', 'vec4'), T.expression('gL', 'vec4'), T.expression('gV', 'vec4'));
     } else {
       m.transparent = true; m.depthWrite = false; const mode = p.add ? 2 : way === 'air' ? 1 : VEIL.test(name) ? -1 : 0;
-      m.fragmentNode = T.outputStruct(clearFn({ F, sl: T.uniform(set?.unit?.slot ?? 0), mA, s, C: this.sh.lit, D: this.sh.dir, Ls, shS: this.sh.shS, shD: this.sh.shD, shT: this.sh.torch, E: this.sh.env, dep: this.sh.depthCopy, px: T.screenCoordinate.xy, uv, P: W, Ng, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, mode: T.float(mode) }), T.expression('gM', 'vec4'));
+      m.fragmentNode = T.outputStruct(clearFn({ F, sl: T.uniform(set?.unit?.slot ?? 0), mA, s, C: this.sh.lit, D: this.sh.dir, Ls, shS: this.sh.shS, shD: this.sh.shD, shT: this.sh.torch, E: this.sh.env, dep: this.sh.depthCopy, px: T.screenCoordinate.xy, uv, P: W, Ng, tint, own: glassPaint({ x: tint0 }).toVarying(), front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, mode: T.float(mode) }), T.expression('gM', 'vec4'));
     }
     m.userData.unit = set?.unit; m.userData.unit2 = e?.detail ? this.lib.detailUnit(e.detail as string) : undefined; t = { mat: m, way, name, sets, fine, used: own ? Infinity : this.lib.stream.turn, files: e?.detail ? this.lib.detailFiles(e.detail as string) : [] }; this.all.set(id, t); if (own) { /* a picture drawn by the game, not fetched: its copy here and what is painted with it go when it goes */ const from = p.tex as THREE.Texture, gone = () => { from.removeEventListener('dispose', gone); this.all.delete(id); m.dispose(); this.copies = this.copies.filter((c) => c.to !== mA.value || (c.to.dispose(), false)); }; from.addEventListener('dispose', gone); } return t;
   }

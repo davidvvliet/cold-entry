@@ -70,9 +70,9 @@ Measured with `node tools/test-rules.mjs`. Standing / crouched:
 | 0.13 dark | 0.4 / 2.5 s | 3.6 s / never | never | never |
 
 ## To do with the next bake
-- Submarine pen: the ropes from the casing (`src/missions/m4/dress.ts`, "moorings") end in the air between the two posts of each bollard. Let them go round one post; both looks.
-- Pen, workshop: `dress.ts` lays the same torpedo twice at -15.9, -9.3 (as the load of the trolley and once more 2.5 cm higher). Take out the single `torpedo`; nothing refers to it (searched 24 Dec).
-- Embassy, ballroom: the curtains of `sash()` (`m3/kit.ts`, called in `house.ts`) cut through the window sill and the skirting and end in a stair-stepped edge. Hang them in front of the sill (at least 6 cm clear of the wall) and let them end 2 cm above the floor.
+Nothing is waiting: the geometry was mended on 26 December 2026 (docs/LOOK-FAULTS.md says what and where), the light of all ten maps is to be computed after it. New faults of the shared geometry go into docs/LOOK-FAULTS.md.
+
+Before one puts a thing on a table: tables, desks and shelves may carry things of their own (`dressed`, `lamp`). `npx tsx tools/checks/doubles.mts mN_name` names what stands in something else and which lamps float.
 
 ## The decisive second
 

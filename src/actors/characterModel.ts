@@ -11,10 +11,14 @@ import { WOUNDS } from './charWounds';
 
 export type Outfit = 'office_guard' | 'soldier' | 'winter' | 'castle' | 'officer' | 'suit' | 'suit_grey' | 'king' | 'waiter' | 'gunman' | 'engineer' | 'hostage_m' | 'hostage_f' | 'guest_m' | 'guest_f' | 'priest' | /** helmet, goggles, life vest */ 'naval';
 export const OUTFITS: Outfit[] = ['office_guard', 'soldier', 'winter', 'castle', 'officer', 'suit', 'suit_grey', 'king', 'waiter', 'gunman', 'engineer', 'hostage_m', 'hostage_f', 'guest_m', 'guest_f', 'priest', 'naval'];
-export interface CharacterLook { outfit: Outfit; face?: number; /** see charGeo.ts BodyLook */ head?: string; hair?: number; build?: number; hat?: boolean; weapon?: 'smg' | 'pistol' | 'none' | 'mp5' | 'akms' | 'aks74u' | 'skorpion' | 'uzi' | 'p1'; torch?: boolean; seed?: number; /** left-handed: every movement the other way round, the clothes as on anybody */ left?: boolean }
+export interface CharacterLook { outfit: Outfit; face?: number; /** see charGeo.ts BodyLook */ head?: string; hair?: number; build?: number; hat?: boolean; weapon?: 'smg' | 'pistol' | 'none' | 'mp5' | 'akms' | 'aks74u' | 'skorpion' | 'uzi' | 'p1'; torch?: boolean; seed?: number; /** left-handed: every movement the other way round, the clothes as on anybody */ left?: boolean; /** clothes of the realistic picture by name, whatever the outfit says */ wear?: string }
 export type Pose = 'stand' | 'sit' | 'sit_desk' | 'type' | 'eat' | 'drink' | 'smoke' | 'lean' | 'phone' | 'radio' | 'read' | 'kneel' | 'pray' | 'cuffed' | 'cower' | 'warm_hands' | 'piss' | 'clipboard' | 'binoculars' | 'sleep_chair' | 'operate' | /** over a glass at a laid table */ 'table' | /** arms open, to the last row */ 'sing';
 export const POSES: Pose[] = ['stand', 'sit', 'sit_desk', 'type', 'eat', 'drink', 'smoke', 'lean', 'phone', 'radio', 'read', 'kneel', 'pray', 'cuffed', 'cower', 'warm_hands', 'piss', 'clipboard', 'binoculars', 'sleep_chair', 'operate', 'table', 'sing'];
-export interface CharacterState { /** forward, m/s */ speed: number; /** sideways, m/s, right positive */ strafe?: number; turnRate?: number; pose: Pose; /** head, relative to the body; left and up positive */ lookYaw: number; lookPitch: number; /** 0 relaxed .. 1 weapon shouldered */ alert: number; aimPitch: number; searching?: boolean; hurt?: number; torchOn?: boolean }
+export interface CharacterState { /** forward, m/s */ speed: number; /** sideways, m/s, right positive */ strafe?: number; turnRate?: number; pose: Pose; /** head, relative to the body; left and up positive */ lookYaw: number; lookPitch: number; /** 0 relaxed .. 1 weapon shouldered */ alert: number; aimPitch: number; searching?: boolean; hurt?: number; torchOn?: boolean; /** the player's own body in a looking-glass, and nobody else: src/core/hd/self.ts */ own?: Own }
+/** What a guard never does: crouch down to the floor, lean round a corner, and hold his hands exactly where the player sees his. All in the group's space, metres. */
+export interface Own { /** 0 upright .. 1 down on one heel */ low: number; /** hips lower and to the side by this much more */ down: number; side: number; /** upper body bent sideways, radians, right positive */ tilt: number; hands: (OwnHand | null)[] /* left, right */; /** which gun's finger angles */ gun: GunName | null; /** the long gun on his back, on the strap across his chest */ strap: Strapped | null }
+export interface Strapped { gun: GunName; position: THREE.Vector3; quaternion: THREE.Quaternion }
+export interface OwnHand { /** 0..1: how much of it counts */ k: number; at: THREE.Vector3; fwd: THREE.Vector3; palm: THREE.Vector3; curl: number; /** closed round the gun */ grip: number }
 export { charactersReady } from './charGeo';
 
 // ---- springs that are not part of a pose
@@ -77,7 +81,9 @@ export class CharacterModel {
   }
 
   /** For the realistic clothes (hdPeople.ts), read only: joints in the group's space, how far each hand (left, right) is closed and how firmly it holds the gun. */
-  get joints() { const x = this.m.x; return { P: this.P, O: this.O, scale: this.rig.scale, rest: this.rig.rest, grip: [this.dead ? 0 : x[this.left ? M.gripR : M.gripL], this.dead ? 0 : x[this.left ? M.gripL : M.gripR]], curl: this.curls, left: this.left, gun: this.wk === 'none' ? null : this.gun_, mesh: this.gun, dropped: this.dead }; }
+  private own: Own | null = null; /** how far he is down on his right heel: not while he goes along crouched */ private heel = 0; /** how much he does that: short steps, both feet before him, knees up */ private duck = 0;
+  /** the player, as a looking-glass shows him */ get mirrored() { return !!this.own; }
+  get joints() { const x = this.m.x, me = this.own; if (me) return { P: this.P, O: this.O, scale: this.rig.scale, rest: this.rig.rest, grip: me.hands.map((h) => (h ? h.grip * h.k : 0)), curl: this.curls, left: false, gun: me.gun, mesh: this.gun, dropped: false, strap: me.strap }; return { P: this.P, O: this.O, scale: this.rig.scale, rest: this.rig.rest, grip: [this.dead ? 0 : x[this.left ? M.gripR : M.gripL], this.dead ? 0 : x[this.left ? M.gripL : M.gripR]], curl: this.curls, left: this.left, gun: this.wk === 'none' ? null : this.gun_, mesh: this.gun, dropped: this.dead, strap: null as Strapped | null }; }
   get bounds() { return this.bs; }
   get clock() { return this.time; }
   private curls = [0.42, 0.42];
@@ -152,7 +158,7 @@ export class CharacterModel {
     this.alive(dt, s, 0);
   }
 
-  private alive(dt: number, s: CharacterState, dying: number) {
+  private alive(dt: number, s: CharacterState, dying: number) { const me = (this.own = s.own ?? null), low = me ? me.low : 0;
     if (this.left) { const g = this.group, r = g.rotation; this.at.position.set(-g.position.x, g.position.y, g.position.z); this.at.rotation.set(r.x, -r.y, -r.z, r.order); s = { ...s, lookYaw: -s.lookYaw, strafe: -(s.strafe ?? 0) }; }
     const m = this.m, T = m.t, x = m.x, g = this.at, rig = this.rig, first = this.first, H = rig.hipH; let yaw = g.rotation.y;
     const captive = CAPTIVE.has(s.pose), posing = s.pose !== 'stand' && (captive || s.alert < 0.35) && s.speed < 0.25 ? 1 : 0, wpn = this.wk;
@@ -185,7 +191,7 @@ export class CharacterModel {
     const p = this.pt.x, { P, O } = this, e = this.hit.x, hx = -Math.sin(this.hitDir) * e, hz = -Math.cos(this.hitDir) * e;
     // ---- hips
     const acc = a1.copy(this.accel).applyQuaternion(invG.copy(g.quaternion).invert()), idleS = this.shift * (1 - walk) * stand;
-    const cal = wb * (1 - ready) * (1 - run); this.calm = cal; this.gait1 += (this.gait2 - this.gait1) * (1 - Math.exp(-dt * 2)); const own = this.gait1; // a tired man's weight: how far he sways is his own and never quite the same
+    this.duck = low * Math.min(1, wb * 1.4); this.heel = low - this.duck; const cal = wb * (1 - ready) * (1 - run); this.calm = cal; this.gait1 += (this.gait2 - this.gait1) * (1 - Math.exp(-dt * 2)); const own = this.gait1; // a tired man's weight: how far he sways is his own and never quite the same
     let bx = p[C.px] * pw + (-Math.sin(ph + 0.22 * cal) * mix(0.026 + 0.008 * cal * own, 0.012, run)) * wb + idleS * 0.05 + hx * 0.05;
     let bz = p[C.pz] * pw + Math.sin(2 * ph + 0.6) * 0.011 * cal * fwd + hz * 0.05 + x[M.blade] * 0.02 * stand; const crouch = x[M.crouch] * mix(0.05, 0.08, wb) + run * 0.05;
     const bounce = wb * mix(-0.011 * Math.cos(2 * ph - 0.75) - 0.003 * Math.cos(4 * ph - 1.7), 0.034 * Math.cos(2 * ph - 2.3), run) * fl; // drops onto the heel quickly, rises slowly
@@ -194,11 +200,11 @@ export class CharacterModel {
     const lean = p[C.lean] * pw - wb * mix(0.035, 0.13, run) * fwd - x[M.crouch] * 0.07 * stand + clamp(acc.z * 0.012, -0.1, 0.1) * stand + hz * -0.1;
     const hy = p[C.yaw] * pw + (-Math.cos(ph) * mix(0.10, 0.13, run) * fl) * wb * fwd - x[M.blade] * 0.42 * stand + x[M.bodyYaw] * 0.25 + this.hipLag * stand, hr = p[C.roll] * pw - (Math.sin(ph + 0.12) + 0.22 * Math.sin(3 * ph + 0.2)) * mix(0.055 + 0.022 * cal * own, 0.07, run) * wb * fl + idleS * -0.06 - lat * wb * 0.03;
     // legs can only reach so far: let the pelvis ride on them
-    eq(lean * 0.5, hy, hr, O[0]); by = this.support(by, bx, bz, pw, O[0]); P[0].set(bx, by, bz); this.bob = by;
+    eq(lean * 0.5 - low * 0.3, hy, hr - (me ? me.tilt * 0.35 : 0), O[0]); by = this.support(by, bx, bz, pw, O[0]); this.bob = by; if (me) { by = Math.max(0.24, by - me.down); bx += me.side; bz += low * 0.05; } P[0].set(bx, by, bz);
     // ---- spine
     let heave = 0, stoop = 0; if (this.coughT < 2) { const t = (this.coughT += dt), quiet = 1 - x[M.aim]; for (const [at, k] of COUGH) heave += (t < at ? sstep(at - 0.07, at, t) : Math.exp((at - t) * 11)) * k * quiet; stoop = sstep(0, 0.14, t) * (1 - sstep(0.95, 1.7, t)) * quiet; heave *= 1 - sstep(1.5, 2, t); }
     const breath = br * (1 + al * 0.6 + run) * 0.008, aimP = x[M.aimP], counter = Math.cos(ph - 0.42 * cal) * mix(0.17 + 0.03 * cal * own, 0.3, run) * fl * wb * fwd * (1 - x[M.aim] * 0.8) * (1 - ready * 0.4);
-    const bend = p[C.bend] * pw + breath - x[M.crouch] * 0.11 * stand + aimP * 0.45 * x[M.aim] - this.recoil.x * -0.02 + hz * -0.32 - heave * 0.23 - stoop * 0.03 + lean * 0.5 - 0.02 - cal * (0.035 + 0.012 * Math.cos(2 * ph - 1.5)), tw = p[C.twist] * pw + counter + x[M.blade] * 0.24 * stand + x[M.bodyYaw] * 0.75 - hx * 0.35 + (s.searching ? this.sweep * 0.35 : 0) * (1 - pw), sd = p[C.side] * pw - hr * (0.85 + 0.55 * cal) + idleS * 0.05 + hx * 0.3;
+    const bend = p[C.bend] * pw + breath - x[M.crouch] * 0.11 * stand + aimP * 0.45 * x[M.aim] - this.recoil.x * -0.02 + hz * -0.32 - heave * 0.23 - stoop * 0.03 + lean * 0.5 - 0.02 - cal * (0.035 + 0.012 * Math.cos(2 * ph - 1.5)) - low * 0.5, tw = p[C.twist] * pw + counter + x[M.blade] * 0.24 * stand + x[M.bodyYaw] * 0.75 - hx * 0.35 + (s.searching ? this.sweep * 0.35 : 0) * (1 - pw), sd = p[C.side] * pw - hr * (0.85 + 0.55 * cal) + idleS * 0.05 + hx * 0.3 - (me ? me.tilt * 0.65 : 0);
     this.child(B.spine, eq(bend * 0.45, tw * 0.45, sd * 0.45, q1)); this.child(B.chest, eq(bend * 0.55, tw * 0.55, sd * 0.55, q1));
     // ---- head: aims in body space whatever the chest does
     this.child(B.neck, q1.identity()); const hyaw = x[M.lookYaw] + p[C.hYaw] * pw, hp = x[M.lookPitch] * (1 - x[M.aim]) + aimP * x[M.aim] + p[C.hPitch] * pw + (1 - pw) * -0.03 - run * 0.02 - cal * (0.05 - 0.014 * Math.cos(2 * ph - 1.9)) + e * 0.12 * Math.cos(this.hitDir) - heave * 0.34 - stoop * 0.24, hroll = p[C.hRoll] * pw + Math.sin(ph - 0.3) * 0.02 * cal - x[M.aim] * 0.13 + hx * 0.4 - hyaw * 0.06;
@@ -294,11 +300,13 @@ export class CharacterModel {
       a6.addScaledVector(a4, -0.078).addScaledVector(a5, side ? -0.034 : -0.017); a6.applyQuaternion(this.WQ).add(this.W);
       if (side) { const up = pist ? 1 : Math.min(1, x[M.alert] * 2.5); a5.set(mix(0.4, 0.75, up), mix(-0.4, -0.75, up), mix(1, 0.25, up) - 0.1 * x[M.aim]); /* at ease the elbow rests against the ribs */ } else a5.set(-0.35, -1, 0.1); a5.applyQuaternion(ch); a1.lerp(a6, gw); pole.lerp(a5, gw); curl = mix(curl, side ? 0.85 : pist ? 0.8 : 0.72, gw);
     }
+    const mine = this.own?.hands[side]; if (mine && mine.k > 0.001) { a1.lerp(mine.at, mine.k); a5.set(sg * 0.55, -0.85, 0.3).applyQuaternion(ch); pole.lerp(a5, mine.k); curl = mix(curl, mine.curl, mine.k); }
     reach(l, S, a1, pole, O[l.a], O[l.b], P[l.b], P[l.c]);
     // hand: follows the forearm, turned by the wrist
     q2.setFromAxisAngle(l.dir2, -sg * roll); q3.setFromAxisAngle(hand.across, flex); q2.multiply(q3); if (dev) q2.multiply(q3.setFromAxisAngle(hand.palm, dev * sg)); q2.premultiply(O[l.b]);
     if (tw > 0.001) { eq(-0.13 + x[M.lookPitch] * 0.5, x[M.lookYaw] * 0.7, 0, this.TQ); a4.set(0.25, 0.15, -1).normalize(); a5.set(0.95, 0.1, 0.24); a5.addScaledVector(a4, -a5.dot(a4)).normalize(); basisQ(a4, a5, q3).multiply(hand.q); q3.premultiply(this.TQ); q2.slerp(q3, tw); }
     if (gw > 0.001 && wpn !== 'none') q2.slerp(q, gw);
+    if (mine && mine.k > 0.001) q2.slerp(basisQ(mine.fwd, mine.palm, q3).multiply(hand.q), mine.k);
     O[l.c].copy(q2); // share the twist with the forearm, so the wrist does not wring
     q3.copy(O[l.b]).invert().multiply(q2); twistOf(q3, l.dir2, 0.45, q1); O[l.b].multiply(q1);
     this.child(l.c + 1, q3.setFromAxisAngle(hand.across, curl * 1.25)); this.curls[side ? 1 : 0] = curl;
@@ -355,6 +363,7 @@ export class CharacterModel {
     const f = this.feet[i], r = this.rig, g = this.at, k = i ? C.rfx - C.lfx : 0, p = this.pt.x, fw = pw * clamp(p[C.feet], 0, 1), foot = i ? B.footR : B.footL, toe = foot + 1;
     out.set(f.x - g.position.x, f.y - g.position.y + f.lift, f.z - g.position.z).applyAxisAngle(Y, -yaw); let fy = wrap(f.yaw - yaw), pit = f.pitch;
     if (fw > 0.001) { a6.set(p[C.lfx + k] * r.scale.x, p[C.lfy + k], p[C.lfz + k] * r.scale.z); out.lerp(a6, fw); fy = mix(fy, p[C.lfYaw + k], fw); pit = mix(pit, -p[C.lfPitch + k], fw); }
+    if (this.duck > 0) out.z += (-0.17 - out.z * 0.55) * this.duck; if (this.heel > 0) { const w = this.heel; out.z += (i ? 0.2 : -0.16) * w; if (i) pit += (1.05 - pit) * w; } // down on the right heel, the left foot flat before him
     // roll over the ball of the foot or on the heel
     const h = r.rest[foot].y, ball = r.rest[toe].z - r.rest[foot].z, heel = 0.05; const pv = pit > 0 ? ball : heel; eq(-pit, fy, 0, q); a6.set(0, h, -pv).applyQuaternion(q); a5.set(0, 0, pv).applyAxisAngle(Y, fy); out.add(a5).add(a6);
     return pit;
@@ -368,7 +377,7 @@ export class CharacterModel {
   private leg(i: 0 | 1, pw: number, yaw: number, crouch: number) {
     const { P, O, rig } = this, l = i ? rig.legR : rig.legL, k = i ? C.rKnee - C.lKnee : 0, sg = i ? 1 : -1; this.joint(l.a); const pit = this.ankle(i, pw, yaw, a1, q3);
     pole.set(0, 0, -1).applyQuaternion(q3); pole.y = Math.max(pole.y, -0.2); a2.set(sg * (0.06 + crouch * 0.12 + this.pt.x[C.lKnee + k] * pw), 0.1, -1).applyQuaternion(O[0]); pole.multiplyScalar(0.6).add(a2); if (pw > 0.3 && this.pt.x[C.py] < 0.75 * rig.hipH) pole.y += pw * 0.8;
-    reach(l, P[l.a], a1, pole, O[l.a], O[l.b], P[l.b], P[l.c]); O[l.c].copy(q3);
+    if (i) pole.y -= this.heel * 1.1; for (let k = 0; ; k++) { a4.copy(pole); reach(l, P[l.a], a1, a4, O[l.a], O[l.b], P[l.b], P[l.c]); if (!this.own || k > 5 || P[l.b].y > 0.07) break; pole.y += 0.35; } /* a knee stays above the floor */ O[l.c].copy(q3);
     this.child(l.c + 1, eq(this.feet[i].sw ? pit * 0.35 : Math.max(0, pit) * 0.92, 0, 0, q2));
   }
 

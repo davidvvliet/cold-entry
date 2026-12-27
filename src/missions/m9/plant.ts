@@ -17,16 +17,16 @@ const ROOMS: Bay[] = [
   { x0: 1, z0: 21, x1: 39, z1: 22.8, top: 13.9, beams: 'z', step: 2.5, skip: 'nwe', s: [[10.7, 11.3, 11.5, 12.8], [18.4, 20, 12, 13.2], [22, 22.8, 11.6, 13], [30.5, 31.5, 11.6, 13.4]] },
 ];
 
-/** Lower band of green plate with a dark line, from each floor up to 1.2 m, cut wherever another air space breaks through the wall. */
+/** Lower band of green plate with a dark line, from each floor up to 1.2 m, cut wherever another air space breaks through the wall. Blocks put into a room later (the blind end of the west stair) carry it too, on the sides that look into the room. */
 function dado(b: LevelBuilder) {
   const d = b.detail, T = 1.2, t = 0.014; for (const v of [...b.vols]) {
-    if (!v.air || v.mats.wall !== INNER) continue; const f = v.min[1];
-    for (const [ax, at, n] of [[0, v.min[2], 1], [0, v.max[2], -1], [2, v.min[0], 1], [2, v.max[0], -1]] as const) {
+    if (v.mats.wall !== INNER) continue; const f = v.min[1], s = v.air ? 1 : -1;
+    for (const [ax, at, n] of [[0, v.min[2], s], [0, v.max[2], -s], [2, v.min[0], s], [2, v.max[0], -s]] as const) {
       const o = 2 - ax, a = v.min[ax], e = v.max[ax], P = (u: number, y: number, q: number): V3 => (ax === 0 ? [u, y, at + n * q] : [at + n * q, y, u]);
       // where the wall is really there: a point just outside is solid and a point just inside is this room
       const free = (u: number, y: number) => { const q = P(u, y, -0.05), r = P(u, y, 0.05); let i = b.vols.length - 1; for (; i >= 0; i--) { const w = b.vols[i]; if (q.every((c, k) => c > w.min[k] && c < w.max[k])) break; } if (i < 0 || b.vols[i].air) return false; for (i = b.vols.length - 1; i >= 0; i--) { const w = b.vols[i]; if (r.every((c, k) => c > w.min[k] && c < w.max[k])) return w.air; } return false; };
-      let s = NaN, h = 0; const put = (u0: number, u1: number, T: number) => { if (u1 - u0 < 0.06) return; const q = (m: string, y0: number, y1: number, z: number, tint = 1) => { const c = [P(u0, y0, z), P(u1, y0, z), P(u1, y1, z), P(u0, y1, z)]; if (n * (ax === 0 ? 1 : -1) < 0) c.reverse(); d.quad(m, c[0], c[1], c[2], c[3], { tess: 2, tint }); }; q(LOW, f, f + T, t); q('hull_black', f + T - 0.02, f + T + 0.035, t + 0.01); };
-      const step = 0.05; for (let u = a + step / 2; u < e; u += step) { const k = !free(u, f + 0.15) || !free(u, f + 0.7) ? 0 : free(u, f + 1.15) ? T : 0.94; if (k !== h) { if (h) put(s, u - step / 2, h); s = u - step / 2; h = k; } } if (h) put(s, e, h);
+      let from = NaN, h = 0; const put = (u0: number, u1: number, T: number) => { if (u1 - u0 < 0.06) return; const q = (m: string, y0: number, y1: number, z: number, tint = 1) => { const c = [P(u0, y0, z), P(u1, y0, z), P(u1, y1, z), P(u0, y1, z)]; if (n * (ax === 0 ? 1 : -1) < 0) c.reverse(); d.quad(m, c[0], c[1], c[2], c[3], { tess: 2, tint }); }; q(LOW, f, f + T, t); q('hull_black', f + T - 0.02, f + T + 0.035, t + 0.01); };
+      const step = 0.05; for (let u = a + step / 2; u < e; u += step) { const k = !free(u, f + 0.15) || !free(u, f + 0.7) ? 0 : free(u, f + 1.15) ? T : 0.94; if (k !== h) { if (h) put(from, u - step / 2, h); from = u - step / 2; h = k; } } if (h) put(from, e, h);
     }
   }
 }
