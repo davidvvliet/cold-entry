@@ -2127,7 +2127,7 @@
     {
      "opts": {},
      "file": "bottle.0.glbz",
-     "bytes": 19947,
+     "bytes": 19952,
      "node": "bottle.0",
      "lo": [
       -0.037,
@@ -2156,7 +2156,7 @@
       "kind": "whisky"
      },
      "file": "bottle.1.glbz",
-     "bytes": 18715,
+     "bytes": 19153,
      "node": "bottle.1",
      "lo": [
       -0.04,
@@ -2169,14 +2169,14 @@
       0.0404
      ],
      "tris": [
-      2509,
-      1663,
-      679
+      2578,
+      1603,
+      591
      ],
      "mats": [
       "glass",
-      "decal",
-      "plain"
+      "plain",
+      "decal"
      ]
     },
     {
@@ -2184,7 +2184,7 @@
       "kind": "beer"
      },
      "file": "bottle.2.glbz",
-     "bytes": 19078,
+     "bytes": 19393,
      "node": "bottle.2",
      "lo": [
       -0.031,
@@ -2197,12 +2197,13 @@
       0.0314
      ],
      "tris": [
-      2669,
-      1604,
-      715
+      2667,
+      1432,
+      695
      ],
      "mats": [
       "glass",
+      "plain",
       "decal",
       "metal"
      ]
@@ -2212,7 +2213,7 @@
       "kind": "spirit"
      },
      "file": "bottle.3.glbz",
-     "bytes": 18919,
+     "bytes": 19129,
      "node": "bottle.3",
      "lo": [
       -0.041,
@@ -2226,11 +2227,12 @@
      ],
      "tris": [
       2508,
-      1733,
-      701
+      1556,
+      693
      ],
      "mats": [
       "glass",
+      "plain",
       "decal",
       "metal"
      ]
@@ -2240,7 +2242,7 @@
       "fallen": true
      },
      "file": "bottle.4.glbz",
-     "bytes": 18550,
+     "bytes": 18551,
      "node": "bottle.4",
      "lo": [
       -0.1388,
@@ -4836,12 +4838,12 @@
     {
      "opts": {},
      "file": "clothes_niche.0.glbz",
-     "bytes": 91890,
+     "bytes": 91086,
      "node": "clothes_niche.0",
      "lo": [
       -0.35,
       0,
-      -0.1217
+      -0.006
      ],
      "hi": [
       0.391,
@@ -4849,9 +4851,9 @@
       0.6689
      ],
      "tris": [
-      11026,
-      4866,
-      1779
+      10925,
+      4798,
+      1794
      ],
      "mats": [
       "desk_wood_b",
@@ -33145,6 +33147,36 @@
     }
    ]
   },
+  "rail_buffer": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "rail_buffer.0.glbz",
+     "bytes": 25814,
+     "node": "rail_buffer.0",
+     "lo": [
+      0.01,
+      -0.206,
+      -0.206
+     ],
+     "hi": [
+      0.542,
+      0.206,
+      0.206
+     ],
+     "tris": [
+      3936,
+      1784,
+      632
+     ],
+     "mats": [
+      "paint",
+      "metal"
+     ]
+    }
+   ]
+  },
   "rail_engine": {
    "on": "floor",
    "variants": [
@@ -36718,7 +36750,7 @@
       "bar": true
      },
      "file": "train_counter.1.glbz",
-     "bytes": 123762,
+     "bytes": 32644,
      "node": "train_counter.1",
      "lo": [
       -1.12,
@@ -36727,22 +36759,20 @@
      ],
      "hi": [
       1.12,
-      1.2368,
+      0.935,
       0.5415
      ],
      "tris": [
-      17644,
-      7838,
-      2859
+      5676,
+      2386,
+      816
      ],
      "mats": [
       "desk_wood_b",
       "plain",
       "desk_wood",
       "marble_wall",
-      "metal",
-      "glass",
-      "decal"
+      "metal"
      ]
     },
     {
@@ -37564,7 +37594,7 @@
     {
      "opts": {},
      "file": "tumbler.0.glbz",
-     "bytes": 10695,
+     "bytes": 13269,
      "node": "tumbler.0",
      "lo": [
       -0.036,
@@ -37577,12 +37607,13 @@
       0.036
      ],
      "tris": [
-      1300,
-      1134,
-      400
+      1624,
+      1188,
+      464
      ],
      "mats": [
-      "glass"
+      "glass",
+      "plain"
      ]
     },
     {
@@ -37590,7 +37621,7 @@
       "fill": 0.2
      },
      "file": "tumbler.1.glbz",
-     "bytes": 10680,
+     "bytes": 13173,
      "node": "tumbler.1",
      "lo": [
       -0.036,
@@ -37603,12 +37634,13 @@
       0.036
      ],
      "tris": [
-      1300,
-      1126,
-      402
+      1614,
+      1190,
+      466
      ],
      "mats": [
-      "glass"
+      "glass",
+      "plain"
      ]
     }
    ]
