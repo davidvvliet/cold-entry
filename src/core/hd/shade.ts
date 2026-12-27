@@ -55,9 +55,10 @@ fn lampShadow(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_dept
 fn lampSoft(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_depth_2d_array, P: vec3f, noise: f32) -> f32 {
   let t = (*l).pos - P; let dist = length(t); let B = basis(t / max(dist, 1e-3)); var lit = 0.; for (var i = 0; i < 5; i++) { if (lampBlock(l, S, D, P + spread(B, i, 5., noise, dist * .0125)) <= 0.) { lit += .2; } } return lit;
 }
+// how much of a lamp's light a thing close by leaves, 0 to 1. The end is soft both along the look and in depth: how thick a thing is the screen does not say, and a hard limit there stood as a torn edge on light cloth
 fn touch(F: texture_2d<f32>, dep: texture_depth_2d, P: vec3f, to: vec3f, noise: f32) -> f32 {
   let VP = frm(F, VP_J); let a = VP * vec4f(P, 1.); let b = VP * vec4f(to, 0.); let size = fr(F, SIZE).xy; let nf = fr(F, NEARFAR); let len = length(to);
-  for (var i = 0; i < 8; i++) { let k = (f32(i) + noise) / 8.; let t = k * k * .92 + .08 * k + .01; let c = a + b * t; if (c.w < .05) { break; } let q = vec2f(c.x / c.w * .5 + .5, .5 - c.y / c.w * .5); if (any(q <= vec2f(0.)) || any(q >= vec2f(1.))) { break; } let zd = textureLoad(dep, vec2i(q * size), 0); if (zd < .01) { continue; } let z = nf.x * nf.y / (nf.y - zd * (nf.y - nf.x)); let gap = c.w - z; if (gap > .002 + c.w * .0015 && gap < .05 + len * t * .6) { return smoothstep(.6, 1., k); } }
+  for (var i = 0; i < 8; i++) { let k = (f32(i) + noise) / 8.; let t = k * k * .92 + .08 * k + .01; let c = a + b * t; if (c.w < .05) { break; } let q = vec2f(c.x / c.w * .5 + .5, .5 - c.y / c.w * .5); if (any(q <= vec2f(0.)) || any(q >= vec2f(1.))) { break; } let zd = textureLoad(dep, vec2i(q * size), 0); if (zd < .01) { continue; } let z = nf.x * nf.y / (nf.y - zd * (nf.y - nf.x)); let gap = c.w - z; let thick = gap / (.05 + len * t * .6); if (gap > .002 + c.w * .0015 && thick < 1.3) { return max(smoothstep(.6, 1., k), smoothstep(.7, 1.3, thick)); } }
   return 1.;
 }
 fn sunShadow(F: texture_2d<f32>, U: texture_depth_2d_array, P: vec3f, N: vec3f, noise: f32, n: i32) -> f32 {

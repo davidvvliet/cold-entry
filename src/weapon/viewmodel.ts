@@ -123,7 +123,7 @@ export class ViewModel {
     fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('normal', new THREE.Float32BufferAttribute(fp.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(fu, 2)); fg.setAttribute('tint', new THREE.Float32BufferAttribute(Array(fp.length / 3).fill(1), 1)); fg.setIndex(fi);
     this.flashMesh = new THREE.Mesh(fg, this.flashMat); this.flashMesh.visible = false; this.flashMesh.frustumCulled = false; this.gun.add(this.flashMesh);
 
-    this.page = psMaterial({ tex: blank(), light: 'dynamic', affine: 0, glow: 0.44 }) /* held close: it can be made out in the dark too */; this.buildBook();
+    this.page = psMaterial({ tex: blank(), light: 'dynamic', affine: 0, glow: GLOW }) /* held close: it can be made out in the dark too */; this.buildBook();
     this.pics = [this.smokeMat, this.flashMat, this.page, this.bookMats[1]].map((m) => m.uniforms.map.value as THREE.Texture);
     this.fallMag.visible = false; this.loose.visible = false; this.rig.add(this.fallMag, this.loose);
     dress('kit');
@@ -184,6 +184,12 @@ export class ViewModel {
     const n = typeof rare === 'string' ? may.find((x) => x === rare) : may.find((x) => x !== this.lastShow && (may.length < 2 || this.lastShow || Math.random() < 0.5)) ?? may[0]; return n ? (this.lastShow = n) : null;
   }
   private actNo = 0;
+  /** the realistic picture, whose film takes most of the glare away by itself */ film = false;
+  /** Under a lamp or in the flash of a shot the page would burn white and the ink with it: the paper takes only as much light as one can read by. Works through its colour, so in both pictures alike. */
+  private shade(p: Probe) {
+    const n = this.camera.getWorldDirection(new V()).negate(), lum = (c: THREE.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11, q = G.uPointCol.value as THREE.Color, d = (G.uPointPos.value as THREE.Vector3).clone().sub(this.camera.position), D = d.length(), f = 1 - Math.min(1, D / G.uPointRange.value);
+    const L = lum(p.amb) * (0.72 + 0.28 * n.y) + lum(p.key) * Math.pow(n.dot(p.dir) * 0.5 + 0.5, 1.8) + lum(G.uFlash.value as THREE.Color) * p.flash * 0.7 + (this.worldLit ? lum(q) * f * f * (Math.max(0, n.dot(d) / Math.max(D, 0.01)) * 0.8 + 0.2) : 0); this.page.uniforms.uColor.value.setScalar(Math.pow(Math.min(1, READ / (L * (1 - GLOW) + GLOW)), this.film ? 0.35 : 1));
+  }
   setNotebook(tex: THREE.Texture | null) { this.bookOn = !!tex; if (tex && this.page.uniforms.map.value !== tex) { this.page.uniforms.map.value = tex; (this.page.userData.ps as { tex: unknown }).tex = tex; /* the realistic picture goes by this one */ } }
 
   /** Where the gun visibly points, as a ray for the game's bullet. */
@@ -200,6 +206,7 @@ export class ViewModel {
     // a checkpoint wound the gun back
     if (p.shots < this.shots) this.shots = p.shots; if (p.ejects < this.ejects) this.ejects = p.ejects; if (p.dropped < this.drops) this.drops = p.dropped;
     setProbe(this.mats, probe);
+    if (this.nb.x > 0.01) this.shade(probe);
     const ads = p.ads, hip = 1 - ads;
 
     // The world camera is wider than this one: angles are redrawn so the gun covers the very pixel the bullet will hit.
@@ -494,6 +501,7 @@ export class ViewModel {
 interface Act { k: ViewAction | 'drawn' | 'sling'; id: string; m: Move | null; t: number; dur: number; /** seconds the hand still stays at work */ held: number; o: ActionOptions; /** where the left hand was when it had to let go of something else */ off?: [Fr, HandPose] }
 /** Climbing, in seconds: left hand down, right hand down (it puts the weapon away first), both let go, the weapon starts up again, all done. */
 const climbTimes = (o: ActionOptions) => { const d = Math.max(0.6, o.dur ?? 0.8), r = Math.max(0.235, 0.27 * d), letR = Math.max(r + 0.16, (o.over ? 0.55 : 0.6) * d), back = Math.max(letR + 0.1, d - 0.26); return { l: 0.1, r, letR, letL: (o.over ? 0.8 : 0.64) * d, back, end: back + 0.34 }; };
+/** the page's own light, held close; and the most it ever takes */ const GLOW = 0.44, READ = 0.92;
 const UP = new V(0, 1, 0), AHEAD = new V(0, 0, 1), E2 = new Q(), e2 = new THREE.Euler();
 /** metres the shotgun goes back into the shoulder */ const SHOVE = 0.044;
 const STILL = [0, 0, 0, 0, 0, 0], E = new Q(), eul = new THREE.Euler(), REACHED = 0.21, DRAW: Record<Held, number> = { none: 0.3, knife: 0.3, pistol: 0.4, long: 0.52 }, HIP = new V(0.079, -0.085, -0.305);

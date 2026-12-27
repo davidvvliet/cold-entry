@@ -2,6 +2,7 @@
 import type { LevelBuilder, VolMats } from '../../world/builder';
 import type { MeshBuilder, V3, V2, Mat } from '../../core/mesh';
 import { surf, exZ, exX, noise3 } from '../../props/kit';
+import { props } from '../../props';
 
 export const ST: VolMats = { wall: 'castle_stone', floor: 'castle_floor', ceil: 'castle_stone' };
 export const RUBBLE: VolMats = { wall: 'castle_stone_c', floor: 'castle_floor_b', ceil: 'castle_stone_c' };
@@ -193,3 +194,15 @@ export function ground(b: LevelBuilder, x0: number, x1: number, z0: number, z1: 
   });
 }
 export const nz2 = (x: number, z: number, s = 0) => noise3(x, 0.5, z, s);
+/** Snow blown together on a terrace, for the realistic look: it rises out of the snow that lies there without an edge, is steep on the side of the wall it leans on (a: which way that is, in degrees, 0 = -z) and runs out in a long tail. The heap of castle.ts stays below it for feet and for the baked light. */
+export function heap(b: LevelBuilder, x: number, y: number, z: number, a: number, w: number, d: number, H: number, seed: number) {
+  const m = b.outer, q = m.part('snow'), o = q.pos.length / 3, nx = Math.round(w / 0.07), nz = Math.round(d / 0.07), c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
+  const h = (u: number, v: number) => { // u: along the wall, v: 0 at the wall, 1 at its foot in the open
+    const e = u * 2 / w - 0.16 * Math.sin(v * 2.4 + seed), l = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(e - 0.18) / (e > 0.18 ? 0.82 : 1.18))), k = Math.min(1, v / (0.72 + 0.28 * nz2(u * 1.3, seed, 3))), back = 0.82 + 0.18 * Math.min(1, v / 0.22), f = (0.5 + 0.5 * Math.cos(Math.PI * k)) ** 1.15;
+    return H * l ** 1.2 * f * back * (0.86 + 0.3 * nz2(u * 1.6, v * 2.2 + seed, 5)) + 0.022 * l * f * (nz2(u * 5, v * 6 + seed, 7) - 0.5) - 0.012;
+  };
+  for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) { const u = (i / nx - 0.5) * w, v = k / nz, t = v * d, e = 0.05, gx = (h(u - e, v) - h(u + e, v)) / (2 * e), gz = (h(u, v - e / d) - h(u, v + e / d)) / (2 * e), X = x + u * c + t * s, Z = z - u * s + t * c; m.vert(q, [X, y + h(u, v), Z], [gx * c + gz * s, 1, -gx * s + gz * c], [X / 3, Z / 3], 1); }
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const A = o + i * (nz + 1) + k, B = A + nz + 1; if (Math.max(h(((i + 0.5) / nx - 0.5) * w, (k + 0.5) / nz)) < -0.008) continue; q.idx.push(A, A + 1, B + 1, A, B + 1, B); }
+}
+/** Lid of a tomb in the crypt with whoever lies on it. The realistic look has four different ones (o.who): tools/hd-props/sets/crypt.py. */
+props.m5_tomb = (b) => { b.box('marble_wall', [1.16, 0.14, 2.36], [0, 0.82, 0], { bevel: 0.04 }); b.sphere('marble_wall', [0.2, 0.13, 0.75], [0, 0.95, 0.1], { seg: 8, rings: 6 }); b.sphere('marble_wall', [0.12, 0.12, 0.14], [0, 1.0, -0.8], { seg: 8, rings: 5 }); b.box('marble_wall', [0.5, 0.1, 0.32], [0, 0.93, -0.84], { bevel: 0.03 }); };

@@ -102,6 +102,6 @@ export function embassy(b: LevelBuilder, m: MeshBuilder) {
   wall('ballroom', 2, (u) => { stain(m, 'ghost', u(0, 10.6), 2.6, 0.94, 1.2, { z: 0.0006 }); stain(m, 'ghost', u(0, 20.2), 2.5, 0.8, 1.0, { flip: true, z: 0.0006 }); }); wall('bedroom', 2, () => stain(m, 'ghost', 2.6, 1.75, 0.8, 0.62, { z: 0.0006 }));
   loft(b, m, r);
   // water: where a pipe or the roof really is above
-  const over = (x: number, y: number, z: number, s: number, a = 0) => m.at([x, y, z], [Math.PI / 2, 0, a], () => { stain(m, 'ring', 0, 0, s, s * 0.86, { z: 0.0012, op: 0.4 }); stain(m, 'grease', s * 0.04, -s * 0.03, s * 0.95, s * 0.8, { z: 0.0008, op: 0.55 }); }); // a drawn ring alone looked like a contour map: a body of damp under it
+  const over = (x: number, y: number, z: number, s: number, a = 0) => m.at([x, y, z], [Math.PI / 2, 0, a], () => stain(m, 'ring', 0, 0, s * 1.15, s, { z: 0.0012 }));
   over(25.9, 2.8, 20.3, 1.1, 0.4); over(21.0, 2.8, 13.9, 0.8, 2.2); over(20.2, 2.8, 9.9, 1.0, 1.1); over(17.2, 2.8, 7.6, 1.3, 0.7); over(28.8, 7.0, 21.0, 0.9, 0.2); over(9.0, 7.1, 7.9, 1.1, 1.9); over(16.0, 7.1, 7.8, 1.0, 2.6); over(24.5, 7.0, 9.6, 0.9, 0.9);
 }

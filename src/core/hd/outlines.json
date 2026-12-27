@@ -35,6 +35,7 @@
  "lockers": {"z+": 19, "why": "classic folds the open door into the next locker; nothing collides with a locker door in either"},
  "log_pile": {"y+": 8, "why": "top row"},
  "m10_stalls": {"z-": 11, "z+": 9, "why": "the detailed row has less leaning backs and curved iron feet"},
+ "m5_tomb": {"y+": 11, "why": "praying hands and a mitre rise higher than the two stretched balls of the classic one; what stops a player is the same block"},
  "m3_bedroll": {"x-": 8, "x+": 7, "why": "soft roll on the floor"},
  "m3_sheet": {"x-": 15, "x+": 16, "y+": 7, "z-": 9, "z+": 17, "why": "the hem of the sheet lies on the floor around the block; the block itself keeps to the classic one"},
  "m3_shelf": {"x+": 12, "why": "classic linen hangs over the end"},

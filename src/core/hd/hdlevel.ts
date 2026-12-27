@@ -40,6 +40,7 @@ export class HdLevel {
   constructor(public level: Level, private lib: HdProps, private land: Land | null = null, public arch: Arch | null = null) {
     const moved = (nudge as unknown as Record<string, Record<string, number[] | { d?: number[]; name?: string; o?: Record<string, unknown> }>>)[lib.mission.split('_')[0]] ?? {};
     this.b = withFine(() => hdBuilder(level.source!, (b) => {
+      if (!level.skyDef?.curved && !level.skyDef?.apart) { const air = level.b.vols.filter((v) => v.air); for (const q of [b.outer, b.outerFlat]) if (q instanceof FineBuilder) q.from = air; } // not where the outside runs past
       (b as LevelBuilder & { hasLand?: (n: string) => boolean }).hasLand = (n) => !!land?.leaves.has(n) || (n in MODELS && !!lib.place(n, { seed: 1 })); // the classic mountains stay away where there are better ones
       const plain = b.prop.bind(b); b.prop = (name, x, y, z, yaw = 0, o) => {
         if (/chandelier/.test(name)) o = { ...o, noshadow: true }; // its own lamp hangs in the middle of it: its arms would throw a black star over ceiling and walls, where a ring of small flames leaves no shadow of its own frame
@@ -134,5 +135,6 @@ export class HdLevel {
   }
   dispose() { for (const t of this.twins) for (const m of t.children) (m as THREE.Mesh).geometry.dispose(); for (const d of this.level.doors) if (this.twins.includes(d.leaf.userData.hdTwin)) delete d.leaf.userData.hdTwin; this.light.dispose(); this.arch?.dispose(); for (const m of this.meshes) m.mesh.geometry.dispose(); for (const m of this.casters) m.geometry.dispose(); for (const g of this.fines.splice(0)) g.dispose(); for (const g of this.props) for (const l of g.lods) for (const q of l) { q.mesh.geometry.dispose(); q.mesh.dispose(); } }
   /** Which of the three sizes to draw from `d` metres away. */
-  static lod(g: PropGroup, d: number) { const e = Math.max(0, d - g.r), k = e / Math.max(0.5, g.size), [a, b] = g.far ?? [3.5, 9], x = g.far ? e : k; return g.lods[Math.min(g.lods.length - 1, x < a ? 0 : x < b ? 1 : 2)] ?? []; }
+  /** `eye` with `f`, by which distances count: then a group is as fine as the finest of its things would be alone. */
+  static lod(g: PropGroup, d: number, eye?: THREE.Vector3, f = 1) { let e = Math.max(0, d - g.r); if (eye && g.each) { let n = 1e9; const q = g.each; for (let i = 0; i < q.length; i += 4) n = Math.min(n, Math.hypot(q[i] - eye.x, q[i + 1] - eye.y, q[i + 2] - eye.z) * f - q[i + 3]); e = Math.max(e, n); } const k = e / Math.max(0.5, g.size), [a, b] = g.far ?? [3.5, 9], x = g.far ? e : k; return g.lods[Math.min(g.lods.length - 1, x < a ? 0 : x < b ? 1 : 2)] ?? []; }
 }

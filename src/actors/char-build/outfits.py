@@ -116,10 +116,14 @@ VEST = (0, 0, 0, 0)
 black = dict(mul=(.075, .075, .08)); rubber = dict(mul=(.10, .10, .095), fn=lambda g, x, y: g * (.8 + .6 * (y / 32))[..., None]); can = dict(fab='canvas_olive', size=.3, mul=(.55, .57, .48), fn=lambda g, x, y: g * (1 + .35 * (y % 6 < 2))[..., None])
 glint = lambda g, x, y: g * (.5 + .9 * y / 32)[..., None] + (np.clip(1 - np.abs(x * .7 + y - 30) / 3.5, 0, 1) * .34)[..., None] * np.array([.85, .95, 1.0])
 visor = dict(abs=True, mul=(.055, .062, .070), fn=lambda g, x, y: g * (.7 + 1.5 * (y / 32) ** 2)[..., None] + (np.exp(-((y - 22 + (x - 16) ** 2 * .02) / 1.8) ** 2) * .34 * np.exp(-((x - 12) / 6.0) ** 2) + .16 * np.exp(-((x - 24) / 1.6) ** 2) * (y > 6))[..., None] * np.array([.85, .95, 1.0]))
+def shut(g, x, y): # pulled down before a face: a pale rim below and the eyes behind it, so that a man's front is told from his back at two metres
+    out = visor['fn'](g, x, y); d = np.abs(x - 15.5); lid = np.clip(1 - np.abs(y - 18.5) / 3.2, 0, 1) ** .5 * np.clip((7.2 - d) / 1.5, 0, 1); eye = np.exp(-((d - 3.1) / 1.25) ** 2 - ((y - 18.3) / 1.0) ** 2)
+    out = out * (1 - lid[..., None]) + lid[..., None] * np.array([.66, .50, .39]) * (1 - .85 * eye)[..., None]; return np.where((y < 2)[..., None], np.array([.46, .47, .46]), out)
+visor_down = dict(visor, fn=shut)
 steel = lambda c, s=.20: dict(abs=True, mul=c, fn=lambda g, x, y: g * (.60 + .75 * (y / 32))[..., None] * (1 + .10 * (np.random.default_rng(6).random(x.shape) - .5))[..., None] + (np.exp(-((x - 5) / 2.6) ** 2 - ((y - 19) / 5) ** 2) * s + np.exp(-((x - 27) / 2.0) ** 2 - ((y - 17) / 5) ** 2) * s * .6)[..., None])
 PLATES = lambda g, u, v: g * (1 - .45 * ((np.abs(v - .30) < .012) | (np.abs(v - .60) < .012)) - .35 * ((np.abs(u % .5 - .09) < .008) | (np.abs(u % .5 - .41) < .008)))[..., None] * (.78 + .40 * v)[..., None] * (1 + .12 * (((v - .30) % .30) < .04))[..., None]
 lens = dict(mul=(.05, .065, .06), fn=glint); LENS = ([.10, .095, .085], [.10, .075, .045]); AMBER = ([.12, .12, .11], [.24, .13, .045])
-def sws(b, **k): [b.swatch(n, v) for n, v in k.items()]; [b.swimg[n].__setitem__('full', True) for n in ('lens', 'visor') if n in b.swimg]
+def sws(b, **k): [b.swatch(n, v) for n, v in k.items()]; [b.swimg[n].__setitem__('full', True) for n in ('lens', 'visor', 'visor_down') if n in b.swimg]
 def ammo(b, z, sw, w=.034): # chest pouches in a row
     y = float(b.J['spine01____head'][1])
     for x in (-.105, -.035, .035, .105): r = b.surf.ray((x, -.6, z), (0, 1, 0)); b.acc.box(r[0] + Vector((0, -.022, 0)), (1, 0, 0), (x * .8, -1, 0), (0, 0, 1), (.062, .046, .155), sw, b.surf.weight(r[0]), taper=.94)
@@ -127,9 +131,9 @@ def ammo(b, z, sw, w=.034): # chest pouches in a row
 def office_guard(b):
     """The bank's hired ex-soldiers: dark coveralls, ballistic vest, police helmets."""
     s = dict(fab='uniform_office_guard', g=.8, mul=(.40, .42, .47)); split01(b, s, s, 330, 270, edit=puff(.007), tedit=cutbelow(-.60, .03)); fill(b, dict(fab='balaclava', size=.3, mul=(1.3, 1.3, 1.3)), (160, 64, 32, 32)); boots(b, leather, .27); b.hands(dict(fab='leather_black', mul=(1.5, 1.45, 1.4)), .002); b.surface()
-    sws(b, leather=leather, brass=dict(mul=(.35, .35, .33)), shell=steel((.115, .135, .125), .26), trim=black, visor=visor, black=dict(mul=(.07, .07, .075)), badge=dict(mul=(.62, .63, .62), fn=lambda g, x, y: np.where(((y > 12) & (y < 20))[..., None], g, g * .13)), edge=dict(fab='canvas_olive', size=.4, mul=(.22, .24, .26)))
+    sws(b, leather=leather, brass=dict(mul=(.35, .35, .33)), shell=steel((.115, .135, .125), .26), trim=black, visor=visor, black=dict(mul=(.07, .07, .075)), badge=dict(mul=(.62, .63, .62), fn=lambda g, x, y: np.where(((y > 12) & (y < 20))[..., None], g, g * .13)), edge=dict(fab='canvas_olive', size=.4, mul=(.22, .24, .26)), visor_down=visor_down)
     hg.vest(b, b.sheet(dict(fab='canvas_olive', mul=(.36, .39, .42), fn=PLATES)), 'edge', b.waist + .075, b.z('spine01') + .015); belt(b, b.waist - .012, .05, 'leather', buckle='brass'); pouch(b, b.waist - .01, 118, (.05, .035, .13), 'black'); pouch(b, b.waist - .01, 58, (.08, .04, .10), 'leather'); pouch(b, b.waist - .01, -40, (.07, .035, .08), 'leather'); holster(b, b.waist, 'leather'); pouch(b, b.z('spine01') + .02, 30, (.05, .03, .10), 'black', .032)
-    for d in (True, False): b.kit(); hg.police_helmet(b, 'shell', 'trim', 'visor', d); hg.chinstrap(b, 'trim')
+    for d in (True, False): b.kit(); hg.police_helmet(b, 'shell', 'trim', 'visor_down' if d else 'visor', d); hg.chinstrap(b, 'trim')
     b.kit(); hg.respirator(b, b.mask(hg.resp_paint), 'trim', 'black'); hg.police_helmet(b, 'shell', 'trim', 'visor', False)
 
 def gear(b, w, z=None, cross=True):

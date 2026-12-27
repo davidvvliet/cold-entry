@@ -1,0 +1,4 @@
+#!/bin/sh
+# tools/player/go 'commands'   like play, but puts all pictures of the command on one sheet (shots/player/s.png) and gives up waiting after 170 s: then `go` alone waits on
+h=$(cd "$(dirname "$0")" && pwd); d=$h/../../shots/player; cd "$d" || exit 1; if [ -n "$1" ]; then rm -f last.done; ("$h/play" "$1" > last.txt 2>&1; touch last.done) & fi
+i=0; while [ ! -f last.done ]; do sleep 0.5; i=$((i+1)); [ $i -gt 340 ] && { echo 'still waiting for a place'; exit; }; done; cat last.txt; p=$(grep '\.png$' last.txt); [ -n "$p" ] && "$h/see" "$(pwd)/s.png" $p

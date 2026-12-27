@@ -1,8 +1,11 @@
 /** The underside of the hull and the floor of the weather deck: girder grid, trays, hanging pipes with valves; walkways, drains, puddles. Picture only. */
 import type { LevelBuilder } from '../../world/builder';
-import type { V3 } from '../../core/mesh';
+import type { V2, V3 } from '../../core/mesh';
+import { puddle } from '../../world/outside/wet';
 import { A, B, S } from './plan';
 import { CHQ, DECK, GAL, GY, PAINT, PIPE, RED, Y, beam, line } from './kit';
+/** Standing water on the weather deck: middle, width and length. */
+const POOLS = [[12.4, 25.9, 2.2, 0.8], [30.6, 25.8, 2.6, 1.3], [36.2, 27.2, 1.7, 1.1], [25.3, 6.4, 1.1, 1.9], [3.1, 10.4, 1.2, 1.7], [11.2, 2.4, 2.3, 1.0], [24.9, 17.4, 0.9, 1.5]] as const;
 
 /** Sheet metal trunk: flanged joints every metre with bolts, stiffening bars across the sheets, the seam at the corner. `sides`: which of w e n s are seen; `gap`: heights of the grille in the middle of the west or north side. */
 function trunk(b: LevelBuilder, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, sides: string, open: string, gap: [number, number]) {
@@ -35,5 +38,6 @@ export function under(b: LevelBuilder) {
   // ---- weather deck: chequer plates let into the painted deck, walkways between yellow lines, drains, standing water
   const f = B + 0.012; const walk = (x0: number, z0: number, x1: number, z1: number) => { d.quad(CHQ, [x0, f, z1], [x1, f, z1], [x1, f, z0], [x0, f, z0], { tess: 1.6 }); const x = x1 - x0 > z1 - z0; for (const s of [0, 1]) { const q = x ? [x0, s ? z1 - 0.08 : z0, x1, s ? z1 : z0 + 0.08] : [s ? x1 - 0.08 : x0, z0, s ? x1 : x0 + 0.08, z1]; d.quad(Y, [q[0], f + 0.004, q[3]], [q[2], f + 0.004, q[3]], [q[2], f + 0.004, q[1]], [q[0], f + 0.004, q[1]], { tess: 2.4 }); } };
   walk(4.4, 21.5, 26.6, 22.5); walk(26.6, 23.0, 39.6, 24.1); walk(4.4, 7.4, 5.5, 21.5); walk(22.9, 2.4, 24.1, 20.2); walk(5.5, 4.2, 22.9, 5.3);
-  for (const [x, z, w, l] of [[12.4, 25.9, 2.2, 0.8], [30.6, 25.8, 2.6, 1.3], [36.2, 27.2, 1.7, 1.1], [25.3, 6.4, 1.1, 1.9], [3.1, 10.4, 1.2, 1.7], [11.2, 2.4, 2.3, 1.0], [24.9, 17.4, 0.9, 1.5]] as const) { const p: V3[] = []; for (let k = 0; k < 11; k++) { const i = x === 3.1 ? (k + 1) % 11 : k /* the first three points give the normal: here they would turn it down */, a = -i / 11 * Math.PI * 2, r = 0.8 + 0.2 * Math.sin(i * 2.7 + x); p.push([x + Math.cos(a) * w * r / 2, f + 0.006, z + Math.sin(a) * l * r / 2]); } d.poly(DECK + '#spec1', p, { tint: 0.34 }); }
+  b.hull(() => { for (const [x, z, w, l] of POOLS) { const p: V3[] = []; for (let k = 0; k < 11; k++) { const i = x === 3.1 ? (k + 1) % 11 : k /* the first three points give the normal: here they would turn it down */, a = -i / 11 * Math.PI * 2, r = 0.8 + 0.2 * Math.sin(i * 2.7 + x); p.push([x + Math.cos(a) * w * r / 2, f + 0.006, z + Math.sin(a) * l * r / 2]); } d.poly(DECK + '#spec1', p, { tint: 0.34 }); } }); // black stars in the picture: they stay for the baked light only, until the next bake of the rig
+  for (const [i, [x, z, w, l]] of POOLS.entries()) { const X = w > l, L = Math.max(w, l) * 0.58, e = Math.min(w, l) * (i % 2 ? 0.14 : -0.14), at = (u: number, v: number): V2 => X ? [x + u, z + v] : [x + v, z + u]; puddle(b, [at(-L, e), at(-L * 0.2, -e), at(L, e * 0.6)], B + 0.004, Math.min(w, l) * 1.25, DECK, { seed: i * 3.7, rim: b.outer.fine ? 0.12 : 0.08, damp: 0.74 }); }
 }

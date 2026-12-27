@@ -24,6 +24,7 @@ export const G = {
   uPointPos: { value: new THREE.Vector3() }, // muzzle flash and the like: one short unshadowed light
   uPointCol: { value: new THREE.Color(0, 0, 0) },
   uPointRange: { value: 6 },
+  /** 1: the point light is the eye getting used to the dark (Game.used), no lamp; bare metal shows its own colour in it. Only the realistic picture asks. */ uPointEye: { value: 0 },
   // cast shadows of people: one lamp and one person per slot, darkening the baked light that lamp contributes
   uCastPos: { value: Array.from({ length: MAX_CASTS }, () => new THREE.Vector3()) },
   uCastPow: { value: Array.from({ length: MAX_CASTS }, () => new THREE.Vector2(0, 1)) }, // lamp power (0 = off), range

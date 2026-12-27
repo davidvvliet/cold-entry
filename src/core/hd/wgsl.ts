@@ -6,7 +6,7 @@ export const FR = {
   VP: 0, PREV_VP: 4, VP_J: 8, INV_VP: 12, GVP: 16, GPREV_VP: 20, GVP_J: 24, GINV_VP: 28,
   CAM: 32, SIZE: 33, JITTER: 34, RIGHT: 35, UP: 36, FWD: 37, NEARFAR: 38, FOG_COL: 39, FOG: 40, FLASH: 41, ATLAS: 42,
   GRID0: 43, GRID1: 44, GRID2: 45, PT_POS: 46, PT_COL: 47, COUNTS: 48, SUN_DIR: 49, SUN_COL: 50, SUN_SPLIT: 51, SUN_M0: 52, SUN_M1: 56, MISC: 60, AMB: 61, ROOF: 62, WET: 63,
-  LAMPS: 64, LAMP_STRIDE: 8, SPOTS: 160, SPOT_STRIDE: 8, PROBES: 192, PROBE_STRIDE: 4, SKY: 224, VIEW: 230, FEET: 232, FEET_MAX: 40, SLATS: 272, SLAT_STRIDE: 6, SLATS_MAX: 4, HAZE: 296, /** the drawn curve (bend.ts), now and in the last frame */ BEND: 297, /** how much of the flash light is left far beside the light grid */ AFAR: 299, /** where a train has come apart (bend.ts): x, metres gone now and in the last frame */ PART: 300, /** finest size of each surface that may be read by now, in pixels, four to a texel; 0: all of it (stream.ts) */ FINE: 301, FINE_N: 256, /** small hollows in the box of the outdoors: least corner and 1, greatest corner and which of its sides open on the outdoors (probes.ts) */ HOLLOWS: 557, HOLLOW_MAX: 16, /** the two looking-glasses that show the room (glass.ts), five for each: its corner and how much it shows, its two sides and their lengths, which way it faces, how much of the picture is in use and half a dot of it */ MIRROR: 589, /** where the eye was when each of the two was drawn, and in the last frame */ MIRROR_EYE: 599, WIDTH: 602,
+  LAMPS: 64, LAMP_STRIDE: 8, SPOTS: 160, SPOT_STRIDE: 8, PROBES: 192, PROBE_STRIDE: 4, SKY: 224, VIEW: 230, FEET: 232, FEET_MAX: 40, SLATS: 272, SLAT_STRIDE: 6, SLATS_MAX: 4, HAZE: 296, /** the drawn curve (bend.ts), now and in the last frame */ BEND: 297, /** how much of the flash light is left far beside the light grid */ AFAR: 299, /** where a train has come apart (bend.ts): x, metres gone now and in the last frame */ PART: 300, /** finest size of each surface that may be read by now, in pixels, four to a texel; 0: all of it (stream.ts) */ FINE: 301, FINE_N: 256, /** small hollows in the box of the outdoors: least corner and 1, greatest corner and which of its sides open on the outdoors (probes.ts) */ HOLLOWS: 557, HOLLOW_MAX: 16, /** the two looking-glasses that show the room (glass.ts), five for each: its corner and how much it shows, its two sides and their lengths, which way it faces, how much of the picture is in use and half a dot of it */ MIRROR: 589, /** where the eye was when each of the two was drawn, and in the last frame */ MIRROR_EYE: 599, /** the grid of rooms (reach.ts): its corner and step, how many slices along x and z and how wide its picture is, then for every room which lamps reach it, a bit each, four rooms to a texel */ ROOMS: 602, ROOM_MAX: 255, /** its blocks: how many along x and z and how long, then the same bits for every zone */ ZONE_BOX: 668, ZONES: 669, ZONE_MAX: 4096, WIDTH: 1693,
 } as const;
 export const MAX_LAMPS = 12, MAX_HD_SPOTS = 4, MAX_PROBES = 8;
 
@@ -100,3 +100,15 @@ fn faceUV(d: vec3f, f: i32) -> vec3f {
   let q = p / max(m, 1e-4) * FACE_S; return vec3f(q.x * .5 + .5, .5 - q.y * .5, m);
 }
 `);
+
+/** For the lighting pass alone: a storage buffer handed on to a function is a newer word of the language (unrestricted_pointer_parameters), and a browser that does not know it refuses every shader the word stands in. */
+export const roomsLib = code(/* wgsl */`
+// Which lamps can shine on what has this place's air before it, one bit each. In nobody's air: all.
+fn byteOf(Rooms: ptr<storage, array<u32>, read>, i: i32) -> i32 { return i32(((*Rooms)[i >> 2u] >> (u32(i & 3) * 8u)) & 255u); }
+fn lampsAt(F: texture_2d<f32>, Rooms: ptr<storage, array<u32>, read>, p: vec3f) -> u32 {
+  let o = fr(F, ROOMS); if (o.w <= 0.) { return 0xffffffffu; } let s = vec4i(fr(F, ROOMS + 1)); let i = vec3i(floor((p - o.xyz) / o.w)); if (any(i < vec3i(0)) || any(i >= vec3i(s.z))) { return 0xffffffffu; }
+  let c = vec3i(byteOf(Rooms, i.x), byteOf(Rooms, s.z + i.y), byteOf(Rooms, 2 * s.z + i.z)); if (any(c == vec3i(255))) { return 0xffffffffu; }
+  let id = byteOf(Rooms, 3 * s.z + (c.y * s.y + c.z) * s.x + c.x); let near = u32(fr(F, ROOMS + 2 + id / 4)[id % 4]); if (near == 0u || id == 0) { return near; }
+  let b = fr(F, ZONE_BOX); if (b.z <= 0.) { return near; } let m = vec3i(floor((p - o.xyz) / b.z)); let q = s.w + ((m.y * i32(b.y) + m.z) * i32(b.x) + m.x) * 2; let z = i32(((*Rooms)[q >> 2u] >> (u32(q & 2) * 8u)) & 65535u); return near & u32(fr(F, ZONES + z / 4)[z % 4]);
+}
+`, [common]);

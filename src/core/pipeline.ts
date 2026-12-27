@@ -43,7 +43,7 @@ export class Pipeline {
       s.depthTexture = new THREE.DepthTexture(256, 256, THREE.UnsignedIntType);
       this.shadowRT.push(s);
     }
-    for (let i = 0; i < MAX_CASTS; i++) { const s = new THREE.WebGLRenderTarget(192, 192, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter }); s.depthTexture = new THREE.DepthTexture(192, 192, THREE.UnsignedIntType); this.castRT.push(s); }
+    for (let i = 0; i < MAX_CASTS; i++) { const px = i ? 192 : 384 /* the player's own falls right before his eyes */, s = new THREE.WebGLRenderTarget(px, px, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter }); s.depthTexture = new THREE.DepthTexture(px, px, THREE.UnsignedIntType); this.castRT.push(s); }
     G.uCastMap0.value = this.castRT[0].depthTexture; G.uCastMap1.value = this.castRT[1].depthTexture; G.uCastMap2.value = this.castRT[2].depthTexture; this.castScene.matrixWorldAutoUpdate = false;
     G.uSpotMap0.value = this.shadowRT[0].depthTexture; G.uSpotMap1.value = this.shadowRT[1].depthTexture; G.uSpotMap2.value = this.shadowRT[2].depthTexture;
     this.post = new THREE.ShaderMaterial({

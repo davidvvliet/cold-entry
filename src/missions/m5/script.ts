@@ -41,9 +41,6 @@ export function start(g: Game): void {
   let fl = 1, flG = 1; g.every(1 / 24, () => { if (rng_cos() < 0.25) flG = 0.72 + rng_cos() * 0.5; fl += (flG - fl) * 0.3; const k = fl * (0.94 + 0.06 * Math.sin(g.time * 9.1)); G.uFlash.value.setRGB(0.98 * k, 0.5 * k, 0.17 * k); }); G.uFlash.value.setRGB(0.98, 0.5, 0.17);
   // the warm air of the cellar smokes in the frost where it comes out of the drain: seen from the ice, it says that the house is open there
   g.every(0.45, () => { const p = g.player.pos; if (p.z < 1 || p.z > 48 || p.y > 5) return; g.fx.puff('smoke_puff', ph3([2.2 + (Math.random() - 0.5) * 0.5, Y0 + 0.75 + Math.random() * 0.2, 0.16]), new THREE.Vector3((Math.random() - 0.5) * 0.12, 0.42, 0.22), 0.34, 3.4, { op: 0.34, grow: 2.2, glow: 0.1, g: -0.03 }); });
-  // inside a chimney or the crawl the eye gets used to the dark: bricks and ledges can just be made out
-  const holes = L.b.vols.filter((q) => q.air && q.o.space === 'vent'), usual = g.pipe.grade.gamma; let used = 0;
-  g.every(1 / 60, () => { const e = g.player.eye(1, new THREE.Vector3()), c = [e.x, e.y, e.z], inHole = holes.some((q) => c.every((x, i) => x > q.min[i] && x < q.max[i])); used += ((inHole && L.brightness(e) < 0.12 ? 1 : 0) - used) * (1 / 60) / (inHole ? 1.1 : 0.5); g.pipe.grade.gamma = usual * (1 - 0.55 * used); });
   // falling snow fills a track in two and a half minutes
   g.every(4, () => { while (g.prints.length && g.time - g.prints[0].t > 150) g.prints.shift(); });
   // things that hide a noise: talk and gramophone in the hall, the ranges, the bell

@@ -48,9 +48,14 @@ export class FineBuilder extends MeshBuilder {
   }
   private scaleOf() { const e = this.m.elements; return Math.max(1e-3, Math.cbrt(Math.abs(e[0] * (e[5] * e[10] - e[6] * e[9]) - e[4] * (e[1] * e[10] - e[2] * e[9]) + e[8] * (e[1] * e[6] - e[2] * e[5])))); }
   /** 3 and 4 sided and flat-shaded shapes are meant that way. */
-  private segs(seg: number, r: number, flat?: boolean) { if (flat || seg < 5) return seg; const R = r * this.scaleOf(); return Math.max(seg, R < 0.006 ? 10 : R < 0.02 ? 16 : R < 0.08 ? 24 : R < 0.4 ? 36 : 56); }
+  private segs(seg: number, r: number, flat: boolean | undefined, at: V3, reach: number) {
+    if (flat || seg < 5) return seg; const S = this.scaleOf(), R = r * S, n = Math.max(seg, R < 0.006 ? 10 : R < 0.02 ? 16 : R < 0.08 ? 24 : R < 0.4 ? 36 : 56); if (!this.from || n === seg) return n;
+    // seen from the nearest place he can be, a side may lie this far inside the true circle: 0.15 of a point on a picture 1440 points high, where a metre one metre away is 1130 points
+    const e = this.m.elements, p = [0, 1, 2].map((k) => e[k] * at[0] + e[4 + k] * at[1] + e[8 + k] * at[2] + e[12 + k]); let d = 1e9; for (const v of this.from) d = Math.min(d, Math.hypot(...p.map((x, k) => Math.max(0, v.min[k] - x, x - v.max[k])))); d -= reach * S; if (d <= 0) return n; return Math.min(n, Math.max(seg, Math.ceil(Math.PI / Math.acos(Math.max(0, 1 - 0.15 * d / (1130 * R))))));
+  }
+  /** What stands beyond the walls is seen from these rooms and from nowhere nearer: round things there get no more sides than can be told from a circle. The chimney pots of a whole street had 36 each. */ from: { min: number[]; max: number[] }[] | null = null;
   override cyl(mat: Mat, r0: number, r1: number, h: number, pos: V3 = [0, 0, 0], o: NonNullable<Parameters<MeshBuilder['cyl']>[5]> = {}) {
-    const seg = this.segs(o.seg ?? 10, Math.max(r0, r1), o.flat), caps = o.caps ?? true;
+    const seg = this.segs(o.seg ?? 10, Math.max(r0, r1), o.flat, pos, h / 2 + Math.max(r0, r1)), caps = o.caps ?? true;
     if (seg < 5 || o.flat || o.inside || !caps || o.arc || o.uv === 'fit') return super.cyl(mat, r0, r1, h, pos, { ...o, seg, tess: 99 });
     const S = this.scaleOf(), e = Math.min(0.004 / S, h * 0.2, Math.max(r0, r1) * 0.16), top = caps !== 'bottom' && r1 > e * 1.5, bot = caps !== 'top' && r0 > e * 1.5, cm = o.capMat ?? mat, pr: V2[] = [];
     if (bot) pr.push([r0 - e, -h / 2], [r0 - e * 0.29, -h / 2 + e * 0.29]); pr.push([r0, -h / 2 + (bot ? e : 0)], [r1, h / 2 - (top ? e : 0)]); if (top) pr.push([r1 - e * 0.29, h / 2 - e * 0.29], [r1 - e, h / 2]);
@@ -60,7 +65,7 @@ export class FineBuilder extends MeshBuilder {
   }
   override lathe(mat: Mat, profile: V2[], pos: V3 = [0, 0, 0], o: NonNullable<Parameters<MeshBuilder['lathe']>[3]> = {}) {
     if (o.flat) return super.lathe(mat, profile, pos, { ...o, tess: 99 });
-    const rm = Math.max(...profile.map((q) => q[0])), seg0 = o.seg ?? 10, arc = o.arc ?? Math.PI * 2, seg = seg0 < 5 && arc > 6 ? seg0 : Math.max(2, Math.round(this.segs(Math.max(5, Math.round(seg0 * 6.283 / arc)), rm) * arc / 6.283));
+    const rm = Math.max(...profile.map((q) => q[0])), seg0 = o.seg ?? 10, arc = o.arc ?? Math.PI * 2, seg = seg0 < 5 && arc > 6 ? seg0 : Math.max(2, Math.round(this.segs(Math.max(5, Math.round(seg0 * 6.283 / arc)), rm, false, pos, Math.max(...profile.map((q) => Math.hypot(q[0], q[1])))) * arc / 6.283));
     if (seg < 5 && arc > 6) return super.lathe(mat, profile, pos, { ...o, tess: 99 });
     // round the profile where the turner meant a curve: extra points on a Catmull-Rom through gentle bends
     const pr: V2[] = [], ang = (i: number) => { if (i <= 0 || i >= profile.length - 1) return 9; const a = profile[i - 1], b = profile[i], c = profile[i + 1], d = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])); return Math.min(d, 6.283 - d); };
@@ -81,7 +86,7 @@ export class FineBuilder extends MeshBuilder {
   }
   override tube(mat: Mat, path: V3[], r: number | number[], o: { seg?: number; tint?: number; caps?: boolean } = {}) {
     // bends become curves, ends and straight runs stay where they are
-    const R = (i: number) => (typeof r === 'number' ? r : r[i]), rm = typeof r === 'number' ? r : Math.max(...r), seg = o.seg !== undefined && o.seg < 5 ? o.seg : this.segs(o.seg ?? 6, rm); if (path.length < 3) return super.tube(mat, path, r, { ...o, seg });
+    const R = (i: number) => (typeof r === 'number' ? r : r[i]), rm = typeof r === 'number' ? r : Math.max(...r), seg = o.seg !== undefined && o.seg < 5 ? o.seg : this.segs(o.seg ?? 6, rm, false, path[0], rm + Math.max(...path.map((q) => len(sub(q, path[0]))))); if (path.length < 3) return super.tube(mat, path, r, { ...o, seg });
     const pts: V3[] = [path[0]], rad: number[] = [R(0)];
     for (let i = 1; i < path.length - 1; i++) { const a = path[i - 1], b = path[i], c = path[i + 1], la = len(sub(a, b)), lc = len(sub(c, b)), k = Math.min(0.45, rm * 5 / Math.max(1e-6, Math.min(la, lc))), A = b.map((x, q) => x + (a[q] - x) * k) as V3, C = b.map((x, q) => x + (c[q] - x) * k) as V3; for (const t of [0, 0.33, 0.67, 1]) { pts.push([0, 1, 2].map((q) => A[q] * (1 - t) * (1 - t) + 2 * b[q] * t * (1 - t) + C[q] * t * t) as V3); rad.push(R(i)); } }
     pts.push(path[path.length - 1]); rad.push(R(path.length - 1)); return super.tube(mat, pts, rad, { ...o, seg });

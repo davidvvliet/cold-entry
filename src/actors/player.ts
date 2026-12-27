@@ -14,7 +14,7 @@ export type PlayerEvent = { type: 'step'; surface: Surface; soft: boolean; vent:
 export class Player {
   pos = new THREE.Vector3(); prev = new THREE.Vector3(); vel = new THREE.Vector3(); yaw = 0; pitch = 0;
   crouchT = 0; prevCrouch = 0; lean = 0; prevLean = 0; grounded = true; surface: Surface = 'concrete'; inVent = false; speed = 0; eyeLag = 0; prevEyeLag = 0; private lagV = 0;
-  dist = 0; foot = 0; events: PlayerEvent[] = []; hp = 1; hurtT = 0; dead = false; still = 0;
+  dist = 0; foot = 0; events: PlayerEvent[] = []; hp = 1; hurtT = 0; dead = false; still = 0; /** how long he has been walking against something */ pushT = 0;
   /** Pulling himself up: from, the top of the edge, and through a window also the floor behind it. */
   mantle: { from: THREE.Vector3; to: THREE.Vector3; over?: THREE.Vector3 | null; t: number; dur: number; low?: number; /** missing: moved by a script, up a ladder, and he stands still at the end */ slope?: number; /** share of the way per whole duration he already has when it begins: no stop before a swing */ enter?: number; /** carried by something: he is where `to` is, until whoever set it takes it away */ held?: boolean } | null = null; mustCrouch = false; private onSill = false; private easy = 0;
   private air = 0;
@@ -67,7 +67,7 @@ export class Player {
     const oy = this.pos.y, vy = this.vel.y, was = this.grounded, bx = this.pos.x, bz = this.pos.z;
     this.pos.addScaledVector(this.vel, dt); const h = this.height; let r = ph.resolve(this.pos, R, h, this.vel);
     // step up small ledges
-    const wanted = Math.hypot(wx, wz) * dt, got = Math.hypot(this.pos.x - bx, this.pos.z - bz);
+    const wanted = Math.hypot(wx, wz) * dt, got = Math.hypot(this.pos.x - bx, this.pos.z - bz); this.pushT = m.f > 0.1 && was && got < wanted * 0.4 ? this.pushT + dt : 0;
     // lower lifts are for low openings, where there is no headroom for the full one
     if (was && wanted > 1e-4 && got < wanted * 0.55) for (const lift of [0.36, 0.22, 0.12]) {
       up.set(bx, oy + lift, bz); const dx = wx / (max || 1), dz = wz / (max || 1); up.x += dx * Math.max(wanted, 0.03); up.z += dz * Math.max(wanted, 0.03);
@@ -123,8 +123,8 @@ export class Player {
     }
     // at the foot he steps off wherever he likes; only towards the rungs W climbs. Without this the last hand's breadth over the floor sent him up again when he walked to the door
     if (h.key === null && h.y - lo < 0.35 && L > 0.2 && (wx * c.n[0] + wz * c.n[1]) / L < 0.55) { this.hang = null; this.off = true; this.vel.set(0, 0, 0); this.grounded = true; this.air = 0; return this.step(dt, m); }
-    // W up, or down when he looks well down; S down
-    const want = h.key ?? (m.f > 0.1 ? (this.pitch < -0.75 ? -1 : 1) : m.f < -0.1 ? -1 : 0); let v = want * (m.walk ? 0.62 : want < 0 ? 1.45 : 1.25) * m.slow;
+    // W where he looks: up, or down when he looks down; S down
+    const want = h.key ?? (m.f > 0.1 ? (this.pitch < -0.42 ? -1 : 1) : m.f < -0.1 ? -1 : 0); let v = want * (m.walk ? 0.62 : want < 0 ? 1.45 : 1.25) * m.slow;
     // soft stop at the ends and at every way out he comes to
     let end = want > 0 ? hi : lo; c.exits.forEach((e, i) => { if (i !== h.way && (e.at - h.y) * want > 0 && (e.at - end) * want < 0) end = e.at; }); const left = Math.abs(end - h.y); if (want) v = want * Math.min(Math.abs(v), Math.sqrt(2 * 3.2 * left) + 0.04);
     h.v += (v - h.v) * Math.min(1, dt * (want ? 9 : 13)); const y0 = h.y; h.y = Math.max(lo, Math.min(hi, h.y + h.v * dt * (1 - 0.16 * Math.cos((h.y - lo) / RUNG * Math.PI))));
@@ -136,21 +136,43 @@ export class Player {
     if (this.hurtT > 0) { this.hurtT -= dt; if (this.hurtT <= 0) this.hp = 1; }
     if (h.y <= lo + 0.004 && want < 0) { this.hang = null; this.off = true; this.vel.set(0, 0, 0); }
   }
+  /** What he would climb now if he pressed the key, or null: a place for his feet. */
+  ledge(): THREE.Vector3 | null { return this.mantle || this.hang || !this.grounded ? null : this.findLedge()?.up.clone() ?? null; }
   private tryMantle(m: MoveCmd): boolean {
-    if (m.f <= 0.1) return false; const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), ph = this.level.physics; const maxUp = this.crouchT > 0.5 ? 1.35 : 2.25;
+    if (m.f <= 0.1 && (m.f < -0.1 || Math.abs(m.s) > 0.1 || !this.grounded)) return false; /* forward, or standing before it */ const q = this.findLedge(); if (!q) return false; const { fx, fz } = q, up = q.up;
+    const over = m.walk ? null : this.behind(up, fx, fz), rise = up.y - this.pos.y, dur = 0.52 + rise * 0.28 + (over ? 0.28 : 0), way = Math.hypot(up.x - this.pos.x, up.z - this.pos.z) + (over ? Math.hypot(over.x - up.x, over.z - up.z) : 0);
+    this.mantle = { from: this.pos.clone(), to: up.clone(), over, t: 0, dur, low: this.crouchT, slope: Math.min(2.6, EXIT * dur * FORE / Math.max(0.2, way)) }; this.events.push({ type: 'mantle', dur, over: !!over, rise }); this.vel.set(0, 0, 0); this.grounded = true; return true;
+  }
+  private findLedge(): { up: THREE.Vector3; fx: number; fz: number } | null {
+    let hung: { y: number; f: number } | null = null; const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), ph = this.level.physics; const maxUp = this.crouchT > 0.5 ? 1.35 : 2.25;
     // first as far as an arm reaches; then nearer, for a sill narrower than that when one stands right against the wall; last a hand's breadth to either side
     for (const [reach, sides] of REACH) for (let y = 0.4; y <= maxUp; y += 0.08) for (const f of reach) for (const s of sides) {
       up.set(this.pos.x + fx * f - fz * s, this.pos.y + y, this.pos.z + fz * f + fx * s);
       if (!this.level.b.isAir([up.x, up.y + 0.3, up.z]) || !this.level.b.isAir([up.x, up.y + 0.85, up.z])) continue;
       const fl = ph.floor(up, 0.05, 0.16); if (!fl || fl.ny < 0.7) continue; up.y = fl.y + 0.01; if (up.y - this.pos.y < 0.38) continue;
-      if (ph.overlaps(up, R - 0.03, CROUCH, 0.06)) continue;
+      if (ph.overlaps(up, R - 0.03, CROUCH, 0.06)) { if (!s && !hung) hung = { y: up.y, f }; continue; }
       tmp.set(this.pos.x, up.y + 0.45, this.pos.z); tmp2.copy(up).setY(up.y + 0.45); if (!ph.clear('move', tmp, tmp2)) continue;
       // never through a floor: free straight up over his own head, or free up under the place he climbs to
       const free = (x: number, z: number) => { tmp.set(x, this.pos.y + 0.5, z); tmp2.set(x, up.y + 0.45, z); return tmp2.y <= tmp.y || this.level.b.isAir([x, tmp.y, z]) && ph.clear('move', tmp, tmp2); }; if (!free(this.pos.x, this.pos.z) && !free(up.x, up.z)) continue;
-      const over = m.walk ? null : this.behind(up, fx, fz), rise = up.y - this.pos.y, dur = 0.52 + rise * 0.28 + (over ? 0.28 : 0), way = Math.hypot(up.x - this.pos.x, up.z - this.pos.z) + (over ? Math.hypot(over.x - up.x, over.z - up.z) : 0);
-      this.mantle = { from: this.pos.clone(), to: up.clone(), over, t: 0, dur, low: this.crouchT, slope: Math.min(2.6, EXIT * dur * FORE / Math.max(0.2, way)) }; this.events.push({ type: 'mantle', dur, over: !!over, rise }); this.vel.set(0, 0, 0); this.grounded = true; return true;
+      return { up, fx, fz };
     }
-    return false;
+    // something hangs over it, a cupboard over a counter: on its front edge, if he fits there
+    if (hung) for (let f = hung.f - 0.06; f > 0.2; f -= 0.06) {
+      up.set(this.pos.x + fx * f, hung.y, this.pos.z + fz * f); if (!this.level.b.isAir([up.x, up.y + 0.3, up.z]) || !this.level.b.isAir([up.x, up.y + 0.85, up.z])) continue;
+      const fl = ph.floor(up, 0.05, 0.16); if (!fl || fl.ny < 0.7 || Math.abs(fl.y - hung.y) > 0.05 || ph.overlaps(up, R - 0.03, CROUCH, 0.06)) continue;
+      tmp.set(this.pos.x, this.pos.y + 0.5, this.pos.z); tmp2.set(this.pos.x, up.y + 0.45, this.pos.z); if (ph.clear('move', tmp, tmp2)) return { up, fx, fz };
+    }
+    return null;
+  }
+  /** He knelt on a lid that opens: back to its rim, on the side behind him if there is floor. So he looks down into the room first, and goes down by his own step. `c` the middle of the lid, `w` and `d` its size along x and z. False: no floor on any side. */
+  backOff(c: ArrayLike<number>, w: number, d: number): boolean {
+    const p = this.pos, dx = p.x - c[0], dz = p.z - c[2]; if (this.mantle || this.hang || this.vel.y < -1.5 || p.y < c[1] - 0.15 || p.y > c[1] + 0.35 || Math.abs(dx) > w / 2 + R * 0.7 || Math.abs(dz) > d / 2 + R * 0.7) return false;
+    const ph = this.level.physics, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw); let best: THREE.Vector3 | null = null, least = 1e9;
+    for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const side of [1, 0]) { // where he is across the lid, else in its middle
+      const q = new THREE.Vector3(c[0] + (x ? x * (w / 2 + R + 0.03) : dx * side), 0, c[2] + (z ? z * (d / 2 + R + 0.03) : dz * side)), f = ph.floor(q.setY(p.y + 0.62) /* the lid may lie in a shallow well */, 0.02, 0.8); if (!f || f.ny < 0.7 || f.y - p.y < -0.15) continue; q.y = f.y + 0.005;
+      if (!this.level.b.isAir([q.x, q.y + 0.45, q.z]) || ph.overlaps(q, R - 0.02, CROUCH, 0.06) || !ph.clear('move', tmp.set(p.x, q.y + 0.45, p.z), tmp2.copy(q).setY(q.y + 0.45))) continue; // not through the end of the duct
+      const cost = Math.hypot(q.x - p.x, q.z - p.z) + (x * fx + z * fz) * 0.8; if (cost < least) { least = cost; best = q; } }
+    if (!best) return false; this.mantle = { from: p.clone(), to: best, over: null, t: 0, dur: 0.45 + 0.4 * best.distanceTo(p) }; this.vel.set(0, 0, 0); return true;
   }
   /** An opening too low to stand in with a floor close behind it: a window. He goes through in one movement; SHIFT held, he stays on the sill. */
   private behind(sill: THREE.Vector3, fx: number, fz: number): THREE.Vector3 | null {

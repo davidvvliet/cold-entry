@@ -41,16 +41,40 @@ What moved light: Check-in `ctl1` (0.8 m along its desk, the word "desk lamp" wi
 
 ## Open, first what a player notices most
 
-Small: an hour, no new light. Middle: a day, or a price in every frame. Every row was looked at again in the game on 27 December 2026.
+Small: an hour, no new light. Middle: a day, or a price in every frame. Chosen on 27 December 2026 from 250 new views in all ten maps. Not faults, though they look like it in single pictures: the glaring white mechanic in the pen (he is welding), and the folded cloth over the nose of the hoods (seen only from inside a head).
 
 | # | Map | What one sees | Cause | Cost |
 |---|---|---|---|---|
-| 1 | all | a third looking-glass in one view, on Medium the second, shows a blurred picture of its room | two glasses at a time are drawn (src/core/hd/glass.ts) | middle: up to 1.6 ms a frame for one more. The three over the basins in Check-in share one picture already, so it hardly ever happens |
-| 2 | Dead Air | nothing: cone and shaft of the tower below y -9 have no light grid | outside every room; they borrow the glow of the fog (`b.litAt` in `below()`) | middle, new light, and nobody would see it through the fog. Leave |
-| 3 | Thunder | tongues of gravel, mud and snow end in crumbs of three triangles, classic picture only | `scattered()` in src/missions/m2/build.ts; stones one by one (`#scree`) exist in the realistic look only | none: it is how that look is drawn. Leave |
-| 4 | Night Express | nothing found yet: the hinged outer doors (`s…`, `s4ms`, `rear`) still let the light of the night through in the bake, because `shut: false` leaves them out | `prepare()` in tools/bake-common.ts takes only sliding leaves with `shut: false` as shut | new light for this map; the lobbies would get darker for eyes and guards |
+| 1 | Castle | the king's hound in the great hall: tubes and balls stuck together, a seam round the neck, bark instead of fur | it is still the body of the classic picture, src/missions/m5/dog.ts | middle: a model of its own in the same nine moving parts, fur like the collars' |
+| 4 | Flashpoint | film room: the shadow beside the curtain ends in a torn, speckled edge down the whole wall | the lamp `film` is half a metre wide; probably too few looks into its shadow picture so close to the curtain. Not measured yet | small to find out; mending perhaps up to .1 ms, or a narrower lamp for shadows only |
+| 7 | Flashpoint | forehead and nose nearly white close under a bright lamp (crew1) | light, hardly gloss, see below | small to middle, but every face has to be looked at again |
+| 8 | all bare faces | shadows on skin end hard and grey, no light through ears and nose | see below | middle, up to .2 ms where a face fills the picture |
+| 10 | Flashpoint | a black speck beside the nose and black corners of the mouth, only from half a metre | probably the black lining of the mouth, which comes through the skin | small |
+
+After these ten:
+
+| Map | What one sees | Cause | Cost |
+|---|---|---|---|
+| all | a third looking-glass in one view, on Medium the second, shows a blurred picture of its room | two glasses at a time are drawn (src/core/hd/glass.ts) | middle: up to 1.6 ms a frame for one more. The three over the basins in Check-in share one picture already, so it hardly ever happens |
+| Night Express | nothing found yet: the hinged outer doors (`s…`, `s4ms`, `rear`) still let the light of the night through in the bake, because `shut: false` leaves them out | `prepare()` in tools/bake-common.ts takes only sliding leaves with `shut: false` as shut | new light for this map; the lobbies would get darker for eyes and guards |
+| Venice | Corti's fringe is darker below than above | see below | small |
 
 The last lines of src/core/hd/nudge.json (Check-in, a box on a cabinet; Thunder, a newspaper on a bed; Castle, two packs of cards; Embassy, four tumbled folders) are no faults: the realistic object is lower or higher than the classic one, so it is moved in its own look. The pile of paper at 28.85, 7.1 in Flashpoint lies well on the desk in the realistic look.
+
+### Ducts that the light grid calls bright and the walls show dark
+
+Found on 27 December 2026 with `tools/duct-dark.mjs` while the eye was taught to get used to the dark (`Game.getUsed`). The player now sees where he goes. What is open is a question for the next bake, and somebody has to decide it: guards judge him by the grid (`level.brightness`), so in these places they may see him better than the picture tells him. The cause is not proved. A guess: light of a lamp beyond the thin wall leaks into the points of the grid.
+
+| Map | Duct (nth volume `vent`) | From, to (x, y, z) | Grid along it, at 10, 25, 50, 75, 90 % | Picture without the eye's light, mean of 255, classic / realistic |
+|---|---|---|---|---|
+| Night Express | 0, `r3`, over the corridor | 51.7, 2.1, -1.4 to 64.5, 3.1, -0.5 | .46 .34 .37 .40 .50 | 7.0 / 8.3; the baked light of the walls is nought |
+| Night Express | 7, `r6`, the same in the other coach | 102.1, 2.1, -1.4 to 114.9, 3.1, -0.5 | .41 .33 .51 .40 .42 | 6.4 / 8.8; the same |
+| Dead Air | 11 | -7.0, 2.9, -2.5 to -4.8, 3.9, -1.5 | .80 .75 .65 .42 .17 | 11.1 / 7.2 |
+| Dead Air | 13 | -0.7, 2.9, -7.0 to 0.3, 3.9, -4.8 | 1.01 .98 .88 .64 .49 | 43.2 / 10.0: bright in the classic picture, so here it is rather the realistic one that is too dark |
+| Dead Air | 14 | -3.4, 7.3, -5.8 to -2.4, 8.3, -3.1 | .41 .40 .33 .22 .19 | 6.6 / 9.0 |
+| Dead Air | 16 | -5.8, 7.3, -5.8 to -4.8, 8.3, 5.1 | .29 .43 .23 .36 .39 | 4.9 / 6.4 |
+
+For comparison: a truly dark duct has .11 to .17 in the grid. Pictures, one row for each duct in this order, classic without and with the eye's light, then realistic: [pictures/ducts-grid.jpg](pictures/ducts-grid.jpg).
 
 ### Faces of the realistic look
 
@@ -59,7 +83,6 @@ Bare faces are few: the opera's people, the crew on the rig, two men on the trai
 | What | Where it shows | Mending |
 |---|---|---|
 | no light through ears and nose, edges of shadows on skin are hard and grey | side light, a lamp behind the head | a red edge where light meets shadow, reckoned from the shadow's softness; middle, up to .2 ms where a face fills the picture. Hair, beard, brows and skin as they are cost nothing that can be measured: old and new version side by side in one browser, 12 frames each in turns, 150 rounds, 1920x1080, High, nothing else of ours running (Flashpoint, the room with the film). Four bare faces at 4.6 m: new less old -0.10 ms (95 of 100 between -0.23 and +0.03); one head from the lower to the upper edge of the picture: +0.09 ms (-0.06 to +0.24); the new version against itself: +0.07 ms (-0.05 to +0.18) |
-| a grey scrap with a torn edge on light cloth, at the chest or under the collar | about 1 m from the crew in Flashpoint, in some postures only | the short contact shadow (`touch()` in src/core/hd/shade.ts) looks along the screen towards the strongest lamp alone: it starts and stops at a hard edge where another lamp becomes the strongest or the look grazes a fold. Without it the scrap under the collar is gone. It serves every contact in the game, so it stays until there is a softer one |
 | forehead and nose nearly white close under a bright lamp | crew1 in Flashpoint | light, hardly gloss: without any highlight the forehead goes from 228 210 192 to 227 205 183. Would need less light on skin or another exposure |
 | Corti's fringe is darker below than above | from the front, lamp overhead | the cards of the fringe look down there; new shape for `crop_m2` |
 
@@ -73,10 +96,27 @@ Mended since, all of it by `tools/hd-people/hairline.py` (a step between make.py
 | a pale line in the corners of the mouth | the lining of the mouth is black, the lower lip dark where the upper one lies on it: no shadow map is that fine |
 | faces close to white under a bright lamp | neither lamp nor exposure: the photographs of the skin are lit already. Foreheads threw back 46 to 63 % of the light, a fair one a good third (the light skin of a colour chart 36 %). The shader takes that out, dark skin stays as it is |
 
+### With the next bake of Night Express
+
+The lamp `l0_blind` in the first gangway (src/missions/m6/build.ts, power 0.015) lets guards see a man from 7.7 m, where it was 5.3 before the doors shut. Dim it so that it is about 6 m. Not worth a bake of its own.
+
+### Looked at and left as it is
+
+| Map | What | Why |
+|---|---|---|
+| Dead Air | cone and shaft of the tower below y -9 have no light grid | they borrow the glow of the fog (`b.litAt` in `below()`), and nobody would see more through it |
+| Thunder | tongues of gravel, mud and snow end in crumbs of three triangles, classic picture only | it is how that look is drawn; `scattered()` in src/missions/m2/build.ts |
+
 ### Mended on 27 December 2026, no new light needed
 
 | Map | What it was | Cause | Now |
 |---|---|---|---|
+| Castle | on the four tombs in the crypt lay an egg and a ball | the stone figure was two stretched spheres | in the realistic look four figures of worn limestone, hands together, a cushion under the head: a knight with a shield and a lion at his feet, a lady with a circlet and two small dogs, a bishop with his mitre, his staff and a lion, and one that dripping water has nearly worn away, a dog at its feet. Each is one block: tools/hd-props/effigies.py (`Block`) keeps for every place of the lid how high the stone stands, body, cushion, animal and lid run into each other there, the folds are cut over the joins and the wear comes last. Made in tools/hd-props/sets/crypt.py, 27 000 to 37 000 triangles each close by, .6 MB for all four, no new pictures: they lie on the piece of `plaster_cracked_c` that has no stains. A figure more than 11 cm higher than the classic one would silently be swapped for another of the four (pick() in src/core/hd/pieces.ts). The classic look and the collision are as they were |
+| Embassy | stains of damp on the ceilings like holes; on the kitchen ceiling a dark oval, in the study a smudge across the moulding | two causes. The stains were a grey blot with rings; the oval and the smudge were shadows: the finished candle is 21 cm tall, and its light stood inside the wax | pale brown stains with a darker, uneven rim (`ring` in tools/hd-textures/london_hd.py), and in the realistic look the light of six candles burns in the flame (`realAt`, src/missions/m3/lamps.ts) |
+| Flashpoint | seven black patches with sharp points on the weather deck | eleven corners whose distance jumped | round puddles with uneven edges that mirror the lamps, both looks: `puddle()` in src/world/outside/wet.ts. With the next bake of the rig the old corners at the end of src/missions/m9/under.ts (in `b.hull`) can go |
+| Castle | the two heaps of snow on the wall walk lay there like loaves, brown on the side of the fire | the object `snow_drift` ends steeply | in the realistic look snow blown against the wall, running out without an edge into the snow it lies on: `heap()` in src/missions/m5/kit.ts, 7 000 triangles for both. The classic look is as it was |
+| Castle | barracks: a helmet hung in the air beside the table | its middle was at x 33.4, the table's edge is at 33.55 | on the table in both looks, 0.36 m further east and 0.24 north. The baked light keeps it at the old place (`b.hull`): with the next bake of the castle move the prop itself and take out the line in nudge.json |
+| all | a grey scrap with a torn edge on light cloth: on the chest beside the armpit, seen from 0.9 to 1.2 m, lamp from the side (crew0 in Flashpoint, in some postures); another under the collar | the short contact shadow, `touch()` in src/core/hd/shade.ts. Clothes are made of flat pieces: just short of the dark side the smooth shading still faces the lamp when the piece itself has turned away, and the look towards the lamp ran into the neighbouring piece of the man's own coat. A second lamp had no part in it | on cloth the look starts 1.2 cm above the surface, elsewhere 3 mm as before. Its end is soft in depth too, and where two lamps are nearly equal the noise picks one of them, so nothing jumps where they change places. Hard edges on cloth in 24 views: 3074 before, 2400 now. Price on High, old and new side by side, 150 rounds: +0.08 to +0.10 ms in an ordinary view (95 of 100 between -0.05 and +0.19), +0.15 in the lounge of the rig under several lamps |
 | Night Express | curtains in dark compartments bright yellow in the classic picture | the curtains of a whole coach were one group and took the light at the middle one | every window is a group with the light of its own place, src/missions/m6/sway.ts |
 | Night Express | the canvas between the coaches had large pale blots | worn uniform cloth laid over it at 1.4 m | its own surface `bellows_canvas`, folds, dust and wear where the strips are |
 | Check-in | a painting where the bar of the suite has its mirror | there were no looking-glasses when it was hung | a mirror in a gilt frame that shows the room |

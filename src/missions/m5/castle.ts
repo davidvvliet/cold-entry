@@ -3,7 +3,8 @@ import type { LevelBuilder } from '../../world/builder';
 import type { V3, V2, Mat } from '../../core/mesh';
 import { near } from './world';
 import { exY, chain, sag, Rng } from '../../props/kit';
-import { arch, corbel, banked, outcrop, ST, RUBBLE, vault, shaft, pillar, barrel, stairTower, flue, scaffoldLadder, damper, crenel, gable, spire, turret, lancet, buttress, ground, nz2 } from './kit';
+import { props } from '../../props';
+import { arch, corbel, banked, outcrop, ST, RUBBLE, vault, shaft, pillar, barrel, stairTower, flue, scaffoldLadder, damper, crenel, gable, spire, turret, lancet, buttress, ground, heap, nz2 } from './kit';
 
 export const Y0 = 3.5, Y1 = 8, Y2 = 12.5, Y3 = 17;
 /** The kitchen chimney, and the chain beside it that shuts the hearth's smoke out of it. */
@@ -120,12 +121,12 @@ function under(b: LevelBuilder) {
   // boot room: coats, skis, a guard's supper
   b.prop('gun_rack', 35.95, y + 0.4, -6.2, -90); b.prop('stove', 29.4, y, -6.0, 90); table(b, 34.0, y, -4.4, 90); b.prop('visitor_chair', 34.9, y, -4.3, -85); b.prop('plate', 34.0, y + 0.81, -4.1); b.prop('mug', 33.75, y + 0.81, -4.6); b.prop('playing_cards', 34.1, y + 0.81, -4.9, 30); b.prop('log_pile', 29.3, y, -4.4, 90); b.prop('lockers', 35.7, y, -8.1, -90); b.prop('telephone', 34.3, y + 0.81, -5.2, -60); b.prop('sledge', 29.14, y, -7.24, 3); b.prop('wall_clock', 32.4, y + 2.4, -8.98, 0);
   for (let i = 0; i < 4; i++) b.detail.box(i % 2 ? 'painted_metal_red' : 'castle_wood_b', [0.075, 1.9, 0.02], [30.6 + i * 0.16, y + 0.96, -1.32], { rot: [0.1, 0, R.range(-0.04, 0.04)] });
-  b.prop('chapel_pew', 31.8, y, -8.6, 0); b.prop('ski_rack', 33.9, y, -8.6, 0); for (const [x, z, a] of [[32.53, -8.32, 10], [32.82, -8.02, -5], [32.2, -8.25, 14], [29.5, -7.0, 80], [34.9, -1.7, 190]]) b.prop('boots', x, y, z, a); b.prop('notice_board', 28.84, y + 1.3, -7.6, 90); b.prop('kitbag', 35.6, y, -2.0, 20); b.prop('crate', 35.4, y, -1.7 - 5.2, 80); b.prop('lantern', 35.4, y + 0.6, -6.9); b.prop('helmet', 33.4, y + 0.82, -4.9, 60); b.prop('bottle', 34.35, y + 0.82, -3.9); b.prop('mop_bucket', 29.4, y, -8.5, 30); b.detail.tube('hull_black', [[31.0, y + 2.1, -1.32], [34.6, y + 2.1, -1.32]], 0.02, { seg: 4 });
+  b.prop('chapel_pew', 31.8, y, -8.6, 0); b.prop('ski_rack', 33.9, y, -8.6, 0); for (const [x, z, a] of [[32.53, -8.32, 10], [32.82, -8.02, -5], [32.2, -8.25, 14], [29.5, -7.0, 80], [34.9, -1.7, 190]]) b.prop('boots', x, y, z, a); b.prop('notice_board', 28.84, y + 1.3, -7.6, 90); b.prop('kitbag', 35.6, y, -2.0, 20); b.prop('crate', 35.4, y, -1.7 - 5.2, 80); b.prop('lantern', 35.4, y + 0.6, -6.9); b.hull(() => b.prop('helmet', 33.4, y + 0.82, -4.9, 60)); /* hung in the air beside the table: only the baked light still has it there, nudge.json moves the finished one */ if (!b.outer.fine) b.outer.at([33.76, y + 0.82, -5.14], [0, Math.PI / 3, 0], () => props.helmet(b.outer, {})); b.prop('bottle', 34.35, y + 0.82, -3.9); b.prop('mop_bucket', 29.4, y, -8.5, 30); b.detail.tube('hull_black', [[31.0, y + 2.1, -1.32], [34.6, y + 2.1, -1.32]], 0.02, { seg: 4 });
   // west lobby below: a guard's chair and lamp by the iron door
   b.prop('visitor_chair', 5.2, y, -15.0, 40); b.prop('radio_set', 7.75, y + 0.9, -14.6, -90); b.prop('gun_rack', 7.98, y + 0.4, -13.9, -90);
   // crypt: tombs, bones, and the bolt-hole he has prepared: camp bed, field telephone, tins
-  const tomb = (x: number, z: number, yaw: number) => b.detail.at([x, y, z], [0, yaw * Math.PI / 180, 0], () => { b.detail.box('castle_stone', [1.0, 0.75, 2.2], [0, 0.375, 0], { bevel: 0.03 }); b.detail.box('marble_wall', [1.16, 0.14, 2.36], [0, 0.82, 0], { bevel: 0.04 }); b.detail.sphere('marble_wall', [0.2, 0.13, 0.75], [0, 0.95, 0.1], { seg: 8, rings: 6 }); b.detail.sphere('marble_wall', [0.12, 0.12, 0.14], [0, 1.0, -0.8], { seg: 8, rings: 5 }); b.detail.box('marble_wall', [0.5, 0.1, 0.32], [0, 0.93, -0.84], { bevel: 0.03 }); b.detail.collide([1.1, 0.95, 2.3], [0, 0.47, 0], { surface: 'stone' }); });
-  tomb(1.7, -21.8, 0); tomb(6.3, -21.8, 0); tomb(1.7, -26.0, 0); tomb(6.4, -26.2, 0);
+  const tomb = (who: number, x: number, z: number, yaw: number) => { b.detail.at([x, y, z], [0, yaw * Math.PI / 180, 0], () => { b.detail.box('castle_stone', [1.0, 0.75, 2.2], [0, 0.375, 0], { bevel: 0.03 }); b.detail.collide([1.1, 0.95, 2.3], [0, 0.47, 0], { surface: 'stone' }); }); b.propFit('m5_tomb', x, y, z, yaw, [1, 1, 1], { who }); };
+  tomb(0, 1.7, -21.8, 0); tomb(1, 6.3, -21.8, 0); tomb(2, 1.7, -26.0, 0); tomb(3, 6.4, -26.2, 0);
   b.prop('barrack_bed', 1.3, y, -29.6, 0); b.prop('crate_stack', 7.0, y, -30.1, 0); b.prop('radio_set', 4.3, y + 0.79, -30.4, 0); b.prop('desk', 4.3, y, -30.5, 0); b.prop('visitor_chair', 4.2, y, -29.6, 170); 
   { // the generator along the east wall, clear of the door: its exhaust goes up into an old flue in the wall, its cable to the panel by the door and out above it
     const G = -19.35, W = 8, k = b.detail; b.prop('generator', 7.42, y, G, 90); b.prop('jerry_can', 7.35, y, -17.75, 20); b.prop('breaker_panel', W - 0.01, y + 1.0, -17.45, -90);
@@ -358,7 +359,8 @@ function roofs(b: LevelBuilder) {
   // terrace over the library, and the cable terrace to the south
   crenel(b, 9.2, -16.38, 28.4, -16.38, Y3); crenel(b, 9.42, -16.2, 9.42, -11.2, Y3, { base: 1.1 });
   crenel(b, 28.4, -0.22, 32.2, -0.22, Y3); crenel(b, 37.38, -9.4, 37.38, 0, Y3); crenel(b, 28.62, -9.4, 28.62, -0.2, Y3, { base: 1.1 });
-  b.prop('satellite_dish', 11.4, Y3, -12.8, 40); b.prop('crate_stack', 13.2, Y3, -11.9, 0); b.prop('snow_drift', 16.5, Y3 - 0.05, -11.9, 0, { look: 1 }); b.prop('snow_drift', 21.5, Y3 - 0.05, -15.6, 5, { look: 2 });
+  b.prop('satellite_dish', 11.4, Y3, -12.8, 40); b.prop('crate_stack', 13.2, Y3, -11.9, 0); const blown = () => { b.prop('snow_drift', 16.5, Y3 - 0.05, -11.9, 0, { look: 1, blown: true }); b.prop('snow_drift', 21.5, Y3 - 0.05, -15.6, 5, { look: 2, blown: true }); };
+  if (b.outer.fine) { b.hull(blown); heap(b, 16.4, Y3, -11.2, 180, 4.6, 1.75, 0.46, 1); heap(b, 21.3, Y3, -16.2, 0, 5.2, 1.7, 0.5, 4); } else blown();
   brazier(b, 25.8, Y3, -13.8); b.prop('log_pile', 27.4, Y3, -15.5, 0);
   // cable car station: timber roof on posts, the wheel, and the car hanging out over the drop
   for (const [x, z] of [[32.4, -0.4], [36.9, -0.4], [32.4, -4.6], [36.9, -4.6]]) { d.box('castle_beam', [0.24, 3.4, 0.24], [x, Y3 + 1.7, z], { bevel: 0.02 }); d.collide([0.24, 3.4, 0.24], [x, Y3 + 1.7, z]); } b.hull(() => gable(b, 31.8, 37.5, -5.2, 0.7, Y3 + 3.35, Y3 + 5.1, 'z', { mat: 'castle_wood', ends: 'castle_wood_c' })); d.quad('castle_wood', [31.8, Y3 + 3.33, -5.2], [37.5, Y3 + 3.33, -5.2], [37.5, Y3 + 3.33, 0.7], [31.8, Y3 + 3.33, 0.7]);

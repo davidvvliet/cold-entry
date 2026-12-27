@@ -130,7 +130,8 @@ export function rules(g: Game) {
   const other = () => m.v.radio !== null && r.man !== null && r.man !== m.v.radio && g.time < Math.min(r.open, r.at + 2.5) && g.time > r.at + 0.3 && !g.input.held.has('notebook');
   const ansA = g.interact({ id: 'answer', word: 'answer the radio', pos: P(0, -99, 0), r: 0.6, once: false, when: mine, use: () => answer(true) }), ansB = g.interact({ id: 'answerWrong', word: () => `answer (this is not ${NAME[m.v.radio!]}'s tune)`, pos: P(0, -99, 0), once: false, los: false, when: other, use: () => answer(false) });
   // radios on belts
-  const belts = MEN.map((id) => ({ id, i: g.interact({ id: 'radio_' + id, word: 'take his radio', pos: P(0, -99, 0), r: 0.7, once: false, when: () => { const n = g.get(id)!; return n.dead && !n.hidden && m.v.radio !== id && !g.drag; }, use: () => { m.v.radio = id; g.sound('pickup', undefined, 0.8); g.sound('radio_squelch', undefined, 0.5, { delay: 0.35 }); notes(); } }) }));
+  const belts = MEN.map((id) => ({ id, i: g.interact({ id: 'radio_' + id, word: 'take his radio', onBody: true, pos: P(0, -99, 0), r: 0.7, once: false, when: () => { const n = g.get(id)!; return n.dead && !n.hidden && m.v.radio !== id && !g.drag; }, use: () => { m.v.radio = id; g.sound('pickup', undefined, 0.8); g.sound('radio_squelch', undefined, 0.5, { delay: 0.35 }); notes(); if (g.skill.easy) g.tell(`You have ${NAME[id]}'s radio now. When his tune plays, answer with {use}.${m.v.sheet ? '' : ' The duty sheet in the staff room says which tune is his.'}`); } }) }));
+  g.bodySays = (n) => ((MEN as readonly string[]).includes(n.id) ? m.v.radio === n.id ? ', you have his radio' : null : ', no radio on him');
   const adlerKey = g.interact({ id: 'adlerKey', word: 'take the lift key', pos: P(0, -99, 0), r: 0.32, hold: 0.7, when: () => { const n = g.get('adler')!; if (m.v.key || n.hidden) return false; if (n.dead) return m.v.radio === 'adler'; if (n.mode !== 'routine') return false; const dx = pl.pos.x - n.pos.x, dz = pl.pos.z - n.pos.z; return Math.sin(n.yaw) * dx + Math.cos(n.yaw) * dz > 0.25; }, sound: 'key_jingle', noise: 1.2, use: () => gotKey() });
   const gotKey = () => { m.v.key = true; notes(); };
 
@@ -165,11 +166,11 @@ export function rules(g: Game) {
     if (v.dials === 3) return 'The safe is open. Take the ledger out.';
     if (v.combo) return `The safe stands low in the corner of the same room. Hold {use} on it, once for each number: ${v.dials + 1} of 3.`;
     if (suite) return 'This is the director\'s suite. The numbers of the safe are written behind the framed photograph on the desk.';
-    if (p.y > 3.8) return 'Find the air plant, the big ventilation unit in the north-east corner of the roof. A grille on it opens into the duct.';
+    if (p.y > 3.8) return 'In the north-east corner of the roof stands the ventilation unit, a long grey metal cabinet as tall as you. The lit grille in its south end opens into the duct.';
     if (p.x < 10 && p.z > 9.8 && p.z < 11.2 && p.y < 2.5) return 'This low duct comes out in the director\'s suite.';
     if (p.x < 10 && p.z >= 11.2 && p.z < 18 && p.y < 2.5) return 'The archive. A low grille in the north wall leads into the director\'s suite, next door.';
     if (p.z < 0 && p.y > -1) return 'The ledge runs west along the wall to the director\'s suite. One window there stands open.';
-    return v.sheet ? 'To the director\'s suite in the north-west corner. The duct runs west to the archive, right beside it.' : (pl.inVent ? 'Follow the duct. ' : '') + 'The duty sheet in the staff room tells you which tune is whose. The director\'s suite is in the north-west corner, and the duct runs to the archive right beside it.';
+    return v.sheet ? 'To the director\'s suite in the north-west corner. The duct leads to the archive, right beside it: in the duct, turn left just before the last grille.' : (pl.inVent ? 'Follow the duct. ' : '') + 'The duty sheet in the staff room, under the last grille, tells you which tune is whose. For the director\'s suite in the north-west corner turn left just before that grille: the duct leads to the archive, right beside it.';
   });
 
   // ---- keys, switches, breakers -----------------------------------------------------------------

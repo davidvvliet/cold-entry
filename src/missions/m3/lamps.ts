@@ -29,8 +29,9 @@ export function lamps(b: LevelBuilder) {
   cage('stair1', 28.1, 1.88, 5.3, 2.6); cage('stair2', 28.1, 7.1, 7.6, 3.4); cage('below1', 24.2, -1.0, 9.6, 2.8); cage('boiler1', 24.4, -0.8, 6.0, 3.4);
   b.light({ id: 'kitchen1', pos: [16, -1.62, 5.4], color: [1, 0.8, 0.52], power: 6, radius: 0.1, hitR: 0.3, fixture: { prop: 'pendant_industrial', pos: [16, -0.8, 5.4], yaw: 0, o: { drop: 0.4 } }, ...m });
   // ---- what six days without a caretaker looks like
-  const candle = (x: number, y: number, z: number, p: number) => b.light({ pos: [x, y, z], color: [1, 0.55, 0.22], power: p, radius: 0.05, breakable: false, group: 'candles' });
-  candle(7.4, 1.36, 4.4, 2.4); candle(28.2, 0.36, 13.9, 0.8); candle(1.3, 0.34, 17.0, 0.9); candle(26.7, F + 1.18, 18.1, 0.9); candle(26.95, 0.16, 18.75, 0.6); candle(13.2, 0.36, 19.2, 0.9); candle(14.2, B + 1.02, 3.0, 0.8);
+  /** foot: where the candle stands. The finished one is 21 cm tall, and a light at `y` would burn inside its wax and throw a round shadow on the ceiling: in the realistic look it burns in the flame. */
+  const candle = (x: number, y: number, z: number, p: number, foot?: number) => b.light({ pos: [x, y, z], color: [1, 0.55, 0.22], power: p, radius: 0.05, breakable: false, group: 'candles', realAt: foot === undefined ? undefined : [x, foot + 0.236, z, 0.03] });
+  candle(7.4, 1.36, 4.4, 2.4); candle(28.2, 0.36, 13.9, 0.8, 0.3); candle(1.3, 0.34, 17.0, 0.9, 0.3); candle(26.7, F + 1.18, 18.1, 0.9, F + 1.02); candle(26.95, 0.16, 18.75, 0.6, 0); candle(13.2, 0.36, 19.2, 0.9, 0.3); candle(14.2, B + 1.02, 3.0, 0.8, B + 0.9);
   // ---- outside. Two police masts across the road throw the window shapes; the moon and the sky do the roof
   const flood = (id: string, x: number, y: number, z: number, to: V3, power: number, angle: number, group = 'police', real = 1) => b.light({ id, real, type: 'spot', pos: [x, y, z], dir: [to[0] - x, to[1] - y, to[2] - z], angle, color: [0.82, 0.92, 1], power, radius: 0.16, range: 60, breakable: false, group });
   flood('mast1', 9.5, 8.2, 33.6, [5, 1.2, 14], 250, 24, 'police', 0.75); flood('mast2', 21.0, 8.4, 33.6, [23.5, 4.6, 16], 210, 26, 'police', 0.75);
