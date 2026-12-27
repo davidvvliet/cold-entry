@@ -64,7 +64,7 @@ export function water(g: Game) {
     was = d;
     // drowning in the tunnels once they fill to the roof
     probe.set(p.pos.x, p.pos.y + p.eyeHeight(), p.pos.z); const under = d > 0.3 && probe.y < y - 0.05; if (under !== deep) { deep = under; audio.setMuffle(under ? 0.85 : 0); if (under) { G.uFogColor.value.setRGB(0.012, 0.03, 0.026); G.uFog.value.set(0.3, 9, 1); } else { const f = g.mission.info.fog; G.uFogColor.value.set(f.color); G.uFog.value.set(f.near, f.far, f.max ?? 1); } }
-    choke = under && !v.set ? choke + DT : Math.max(0, choke - DT * 2); g.pipe.hurt = Math.max(g.pipe.hurt, Math.min(0.9, choke / 9)); if (choke > 11 && !g.over) { p.dead = true; g.fail('The outfall filled to the roof with you in it.'); }
+    choke = under && !v.set ? choke + DT : Math.max(0, choke - DT * 2); g.pipe.hurt = Math.max(g.pipe.hurt, Math.min(0.9, choke / 9)); if (choke > 11 && !g.over) { p.dead = true; g.fail('You were under water for too long without a breathing set. The divers keep one in their store.'); }
   });
   return st;
 }

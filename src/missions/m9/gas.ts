@@ -56,10 +56,10 @@ export class Gas {
   /** A spark at a point. True if it caught. */
   spark(p: THREE.Vector3, why: 'shot' | 'lamp' | 'their shot') {
     const g = this.g, r = this.room(p); if (!r || g.over) return false; const b = this.body(r); if (!b.length) return false; const s = this.s, pl = g.player, inside = (q: THREE.Vector3) => { const o = this.room(q); return !!o && b.includes(o); };
-    const hot = CHARGES.find((c) => c.room && s.live[c.id] && b.includes(c.room)), hurt = inside(pl.pos); for (const o of b) s.c[o] = 0; s.burnt = g.time + 40; s.flashes++;
+    const who = { shot: 'Your shot', lamp: 'A broken lamp', 'their shot': 'A guard\'s shot' }[why], hot = CHARGES.find((c) => c.room && s.live[c.id] && b.includes(c.room)), hurt = inside(pl.pos); for (const o of b) s.c[o] = 0; s.burnt = g.time + 40; s.flashes++;
     this.fire(b, p); for (const n of g.npcs) if (n.alive && inside(n.pos)) n.die('chest', rng.range(-3, 3)); for (const l of g.level.lamps) if (!l.broken && l.d.breakable !== false && inside(new THREE.Vector3(...l.d.pos))) g.level.setLight(l.d.id, false, true);
-    if (hot) { g.fail(`The flash reached the charge on the ${hot.name}.`); return true; } if (b.includes('cine') && !g.vars.crew) { g.fail('The crew was in the room that burned.'); return true; }
-    if (hurt) { if (g.skill.easy && pl.hp > 0.75) { pl.hp -= 0.7; pl.hurtT = 11; g.pipe.dim = 0.35; } else { pl.hp = 0; pl.dead = true; g.fail('You stood in the gas that burned.'); return true; } }
+    if (hot) { g.fail(`${who} set off the gas, and the flash reached the live charge on the ${hot.name}.`); return true; } if (b.includes('cine') && !g.vars.crew) { g.fail(`${who} set off the gas, and it burned through the cinema. The crew was still in there.`); return true; }
+    if (hurt) { if (g.skill.easy && pl.hp > 0.75) { pl.hp -= 0.7; pl.hurtT = 11; g.pipe.dim = 0.35; } else { pl.hp = 0; pl.dead = true; g.fail(`${who} set off the gas, and you were standing in it.`); return true; } }
     // the first may have been an accident; two are not
     const at = p.clone(); if (s.flashes > 1) g.alarm('Two fires in one night. They know somebody is aboard.', at, true); else { g.note('A flash. They will take it for an accident, once.'); for (const n of g.npcs) if (n.alive && !n.d.civilian && n.id !== 'maddern' && n.mode === 'routine' && n.pos.distanceTo(at) < 24) n.investigate(at.clone(), 'hear', true); }
     void why; return true;

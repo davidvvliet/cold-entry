@@ -182,7 +182,7 @@ export class World {
   until(x: number) { if (this.bore) return -1; const q = nextBore(x, this.s); return q ? q.m / Math.max(1, this.v) : 999; }
   private rule(b: Bore | null) {
     const g = this.g, p = g.player; if (g.done || p.dead) return; /* in the last look he lies in the snow on purpose */
-    if (p.pos.y < -0.95) { p.dead = true; g.sound('body_fall', undefined, 1); g.fail(this.v < 1 ? 'Under the coach.' : 'Under the wheels.'); return; }
+    if (p.pos.y < -0.95) { p.dead = true; g.sound('body_fall', undefined, 1); g.fail(this.v < 1 ? 'You fell under the coach.' : 'You fell from the train, under the wheels.'); return; }
     if (!b || p.mantle && World.safe(p.mantle.to, 0.9) || World.safe(p.pos, p.height) || !this.outside(p.pos)) return;
     p.dead = true; g['shake' as never] = 1 as never; g.sound('body_fall', undefined, 1); g.sound('tunnel_hit', undefined, 1); const roof = p.pos.y > 1.5;
     g.fail(roof ? (where(p.pos.x).gap ? `Standing up between the coaches. The arch of the ${b.name} tunnel is lower than a man.` : `The ${b.name} tunnel took you off the roof. ${LIST_AT(b)} in the notebook.`) : `The wall of the ${b.name} tunnel is thirty centimetres from the coach. ${LIST_AT(b)} in the notebook.`);

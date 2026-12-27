@@ -34,6 +34,7 @@ Learnt from playing it (bot routes: careful, loud, major, reckless):
 
 Storm: hum in the wires (2 s warning) -> flash -> count -> thunder, 3 s of cover. The gap shrinks 5 s -> 1.5 s over seven minutes, then grows again.
 */
+import { hang, sheet, write } from './hung';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
 import { build as station } from './m2/build';
@@ -48,6 +49,7 @@ export const info: MissionInfo = {
     'The storm is louder. After each flash of lightning comes the thunder, and while it rolls, for about three seconds, nobody hears a thing. So: see the flash, count the seconds, fire on the thunder. The storm is coming closer, so the count gets shorter each time: five seconds now, less than two when it is overhead, then longer again.',
     'The flash itself is your enemy. For half a second it is daylight and anyone facing you will see you. The wires and masts hum for two seconds before each strike. When you hear them, get behind something or be on the ground, and stay still.',
     'The diesels in the generator hall also cover shots, all the time, until the power goes. Orlov reports to his headquarters every four minutes; a red lamp burns over his windows while he is sending. If a station has stopped answering, he sends a man to look.',
+    'If the alarm goes, Orlov runs to his set, and the warning can be out in twenty seconds. Then it is over. Only his death stops it, or the wrecked cabinet in the radio house.',
     'You are on the goat path below the wire. A drain leads under the fence, and the cable trench beyond it runs to all three buildings. The rope home hangs from the cliff in the south-east corner, by a white post with a green light stick on it.',
   ],
   notes: ['Hum: hide. Flash: be still. Count. Thunder: fire.', 'Count gets shorter while the storm comes in.', 'Diesels cover shots too, while they run.'],
@@ -55,5 +57,10 @@ export const info: MissionInfo = {
   pistol: { mags: [13, 13], chambered: true, suppressor: 'ruined', jams: 1 }, cold: 0.35, dirt: 0.3, start: 'start', par: 780, tip: 'Crawl through the drain and stay in the cable trench: nobody sees into it, except down through the lids, so do not wait under one. A branch leads to each building. Begin with Orlov: without him nobody sends a runner, and nobody can send a warning when the alarm goes. Leave the generator hall for last: the engines cover your shots in there, and when they stop, everybody comes out. Drag bodies away from lit windows.', expertNote: 'Strikes are rarer and the warning is shorter. A runner goes out after every report and is back about a minute later. What you wreck after that, Orlov does not miss until he reports again.',
 };
 export function build(b: LevelBuilder) { station(b); }
-export function start(g: Game) { new Thunder(g); }
+export function start(g: Game) {
+  new Thunder(g);
+  // in the canteen of the radio house, on the wall right of the door from the bunk room: what an alarm means here
+  hang(g, { at: [43.16, 1.58, 12.806], yaw: 0, w: 0.3, h: 0.4, draw: (q, w, h) => { sheet(q, w, h, '#d8d2bd', 26); q.strokeStyle = '#a32a20'; q.lineWidth = w * 0.02; q.strokeRect(w * 0.05, h * 0.04, w * 0.9, h * 0.92); write(q, w, h, [['STANDING ORDER 4', 0.075]], { ink: '#a32a20', top: 0.1 }); write(q, w, h, [['On alarm Major Orlov', 0.062], ['goes to his set and', 0.062], ['sends the warning', 0.062], ['AT ONCE.', 0.075], ['Nobody else sends.', 0.062], ['No cabinet, no set.', 0.062]], { left: true, top: 0.27 }); } });
+  g.interact({ id: 'order4', word: 'read the standing order', pos: [43.16, 1.58, 12.86], r: 0.35, use: () => g.note('Standing order: on alarm Major Orlov goes to his set and sends the warning at once. Nobody else sends. Without the cabinet in the equipment room the set is dead.') });
+}
 export { bot } from './m2/bot';

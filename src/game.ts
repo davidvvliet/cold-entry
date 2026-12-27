@@ -13,7 +13,7 @@ import { audio, type Handle, type PlayOpts } from './audio/audio';
 import { music } from './audio/music';
 import { Fx } from './fx';
 import { PlayerBody } from './actors/playerBody';
-import { Notebook } from './ui/notebook';
+import { Notebook, REMARK } from './ui/notebook';
 import type { Input } from './core/input';
 import { LastLook, type LastRun } from './last';
 import { settings } from './core/input';
@@ -87,7 +87,14 @@ export class Game {
   complete(id: string) { const o = this.objectives.find((q) => q.id === id); if (o && !o.done) { o.done = true; o.hidden = false; this.notebook.dirty = true; if (!this.restoring) { this.sound('paper', undefined, 0.5); this.emit('objective', id); } } }
   isDone(id: string) { return !!this.objectives.find((q) => q.id === id)?.done; }
   note(text: string) {
-    this.notebook.addNote(text); if (this.restoring) return; this.sound('paper', undefined, 0.6); const c = this.cause; if (c && this.time - c.at < 6 && !text.startsWith(c.text)) text = `${c.text} ${text}`; /* what the mission says at the alarm comes after its cause and does not wipe it out */ this.lastNote = { text, at: this.time };
+    this.notebook.addNote(text); if (!this.restoring) this.show(text);
+  }
+  /** What somebody does or says at this moment, and nobody will look up later. It is not written down: Normal shows it on the screen, and for a minute it stands on top of the page, which is all that Hard and Expert have. */
+  tell(text: string) {
+    if (this.restoring) return; this.notebook.now = { text, at: this.time }; this.notebook.dirty = true; this.after(REMARK + 0.5, () => { this.notebook.dirty = true; }); this.show(text);
+  }
+  private show(text: string) {
+    this.sound('paper', undefined, 0.6); const c = this.cause; if (c && this.time - c.at < 6 && !text.startsWith(c.text)) text = `${c.text} ${text}`; /* what the mission says at the alarm comes after its cause and does not wipe it out */ this.lastNote = { text, at: this.time };
   }
   /** Why the alarm went, and when. Normal and Hard read it on the screen, with what the mission adds. */ cause: { text: string; at: number } | null = null;
   /** Normal shows on the screen for a moment what has just been written down. */ lastNote: { text: string; at: number } | null = null;

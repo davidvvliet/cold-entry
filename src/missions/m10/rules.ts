@@ -28,7 +28,7 @@ export class Rules {
     this.calls(); this.goals(); this.clothes(); this.ways(); this.rest(); this.end();
   }
   /** The loudspeaker behind the scenes: how long until the tenor fires. Who sits in front hears nothing of it. */
-  private calls() { const g = this.g; for (const [m, w] of [[5, 'Five minutes'], [3, 'Three minutes'], [1, 'One minute']] as const) { const t = CUE.shot - m * 60; if (t > g.time) g.after(t - g.time, () => { if (g.over || g.alarmed || this.v.shot !== undefined || ['foyer', 'salon', 'box corridor', 'parterre', 'box', 'box 14', 'pantry', 'serving', 'cloakroom', 'canal', 'drain'].includes(this.rule.area())) return; g.sound('radio_squelch', undefined, 0.5); g.note(`Loudspeaker: "Signor Moroni. ${w} to the shot."`); }); } }
+  private calls() { const g = this.g; for (const [m, w] of [[5, 'Five minutes'], [3, 'Three minutes'], [1, 'One minute']] as const) { const t = CUE.shot - m * 60; if (t > g.time) g.after(t - g.time, () => { if (g.over || g.alarmed || this.v.shot !== undefined || ['foyer', 'salon', 'box corridor', 'parterre', 'box', 'box 14', 'pantry', 'serving', 'cloakroom', 'canal', 'drain'].includes(this.rule.area())) return; g.sound('radio_squelch', undefined, 0.5); g.tell(`Loudspeaker: "Signor Moroni. ${w} to the shot."`); }); } }
   get done() { return !!this.v.how; }
   // ---- clothes ---------------------------------------------------------------------------------------------------
   private clothes() {
@@ -52,8 +52,8 @@ export class Rules {
     } });
     // the thunder sheet: on the cue nobody wonders, and the noise covers more seconds; at any other time everybody behind the scenes comes to see who that was
     const SHEET: [number, number, number] = [-10.8, S + 1.35, -9.4]; g.interact({ id: 'thunder', word: 'shake the thunder sheet', pos: SHEET, r: 0.4, hold: 0.5, once: false, when: () => g.time - this.shaken > 6, use: () => {
-      const t = this.shaken = g.time, cue = CUE.thunder.some((q) => t > q - 1.5 && t < q + 3); g.sound('thunder_near', SHEET, 0.8, { ref: 4 }); if (cue) { this.stage.thunder = t; if (!v.thunder) g.note('On the cue. As long as it rolls, nobody hears a thing.'); v.thunder = true; return; }
-      this.struck = t; this.g.noise(new THREE.Vector3(...SHEET), 24, 'odd'); g.note('That thunder is in nobody\'s score. They will come and look.');
+      const t = this.shaken = g.time, cue = CUE.thunder.some((q) => t > q - 1.5 && t < q + 3); g.sound('thunder_near', SHEET, 0.8, { ref: 4 }); if (cue) { this.stage.thunder = t; if (!v.thunder) g.tell('On the cue. As long as it rolls, nobody hears a thing.'); v.thunder = true; return; }
+      this.struck = t; this.g.noise(new THREE.Vector3(...SHEET), 24, 'odd'); g.tell('That thunder is in nobody\'s score. They will come and look.');
     } });
     // from the rail to the throne it is thirteen metres: with the flyman's glasses one sees his face
     const lend = () => { g.glasses = 3; this.stage.glasses.visible = false; }; if (v.glasses) lend(); g.interact({ id: 'glasses', word: 'take the opera glasses', pos: GLASSES, r: 0.4, hold: 0.3, once: false, los: false, when: () => !v.glasses, use: () => { v.glasses = true; lend(); g.note('The flyman\'s opera glasses. Stand still with empty hands and hold {ads}.'); } });
@@ -73,19 +73,19 @@ export class Rules {
     g.interact({ id: 'serve', word: 'serve the champagne', pos: chest, r: 0.7, hold: 0.7, los: false, when: () => !!v.tray && !!v.dosed && !v.served && him().alive && him().state.speed < 0.2, use: () => { v.served = g.time; v.tray = false; g.sound('glass_clink', chest, 0.8); sip(); this.cp('served'); } });
     const sip = () => { g.after(Math.max(0.5, (v.served ?? 0) + 45 - g.time), () => { if (g.over || !him().alive) return; g.complete('o_drink'); end('drink', 'chest'); }); }; if (v.served && !v.how) sip();
     // meanwhile: the list in his coat, what he says in his box, and a telephone call for the man who never leaves him
-    g.interact({ id: 'coat', word: 'search his overcoat', pos: COAT, r: 0.45, hold: 3, when: () => !v.list, use: () => { v.list = true; g.sound('cloth', COAT, 0.8); g.complete('o_list'); g.note('A sheet in his own hand: eleven names, and a price beside each. Nobody will buy it now.'); this.cp('list'); } });
-    g.interact({ id: 'mic', word: 'call his shadow to the telephone', pos: MIC, r: 0.32, hold: 1.2, when: () => !v.called && g.time > CUE.dark && g.time < CUE.trap && (g.get('livia')?.pos.distanceTo(new THREE.Vector3(...MIC)) ?? 9) > 2.4, use: () => { const n = g.get('racz'); if (!n?.alive || n.mode !== 'routine') return; v.called = g.time; g.sound('radio_squelch', MIC, 0.7); g.note('Loudspeaker: "Signor Racz, please. Telephone for you, in the scenery dock."'); this.rule.errand(n, [{ p: 'r_phone', wait: 75 }]); } });
+    g.interact({ id: 'coat', word: 'search his overcoat', pos: COAT, r: 0.45, hold: 3, when: () => !v.list, use: () => { v.list = true; g.sound('cloth', COAT, 0.8); g.complete('o_list'); g.tell('A sheet in his own hand: eleven names, and a price beside each. Nobody will buy it now.'); this.cp('list'); } });
+    g.interact({ id: 'mic', word: 'call his shadow to the telephone', pos: MIC, r: 0.32, hold: 1.2, when: () => !v.called && g.time > CUE.dark && g.time < CUE.trap && (g.get('livia')?.pos.distanceTo(new THREE.Vector3(...MIC)) ?? 9) > 2.4, use: () => { const n = g.get('racz'); if (!n?.alive || n.mode !== 'routine') return; v.called = g.time; g.sound('radio_squelch', MIC, 0.7); g.tell('Loudspeaker: "Signor Racz, please. Telephone for you, in the scenery dock."'); this.rule.errand(n, [{ p: 'r_phone', wait: 75 }]); } });
     let ear = 0; g.every(0.25, () => { if (v.heard || g.over || g.alarmed) return; const p = g.player.pos, n = him(); ear = n.alive && n.state.pose === 'sit' && this.rule.area() === 'box corridor' && Math.hypot(p.x - 9.95, p.z - 14.1) < 2.3 && !this.rule.fits() ? ear + 0.25 : 0; if (ear < 6) return; v.heard = true; g.note(`Through the door of box 14: "Two glasses, says my doctor, no more. My heart. And the list stays in my coat until the boat. Racz, when I come down through the floor, you wait for me below."`); });
     // 4. and 5.: whoever does it himself
     g.on('kill', (x) => { const n = x as { id: string; deathBy: string }; if (n.id !== 'sarkany' || g.restoring) return; v.how ??= n.deathBy === 'choke' ? 'hands' : 'shot'; if (v.how === 'shot') g.complete('o_shot'); this.dead(); }); if (this.done) g.objective('out', OUT);
   }
   private dead() {
     const g = this.g, v = this.v; v.dead = g.time; g.complete('kill'); g.objective('out', OUT);
-    g.note({ pistol: 'The house applauds. Nobody has seen yet that he will not get up. Go before they do.', sun: 'They think the line gave way. Go before somebody looks at it.', drink: 'He has gone to sleep over his glass, as far as anybody can see. Go.', shot: 'It is done. They will miss him at the change of scene at the latest.', hands: 'It is done. Go.' }[v.how!]); this.cp('dead');
+    g.tell({ pistol: 'The house applauds. Nobody has seen yet that he will not get up. Go before they do.', sun: 'They think the line gave way. Go before somebody looks at it.', drink: 'He has gone to sleep over his glass, as far as anybody can see. Go.', shot: 'It is done. They will miss him at the change of scene at the latest.', hands: 'It is done. Go.' }[v.how!]); this.cp('dead');
     // sooner or later somebody looks at him
     g.after(v.how === 'pistol' || v.how === 'sun' ? 58 : g.time < CUE.dark ? 25 : Math.max(30, CUE.leave - g.time), () => this.discover());
   }
-  private discover() { const g = this.g, v = this.v; if (g.over || v.found) return; v.found = true; const n = g.get('sarkany')!; if ((v.how === 'drink' || v.how === 'sun') && !g.skill.expert) { g.note('They have found him. A doctor is with him, and nobody thinks of murder yet.'); g.sound('scream_far', n.pos, 0.6); return; } g.alarm('They found the general dead.', n.pos.clone()); }
+  private discover() { const g = this.g, v = this.v; if (g.over || v.found) return; v.found = true; const n = g.get('sarkany')!; if ((v.how === 'drink' || v.how === 'sun') && !g.skill.expert) { g.tell('They have found him. A doctor is with him, and nobody thinks of murder yet.'); g.sound('scream_far', n.pos, 0.6); return; } g.alarm('They found the general dead.', n.pos.clone()); }
 
   /** Nobody has to stand about: in places where a man may sit, time runs until the next cue, or until somebody looks at him twice. */
   private rest() {
@@ -107,9 +107,9 @@ export class Rules {
     const g = this.g, way = () => ({ pistol: 'The tenor bowed three times before anybody looked at the throne.', sun: 'The house blamed the ropes, and the ropes said nothing.', drink: 'The doctor wrote: heart. The champagne was excellent.', shot: 'They looked for the marksman in every box and never looked up.', hands: 'He left the opera before the end.' }[this.v.how!] + (this.v.list ? ' The second list never found a buyer.' : ''));
     g.interact({ id: 'gondola', word: 'step into the gondola', pos: [GONDOLA[0], C + 0.35, -20.75], r: 0.8, hold: 1.2, los: false, when: () => this.done, use: () => { g.sound('water_splash', GONDOLA, 0.5); g.complete('out'); rowed(g, this.v.how!, g.alarmed || !!this.v.found || this.v.shot !== undefined, way()); } });
     // whoever waits behind the scenes as a mask is sent on with the others
-    if (g.time < CUE.trap + 5) g.after(CUE.trap + 5 - g.time, () => { if (!g.over && !g.alarmed && this.v.shot === undefined && this.done && this.rule.s.on === 'domino' && ['stage', 'wings'].includes(this.rule.area())) g.note('Livia, from the wing: "All masks to the front! When the curtain is down, three bows, and smile."'); });
+    if (g.time < CUE.trap + 5) g.after(CUE.trap + 5 - g.time, () => { if (!g.over && !g.alarmed && this.v.shot === undefined && this.done && this.rule.s.on === 'domino' && ['stage', 'wings'].includes(this.rule.area())) g.tell('Livia, from the wing: "All masks to the front! When the curtain is down, three bows, and smile."'); });
     g.interact({ id: 'bow', word: 'take a bow', pos: [0, S + 1.0, -0.4], r: 1.6, hold: 1.6, los: false, when: () => this.done && this.rule.s.on === 'domino' && this.v.shot === undefined && g.time > CUE.curtain + 4 && g.time < CUE.calls && g.player.pos.y < 1, use: () => { g.complete('out'); bowed(g, way() + ' You bowed with the chorus and left with the audience.'); } });
-    if (CUE.boat > g.time) g.after(CUE.boat - g.time, () => { if (!this.done && !g.over) g.fail(`${clock(CUE.boat)}. The general stepped into his boat and went home.`); });
+    if (CUE.boat > g.time) g.after(CUE.boat - g.time, () => { if (!this.done && !g.over) g.fail(`${clock(CUE.boat)}. The general was still alive when his boat came, and he went home in it.`); });
     g.zone([-11, -2.5, -24], [-2, -1.9, -20.4], () => { g.sound('water_splash', undefined, 0.8); g.noise(g.player.pos, 8, 'odd'); }, { once: false });
   }
 }

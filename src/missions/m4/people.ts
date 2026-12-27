@@ -96,7 +96,7 @@ export function people(g: Game, m: Machines) {
     if (g.over) return; const t = clock();
     if (varga.dead) { const i = Math.min(varga.stop, tab.length - 1), due = Math.min(tab[i]?.until ?? 0, SAIL - 30) + 9; if (!looked && t > due && !sorin.dead && !v.acc_varga && v.scare === undefined) { looked = true; sorin.investigate(varga.pos.clone(), 'odd', true); } return; }
     if (v.aboard && t > (v.aboard as number) + 5) { varga.model.group.position.y = -50; varga.pos.y = -50; varga.d.passive = true; }
-    if (t >= SAIL || (v.aboard && t > (v.aboard as number) + 11)) { g.sound('horn_sub', new THREE.Vector3(0, 5, 3), 1); g.fail(v.aboard ? 'She cast off with the Commodore and his codes aboard.' : 'Twelve minutes. She cast off, and Varga with her.'); }
+    if (t >= SAIL || (v.aboard && t > (v.aboard as number) + 11)) { g.sound('horn_sub', new THREE.Vector3(0, 5, 3), 1); g.fail(v.scare !== undefined ? `${(v.alarmReason as string | undefined) ?? 'Varga knew that somebody was after him.'} They kept him in the duty office until she was ready, and she cast off with him alive.` : 'Twelve minutes. Varga was still alive when the boat sailed, and she cast off with him and his codes.'); }
   });
   // the last leg has to end at the brow at 11:15 whatever the order was
   g.after(0, () => { const last = tab.length - 1, p = g.level.nav.path(g.where('v_' + tab[last].at), g.where('v_brow')); if (p) { let d = 0; for (let i = 1; i < p.length; i++) d += p[i].distanceTo(p[i - 1]); tab[last].until = Math.min(660, 676 - d / 1.25); } });

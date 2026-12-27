@@ -38,16 +38,45 @@ Three or more ways through every section: e.g. duct (slow, safe, limited view), 
 Suppressed shots carry about 9 m, running 9 m, crouched steps 2.4 m, slow walk 1.3 m, a coin 9.5 m. Vents muffle: a grille adds 1.5 m, a wooden door 7 m, a steel door 11 m.
 
 ## Weapons people carry (real guns only)
-Set `look.weapon`: 'mp5', 'akms', 'aks74u', 'skorpion', 'uzi', 'p1' ('smg' means 'mp5'). Frankfurt guards: P1, control room MP5. Radar station: AKMS, the officer AKS-74U.
-Embassy: Skorpion, Uzi, one MP5. Submarine pen: AKS-74U. Castle: MP5 and P1. Being added now; until then unknown names fall back to the generic gun. Put a few on racks and tables with the same models.
+Set `look.weapon`: 'mp5', 'akms', 'aks74u', 'skorpion', 'uzi', 'p1' ('smg' means 'mp5', 'pistol' means 'p1', 'none' is unarmed). Without it a man carries an MP5; with `armed: false` nothing.
+
+| Mission | Guards carry |
+|---|---|
+| 1 The Check-in | P1; control room MP5 |
+| 2 Thunder | AKMS; Major Orlov AKS-74U |
+| 3 Two Seconds | Uzi, Skorpion, AKMS, one MP5, one P1 |
+| 4 One Round | AKS-74U; Sorin Skorpion |
+| 5 The Winter King | MP5 |
+| 6 Night Express | MP5, Uzi, Skorpion |
+| 7 Dead Air | AKMS, Skorpion, one AKS-74U; officers mostly P1 |
+| 8 High Water | AKMS; Baltar MP5, Luján Uzi |
+| 9 Flashpoint | Uzi, AKMS, Skorpion, one MP5; Maddern P1 |
+| 10 The Third Act | P1, one Uzi, one Skorpion |
+
+The player can pick these guns up (`src/weapon/arms.ts`), and none of them is silenced. In every mission he also has his own silenced shotgun, the Ferrant 12 (key 4), so no puzzle may rest on his having only the pistol.
+Put a few on racks and tables with the same models.
 
 ## Fairness
-Failure must always be something the player could have seen or heard. `g.fail(reason)` text says exactly what went wrong, in one plain sentence.
+Failure must always be something the player could have seen or heard. What `g.fail(reason)` has to say stands under Texts.
 No guard spawns in view. No instant-fail tripwires. One checkpoint (`g.saveCheckpoint()`) at the halfway beat, in a safe place.
-Tell the player what matters through `info.brief`, `info.notes`, `g.objective`, `g.note` (the paper notebook) and sound; there are no on-screen prompts.
+Tell the player what matters through the briefing, the notebook, `g.objective`, papers on the walls and sound (see Texts). Only Normal puts words on the screen.
 Writing: plain, specific, dry. Short sentences. Invented names, companies and countries only; no real organisations beyond "the Regiment".
 
+## Texts
+Written for somebody who plays the mission for the first time.
+- **The notebook page** holds seven notes. What was found stands on top, newest first; the fixed ones (`info.notes`) fill what is left, from the first on. So put what loses the mission first in `info.notes`, and nothing vital last.
+  `info.strictNote` (Hard and Expert) is written down at the start like a found note and takes one of the seven places.
+- **`g.note` or `g.tell`?** Would he look it up later? A code, a place, a time, a rule: `g.note`. A passing remark ("The lamp is out."): `g.tell`, which stands on the page for a minute and is gone.
+  A count that changes is one line that replaces the one before (the charges in `m9/rules.ts`).
+- **Tips (`g.guide`, Normal only)** go by the area he stands in, never by height alone: two rooms on one floor are two places. Every floor has one. A tip never describes a room he is not in.
+- **A word a newcomer cannot know** is explained where it first comes, by what one sees: not only its name, but what it looks like and where it is.
+- **Papers and signs:** `hang` in `src/missions/hung.ts` draws them when the mission starts, so no geometry changes and no new bake is needed. On Hard and Expert there are no tips, so what is needed must hang there or stand in the notebook. Look at each in both pictures, from where he stands, and not in a doorway.
+- **A loss names its cause:** who saw or found what and where, or which clock ran out, so that he knows what to do differently. After an alarm begin with `g.vars.alarmReason`: `g.alarm(reason)` keeps its sentence there. For people use `because(n, 'did this')` from `src/cause.ts`.
+- **North is -z** in every mission. The compass in the corner of the notebook shows it, and nothing else does, so check every "north" and "west" in a text against the plan.
+- Keys are written `{use}`, `{inspect}`, never as a letter: the player can change them.
+
 ## Difficulty
+NORMAL (`g.skill.easy`) is for learning the mission: tips, slower guards, and the first alarms are only a search.
 HARD should beat a good player several times before it yields. EXPERT (`g.skill.expert`) additionally shuffles who/where with `rng`, and removes slack. A clean, unseen run must be possible in both.
 
 ## Checking your work

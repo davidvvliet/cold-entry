@@ -127,7 +127,7 @@ export class Siege {
   private onKill(n: Npc) {
     const g = this.g, s = this.s;
     if (HOSTAGES.includes(n.id)) {
-      g.stats.kills--; if (s.lostNames.includes(n.d.name!)) return; s.lost++; s.lostNames.push(n.d.name!); const by = this.killer ? this.name(this.killer) : 'You'; const line = by === 'You' ? `You shot ${n.d.name}.` : `${by} shot ${n.d.name}. ${because(g.get(this.killer!)!)}`;
+      g.stats.kills--; if (s.lostNames.includes(n.d.name!)) return; s.lost++; s.lostNames.push(n.d.name!); const by = this.killer ? this.name(this.killer) : 'You'; const line = by === 'You' ? (n.deathBy === 'fall' ? `The chandelier fell on ${n.d.name}.` : `You ${n.deathBy === 'choke' ? 'killed' : 'shot'} ${n.d.name}.`) : `${by} shot ${n.d.name}. ${because(g.get(this.killer!)!)}`;
       if (by === 'You' || g.skill.expert || s.lost >= 2) g.after(0.8, () => g.fail(s.lost >= 2 ? `${line} Two hostages are dead.` : line)); else { s.edge = true; g.note(`${line} One dead. A second ends it.`); } return;
     }
     this.counts.delete(n.id); this.alarmT.delete(n.id); this.puzzled.delete(n.id); const m = this.mate(n.id); if (m && m.alive && !this.counts.has(m.id)) {
@@ -181,7 +181,7 @@ export class Siege {
   private unanswered() {
     const g = this.g, s = this.s, k = this.k.again, d = [g.get('dace')!, g.get('kell')!].find((n) => n.alive && n.mode === 'routine'); s.quiet = true; s.roll = k; this.log('no roll call from the study'); if (!d || PAIRS.every((p) => p.men.every((m) => g.get(m)!.dead))) return;
     const shout = () => { if (d.alive && d.mode === 'routine' && !s.order && !g.over) this.call(d, 'guard_notice', 2.6); }; shout(); g.after(k / 2, shout);
-    if (g.skill.easy) g.note(`${this.name(d.id)} shouts up the stairs for Mercer. No answer. He will shout once more, and then he comes up to look: about ${k} seconds.`);
+    if (g.skill.easy) g.tell(`${this.name(d.id)} shouts up the stairs for Mercer. No answer. He will shout once more, and then he comes up to look: about ${k} seconds.`);
   }
   private silence() { const g = this.g, d = [g.get('dace')!, g.get('kell')!].find((n) => n.alive); if (!d || this.prep.busy(d.id) || PAIRS.every((p) => p.men.every((m) => g.get(m)!.dead))) return; this.call(d, 'guard_notice', 2); this.log(d.id + ' goes up to the study'); this.sendUp(d); if (!this.s.up.includes(d.id)) this.s.up.push(d.id); d.stop = 0; (d as unknown as Inner).calmPose = false; }
 

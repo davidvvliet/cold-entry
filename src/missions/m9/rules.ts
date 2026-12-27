@@ -26,7 +26,7 @@ export class Rules {
     const g = this.g, live = this.gas.s.live; g.objective('charges', 'Make the four charges safe: blowout preventer, mud pump, fuel tank, derrick.'); g.objective('det', 'Pull the leads off the detonator in the control room.'); g.objective('crew', 'Get the crew out of the cinema.');
     for (const c of CHARGES) {
       const swap = () => { g.level.removeDyn('ch_' + c.id); g.level.addDyn('safe_' + c.id, 'm9_charge', c.pos, c.yaw, { live: false }, false); }; if (!live[c.id]) { swap(); continue; }
-      g.interact({ id: 'ch_' + c.id, word: 'pull the detonator', pos: c.pos, r: 0.36, hold: g.skill.expert ? 2.6 : 1.8, holdSound: 'lock_pick', noise: 1.6, use: () => { live[c.id] = false; swap(); g.sound('switch', c.pos, 0.6); const n = CHARGES.filter((q) => live[q.id]).length; if (n) g.note(`The charge on the ${c.name} is safe. ${n} left.`); else { g.complete('charges'); g.note('All four charges are safe.'); } this.check(); this.save('ch_' + c.id); } });
+      g.interact({ id: 'ch_' + c.id, word: 'pull the detonator', pos: c.pos, r: 0.36, hold: g.skill.expert ? 2.6 : 1.8, holdSound: 'lock_pick', noise: 1.6, use: () => { live[c.id] = false; swap(); g.sound('switch', c.pos, 0.6); const left = CHARGES.filter((q) => live[q.id]).map((q) => q.name), n = left.length; /* one line that is replaced by the next */ g.notebook.notes = g.notebook.notes.filter((q) => !q.startsWith('The charge on the ')); if (n) g.note(`The charge on the ${c.name} is safe. Still live: ${left.join(', ')}.`); else { g.complete('charges'); g.tell('All four charges are safe.'); } this.check(); this.save('ch_' + c.id); } });
     }
   }
   /** Hand wheels and levers that move the gas. */
@@ -41,22 +41,22 @@ export class Rules {
   /** Expert: some time after five minutes the gale goes round. A minute before, the flare begins to swing. */
   private wind() {
     const g = this.g, s = this.gas.s; if (!g.skill.expert) return; const at = (g.vars.turnAt ??= Math.round(rng.range(300, 420))) as number;
-    g.every(0.5, () => { const k = Math.min(1, Math.max(0, (g.time - at + 60) / 60)); g.vars.swing = k; if (k > 0 && !g.vars.told) { g.vars.told = true; g.note('The flare is swinging. The wind is going round.'); } if (k >= 1 && !s.turned) { s.turned = true; g.note('The wind blows from the east now. What was clean is not.'); } });
+    g.every(0.5, () => { const k = Math.min(1, Math.max(0, (g.time - at + 60) / 60)); g.vars.swing = k; if (k > 0 && !g.vars.told) { g.vars.told = true; g.tell('The flare is swinging. The wind is going round.'); } if (k >= 1 && !s.turned) { s.turned = true; g.note('The wind blows from the east now. What was clean is not.'); } });
   }
   private flame() { this.g.level.setLight('flare', this.gas.s.flare); }
   private box() {
     const g = this.g, off = () => { g.level.removeDyn('exploder'); g.level.addDyn('exploder0', 'm9_exploder', [DET[0], C + 0.76, DET[2]], 0, { leads: false }, false); }; if (g.vars.leads) off();
-    else g.interact({ id: 'leads', word: 'pull off the leads', pos: [DET[0], DET[1] + 0.1, DET[2] + 0.05], r: 0.36, hold: 1.3, noise: 1.2, use: () => { g.vars.leads = true; off(); g.complete('det'); g.note('The leads are off the box. He can push as long as he likes.'); this.check(); this.save('leads'); } });
+    else g.interact({ id: 'leads', word: 'pull off the leads', pos: [DET[0], DET[1] + 0.1, DET[2] + 0.05], r: 0.36, hold: 1.3, noise: 1.2, use: () => { g.vars.leads = true; off(); g.complete('det'); g.tell('The leads are off the box. He can push as long as he likes.'); this.check(); this.save('leads'); } });
     // after an alarm he goes to the box; in gas he does not dare to push
     const wait = g.skill.easy ? 90 : g.skill.expert ? 45 : 60; /* from the pump room, the far end of the machine deck, a robot that makes no mistake needs 36 */
-    g.on('alarm', (e) => { const why = String(e ?? '').trim(); /* what gave him away, or he learns nothing from it */ if (g.vars.leads || this.clear) { if (why) g.note(why); return; } this.armed = g.time + wait; g.siren('alarm_siren', [27, B + 3, 20], 0.7, 40); g.note(`${why ? why + ' ' : ''}Maddern is going to the box. ${wait} seconds.`); });
+    g.on('alarm', (e) => { const why = String(e ?? '').trim(); /* what gave him away, or he learns nothing from it */ if (g.vars.leads || this.clear) { if (why) g.tell(why); return; } this.armed = g.time + wait; g.siren('alarm_siren', [27, B + 3, 20], 0.7, 40); g.tell(`${why ? why + ' ' : ''}Maddern is going to the box. ${wait} seconds.`); });
     // and he really goes: unless he has the player before his eyes he runs back to the desk and stays there; with gas in the room he waits on the terrace
     g.every(0.25, () => {
       const m = g.get('maddern'); if (!this.armed || g.over || g.vars.leads || this.clear || !m?.alive || (m.mode !== 'alert' && m.mode !== 'search') || g.time - m.lastSeenT < 1.5) return;
       const to = this.gas.s.c.ctrl >= 0.35 ? g.where('m_terr') : new THREE.Vector3(DET[0], C, DET[2] + 0.8), e = m as unknown as { path: unknown[]; mode: string };
       if (m.lastSeen.distanceToSquared(to) > 0.01) e.path = []; m.lastSeen.copy(to); m.poi.copy(to); e.mode = 'alert';
     });
-    g.every(0.5, () => { if (!this.armed || g.over || g.vars.leads || g.time < this.armed) return; const m = g.get('maddern'); if (!m?.alive || this.clear) { this.armed = 0; return; } if (this.gas.at(m.pos) >= 0.35 || this.gas.s.c.ctrl >= 0.35) return; if (m.pos.distanceTo(new THREE.Vector3(DET[0], C, DET[2])) > 9) { this.armed = g.time + 4; return; } g.sound('explosion', undefined, 1); g.fail('Maddern pushed the handle.'); });
+    g.every(0.5, () => { if (!this.armed || g.over || g.vars.leads || g.time < this.armed) return; const m = g.get('maddern'); if (!m?.alive || this.clear) { this.armed = 0; return; } if (this.gas.at(m.pos) >= 0.35 || this.gas.s.c.ctrl >= 0.35) return; if (m.pos.distanceTo(new THREE.Vector3(DET[0], C, DET[2])) > 9) { this.armed = g.time + 4; return; } g.sound('explosion', undefined, 1); g.fail(`${(g.vars.alarmReason as string | undefined) ?? ''} After the alarm Maddern got to the box and pushed the handle. Its leads were still on.`.trim()); });
   }
   /** The men's route network: nobody walks through the chained door until the crew does, and nobody cuts the corner of the north door. */
   private ways_() {
@@ -71,11 +71,11 @@ export class Rules {
     this.ways_(); const g = this.g, door = g.door('d_emerg'); const free = () => { door.locked = false; if (!g.vars.crew) return; freeCrew(g); };
     g.interact({ id: 'chain', word: 'take the chain off', pos: CHAIN, r: 0.4, hold: 2.4, holdSound: 'chain_hoist', noise: 2.5, when: () => !g.vars.chain, use: () => { g.vars.chain = true; free(); g.sound('chain_snap', CHAIN, 0.6); } }); if (g.vars.chain) free();
     g.interact({ id: 'chain2', word: 'take the chain off', pos: CHAIN2, r: 0.4, hold: 2.4, holdSound: 'chain_hoist', noise: 2.5, when: () => !g.vars.chain, use: () => { g.vars.chain = true; free(); g.sound('chain_snap', CHAIN2, 0.6); tell(); } });
-    const tell = () => { if (g.vars.crew) return; const d = g.get('dunne'); if (!g.vars.chain || (d?.alive && this.gas.room(d.pos) === 'cine')) return; g.vars.crew = true; g.complete('crew'); g.note('The crew is on its way to the lifeboat.'); g.openDoor(door, true, null, true); freeCrew(g); this.check(); this.save('crew'); };
-    g.interact({ id: 'tell', word: 'send them to the boat', pos: [35.2, B + 1.0, 6.0], r: 1.2, hold: 0.6, once: false, when: () => !g.vars.crew, use: () => { if (!g.vars.chain) { g.note('Their way out is the steel door to the lifeboat. There is a chain on it.'); return; } tell(); if (!g.vars.crew) g.note('Not while the man with the gun is in here.'); } });
+    const tell = () => { if (g.vars.crew) return; const d = g.get('dunne'); if (!g.vars.chain || (d?.alive && this.gas.room(d.pos) === 'cine')) return; g.vars.crew = true; g.complete('crew'); g.tell('The crew is on its way to the lifeboat.'); g.openDoor(door, true, null, true); freeCrew(g); this.check(); this.save('crew'); };
+    g.interact({ id: 'tell', word: 'send them to the boat', pos: [35.2, B + 1.0, 6.0], r: 1.2, hold: 0.6, once: false, when: () => !g.vars.crew, use: () => { if (!g.vars.chain) { g.note('Their way out is the steel door to the lifeboat. There is a chain on it.'); return; } tell(); if (!g.vars.crew) g.tell('Not while the man with the gun is in here.'); } });
     if (g.vars.crew) free(); g.every(0.7, () => { if (!g.vars.crew && g.vars.chain && door.isOpen) tell(); });
   }
-  private check() { if (this.done && !this.g.vars.leave) { this.g.vars.leave = true; this.g.objective('out', 'Leave with the crew in the lifeboat, east side of the weather deck.'); this.g.note('That was all of it. To the lifeboat.'); } }
+  private check() { if (this.done && !this.g.vars.leave) { this.g.vars.leave = true; this.g.objective('out', 'Leave with the crew in the lifeboat, east side of the weather deck.'); this.g.tell('That was all of it. To the lifeboat.'); } }
   private end() {
     const g = this.g; if (g.vars.leave) g.objective('out', 'Leave with the crew in the lifeboat, east side of the weather deck.');
     g.interact({ id: 'boat', word: 'into the boat and let go', pos: BOAT, r: 0.75, hold: 1.2, once: false, when: () => this.done, use: () => { g.complete('out'); g.sound('hoist_release', BOAT, 1); leave(g, 'Fifteen metres of air, and then only the sea.'); } });

@@ -16,9 +16,9 @@ export function machines(g: Game) {
   /** Something heavy came down. They all look at the wreck: it tells them nothing about you, so it must not make them surer of you. */
   const cry = (p: THREE.Vector3, r: number) => { const was = g.npcs.map((n) => n.sus); g.noise(p, r, 'break'); g.after(0.06, () => g.npcs.forEach((n, i) => { if (!n.dead && !n.seesPlayer && n.mode !== 'alert') n.sus = Math.min(n.sus, Math.max(0.2, was[i])); })); };
   /** A weight came down here: whoever is under it dies of an accident, and nobody calls the guard for an accident. */
-  const crush = (x: number, z: number, hx: number, hz: number) => {
+  const crush = (what: string, x: number, z: number, hx: number, hz: number) => {
     for (const n of g.npcs) if (!n.dead && n.pos.y < 1.2 && n.pos.y > -0.6 && Math.abs(n.pos.x - x) < hx && Math.abs(n.pos.z - z) < hz) { n.d.tag = 'ignore'; v['acc_' + n.id] = true; n.die('chest', 0); }
-    const p = g.player; if (!p.dead && p.pos.y < 1.2 && p.pos.y > -0.6 && Math.abs(p.pos.x - x) < hx && Math.abs(p.pos.z - z) < hz) { p.dead = true; g.fail('You were standing under it.'); }
+    const p = g.player; if (!p.dead && p.pos.y < 1.2 && p.pos.y > -0.6 && Math.abs(p.pos.x - x) < hx && Math.abs(p.pos.z - z) < hz) { p.dead = true; g.fail(`${what} came down on you. You were standing under it.`); }
   };
   const dust = (x: number, y: number, z: number, n: number) => { for (let i = 0; i < n; i++) g.fx.puff('smoke_puff', V(x + (Math.random() - 0.5) * 2, y + 0.3, z + (Math.random() - 0.5) * 4), V((Math.random() - 0.5) * 3, 0.6, (Math.random() - 0.5) * 3), 0.5, 1.8, { grow: 1.6, op: 0.4 }); };
 
@@ -64,9 +64,9 @@ export function machines(g: Game) {
   // ---- cabin heating: they open the window ---------------------------------------------------------
   const pane = L.dyn.pane, paneBox = L.dynBoxes.pane?.[0]; const paneAt = () => { if (pane) { pane.position.z = -3.89 - st.paneOpen * 1.86; pane.position.x = 7.275 + st.paneOpen * 0.05; pane.updateMatrixWorld(true); if (paneBox) { paneBox.m.makeTranslation(pane.position.x, 4.45, pane.position.z); paneBox.inv.copy(paneBox.m).invert(); } } };
   if (v.window) st.paneOpen = 1; paneAt();
-  g.interact({ id: 'heating', word: 'turn the cabin heating up', pos: V(13.12, 1.25, 10.4), r: 0.36, hold: 1.4, holdSound: 'valve_turn', use: () => { v.heat = clock(); g.sound('steam_burst', V(13.2, 2.4, 10.4), 0.12); if (g.isDone('kill')) return; g.note('Heating to the control cabin: full on. Give them half a minute.'); } });
+  g.interact({ id: 'heating', word: 'turn the cabin heating up', pos: V(13.12, 1.25, 10.4), r: 0.36, hold: 1.4, holdSound: 'valve_turn', use: () => { v.heat = clock(); g.sound('steam_burst', V(13.2, 2.4, 10.4), 0.12); if (g.isDone('kill')) return; g.tell('Heating to the control cabin: full on. Give them half a minute.'); } });
   // ---- pump room: hold the sluice back a turn ---------------------------------------------------------
-  g.interact({ id: 'sluice', word: 'turn the sluice back', pos: V(-2.35, -2.5, -33.2), r: 0.4, hold: 1.6, holdSound: 'valve_turn', use: () => { v.sluice = true; g.note('Sluice wheel turned back. The water will come up a good minute later than they think.'); } });
+  g.interact({ id: 'sluice', word: 'turn the sluice back', pos: V(-2.35, -2.5, -33.2), r: 0.4, hold: 1.6, holdSound: 'valve_turn', use: () => { v.sluice = true; g.tell('Sluice wheel turned back. The water will come up a good minute later than they think.'); } });
   // ---- torpedo store: a loaded trolley, a slope and a chock ---------------------------------------------
   const cart = L.dyn.cart; let cv = 0, cz = v.cart ? -14.1 : -21.9; const cartBase = (L.dynBoxes.cart ?? []).map((q) => q.m.clone()); const cartAt = () => { if (!cart) return; cart.position.z = cz; (L.dynBoxes.cart ?? []).forEach((q, i) => { q.m.copy(cartBase[i]); q.m.elements[14] += cz + 21.9; q.inv.copy(q.m).invert(); }); }; cartAt();
   g.interact({ id: 'chock', word: 'pull the chock away', pos: V(16.23, 0.25, -18.55), r: 0.45, when: () => !v.cart, use: () => { v.cart = 1; g.sound('chain_snap', V(16.2, 0.3, -18.6), 0.35); cart0 = clock(); } }); let cart0 = -1;
@@ -88,12 +88,12 @@ export function machines(g: Game) {
     if (st.warn) { spot.pos.copy(LAMP).setY(LAMP.y - 0.1); spot.dir.set(Math.sin(ang), -0.42, Math.cos(ang)).normalize(); spot.color.setRGB(3.4, 0.16, 0.06); if (!g.extraSpots.includes(spot)) g.extraSpots.push(spot); rays.rotation.y = ang + Math.PI; } else if (g.extraSpots.length) g.extraSpots.length = 0;
     lampG.visible = true; rays.visible = st.warn; for (const q of lampG.userData.mats) if (q.uniforms.uGlow) q.uniforms.uGlow.value = st.warn ? 1 : 0;
     // torpedo
-    if (v.torp === 1) { tv += 9.8 * DT; ty -= tv * DT; if (ty <= 0.28) { ty = 0.28; v.torp = 2; g.sound('torpedo_crash', V(TORP.x, 0.3, TORP.z), 1); dust(TORP.x, 0, TORP.z, 12); crush(TORP.x, TORP.z, 0.75, 3.3); cry(V(TORP.x, 0.4, TORP.z), 48); } torpAt(); if (torp) L.lightObj(torp, V(TORP.x - 0.6, ty + 0.3, TORP.z)); }
+    if (v.torp === 1) { tv += 9.8 * DT; ty -= tv * DT; if (ty <= 0.28) { ty = 0.28; v.torp = 2; g.sound('torpedo_crash', V(TORP.x, 0.3, TORP.z), 1); dust(TORP.x, 0, TORP.z, 12); crush('The torpedo', TORP.x, TORP.z, 0.75, 3.3); cry(V(TORP.x, 0.4, TORP.z), 48); } torpAt(); if (torp) L.lightObj(torp, V(TORP.x - 0.6, ty + 0.3, TORP.z)); }
     // trolley: ten slow seconds, then the buffers
     if (cart0 >= 0 && v.cart === 1 && t > cart0 + 4) { cv = Math.min(2.4, cv + DT * 0.55); cz += cv * DT; if (cz >= -14.1) { cz = -14.1; v.cart = 2; g.sound('torpedo_crash', V(16.2, 0.4, -11.5), 0.6); cry(V(14.6, 0.4, -17.3), 30); const o = g.get('oksa'); if (o) { o.d.route = o.d.route.filter((r) => r.p !== 'oksa3'); o.stop = 0; } } cartAt(); if (cart) L.lightObj(cart, V(15.4, 1, cz)); }
     // crane
     if (v.craneRun) { let z = (v.craneZ as number) + dir * DT * 1.15; if (z < 8) { z = 8; dir = 1; travel(false); } if (z > 22.6) { z = 22.6; dir = -1; travel(false); } v.craneZ = z; run?.setPos?.(V(-8, SPRING, z)); if (--lit < 0) { lit = 40; light(); } }
-    if (v.load === 1) { lv += 9.8 * DT; ly -= lv * DT; if (ly <= 0) { ly = 0; v.load = 2; g.sound('torpedo_crash', V(LAND.x, 0.3, v.loadZ as number), 0.9); dust(LAND.x, 0, v.loadZ as number, 10); crush(LAND.x, v.loadZ as number, 1.0, 1.0); cry(V(LAND.x, 0.4, v.loadZ as number), 42); } light(); }
+    if (v.load === 1) { lv += 9.8 * DT; ly -= lv * DT; if (ly <= 0) { ly = 0; v.load = 2; g.sound('torpedo_crash', V(LAND.x, 0.3, v.loadZ as number), 0.9); dust(LAND.x, 0, v.loadZ as number, 10); crush('The load of the crane', LAND.x, v.loadZ as number, 1.0, 1.0); cry(V(LAND.x, 0.4, v.loadZ as number), 42); } light(); }
     sway += DT; if (load && !v.load) load.rotation.z = Math.sin(sway * 1.3) * (v.craneRun ? 0.02 : 0.006); craneAt();
     // steam
     const s = t - st.steam; fogBox.on = s > 0.8 && s < 20; if (s < 20 && s >= 0 && (puff -= DT) < 0) { puff = 0.13; g.fx.puff('smoke_puff', V(-12.2 + Math.random() * 0.8, L1 + 0.5 + Math.random() * 1.2, -13 + Math.random() * 6), V(0.5, 0.35, (Math.random() - 0.5) * 1.4), 0.9, 2.6, { grow: 0.9, op: 0.5 }); }

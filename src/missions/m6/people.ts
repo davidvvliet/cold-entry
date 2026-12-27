@@ -114,7 +114,7 @@ export class People {
   }
   woken(reason: string) {
     const g = this.g, r = this.rehm; if (!r.alive || g.over || g.time < this.awake - CALM + 6) return; this.awake = g.time + CALM; this.up(); g.sound('guard_alert', r.pos, 0.9, { bus: 'voice', ref: 2.5 }); g.noise(r.pos, 12, 'shout', r); const see = r.pos.distanceTo(g.player.pos) < 4.5;
-    if (this.kolb.alive) { this.kolb.lastSeen.copy(see ? g.player.pos : r.pos); this.kolb.poi.copy(r.pos); this.kolb.why ??= reason; this.kolb.goAlert(false); } this.send(r, [S('r_night', 9999, { pose: 'sit', until: () => g.time > this.awake }), S('r_bed', 1.2, { on: () => this.lie() })]); r.mode = 'routine'; g.note(`${reason} He will sit up for some minutes now.`);
+    if (this.kolb.alive) { this.kolb.lastSeen.copy(see ? g.player.pos : r.pos); this.kolb.poi.copy(r.pos); this.kolb.why ??= reason; this.kolb.goAlert(false); } this.send(r, [S('r_night', 9999, { pose: 'sit', until: () => g.time > this.awake }), S('r_bed', 1.2, { on: () => this.lie() })]); r.mode = 'routine'; g.tell(`${reason} He will sit up for some minutes now.`);
   }
 
   /** Whoever comes face to face with another in a corridor passes him shoulder to shoulder. */

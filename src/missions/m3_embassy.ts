@@ -37,6 +37,7 @@
  *        `candles` and the study fire, always on; `red`: battery lamps 25 s after the blackout; `white`: the front door at the end.
  *        Helicopter: flash layer through the street windows and skylight, and 12 s of cover for noise.
  */
+import { plan1911 } from './m3/plan1911';
 import { hunt } from '../actors/hunt';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
@@ -51,7 +52,7 @@ import { ROAMERS, type Siege } from './m3/siege';
 export const info: MissionInfo = {
   id: 'm3_embassy', order: 3, title: 'TWO SECONDS', place: 'Moravan Embassy, London', date: 'May 1982, day six, 03:00', line: 'Nine gunmen, eleven hostages. They watch each other.', brief: [
     'Six days ago nine men took the Moravan embassy. They are hired men. Their employer is a mining financier called Ormond, who wants a signature on a concession and has stopped answering his telephone. At 02:40 their leader, Mercer, said he would shoot the first hostage at dawn.',
-    'Eleven hostages in three rooms: telex room, ballroom, study. Two gunmen in each. Three more walk the house. Nobody knows you are here: there is time to look round the service rooms first.',
+    'Eleven hostages in three rooms: the telex room on the ground floor, east; the ballroom on the ground floor, west; the study on the first floor, east. Two gunmen in each. Three more walk the house. Nobody knows you are here: there is time to look round the service rooms first.',
     'The two in a room watch each other. If one goes down, the other shouts, raises his weapon and fires on the hostages. From the drop to the first shot is two seconds. Take both men inside that time, or make sure the second does not see and does not hear.',
     'If anyone raises the alarm, every room begins. One dead hostage is a tragedy. Two and we have failed.',
     'You are on the roof, and the big chimney in the north-east corner leads down into the house. It is over when all nine are down, the three walkers too: then take the bar off the front door and lead the hostages out.',
@@ -62,17 +63,12 @@ export const info: MissionInfo = {
   ],
   notes: [
     'Rooms. TELEX: ground floor, east. BALLROOM: ground floor, west, gallery above. STUDY: first floor, east.',
-    'Two seconds from the drop to the first shot. Two heads, one breath.',
     'Every 90 seconds Mercer calls three names up the stairwell: Dace, Kell, Varney. One silence and he sends Lomax. Two and it is over.',
+    'Two seconds from the drop to the first shot. Two heads, one breath.',
     'Mercer: long coat, pistol, never leaves the chair by the fire. He has the secretary in front of him.',
-    'Telephones: kitchen, pantry, closet. Tap the number, wait. Numbers on a card in the service rooms.',
-    'Supper list by the kitchen hatch. Tray, dumb waiter, bell: one man comes.',
-    'Varney: listen for his breathing.',
-    'Embassy plans, 1911: listening closet behind the study mirror.',
-    'Old boiler flue: sweep\'s door in the stack on the roof, climbing irons all the way. Halfway an iron door into the ventilation duct. At the foot the ash door, boiler room.',
-    'Dumb waiter: look up and pull the rope to go up, look down to go down.',
-    'When the telex prints, one of the two gets up to read it.',
-    'Police helicopter every minute and a half. Nobody hears much while it is over the roof. Its lamp lights you too.',
+    'Plans of 1911: listening closet behind the study mirror. Boiler flue from the stack on the roof, irons all the way; halfway an iron door into the ventilation duct, at the foot the boiler room.',
+    'Telephones: kitchen, pantry, closet. Tap the number, wait; numbers on a card in the service rooms. Supper list by the kitchen hatch: tray, dumb waiter, bell, and one man comes.',
+    'Dumb waiter: look up and pull to go up, look down to go down. Varney: listen for his breathing. When the telex prints, one of the two gets up. The helicopter covers noise, and its lamp lights you.',
   ],
   fog: { color: '#12131a', near: 10, far: 190, max: 0.82 }, sky: { top: '#0a0d18', horizon: '#3a2f28', stars: 0.25, clouds: 0.8, glow: '#2a2018', glowDir: [0, 0.1, 1] },
   pistol: { mags: [13, 13, 13], chambered: true, suppressor: 'good', jams: 0.35 }, start: 'start', par: 720,
@@ -98,6 +94,7 @@ function marks(b: LevelBuilder) {
   k('nav_front', 15.5, 0, 20.6, 180); k('nav_strong', 28.5, 0, 15, 0); k('nav_top', 18.2, F, 17.2, 90); k('nav_linen', 16.2, F, 5, 0);
 }
 export function start(g: Game) {
+  plan1911(g);
   g.objective('telex', 'Free the telex room. Three hostages, two men.'); g.objective('ball', 'Free the ballroom. Six hostages, two men.'); g.objective('study', 'Free the study. Two hostages. Mercer is there.'); g.objective('timer', 'Clip the clockwork timer to the mains board in the basement.', { optional: true });
   siege = people(g);
   /* the pairs stay with their hostages; the second shot is the order they have been given */ hunt(g, { goes: (n) => ROAMERS.includes(n.id), alarm: (why) => siege.order(why), heard: () => siege.threaten(), warning: 'They heard that. The men in the halls are searching, the others stay with the hostages. If they hear another one, they will start shooting them.' });

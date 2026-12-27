@@ -7,10 +7,11 @@ First-person stealth, 1980s SAS, silenced pistol, vents. Browser game, hosted on
   tiny textures, baked light, fog. High *realism* in set design, props, guns and people. Never cartoonish, never "indie flat shaded".
 - Plays **modern**: movement and mouse feel like CS2. Silky smooth, no input lag.
 - Sounds **modern**: the one thing with no retro treatment. Heavy, detailed, positional, reverberant.
-- **No HUD at all.** No ammo, health, minimap, prompts, hit markers or detection meters. At most one tiny dot (Hard only).
+- **No HUD at all.** No ammo, health, minimap, prompts, hit markers or detection meters. At most one tiny dot (not on Expert).
+  The one exception is Normal, for learning a mission: there tips, new notes and the word for what is in reach also appear on the screen.
   Everything is told by the world: sound, light, guard behaviour, the gun in your hands, a paper notebook.
 - Raw gun handling (Arma Reforger): jams, slide lock, partial mags kept, checking the mag by looking at it.
-- Hard and skill-based. Two modes: HARD and EXPERT. Never unfair: every failure must be traceable to something the player saw or heard.
+- Hard and skill-based. Three levels: NORMAL (with tips), HARD and EXPERT. Never unfair: every failure must be traceable to something the player saw or heard.
 - Simple to understand: do not be seen. Missions differ by one strong idea each.
 - 1980s only. Fictional places, factions and people.
 
@@ -64,7 +65,9 @@ export const audio: {
 
 ## Weapon
 Browning Hi-Power (L9A1), 9 mm, 13-round double-stack, fat suppressor. Subsonic.
-Every gun in the game is a real 1980s weapon modelled to its real dimensions: guards carry the MP5A3, AKMS, AKS-74U, Skorpion vz. 61, Uzi or Walther P1 (`src/weapon/guns.ts`).
+Every gun but the shotgun is a real 1980s weapon modelled to its real dimensions: guards carry the MP5A3, AKMS, AKS-74U, Skorpion vz. 61, Uzi or Walther P1 (`src/weapon/guns.ts`).
+He also has a silenced nickel shotgun on his back in every mission (key 4), the Ferrant 12, a gun of our own: 5 in the tube, one in the chamber, 6 loose; in One Round only the one in the chamber.
+A dead guard's gun can be picked up (key 1). None of those is silenced, and in the missions that call `hunt` a loud shot that is heard is not forgotten: they search in twos, and a second one within three minutes is the alarm.
 - Physical aiming: the bullet leaves along the bore. ADS lines up real iron sights. Sway, breath, inertia.
 - States: ready, empty (slide locked back, visible), **stovepipe** (case caught in the ejection port, visible),
   **dud** (click, hammer down), **failure to feed** (slide a little out of battery, visible).
@@ -82,9 +85,9 @@ Patrol, notice, investigate, alert, search. Told only through body language, tor
 - Head shot kills. Chest shots take two or three, and he will make noise. Behind and unaware: silent takedown.
 
 ## Controls
-WASD, mouse. Shift: slow silent walk. C or Ctrl: crouch. Space: jump/mantle. Mouse 5/4: lean left, right. LMB fire, RMB sights (knife: slash, stab). 2 pistol, 3 knife, Q the other one. F look at the weapon.
-R reload (hold: check mag). X rack slide. T press check. E use / drag body. V takedown. G throw an empty case to distract.
-Tab: notebook (paper, in the hand; the world keeps running). Defaults in src/core/keys.ts; every key can be changed on the controls page, and texts name keys as {use}.
+WASD, mouse. Shift: slow silent walk. C or Ctrl: crouch. Space: jump/mantle. Mouse 5/4: lean left, right. LMB fire, RMB sights (knife: slash, stab). 1 the long gun he carries, 2 pistol, 3 knife, 4 shotgun, Q the other one. F look at the weapon.
+R reload (hold: check mag). X rack slide. T press check. E use / drag body. V takedown. G throw a coin to distract (Normal 6, Hard 4, Expert 3).
+Tab: notebook (paper, in the hand, with a small compass in the corner; the world keeps running). Defaults in src/core/keys.ts; every key can be changed on the controls page, and texts name keys as {use}.
 
 ## Missions (one strong idea each)
 1. **THE CHECK-IN**: Frankfurt office tower, rain, 1984. Security control radios every guard by name on a fixed round.
@@ -98,6 +101,19 @@ Tab: notebook (paper, in the hand; the world keeps running). Defaults in src/cor
    Everything before and after is ducts, distractions, machinery and nerve.
 5. **THE WINTER KING**: snowbound castle, 1986. An exiled king, his guests and his double. Watch him to learn which man is real;
    then the chandelier, the wine, the balcony, or the pistol. Kill the double and the king goes to ground.
+6. **NIGHT EXPRESS**: sleeping car train over the Alps, 1985. In a tunnel nobody hears anything, and whatever sticks out of the train is gone.
+   The notebook has the timetable. Take the courier's case before the border.
+7. **DEAD AIR**: television tower, 1989. The guards watch monitors, and a monitor shows only what is plugged into it.
+   Record an empty corridor, play it to them, and keep a coup off the air at six.
+8. **HIGH WATER**: a dam in the rains, 1983. The water is the lift: hand wheels raise and lower it, and it carries you up through the dam.
+   Over four metres it drowns the prisoners in the cells.
+9. **FLASHPOINT**: drilling rig in a gale, 1982. Gas moves through the rooms, and one shot in the wrong one sets it off.
+   Send it where the guards are, make four charges safe, and leave with the crew.
+10. **THE THIRD ACT**: opera in Venice at carnival, 1986. Being seen is no trouble, being out of place is.
+    Dress for the room you are in, and get to the general before his boat comes.
 
+An eleventh is hidden and being built (`docs/M11-CARGO.md`). More on each one: `docs/MISSIONS.md`.
+
+NORMAL: four hits kill, one checkpoint, tips; slower guards, and the first alarms are only a search.
 HARD: two hits kill, one checkpoint a mission, the dot is available.
 EXPERT: one hit kills, no checkpoint, no dot, sharper guards, routines and who-is-who shuffled.

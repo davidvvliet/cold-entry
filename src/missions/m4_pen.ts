@@ -1,4 +1,5 @@
 // ONE ROUND. The paper plan (levels, routes, the Commodore's timetable, light, tools) is the comment at the top of ./m4/plan.ts
+import { hang, sheet, write } from './hung';
 import { place } from '../cause';
 import { lastCall } from './m4/end';
 import type { LevelBuilder } from '../world/builder';
@@ -13,19 +14,20 @@ import { play } from './m4/bot';
 import { F, L2, BOAT, SAIL, waterAt } from './m4/plan';
 
 export const info: MissionInfo = {
-  id: 'm4_pen', order: 4, title: 'ONE ROUND', place: 'Kovsk-9 submarine pen', date: '19 January 1986, 23:48', line: 'The sea took your magazines. There is one cartridge left, and it has a name on it.',
+  id: 'm4_pen', order: 4, title: 'ONE ROUND', place: 'Kovsk-9 submarine pen', date: '19 January 1986, 23:48', line: 'The sea took your magazines. There is one round left in the pistol, and it has a name on it.',
   brief: [
     'Commodore Varga sails tonight with the launch codes in his head. He must not board. The boat leaves at twelve minutes, on the bell, with or without a tide: they are flooding the dock to float her.',
-    'You came in through the outfall, the big drain at the north end of the dock, and the sea kept your magazines. You have ONE ROUND, in the chamber. It will not jam and it will not be replaced. Everybody else you deal with by hand, by dark, or by machine.',
+    'You came in through the outfall, the big drain at the north end of the dock, and the sea kept your magazines. You have ONE ROUND in the pistol, and it will not jam. The shotgun on your back holds one shell. There is nothing to reload either with. The shotgun is louder: if anybody hears it, the alarm goes. Everybody else you deal with by hand, by dark, or by machine.',
     'Varga wears a plate under his coat, so the round goes in the head. He is too big and too well watched to be taken by hand. He makes the same tour before every sailing: control cabin until the bell at 4, the gantry over his boat, the mess, bell at 8, a few minutes alone in the chapel corner, the landing square, bell at 11, and the brow, the gangway over to the boat. At the brow he says goodbye and goes aboard.',
     'They are testing the horn. The lamp on the crane turns red for six seconds, then the horn sounds for four. A shot under the horn is a shot nobody hears.',
-    'If you miss, they hide him, but he still has to walk up that brow, and there is a torpedo hanging over it. That is your second chance, and there is no third.',
+    'If you miss, they hide him, but he still has to walk up that brow, and there is a torpedo hanging over it. That is your second chance.',
     'The dock floor runs beneath the boat to a stair near her bow, and the stair comes up on the west quay. When he is dead, leave by the outfall under her stern, the way you came.',
   ],
   notes: [
-    'ONE ROUND. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells at 4, 8 and 11. Sails at 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early: cabin, gantry, chapel. The divers have a push for it in their store, by the crawlway to the chapel. There is another in the cable loft.',
+    'ONE ROUND in the pistol, one shell in the shotgun, nothing else. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells at 4, 8 and 11. Sails at 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early: cabin, gantry, chapel. The divers have a push for it in their store, west quay, south end, by the crawlway to the chapel. There is another in the cable loft.',
+    'Hoist release: upper catwalk, on the spur, the short arm that ends over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 
     'The cabin glass is 20 mm. A pistol will not go through it. They only open it when they are too hot: their heating comes from the plant room.',
-    'Hoist release: upper catwalk, on the spur, the short arm that ends over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 'Hold the slide shut (B) and the shot is quieter still. There is no second round to feed.',
+    'Hold the slide shut (B) and the shot is quieter still. The pistol has no second round to feed.',
   ],
   tip: 'Do not fire at anybody but Varga. Take the others from behind, or go round them. The best place for the shot is the chapel corner: he goes there after the bell at 8 and stands still for a while. Be there first, in the dark. When the lamp on the crane turns red, aim at his head and fire as the horn begins.',
   strictNote: 'Every rifle in the pen is on a count, by radio, man by man. Take one from a guard and the count begins at once. Half a minute later they know one is missing, and Varga goes behind a locked door.',
@@ -36,16 +38,18 @@ export const info: MissionInfo = {
 export function build(b: LevelBuilder) { pen(b); outsides(b); }
 
 export function start(g: Game) {
+  // over the door of the divers' store
+  hang(g, { at: [-12.492, 2.66, 9.7], yaw: 90, w: 1.44, h: 0.4, px: 900, draw: (q, w, h) => { sheet(q, w, h, '#16242b', 4); write(q, w, h, [['DIVERS', 0.66]], { font: '"Arial Narrow", Arial, sans-serif', ink: '#fbf5df', top: 0.17 }); } });
   const v = g.vars, X = g.skill.expert; v.clock ??= 0;
-  g.objective('kill', 'Kill Commodore Varga before the boat sails at 12:00. You have one round.');
+  g.objective('kill', 'Kill Commodore Varga before the boat sails at 12:00. One round in the pistol, one shell in the shotgun.');
   // one round: say plainly where it went
   g.on('shot', (x) => {
     if (!(x as Shot).own) return; // his own round, not a rifle he took
     const t = g.get('varga'); if (!t || t.dead) return; const o = g.cam.position.clone(), d = g.view.boreWorld(g.cam).dir.clone(), hp = new Map(g.npcs.map((n) => [n, n.hp])), hit = g.level.physics.ray('bullet', o, d, 140), away = t.pos.distanceTo(o);
     g.after(0.1, () => {
-      if (t.dead) { g.after(1.3, () => { if (!g.over) g.note(mc.horn ? 'He is down. The horn had the sound of it.' : 'He is down.'); }); return; } const other = g.npcs.find((n) => n !== t && (n.dead || n.hp < hp.get(n)!) && hp.get(n)! > 0);
+      if (t.dead) { g.after(1.3, () => { if (!g.over) g.tell(mc.horn ? 'He is down. The horn had the sound of it.' : 'He is down.'); }); return; } const other = g.npcs.find((n) => n !== t && (n.dead || n.hp < hp.get(n)!) && hp.get(n)! > 0);
       const what = t.hp < hp.get(t)! ? 'The round hit him in the body and the plate stopped it. It had to be the head.' : other ? `The round hit ${other.d.name}, not Varga.` : !hit ? 'The round went wide.' : hit.surface === 'ice' ? 'The round hit the cabin glass. It is 20 mm thick and it held.' : hit.t < away - 0.6 ? `The round struck ${hit.surface === 'metal' ? 'steel' : hit.surface} ${hit.t.toFixed(1)} m in front of me. He was behind it.` : 'The round went past him.';
-      g.note(what + ' That was the only one. What is left is hands, and the hoist over the brow.');
+      g.note(`${what} The pistol is empty. What is left is ${g.arms.shotgun?.charged ? 'the shell in the shotgun, hands,' : 'hands,'} and the hoist over the brow.`);
     });
   });
   const mc = machines(g), w = water(g), pp = people(g, mc), clock = () => v.clock as number;
@@ -85,7 +89,7 @@ export function start(g: Game) {
   // every rifle here is on the count: one that is taken is missed before long, and then nobody lets Varga near a corner any more
   g.on('armed', (x) => { const n = (x as { from: { d: { name?: string } } | null }).from; if (!n || v.missed !== undefined) return; const name = n.d.name ?? 'He';
     if (g.skill.easy) { v.missed = 1e9; g.note(`${name}'s rifle has no silencer. The horn will not cover it, and one shot brings them all. Varga's plate stops it too, unless it is the head.`); return; }
-    v.missed = clock() + 25; g.note(`They have begun to count weapons by radio, man by man. ${name} will not answer. In half a minute they will know.`); count();
+    v.missed = clock() + 25; g.tell(`They have begun to count weapons by radio, man by man. ${name} will not answer. In half a minute they will know.`); count();
   });
   /** The count is heard on the dead man's own set, a call and no answer, closer together towards the end. */
   const count = () => { const n = g.npcs.find((q) => q.taken); if (!n) return; const left = (v.missed as number) - clock(); for (const k of [24, 17.5, 12, 7.5, 4, 1.5]) if (left >= k - 0.1) g.after(left - k + 0.01, () => { if (g.alarmed || v.killed) return; const p = n.pos.clone(); p.y += 0.3; g.sound('radio_squelch', p, 1, { ref: 3.5 }); g.after(0.35, () => g.sound('radio_chatter', p, 0.9, { ref: 3.5 })); }); };

@@ -1,4 +1,5 @@
 // DEAD AIR. The paper plan (floors, cameras, rounds, times) is the comment at the top of ./m7/plan.ts
+import { hang, sheet, write } from './hung';
 import { hunt } from '../actors/hunt';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
@@ -29,6 +30,9 @@ export const info: MissionInfo = {
 };
 export function build(b: LevelBuilder) { tower(b); lamps(b); dress(b); cables(b); exterior(b); decor(b); marks(b); }
 export function start(g: Game) {
+  // the engineer's slip beside the switch clock, in the same hand as the one on the patch bay
+  hang(g, { at: [6.455, 1.32, 1.36], yaw: 90, w: 0.15, h: 0.15, px: 2400, draw: (q, w, h) => { sheet(q, w, h, '#e6dc9a', 6); write(q, w, h, [['6:00', 0.2], ['VTR 3 = TX', 0.15], ['a hodiny!', 0.15], ['K.', 0.15]], { ink: '#20305e', top: 0.08 }); } });
+  g.interact({ id: 'slip', word: 'read the slip', pos: [6.5, 1.32, 1.36], r: 0.17, use: () => g.note('The engineer\'s slip at the switch clock: "Six o\'clock: recorder 3 to the transmitter, TX on the patch bay. And set the clock! K."') });
   const rules = new Rules(g); people(g, rules.tv); new Screens(g, rules); new Sky(g, () => !!rules.show); guide(g, rules);
   hunt(g); Object.assign(window, { m7: rules });
 }

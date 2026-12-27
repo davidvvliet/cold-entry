@@ -177,7 +177,7 @@ export class Thunder {
   private goIn() {
     const g = this.g, seats: Record<string, V3> = { lukin: [45.2, 0, 14.2], mirov: [44.2, 0, 16.8], barin: [36.6, 0, 15.4], kostin: [35.4, 0, 15.8], zubov: [37.6, 0, 15.6] }; let some = false;
     for (const [id, p] of Object.entries(seats)) { const n = g.get(id); if (!n || n.dead || n.frozen || n.mode !== 'routine' || n.d.route.length === 1) continue; some = true; this.send(n, [{ p, wait: 9999, pose: 'warm_hands' }]); }
-    if (some && !this.v.gaveUp) { this.v.gaveUp = true; g.note('Some of them have given up and are going in out of the rain.'); }
+    if (some && !this.v.gaveUp) { this.v.gaveUp = true; g.tell('Some of them have given up and are going in out of the rain.'); }
   }
 
   // ---- objects and sound -----------------------------------------------------------------------
@@ -196,7 +196,7 @@ export class Thunder {
     const g = this.g, v = this.v; this.n++; v.T += 1 / 120; this.storm.step(); this.beam.step(); for (const s of this.sleepers) s.step(1 / 120, this);
     this.dishV += ((v.cut.radar ? 0 : 0.55) - this.dishV) * 0.004; this.dish.rotation.y -= this.dishV / 120; if (this.climbing) this.climb(); if (g.over) return;
     if (this.n % 12 === 0) { this.schedule(); this.call(); } if (this.n % 30 === 0) { this.listen(); this.overhead(); }
-    if (v.T > DEADLINE - 300 && !v.warned) { v.warned = true; g.note('03:55. Five minutes left.'); } if (v.T > DEADLINE) g.fail('04:00. The aircraft are on their way and Karsk Ridge is still on the air.');
+    if (v.T > DEADLINE - 300 && !v.warned) { v.warned = true; g.tell('03:55. Five minutes left.'); } if (v.T > DEADLINE) g.fail('04:00. The aircraft are on their way and Karsk Ridge is still on the air.');
     if (!v.saved && this.n % 120 === 0 && !g.alarmed && !v.runner && !this.away() && Object.keys(v.cut).length + +g.isDone('orlov') >= 2 && !v.dark && g.npcs.every((n) => n.dead || n.frozen || (n.mode === 'routine' && n.pos.distanceTo(g.player.pos) > 7)) && g.playerLight < 0.42 && this.storm.warn() === 0) { v.saved = true; g.saveCheckpoint(); }
   }
   /** Boots on the grating over your head. */

@@ -1,4 +1,5 @@
 /** Rules of The Winter King: two routines on one clock, five ways to end one of them, and what the house does about it. */
+import { hang, sheet, write } from '../hung';
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { Npc, NpcDef, Stop } from '../../actors/npc';
@@ -118,7 +119,7 @@ export function start(g: Game): void {
   const guard = (id: string) => g.get(id)!;
 
   // ---- wolfhound
-  const dog = new Hound(g, live('dog') ? real : null, live('dog') ? real.pos.clone().add(new THREE.Vector3(0.6, 0, 0.8)) : new THREE.Vector3(15.4, Y1, -8.0), () => { if (v.ham) { v.ham = false; dog.calmUntil = v.dogCalm = g.time + 75; dog.eating = true; g.after(9, () => { dog.eating = false; }); g.note('The dog took the ham and lost interest in me.'); return; } if (real.alive && real.mode === 'routine' && dog.master === real) { real.investigate(g.player.pos.clone(), 'odd', true); real.sus = Math.min(0.9, real.sus + 0.45); } });
+  const dog = new Hound(g, live('dog') ? real : null, live('dog') ? real.pos.clone().add(new THREE.Vector3(0.6, 0, 0.8)) : new THREE.Vector3(15.4, Y1, -8.0), () => { if (v.ham) { v.ham = false; dog.calmUntil = v.dogCalm = g.time + 75; dog.eating = true; g.after(9, () => { dog.eating = false; }); g.tell('The dog took the ham and lost interest in me.'); return; } if (real.alive && real.mode === 'routine' && dog.master === real) { real.investigate(g.player.pos.clone(), 'odd', true); real.sus = Math.min(0.9, real.sus + 0.45); } });
   g.every(1 / 60, () => { dog.step(1 / 60); dog.draw(1 / 60); });
 
   // ---- what tells them apart
@@ -136,8 +137,8 @@ export function start(g: Game): void {
   const died = (n: Npc) => {
     const how = victims[n.id] ?? (v.ground && n === real && n.pos.y < 7 && n.pos.z < -15 ? 'crypt' : n.deathBy === 'choke' ? 'hands' : 'pistol');
     if (n === real) { v.deadReal = true; v.how = how; g.complete('kill'); g.complete('who'); g.objective('out', 'Get out: the cable car on the keep terrace, a snowmobile in the court, or the ice.');
-      if (how !== 'pistol' && how !== 'crypt' && how !== 'hands') { v.calm = true; g.after(3, () => g.note('Aurel is dead and nobody is looking for me. Walk, do not run.')); } else g.after(3, () => g.note('Aurel is dead. When they find him they will look for the man who did it.')); }
-    else if (n === dbl && !v.deadReal) { v.wrong = how; g.after(2.5, () => g.note('Wrong man. Under the mask, somebody I have never seen.')); g.after(7, () => goGround('King Aurel heard that his double was dead and went below.')); }
+      if (how !== 'pistol' && how !== 'crypt' && how !== 'hands') { v.calm = true; g.after(3, () => g.tell('Aurel is dead and nobody is looking for me. Walk, do not run.')); } else g.after(3, () => g.tell('Aurel is dead. When they find him they will look for the man who did it.')); }
+    else if (n === dbl && !v.deadReal) { v.wrong = how; g.after(2.5, () => g.tell('Wrong man. Under the mask, somebody I have never seen.')); g.after(7, () => goGround('King Aurel heard that his double was dead and went below.')); }
   };
   g.on('kill', (x) => { const n = x as Npc; if (n === real || n === dbl) died(n); if (n.d.civilian && n !== real && n !== dbl) v.calm = false; });
   /** The captain and Kessel follow him down, but not at once: they are pulled out of the search upstairs, and he sits alone behind his door for half a minute. Whoever is down there hears them on the stairs first. */
@@ -160,7 +161,7 @@ export function start(g: Game): void {
   const bolted = (on: boolean) => { g.door('crypt').locked = on; };
   /** The house wakes: he runs for the crypt with two men at his back, and the iron door shuts. */
   const goGround = (why: string) => {
-    if (v.ground || v.deadReal || !real.alive || g.over) return; v.ground = true; g.objective('kill', 'Aurel has gone to ground in the crypt, behind the iron door. Finish it there.'); if (why) g.note(why); if (why) g.note('The crypt: the iron door at the foot of the King\'s stair. Old bones were carried in some other way.');
+    if (v.ground || v.deadReal || !real.alive || g.over) return; v.ground = true; g.objective('kill', 'Aurel has gone to ground in the crypt, behind the iron door. Finish it there.'); if (why) g.tell(why); if (why) g.note('The crypt: the iron door at the foot of the King\'s stair. Old bones were carried in some other way.');
     real.d.route = [{ p: 'king_bolt', wait: 9999, pose: 'stand', yaw: -160, on: () => { g.closeDoor(g.door('crypt'), real); bolted(true); g.sound('door_locked', g.door('crypt').center, 0.9); } }]; real.d.speed = 3.1; real.stop = 0; real.resume(); escort();
     for (const n of g.npcs) if (n.hostile && n.alive) n.wary = 1; if (dbl.alive) { dbl.d.route = [{ p: 'bedside', wait: 9999, pose: 'cower' }]; dbl.stop = 0; dbl.resume(); }
     g.siren('alarm_bell', [18, 20, -12], 0.8, 30, { ref: 12, occlude: false });
@@ -205,6 +206,7 @@ export function start(g: Game): void {
   for (const n of [real, dbl]) { const hear = n.hear.bind(n); n.hear = (p, d, r, kind, from) => { if (v.pins && pb.on && (atStop(n, 'balcony')) && kind !== 'shot') { g.after(0.25, () => fall(n)); return; } hear(p, d, r, kind, from); }; }
 
   // ---- 4. the confessional
+  hang(g, { at: [6.972, Y1 + 2.6, -25.4], yaw: -90, w: 1.3, h: 0.2, px: 900, draw: (q, w, h) => { sheet(q, w, h, '#d8cda8', 5); write(q, w, h, [['When the lamp is lit, the priest is in.', 0.46]], { font: 'Georgia, serif', top: 0.27 }); } });
   mesh((b) => { b.box('brass', [0.02, 0.12, 0.08], [0, 0, 0], { bevel: 0.006 }); b.box('bone_china', [0.03, 0.04, 0.018], [-0.012, 0.01, 0]); }, [6.94, Y1 + 1.45, -25.95], [6.6, Y1 + 1.5, -25.95]);
   g.interact({ id: 'priest', word: 'light the priest\'s lamp', pos: [6.9, Y1 + 1.45, -25.95], r: 0.35, sound: 'light_switch', noise: 0.8, use: () => { v.lamp = true; L.setLight('priest', true); g.note('The lamp over the confessional is lit: the priest is in. It is a wooden grille and a thin curtain.'); first(); } });
   // the servants' bell wire runs through the passage behind the shelves: it rings as if from the king's bedchamber
@@ -251,7 +253,7 @@ export function start(g: Game): void {
   // ---- hands on things
   const visible = (o: THREE.Group) => ({ hide: () => { o.visible = false; } });
   const ham = mesh((b) => { b.sphere('leather_brown', [0.13, 0.1, 0.2], [0, 0.1, 0], { seg: 9, rings: 6 }); b.cyl('bone_china', 0.022, 0.022, 0.16, [0, 0.11, 0.25], { rot: [Math.PI / 2, 0, 0], seg: 6 }); }, [24.6, Y0 + 0.81, -5.9]); if (v.ham !== undefined) ham.visible = false;
-  g.interact({ id: 'ham', word: 'take the ham bone', pos: [24.6, Y0 + 0.92, -5.9], r: 0.4, sound: 'pickup', use: () => { v.ham = true; visible(ham).hide(); g.note('Took a ham bone from the kitchen table.'); } });
+  g.interact({ id: 'ham', word: 'take the ham bone', pos: [24.6, Y0 + 0.92, -5.9], r: 0.4, sound: 'pickup', use: () => { v.ham = true; visible(ham).hide(); g.tell('Took a ham bone from the kitchen table.'); } });
   // each hangs on a hook in a light board flat on the wall, with a paper tag: brass on dark wood or stone could not be seen
   const key = (id: string, at: V3, wall: number, tag: string, text: string, use: () => void) => { const board: V3 = [at[0], at[1], wall];
     holdStill(mesh((b) => { b.box('enamel_white', [0.2, 0.3, 0.016], [0, -0.03, 0.009]); b.box(tag, [0.2, 0.035, 0.004], [0, 0.1, 0.019]); b.tube('hull_black', [[0, 0.045, 0.016], [0, 0.04, 0.045], [0, 0.055, 0.05]], 0.004, { seg: 4 }); }, board, [at[0], at[1], wall + 0.3]));
@@ -279,7 +281,7 @@ export function start(g: Game): void {
   const leave = (k: string) => { if (!v.deadReal) return; g.complete('out'); fromTheIce(g, !!v.calm && !g.alarmed, [HOW[v.how ?? 'pistol'], EXIT[k], v.wrong && v.wrong !== 'wine' ? 'Under the other mask was Pavel Lind, an actor with two children.' : v.wrong ? 'They had to unmask the dead guest to learn his name. It was General Reuss, and he had only come for the wine.' : '', v.calm ? 'There was no war that spring.' : 'The Regiment was never here.'].filter(Boolean).join(' ')); };
   g.zone([-16, -0.5, 38], [52, 3, 58], () => leave('ice'), { once: false, when: () => !!v.deadReal });
   const hoist = () => { g.loop('chain_hoist', [34.65, Y3 + 2.9, -3.7], 0.7); };
-  g.interact({ id: 'carlever', word: 'start the cable car', pos: [33.35, Y3 + 1.1, -4.0], r: 0.5, hold: 2.5, sound: 'power_up', noise: 9, when: () => !!v.deadReal, use: () => { v.car = g.time; hoist(); g.noise(ph3([34.65, Y3 + 2, -3.7]), 15, 'odd'); g.note('The wheel is turning. The car goes in a few seconds: get in.'); } });
+  g.interact({ id: 'carlever', word: 'start the cable car', pos: [33.35, Y3 + 1.1, -4.0], r: 0.5, hold: 2.5, sound: 'power_up', noise: 9, when: () => !!v.deadReal, use: () => { v.car = g.time; hoist(); g.noise(ph3([34.65, Y3 + 2, -3.7]), 15, 'odd'); g.tell('The wheel is turning. The car goes in a few seconds: get in.'); } });
   g.interact({ id: 'board', word: 'get in', pos: [34.65, Y3 + 1.15, 0.15], r: 0.6, hold: 0.5, when: () => !!v.car && g.time > v.car + 4, use: () => leave('car') });
   g.interact({ id: 'sled', word: 'start the snowmobile', pos: [19.6, Y1 + 0.85, -29.6], r: 0.7, hold: 3, holdSound: 'key_jingle', sound: 'power_up', noise: 26, when: () => !!v.deadReal && !!v.snowKey, use: () => leave('sled') });
 

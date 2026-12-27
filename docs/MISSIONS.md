@@ -6,9 +6,9 @@ Maps are small and dense (roughly 35 x 45 m, two or three storeys), 8-15 minutes
 
 **Everything that moves gets its place when it is built**, not in the mission's first step. Until then it lies at the origin and is seen in every picture taken before the game runs: the helicopter's pool of light lay as a pale blue floor in the stair of Dead Air, and the gondola of The Third Act was the same fault on the same day.
 
-**One hint in every place, in the world, never on the screen.** Walk the first three minutes as somebody who has not read the briefing, and look at a picture of each place: what does he see, and what does it tell him to do?
+**One hint in every place, in the world.** Only Normal has tips on the screen; on Hard and Expert the place itself has to say it. Walk the first three minutes as somebody who has not read the briefing, and look at a picture of each place: what does he see, and what does it tell him to do?
 Where the answer is nothing, hang up what such a place really has: a door plate, the board of the evening, a slate with an order, a work rule. It says what is so, not what to do ("Nobody lets go of this line"), and it hangs in the light.
-How: `src/missions/m10/signs.ts`. Plates are drawn when the mission starts and lit like things that move, so neither geometry nor baked light changes. Look at them from where the player stands, in both pictures.
+How: `hang` in `src/missions/hung.ts` (Venice has its own in `m10/signs.ts`). Papers and plates are drawn when the mission starts and lit like things that move, so neither geometry nor baked light changes. Look at them from where the player stands, in both pictures.
 
 **Before the light of a new geometry is baked** it passes `npx tsx tools/checks/doubles.mts <mission>` (things in one another, floating lamps; read it, not everything it names is a fault) and `npx tsx tools/checks/run.mts <mission>`: stairs, headroom, rails, doors, ducts, cut-off floors, open edges, floors drawn upside down and gaps too narrow for the player, against the limits in `tools/checks/limits.mts`; what is meant to be otherwise stands there with its reason.
 
@@ -112,6 +112,19 @@ The dam of Agua Honda, republic of Valcora (invented), August 1983, 22:40, the r
 **Ways to the colonel:** on his veranda, from the lake; or let the lake down with the lever in the gatehouse: the drowned church stands dry, he goes to see it, and the lever lets the lake back in.
 **Exit:** both gates open, the launch floats on the apron, down the spillway. **Expert:** the rain closes the low levels one after another (4, 7 and 11 minutes).
 **For whoever builds on it:** `water.ts` owns every surface (`planes`) and the shape of the vessel at any height is cut from the volumes, so a new room below y 12 inside the dam floods by itself. `pour.ts` draws moving water, the wet edge and the light on the bottom. `people.ts` holds one round for each level per man. The robot `levels` proves that no level is a dead end.
+
+## 9. FLASHPOINT  `m9_flashpoint`
+Drilling rig Harrow Deep, North Sea, 19 November 1982, 02:40, a full gale. Eight men have wired the rig and want it seen from three countries. The crew is locked in the cinema. The paper plan (decks, gas, men, ways) is the comment at the top of `src/missions/m9/plan.ts`.
+
+**The idea: gas.** The well leaks, and every room holds an amount of gas from 0 to 1 (`gas.ts`). It comes up with the mud into the shaker room and moves on through doors, louvres and fans. From 0.35 on a shot in it or into it, or a lamp shot to pieces, sets it off, and with it every joined room that has gas. That goes for them too: in gas they do not fire, and they walk out to clean air and come back when it has thinned.
+**How he sees it:** old safety lamps hang in the rooms, a yellow flame is clean air, a blue one is gas; the detector on his belt rattles; haze, ribbons at the louvres and a painted board with lamps.
+**What moves it:** in the fan room the extract fan and the air intake (sea or mud pits); in the duct above it the damper (quarters or control room); the degasser valve by the shakers shuts the gas off; the flare valve at the end of the boom makes the decks dark and sends all the gas into the rig.
+**Goal:** four charges (blowout preventer, mud pump, fuel tank, derrick), the leads off the detonator in the control room, the crew out of the cinema through the chained steel door; in any order.
+**Two ways:** from below, by landing, spider deck, air trunk, fan room and duct, with the gas driving the men out of the rooms over him (the guide on Normal); or from above, by the drill floor and the derrick, then down the derrickman's escape line to the helideck.
+**Alarm:** Maddern goes to the box. After 60 s (Normal 90, Expert 45) he pushes the handle, unless the leads are off or all four charges are safe. He does not push it while there is gas around him.
+**Exit:** the lifeboat on the east side of the weather deck, with the crew.
+**Expert:** between five and seven minutes the wind goes round to the east, and rooms that were clean are not any more. The flare swings for a minute before.
+**For whoever builds on it:** gas is a game rule, no physics. `ways()` lists what is joined to what and how fast, `flow()` how each room airs; a new room needs its box in `ROOMS`, a draught, and a way.
 
 ## 10. THE THIRD ACT  `m10_thirdact`
 Teatro San Zenobio, Venice, carnival, 11 February 1986, 22:59. General Sarkany sold the lists of the network in Moravan. He sits in box 14 with six guards; at ten past eleven his boat leaves.

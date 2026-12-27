@@ -33,7 +33,7 @@ export function answer(g: Game, rules: Rules, crowd: Crowd) {
     // everybody without a gun runs, not all in the same second
     g.npcs.filter((n) => n.d.civilian && n !== him).forEach((n, i) => g.after(0.6 + (i * 0.37) % 3.4, () => { if (n.alive) n.panic(p); })); if (!him.alive || rules.done) return;
     for (const n of [him, racz, halmi]) r.hold(n);
-    g.after(1.8, () => { if (!him.alive) return; if (racz.alive) { racz.state.lookYaw = 0; g.say(racz, 'guard_alert', 1); } g.note(`${racz.alive ? 'Racz' : 'Sarkany'}, loud enough for the whole floor: "The boat! ${racz.alive ? 'Get the general' : 'Take me'} to the boat!"`); });
+    g.after(1.8, () => { if (!him.alive) return; if (racz.alive) { racz.state.lookYaw = 0; g.say(racz, 'guard_alert', 1); } g.tell(`${racz.alive ? 'Racz' : 'Sarkany'}, loud enough for the whole floor: "The boat! ${racz.alive ? 'Get the general' : 'Take me'} to the boat!"`); });
     const exit = g.where('g_exit'), way = g.level.nav.path(him.pos, exit) ?? [], L = way.reduce((s, q, i) => (i ? s + q.distanceTo(way[i - 1]) : 0), 0), t0 = g.time, pace = Math.min(3.3, Math.max(1.5, L / (all - 9)));
     const left = (n: Npc) => (g.level.nav.path(n.pos, exit) ?? []).reduce((q, w, i, a) => (i ? q + w.distanceTo(a[i - 1]) : 0), 0), lead = (n: Npc, to: string | [number, number, number] = 'g_exit', v = pace) => { const e = n as unknown as Mind; n.d.route = [{ p: to, wait: 1e9 }]; n.d.speed = v; n.stop = 0; e.path = []; e.calmPose = false; e.fleeing = false; n.state.pose = 'stand'; if (n.mode !== 'routine') n.resume(); };
     const side: [number, number, number] = [exit.x + 1.3, exit.y, exit.z + 0.5]; // he waits beside the boat, not in the general's place

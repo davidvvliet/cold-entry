@@ -12,7 +12,7 @@ export class Ways {
   constructor(private g: Game) {
     this.ladders(); this.line(); this.arrive(); g.every(1 / 120, () => { if (this.climbing) this.climb(); }, 0);
     // the sea takes whoever falls
-    const drown = () => { if (g.over || this.ride >= 0) return; g.player.dead = true; g.sound('water_splash', undefined, 1); g.fail('The sea took you.'); }; g.zone([-70, -9, -40], [90, -0.4, 80], drown);
+    const drown = () => { if (g.over || this.ride >= 0) return; g.player.dead = true; g.sound('water_splash', undefined, 1); g.fail('You fell into the sea. Nobody swims in that.'); }; g.zone([-70, -9, -40], [90, -0.4, 80], drown);
   }
   get busy() { return !!this.climbing || this.slide >= 0 || this.ride >= 0; }
   /** 0..1: how much the gale has hold of him: on the ladders outside, on the board, on the line. */

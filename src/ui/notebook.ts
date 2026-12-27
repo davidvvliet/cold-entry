@@ -3,6 +3,7 @@ import type { Game } from '../game';
 import { keyText } from '../core/keys';
 
 /** Where the compass sits on the page, and half the side of its corner. */ const CX = 342, CY = 42, CR = 41;
+/** So many seconds a passing remark stands on the page. */ export const REMARK = 60;
 /** The only "interface" in the game: a pocket notebook held in the left hand. */
 export class Notebook {
   canvas = document.createElement('canvas'); texture: THREE.CanvasTexture; notes: string[] = []; dirty = true;
@@ -19,6 +20,7 @@ export class Notebook {
     c.beginPath(); c.moveTo(...p(0, 13)); c.lineTo(...p(Math.PI / 2, 4)); c.lineTo(...p(-Math.PI / 2, 4)); c.closePath(); c.fill(); c.beginPath(); c.moveTo(...p(Math.PI / 2, 4)); c.lineTo(...p(Math.PI, 13)); c.lineTo(...p(-Math.PI / 2, 4)); c.stroke();
     c.font = 'bold 17px "Bradley Hand","Segoe Print","Comic Neue",cursive'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('N', ...p(0, r + 11)); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineCap = 'butt'; this.texture.needsUpdate = true;
   }
+  /** The last passing remark (`Game.tell`). */ now: { text: string; at: number } | null = null;
   addNote(t: string) { if (!this.notes.includes(t)) this.notes.push(t); this.dirty = true; }
   draw() {
     this.dirty = false; const c = this.canvas.getContext('2d')!, W = 384, H = 512, g = this.g; c.fillStyle = '#c9c0a2'; c.fillRect(0, 0, W, H);
@@ -26,7 +28,7 @@ export class Notebook {
     c.strokeStyle = 'rgba(70,90,130,.28)'; c.lineWidth = 1; for (let y = 74; y < H; y += 27) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.strokeStyle = 'rgba(160,60,50,.35)'; c.beginPath(); c.moveTo(34, 0); c.lineTo(34, H); c.stroke();
     const f = (px: number, b = false) => { c.font = `${b ? 'bold ' : ''}${px}px "Bradley Hand","Segoe Print","Comic Neue",cursive`; }; c.fillStyle = '#1d2130'; f(27, true); c.fillText(g.mission.info.title, 44, 46);
     // a full page is written smaller rather than losing its last lines
-    const kept = g.mission.info.notes ?? [], notes = [...[...this.notes].reverse(), ...kept.slice(Math.max(0, kept.length - Math.max(0, 7 - this.notes.length)))]; let y = 98, k = 1;
+    const kept = g.mission.info.notes ?? [], now = this.now && g.time - this.now.at < REMARK && !this.notes.includes(this.now.text) ? [this.now.text] : [], notes = [...now, ...[...this.notes].reverse(), /* seven at most; what loses the mission stands first in every list, so the last ones make room */ ...kept.slice(0, Math.max(0, 7 - this.notes.length))]; let y = 98, k = 1;
     const rows = (t: string, max: number) => { t = keyText(t); let l = ''; const ls: string[] = []; for (const w of t.split(' ')) { if (c.measureText(l + w).width > max) { ls.push(l); l = ''; } l += w + ' '; } ls.push(l); return ls; }, wrap = (t: string, x: number, max: number, lh: number, ink = true) => { const ls = rows(t, max); for (const q of ls) { if (ink) c.fillText(q.trim(), x, y); y += lh; } return ls.length; };
     const page = (ink: boolean) => { y = 98; f(22 * k); for (const o of g.objectives) { if (o.hidden) continue; const y0 = y, lh = 27 * k; if (ink) { c.fillStyle = o.done ? 'rgba(40,44,60,.5)' : '#1d2130'; c.fillText(o.done ? '✓' : '–', 14, y); } const n = wrap(o.text, 42, W - 60, lh, ink); if (o.done && ink) { c.strokeStyle = 'rgba(40,44,60,.6)'; c.lineWidth = 2; for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(42, y0 - 7 * k + i * lh); c.lineTo(W - 40, y0 - 9 * k + i * lh); c.stroke(); } } y += 5 * k; }
       y += 12 * k; f(19 * k); if (g.next) { c.fillStyle = '#1f3f78'; wrap('Next: ' + g.next, 42, W - 56, 23 * k, ink); y += 7 * k; }

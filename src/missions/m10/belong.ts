@@ -27,7 +27,7 @@ export class Belong {
     // in this house doors stand open all evening: nobody wonders at one
     g.every(0.1, () => { if (g.odd.length) g.odd = g.odd.filter((o) => !(o.ignore as { d?: unknown } | undefined)?.d); }, 0);
     // two thousand witnesses: whoever stands in the light without a part is seen by all of them
-    g.every(0.25, () => { if (g.over || g.alarmed) return; on = this.area() === 'stage' && this.curtainUp() && !this.black && this.fits() ? on + 0.25 : 0; if (on === 0.75) g.note('You are on the open stage. Off, now.'); if (on <= (g.skill.easy ? 7.5 : 5)) return; on = 0; if (this.s.stage || g.skill.expert) { g.alarm('Two thousand people saw you on the stage.', g.player.pos, true); return; } this.s.stage = true; this.hunt(); });
+    g.every(0.25, () => { if (g.over || g.alarmed) return; on = this.area() === 'stage' && this.curtainUp() && !this.black && this.fits() ? on + 0.25 : 0; if (on === 0.75) g.tell('You are on the open stage. Off, now.'); if (on <= (g.skill.easy ? 7.5 : 5)) return; on = 0; if (this.s.stage || g.skill.expert) { g.alarm('Two thousand people saw you on the stage.', g.player.pos, true); return; } this.s.stage = true; this.hunt(); });
   }
   get t() { return this.g.time; }
   get black() { return this.t >= CUE.black && this.t < CUE.aria; }
