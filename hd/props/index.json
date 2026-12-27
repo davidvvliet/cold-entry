@@ -2156,7 +2156,7 @@
       "kind": "whisky"
      },
      "file": "bottle.1.glbz",
-     "bytes": 19153,
+     "bytes": 18849,
      "node": "bottle.1",
      "lo": [
       -0.04,
@@ -2169,9 +2169,9 @@
       0.0404
      ],
      "tris": [
-      2578,
-      1603,
-      591
+      2586,
+      1613,
+      589
      ],
      "mats": [
       "glass",
@@ -6571,7 +6571,7 @@
       "w": 1.7
      },
      "file": "conference_table.0.glbz",
-     "bytes": 34713,
+     "bytes": 36005,
      "node": "conference_table.0",
      "lo": [
       -0.85,
@@ -6602,22 +6602,22 @@
       "w": 5
      },
      "file": "conference_table.1.glbz",
-     "bytes": 343057,
+     "bytes": 353717,
      "node": "conference_table.1",
      "lo": [
       -2.5,
       0,
-      -1.2355
+      -1.2854
      ],
      "hi": [
       2.5,
-      0.9541,
-      1.2886
+      0.9542,
+      1.296
      ],
      "tris": [
-      33653,
-      15420,
-      6617
+      32635,
+      14740,
+      5674
      ],
      "mats": [
       "desk_wood_b",
@@ -9443,7 +9443,7 @@
     {
      "opts": {},
      "file": "decanter_tray.0.glbz",
-     "bytes": 36693,
+     "bytes": 39445,
      "node": "decanter_tray.0",
      "lo": [
       -0.2723,
@@ -9456,13 +9456,14 @@
       0.1537
      ],
      "tris": [
-      4439,
-      2639,
-      1026
+      4322,
+      3301,
+      1668
      ],
      "mats": [
       "metal",
-      "glass"
+      "glass",
+      "plain"
      ]
     }
    ]
@@ -10029,7 +10030,7 @@
     {
      "opts": {},
      "file": "drinks_trolley.0.glbz",
-     "bytes": 71540,
+     "bytes": 82108,
      "node": "drinks_trolley.0",
      "lo": [
       -0.5044,
@@ -10042,9 +10043,9 @@
       0.25
      ],
      "tris": [
-      9148,
-      4648,
-      1786
+      9695,
+      5654,
+      2726
      ],
      "mats": [
       "metal",
@@ -10546,7 +10547,7 @@
     {
      "opts": {},
      "file": "exec_desk.0.glbz",
-     "bytes": 69454,
+     "bytes": 69382,
      "node": "exec_desk.0",
      "lo": [
       -1,
@@ -10559,9 +10560,9 @@
       0.475
      ],
      "tris": [
-      6795,
+      6814,
       2851,
-      1273
+      1221
      ],
      "mats": [
       "desk_wood_b",
@@ -10575,7 +10576,7 @@
       "dressed": true
      },
      "file": "exec_desk.1.glbz",
-     "bytes": 89710,
+     "bytes": 90085,
      "node": "exec_desk.1",
      "lo": [
       -1,
@@ -10588,9 +10589,9 @@
       0.475
      ],
      "tris": [
-      7747,
-      4630,
-      2164
+      7608,
+      4396,
+      2052
      ],
      "mats": [
       "desk_wood_b",
@@ -15655,7 +15656,7 @@
       "dressed": false
      },
      "file": "kitchen_table_set.1.glbz",
-     "bytes": 77036,
+     "bytes": 65942,
      "node": "kitchen_table_set.1",
      "lo": [
       -1.0015,
@@ -15668,13 +15669,12 @@
       0.8643
      ],
      "tris": [
-      7940,
-      3920,
-      1820
+      6926,
+      3342,
+      1304
      ],
      "mats": [
       "castle_wood_b",
-      "metal",
       "ph_wooden_stool_01"
      ]
     }
@@ -37594,22 +37594,22 @@
     {
      "opts": {},
      "file": "tumbler.0.glbz",
-     "bytes": 13269,
+     "bytes": 13254,
      "node": "tumbler.0",
      "lo": [
-      -0.036,
+      -0.0361,
       0.002,
-      -0.036
+      -0.0361
      ],
      "hi": [
-      0.036,
-      0.085,
-      0.036
+      0.0361,
+      0.086,
+      0.0361
      ],
      "tris": [
-      1624,
-      1188,
-      464
+      1407,
+      1321,
+      701
      ],
      "mats": [
       "glass",
@@ -37621,22 +37621,22 @@
       "fill": 0.2
      },
      "file": "tumbler.1.glbz",
-     "bytes": 13173,
+     "bytes": 13126,
      "node": "tumbler.1",
      "lo": [
-      -0.036,
+      -0.0361,
       0.002,
-      -0.036
+      -0.0361
      ],
      "hi": [
-      0.036,
-      0.085,
-      0.036
+      0.0361,
+      0.086,
+      0.0361
      ],
      "tris": [
-      1614,
-      1190,
-      466
+      1407,
+      1327,
+      703
      ],
      "mats": [
       "glass",
