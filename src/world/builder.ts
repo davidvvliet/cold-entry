@@ -20,7 +20,7 @@ export interface LightDef {
   breakable?: boolean; /** how far from pos a bullet still breaks it */ hitR?: number;
   fixture?: { prop: string; pos: V3; yaw: number; o?: Record<string, unknown> };
   /** realistic picture only: its light stands this much further from the wall, in metres, as if it hung on an arm, or it would light the wall at a grazing angle only */ arm?: number;
-  /** realistic picture only: its direct light times this. The classic picture and the guards' eyes keep `power` */ real?: number; /** realistic picture only: a narrower cone than `angle`, where the light would spill on something in front */ realAngle?: number;
+  /** realistic picture only: its direct light times this. The classic picture and the guards' eyes keep `power` */ real?: number; /** realistic picture only: a narrower cone than `angle`, where the light would spill on something in front */ realAngle?: number; /** realistic picture only: place and radius of the light, where the finer fixture closes round `pos` */ realAt?: [number, number, number, number];
 }
 export interface DoorDef {
   id: string; pos: V3; /** wall direction the door spans: 'x' or 'z' */ axis: 'x' | 'z'; w: number; h: number; t: number; mat: Mat; metal?: boolean;
@@ -256,6 +256,7 @@ export class LevelBuilder {
 
   /** Is this point in air? */
   isAir(p: V3): boolean { for (let i = this.vols.length - 1; i >= 0; i--) { const v = this.vols[i]; if (inside(v, p)) return v.air; } return false; }
+/** realistic picture only: where scenery outside every room reads the baked light, which otherwise finds nothing there and stays black */ litAt?: (p: V3) => V3 | null;
   volAt(p: V3): Vol | null {
     for (let i = this.vols.length - 1; i >= 0; i--) if (inside(this.vols[i], p)) return this.vols[i].air ? this.vols[i] : null;
     return null;

@@ -13,6 +13,7 @@ import { texturesReady } from '../core/assets';
 import { Rng } from '../core/rng';
 import { Pistol, type Jam, type PistolInput, type PistolOptions } from './pistol';
 import { LongGun, WORK, type GunName } from './longgun';
+import { longGun } from './tubegun';
 import { GUN } from './guns';
 import type { Dress } from './hands';
 import { ViewModel, type ViewContext, type WeaponName } from './viewmodel';
@@ -33,7 +34,7 @@ const holeGeo = new THREE.CircleGeometry(0.02, 6), holeMat = new THREE.MeshBasic
 
 const opts = (): PistolOptions => ({ mags: (q.get('mags') ?? '13,13,13').split(',').map(Number), chambered: q.get('chamber') !== '0', suppressor: (q.get('supp') ?? 'good') as 'good', jams: num('jams', 1) });
 let gun = new Pistol(opts(), new Rng(num('seed', 7))), pistol = gun, vm = new ViewModel();
-/** a captured gun in the hand: ?long=mp5, or pose({ long: 'mp5' }) */ const capture = (n: GunName, o: { mag?: number; chamber?: boolean } = {}) => new LongGun({ name: n, mag: o.mag ?? GUN[n].rounds, spare: [GUN[n].rounds], chambered: o.chamber ?? true }, 0, new Rng(3)); vm.camera.aspect = cam.aspect;
+/** a captured gun in the hand: ?long=mp5, or pose({ long: 'mp5' }) */ const capture = (n: GunName, o: { mag?: number; chamber?: boolean } = {}) => longGun({ name: n, mag: o.mag ?? GUN[n].rounds, spare: [n === 'ferrant' ? 6 : GUN[n].rounds], chambered: o.chamber ?? true }, 0, new Rng(3)); vm.camera.aspect = cam.aspect;
 const inp: PistolInput = { firePressed: false, fireHeld: false, ads: false, reloadPressed: false, reloadHeld: false, rackPressed: false, checkPressed: false, lockPressed: false };
 const ctx: ViewContext = { speed: 0, crouched: false, grounded: true, lean: 0, lookDX: 0, lookDY: 0, busy: false, cold: num('cold', 0), dirt: 0, expert: false, wall: 0 };
 const key = new Set<string>(); let yaw = 0, pitch = 0, slow = 1, frozen = false, px = 0, pz = 1.5, eye = 1.65, vy = 0, h = 0, log = '';
@@ -68,7 +69,7 @@ const DO: Record<string, () => void> = {
   stovepipe: () => gun.force('stovepipe' as Jam), dud: () => gun.force('dud'), ftf: () => gun.force('ftf'), takedown: () => vm.action('takedown'), throw: () => vm.action('throw'), interact: () => vm.action('interact'), interactHeld: () => vm.action('interact', { dur: 2 }), interactEnd: () => vm.action('interactEnd'), inspect: () => vm.action('inspect', { trick: false }), trick: () => vm.action('inspect', { trick: true }), inspectEnd: () => vm.action('inspectEnd'), stow: () => { vm.stow(true); }, unstow: () => { vm.stow(false); }, slash: () => vm.action('slash'), stab: () => vm.action('stab'), knifeKill: () => vm.action('knifeKill'), knife: () => { vm.equip('knife'); }, pistol: () => { vm.equip('pistol'); },
   mode: () => { inp.lockPressed = true; }, burst: () => { inp.firePressed = inp.fireHeld = true; }, stop: () => { inp.fireHeld = false; }, long: () => { vm.equip('long'); }, pick: () => vm.action('pick'),
   climb: () => climb(num('rise', 0.95), num('dur', 0.8), false), over: () => climb(num('rise', 0.95), num('dur', 1.1), true), drag: () => vm.action('drag'), dragEnd: () => vm.action('dragEnd'), holster: () => vm.action('holster'), draw: () => vm.action('draw'),
-  book: () => vm.setNotebook((tex0 ??= book())), bookoff: () => vm.setNotebook(null), reach: () => { vm.reach = !vm.reach; }, grasp: () => { vm.grasp = !vm.grasp; }, none: () => {},
+  book: () => vm.setNotebook((tex0 ??= book())), bookoff: () => vm.setNotebook(null), reach: () => { vm.reach = !vm.reach; }, grasp: () => { vm.grasp = !vm.grasp; }, /* the shotgun from his back, the first time and later, and back again */ sling: () => { vm.heavy = true; vm.equip('long'); }, slingFirst: () => { vm.heavy = true; vm.shown = false; vm.equip('long'); }, slingBack: () => { vm.equip('pistol'); }, none: () => {},
 };
 /** one of the above, or a rare movement by name: 'trick:catch' */
 const perform = (d: string) => { if (d.startsWith('trick:')) vm.action('inspect', { trick: d.slice(6) }); else DO[d](); };

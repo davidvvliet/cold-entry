@@ -33,7 +33,7 @@ export function guessLook(name: string): Look {
 const white = (r: number, g: number, b: number, srgb = false) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
 export const FLAT = { map: white(128, 128, 128, true), normal: white(128, 128, 255), orm: white(255, 255, 0), white: white(255, 255, 255, true) };
 
-export interface MapSet { name: string; map: THREE.Texture; normal: THREE.Texture | null; orm: THREE.Texture | null; heightM: number; size: number; hd: boolean; entry: HdEntry | null; /** normal map with two channels, see HdEntry.normalXY */ normalXY: boolean; ready: Promise<void>; /** its finer sizes come later */ unit?: Unit }
+export interface MapSet { name: string; map: THREE.Texture; normal: THREE.Texture | null; orm: THREE.Texture | null; heightM: number; size: number; hd: boolean; entry: HdEntry | null; /** normal map with two channels, see HdEntry.normalXY */ normalXY: boolean; ready: Promise<void>; /** its finer sizes come later */ unit?: Unit; /** the pictures it is made of, as `shared` knows them */ files: string[] }
 
 /** Strength of a set's normal map. Sets made before relief was true to scale and not yet given a `bump` of their own are softened; this list goes once they have one. */
 const OLD = /plaster|office_wall|military_wall|wallpaper/, REBUILT = /^(military_wall_two_tone(_b)?|plaster_cracked_c|concrete_wall)$/;
@@ -54,9 +54,16 @@ export class TextureLibrary {
   entry(name: string) { return this.table[name] ?? null; }
   private setup(t: THREE.Texture) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; }
   private files = new Map<string, Promise<THREE.Texture>>();
-  /** Pictures that are kept as long as the page: many sets are made of the same files, and each is fetched and held once. */
-  shared(f: string, srgb: boolean, unit?: Unit) { f = f.replace('/tex/../', '/'); const k = `${f}|${srgb}|${!!unit}`; let q = this.files.get(k); if (!q) { this.files.set(k, (q = this.load(f, srgb, unit))); q.catch(() => this.files.delete(k)); } else if (unit) q = q.then(async (t) => { await this.stream.load(f, unit, srgb ? ' colour' : ''); return t; }); return q; }
-  private file(f: string, srgb: boolean, unit?: Unit) { return this.shared('hd/tex/' + f, srgb, unit); }
+  /** Many sets are made of the same files, and each is fetched and held once. `of`: whoever wears it notes it there, and it goes when nobody does any more (`sweep`); without that it stays as long as the page. */
+  shared(f: string, srgb: boolean, unit?: Unit, of?: string[]) { f = f.replace('/tex/../', '/'); const k = `${f}|${srgb}|${!!unit}`; if (of) of.push(k); else this.stays.add(k); let q = this.files.get(k); if (!q) { this.files.set(k, (q = this.load(f, srgb, unit))); q.catch(() => this.files.delete(k)); } else if (unit) q = q.then(async (t) => { await this.stream.load(f, unit, srgb ? ' colour' : ''); return t; }); return q; }
+  private stays = new Set<string>();
+  /** Another mission is ready: pictures and sets that nothing in it wears go from the card. What is worn: `sets` and `files`. */
+  sweep(sets: Set<MapSet>, files: Set<string>) {
+    for (const s of sets) for (const k of s.files) files.add(k); const flat = new Set<THREE.Texture | null>([...Object.values(FLAT), null]); let n = 0;
+    for (const [k, s] of this.sets) if (!sets.has(s)) { this.sets.delete(k); if (!s.files.length) for (const t of [s.map, s.normal]) if (!flat.has(t)) { t!.dispose(); n++; } /* made here from a classic picture */ }
+    for (const [k, q] of this.files) if (!files.has(k) && !this.stays.has(k)) { this.files.delete(k); n++; void q.then((t) => t.dispose(), () => {}); } for (const [k, l] of this.fineOf) if (l.some((x) => !this.files.has(x))) { this.fineOf.delete(k); this.fine.delete(k); } return n;
+  }
+  private file(f: string, srgb: boolean, unit?: Unit, of?: string[]) { return this.shared('hd/tex/' + f, srgb, unit, of); }
   /** Once it is on the graphics card the page need not keep a second copy; sizes stay, three counts the levels by them. */
   private release(t: THREE.Texture) { t.onUpdate = () => { for (const m of ((t as THREE.CompressedTexture).mipmaps ?? []) as { data: Uint8Array }[]) if (m.data !== NOTHING) { drop(m.data); m.data = NOTHING; } }; }
   /** As it comes from the file: whole, or its small sizes only if the others may follow with `unit`. */
@@ -65,21 +72,21 @@ export class TextureLibrary {
   again(s: MapSet) { s.unit?.wanted(this.stream.turn); }
   /** One KTX2 picture by its path under public/. */
   async load(f: string, srgb: boolean, unit?: Unit): Promise<THREE.Texture> { const t = await this.raw(f, unit, srgb ? ' colour' : ''), { width: w, height: h } = t.image as { width: number; height: number }; if (w % 4 || h % 4) { t.dispose(); throw new Error(`${f} is ${w} x ${h}: sides must be multiples of 4`); /* the card would refuse it and with it everything drawn in the same pass */ } t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; this.setup(t); this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((s, m) => s + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); this.release(t); return t; }
-  private fine = new Map<string, Promise<THREE.Texture | null>>();
+  private fine = new Map<string, Promise<THREE.Texture | null>>(); private fineOf = new Map<string, string[]>(); /** the picture of a detail, as `shared` knows it */ detailFiles(name: string) { return this.fineOf.get(name) ?? []; }
   /** The unit of a detail picture. */
   detailUnit(name: string) { return this.stream.unit('detail ' + name, 0.25, 6); }
   /** Fine relief for looking closely (`detail` of a set): one picture shared by many sets, its entry has only a `file`. */
-  detail(name: string): Promise<THREE.Texture | null> { let p = this.fine.get(name); if (!p) { const f = this.table[name]?.file as string | undefined; this.fine.set(name, p = f ? this.file(f, false, this.detailUnit(name)).catch((x) => { console.warn('realistic detail failed', name, x); return null; }) : Promise.resolve(null)); if (!f) console.warn('realistic detail missing', name); } return p; }
+  detail(name: string): Promise<THREE.Texture | null> { let p = this.fine.get(name); if (!p) { const f = this.table[name]?.file as string | undefined; const of: string[] = []; this.fineOf.set(name, of); this.fine.set(name, p = f ? this.file(f, false, this.detailUnit(name), of).catch((x) => { console.warn('realistic detail failed', name, x); return null; }) : Promise.resolve(null)); if (!f) console.warn('realistic detail missing', name); } return p; }
   /** Count a picture someone else loaded. */
   weigh(t: THREE.Texture) { this.bytes += ((t as THREE.CompressedTexture).mipmaps ?? []).reduce((q, m) => q + ((m as { data?: ArrayLike<number> }).data?.length ?? 0), 0); this.release(t); }
   /** `later`: its finer sizes may follow while one plays. Not for what is cut out along its picture, and not for smoke. */
   get(name: string, later = false): MapSet {
     const own = this.real(name), key = own === name ? name : name + '>' + own; let s = this.sets.get(key); if (s) { if (s.unit) { s.unit.wanted(this.stream.turn); if (!later) s.unit.whole = true; } return s; } const e = this.table[name] ?? null, big = !!(e?.map || own !== name); let f = own === name ? e : this.table[own];
-    s = { name, map: FLAT.map, normal: null, orm: null, heightM: e?.heightM ?? 0, size: e?.size ?? matInfo(name).size, hd: big, entry: e, normalXY: big && !!f?.normalXY, ready: Promise.resolve() }; if (later && big) s.unit = this.stream.unit('set ' + key, s.size, 6); this.sets.set(key, s); const q = s;
+    s = { name, map: FLAT.map, normal: null, orm: null, heightM: e?.heightM ?? 0, size: e?.size ?? matInfo(name).size, hd: big, entry: e, normalXY: big && !!f?.normalXY, ready: Promise.resolve(), files: [] }; if (later && big) s.unit = this.stream.unit('set ' + key, s.size, 6); this.sets.set(key, s); const q = s;
     if (PLAIN.has(name)) return q; this.pending++;
     q.ready = (async () => {
       if (big) {
-        const read = async () => { const [m, n, o] = await Promise.all([this.file(f!.map!, true, q.unit), f!.normal ? this.file(f!.normal, false, q.unit) : null, f!.orm ? this.file(f!.orm, false, q.unit) : null]); q.map = m; q.normal = n; q.orm = o; };
+        const read = async () => { const [m, n, o] = await Promise.all([this.file(f!.map!, true, q.unit, q.files), f!.normal ? this.file(f!.normal, false, q.unit, q.files) : null, f!.orm ? this.file(f!.orm, false, q.unit, q.files) : null]); q.map = m; q.normal = n; q.orm = o; };
         try {
           try { await read(); } catch (x) { if (f === e || !e?.map) throw x; console.warn('realistic set failed, the usual one is used', own, x); f = e; q.normalXY = !!e.normalXY; await read(); }
         } catch (x) { console.warn('realistic set failed', name, x); q.hd = q.normalXY = false; await this.classic(q); }

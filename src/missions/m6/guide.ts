@@ -1,6 +1,6 @@
 /** Normal: one next step at a time, and the tunnels counted down in words while he is outside. */
 import type { Game } from '../../game';
-import { BORDER, RAMPS, X, clock, where } from './plan';
+import { BORDER, PART, RAMPS, X, clock, where } from './plan';
 import type { People } from './people';
 import type { Vars } from './rules';
 import { World } from './world';
@@ -38,9 +38,9 @@ export function guide(g: Game, w: World, pp: People) {
       if (supper && v.twin === 'mine') return out && high ? 'Down the ladder on the left side, facing the tail. The canvas has a flap there. Behind it is the door of the dining car.' : out ? 'Undo the flap and look in. When the gangway is empty and Dressler is behind his closed door, go in and turn to the dining car.' : 'Into the dining car while Kolb sits. The cloakroom is the sliding door on the left. Leave your case and take his.';
       return out && high ? 'One more roof: the guards\' coach. They hear steps up there. Go when a tunnel has just ended and they are at rest, and stop on the bellows behind it.' : 'Back up to the bellows. Rehm\'s coach is the last one.';
     }
-    if (i === 6 && !gap) return out ? 'On, to the bellows behind this coach.' : p.y > 1.8 ? 'Dressler and Fink are below you. Crawl slowly, with SHIFT, and the tin keeps quiet. The last grille lets you down behind them.' : 'The guards\' coach. An air duct runs over the corridor, from the grille above this door to the one at the other end. Or outside, over the roof.';
-    const niche = i === 7 && !gap && u > 7.8 && u < 8.65 && p.z < 0.3;
-    if (i === 7 && !gap && !out && pp.part !== 'bed') return !supper ? (niche ? 'Stay behind the curtain, crouched. Kolb goes through the rooms first. Whatever he does, do not move.' : 'They are coming home. Behind the curtain at the foot of the bedroom, now.') : u < 3.7 ? 'Nobody is at home. Go through to the bedroom, the next door towards the tail, and shut the doors behind you.'
+    if (i === 6 && !gap) return out ? 'On, to the bellows behind this coach.' : p.y > 1.8 ? 'Dressler and Fink are below you. Crawl slowly, with SHIFT, and the tin keeps quiet. The last grille lets you down behind them. Fink walks almost to it and turns round there, and he hears it open: let him go back first.' : 'The guards\' coach. An air duct runs over the corridor, from the grille above this door to the one at the other end. Or outside, over the roof.';
+    const corner = i === 7 && !gap && u > 7.4 && u < 8.65 && p.z < 0.3 && p.z > PART, niche = corner && u > 7.95 /* the cloth hangs at 7.97 */;
+    if (i === 7 && !gap && !out && pp.part !== 'bed') return !supper ? (niche ? 'Stay behind the curtain, crouched. Kolb goes through the rooms first. Whatever he does, do not move.' : corner ? 'Further in, until the cloth hangs before your face.' : 'They are coming home. Behind the curtain at the foot of the bedroom, now.') : u < 3.7 ? 'Nobody is at home. Go through to the bedroom, the next door towards the tail, and shut the doors behind you.'
       : v.ring ? (niche ? 'They are at supper until ten to two. Or bring them home now: a telephone stands on the desk in the next room, and it rings in the dining car.' : 'It will come away in your hand later. The telephone on the desk in the next room rings in the dining car. Lift it, and they come home. Then go behind the curtain in the corner of the bedroom.') : 'His case is chained to the bed at night. Loosen the ring under the bed now, while nobody hears it.';
     if (niche && !w.loose) return pp.lying ? 'He is asleep. Wait until Kolb has looked in and gone back to the front end. Then take the case from under the bed.' : 'He is going to bed. Not yet.';
     if (pp.part !== 'bed') return supper ? out || gap ? 'Rehm is still at supper, with his case. His own coach is empty now. The first window on this side stands open. In there one can loosen the ring under his bed and call him home with the telephone on his desk. Waiting out here takes until ten to two.' : 'Rehm is still at supper, and his case with him, in the cloakroom of the dining car.' : 'He is on his way to bed. Wait in the pocket until his lamp is out.';

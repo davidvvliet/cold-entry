@@ -4,7 +4,7 @@ so grips, slings and muzzle flashes solved on the classic gun stay right. Ribs, 
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hd-weapon'))
 import shape
 from shape import *
-FRAME = dict(mp5=(.97, 84, -92), akms=(1.01, 32, -62), aks74u=(1, 34, -62), skorpion=(1, 24, -66), uzi=(1, 146, -54), p1=(1, 32, -46))
+FRAME = dict(mp5=(.97, 84, -92), akms=(1.01, 32, -62), aks74u=(1, 34, -62), skorpion=(1, 24, -66), uzi=(1, 146, -54), p1=(1, 32, -46), ferrant=(1, -36, -24))
 
 # ---------------------------------------------------------------- more ways to make a solid
 def half(h, f, s=1, dy=0): r = [(x * s, y + dy) for x, y in h]; return [V(x, y, f) for x, y in r + [(-x, y) for x, y in reversed(r)]]

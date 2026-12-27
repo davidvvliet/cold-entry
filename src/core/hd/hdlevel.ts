@@ -11,6 +11,7 @@ import { MeshBuilder, type Part, type V3 } from '../mesh';
 import { partGeometry } from '../toMesh';
 import type { Land } from './land';
 import type { Arch } from './arch';
+import { joined, type Pane } from './glass';
 import type { HdProps, Placed, PropGroup } from './props';
 import { rooms } from './rooms';
 import { leaves } from './bend';
@@ -35,7 +36,7 @@ function halves(p: number[], deep = 0): number[][] {
   return [...halves(a, deep + 1), ...halves(b, deep + 1)];
 }
 export class HdLevel {
-  b: LevelBuilder; light: BakedLight; meshes: StaticMesh[] = []; /** things that block light, positions only */ casters: THREE.Mesh[] = []; cutCasters: StaticMesh[] = []; tris = 0; props: PropGroup[] = []; /** leaves drawn by the room table */ private twins: THREE.Group[] = []; private placed: Placed[] = []; private wants: string[] = []; private ones = 0; private fineCache = new WeakMap<object, Map<string, THREE.BufferGeometry> | null>();
+  b: LevelBuilder; light: BakedLight; meshes: StaticMesh[] = []; /** things that block light, positions only */ casters: THREE.Mesh[] = []; cutCasters: StaticMesh[] = []; tris = 0; props: PropGroup[] = []; /** looking-glasses on the walls */ panes: Pane[] = []; /** leaves drawn by the room table */ private twins: THREE.Group[] = []; private placed: Placed[] = []; private wants: string[] = []; private ones = 0; private fineCache = new WeakMap<object, Map<string, THREE.BufferGeometry> | null>(); /** all shapes in it, to give them back */ private fines: THREE.BufferGeometry[] = [];
   constructor(public level: Level, private lib: HdProps, private land: Land | null = null, public arch: Arch | null = null) {
     const moved = (nudge as unknown as Record<string, Record<string, number[] | { d?: number[]; name?: string; o?: Record<string, unknown> }>>)[lib.mission.split('_')[0]] ?? {};
     this.b = withFine(() => hdBuilder(level.source!, (b) => {
@@ -92,11 +93,11 @@ export class HdLevel {
     const volAt = (p: V3) => { const cx = Math.floor(p[0] / 2), cz = Math.floor(p[2] / 2), k = (cx + 32768) * 65536 + cz + 32768; let l = columns.get(k); if (!l) columns.set(k, (l = b.vols.filter((v) => v.min[0] <= cx * 2 + 2 && v.max[0] >= cx * 2 && v.min[2] <= cz * 2 + 2 && v.max[2] >= cz * 2).reverse())); for (const v of l) if (inside(v, p)) return v.air ? v : null; return null; };
     const spot: V3 = [0, 0, 0]; let done = 0;
     for (const [src, shadow, shell] of [[b.detail, true, 1], [b.noshadow, false, 1], [b.outer, true, 0], [b.outerFlat, false, 0]] as const) for (const [key, p] of src.parts) {
-      const n = p.pos.length / 3, idx = shell ? b.seen(!shadow, key, p.idx) : p.idx; if (!idx.length || (this.arch && key.startsWith('vent_seam'))) continue; const map = new Map<string, { c: ReturnType<typeof cell>; m: Map<number, number> }>(), solid = shadow && !/#glow|#blend|#add/.test(key), cut = isAlphaName(key);
-      const at = new Float32Array(n * 3), home: string[] = []; for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) spot[k] = p.pos[i * 3 + k] + p.nor[i * 3 + k] * 0.12; const v = volAt(spot); home.push(key.startsWith('front_marks') ? 'o|fronts' /* some hundred flat pieces along one canal: one draw */ : where(v, spot[0], spot[2])); for (let k = 0; k < 3; k++) { let x = spot[k]; if (v) { const h = (v.max[k] - v.min[k]) / 2, s = Math.min(h, (k === 1 ? g.sy : g.sx) * 0.75); x = Math.min(v.max[k] - s, Math.max(v.min[k] + s, x)); } at[i * 3 + k] = x; } }
+      const n = p.pos.length / 3, idx = shell ? b.seen(!shadow, key, p.idx) : p.idx; if (!idx.length || (this.arch && key.startsWith('vent_seam'))) continue; const map = new Map<string, { c: ReturnType<typeof cell>; m: Map<number, number> }>(), solid = shadow && !/#glow|#blend|#add/.test(key), cut = isAlphaName(key), thin = key.includes('#scree'); /* there the tint says how thick it lies */
+      const at = new Float32Array(n * 3), home: string[] = []; for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) spot[k] = p.pos[i * 3 + k] + p.nor[i * 3 + k] * 0.12; let v = volAt(spot); if (!v && b.litAt) { const q = b.litAt(spot); if (q) { spot[0] = q[0]; spot[1] = q[1]; spot[2] = q[2]; v = volAt(spot); } } home.push(key.startsWith('front_marks') ? 'o|fronts' /* some hundred flat pieces along one canal: one draw */ : where(v, spot[0], spot[2])); for (let k = 0; k < 3; k++) { let x = spot[k]; if (v) { const h = (v.max[k] - v.min[k]) / 2, s = Math.min(h, (k === 1 ? g.sy : g.sx) * 0.75); x = Math.min(v.max[k] - s, Math.max(v.min[k] + s, x)); } at[i * 3 + k] = x; } }
       for (let t = 0; t < idx.length; t += 3) {
         const x = p.pos[idx[t] * 3], z = p.pos[idx[t] * 3 + 2], ck = home[idx[t]]; let q = map.get(ck); if (!q) map.set(ck, (q = { c: cell(key, ck), m: new Map() })); const C = solid && !cut ? caster(x, z) : null;
-        for (let k = 0; k < 3; k++) { const i = idx[t + k]; let j = q.m.get(i); if (j === undefined) { j = q.c.pos.length / 3; q.m.set(i, j); q.c.pos.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); q.c.nor.push(p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]); q.c.uv.push(p.uv[i * 2], p.uv[i * 2 + 1]); q.c.lit.push(at[i * 3], at[i * 3 + 1], at[i * 3 + 2], 1); q.c.tint.push(p.tint[i]); } q.c.idx.push(j); C?.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); }
+        for (let k = 0; k < 3; k++) { const i = idx[t + k]; let j = q.m.get(i); if (j === undefined) { j = q.c.pos.length / 3; q.m.set(i, j); q.c.pos.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); q.c.nor.push(p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]); q.c.uv.push(p.uv[i * 2], p.uv[i * 2 + 1]); q.c.lit.push(at[i * 3], at[i * 3 + 1], at[i * 3 + 2], thin ? 1.1 + p.tint[i] / 2 : 1); q.c.tint.push(thin ? 1 : p.tint[i]); } q.c.idx.push(j); C?.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]); }
       }
       if ((done += n) > 60000) { done = 0; await breath(); }
     }
@@ -106,7 +107,7 @@ export class HdLevel {
       for (let k = 0; k < 3; k++) { const s = v ? Math.min((v.max[k] - v.min[k]) / 2, room[k]) : 0; p.lo.push(v ? v.min[k] + s : -1e6); p.hi.push(v ? v.max[k] - s : 1e6); }
       const k = `${p.variant.node}|${p.variant.paint ?? ''}|${p.variant.shift ?? ''}|${p.on}|${p.one || where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) { const c = `${Math.floor(mid.x / CELL)}|${Math.floor(mid.z / CELL)}`, w = { p, at: mid.toArray() as V3, n: this.lib.blocks(p) }, l = solids.get(c); if (l) l.push(w); else solids.set(c, [w]); }
     }
-    for (const l of near.values()) this.props.push(this.lib.group(l));
+    for (const l of near.values()) this.props.push(this.lib.group(l)); this.panes = joined(this.placed.flatMap((p) => this.lib.panes(p.name, p.variant.node, p.m)));
     const cutAt = this.level.skyDef?.apart; for (const c of cells.values()) {
       if (cutAt !== undefined) leaves(cutAt, c.pos, c.idx, c.tint);
       const q = new THREE.BufferGeometry(), a = (name: string, d: number[], s: number) => q.setAttribute(name, new THREE.BufferAttribute(new Float32Array(d), s)); a('position', c.pos, 3); a('normal', c.nor, 3); a('uv', c.uv, 2); a('lit', c.lit, 4); a('tint', c.tint, 1); q.setIndex(c.idx); q.computeBoundingSphere(); q.computeBoundingBox();
@@ -128,10 +129,10 @@ export class HdLevel {
   fineOf(mesh: THREE.Object3D, key: string | undefined): THREE.BufferGeometry | null {
     const gr = this.arch && mesh.parent && key ? this.level.grates.find((q) => q.group === mesh.parent) : null, own = gr && this.arch!.grille(gr.d.id, key!); if (own) return own;
     const g = mesh.parent, make = g?.userData.make as ((b: MeshBuilder) => void) | undefined; if (!g || !make || !key) return null; let m = this.fineCache.get(make);
-    if (m === undefined) { try { const f = withFine(() => { const q = new FineBuilder(); make(q); return q; }); m = new Map([...f.parts].filter(([, p]) => p.idx.length).map(([k, p]: [string, Part]) => [k, partGeometry(p) as unknown as THREE.BufferGeometry])); } catch (e) { console.warn('finer shape failed', e); m = null; } this.fineCache.set(make, m); }
+    if (m === undefined) { try { const f = withFine(() => { const q = new FineBuilder(); make(q); return q; }); m = new Map([...f.parts].filter(([, p]) => p.idx.length).map(([k, p]: [string, Part]) => [k, partGeometry(p) as unknown as THREE.BufferGeometry])); } catch (e) { console.warn('finer shape failed', e); m = null; } this.fineCache.set(make, m); if (m) this.fines.push(...m.values()); }
     return m?.get(key) ?? null;
   }
-  dispose() { for (const t of this.twins) for (const m of t.children) (m as THREE.Mesh).geometry.dispose(); for (const d of this.level.doors) if (this.twins.includes(d.leaf.userData.hdTwin)) delete d.leaf.userData.hdTwin; this.light.dispose(); this.arch?.dispose(); for (const m of this.meshes) m.mesh.geometry.dispose(); for (const m of this.casters) m.geometry.dispose(); for (const g of this.props) for (const l of g.lods) for (const q of l) { q.mesh.geometry.dispose(); q.mesh.dispose(); } }
+  dispose() { for (const t of this.twins) for (const m of t.children) (m as THREE.Mesh).geometry.dispose(); for (const d of this.level.doors) if (this.twins.includes(d.leaf.userData.hdTwin)) delete d.leaf.userData.hdTwin; this.light.dispose(); this.arch?.dispose(); for (const m of this.meshes) m.mesh.geometry.dispose(); for (const m of this.casters) m.geometry.dispose(); for (const g of this.fines.splice(0)) g.dispose(); for (const g of this.props) for (const l of g.lods) for (const q of l) { q.mesh.geometry.dispose(); q.mesh.dispose(); } }
   /** Which of the three sizes to draw from `d` metres away. */
   static lod(g: PropGroup, d: number) { const e = Math.max(0, d - g.r), k = e / Math.max(0.5, g.size), [a, b] = g.far ?? [3.5, 9], x = g.far ? e : k; return g.lods[Math.min(g.lods.length - 1, x < a ? 0 : x < b ? 1 : 2)] ?? []; }
 }

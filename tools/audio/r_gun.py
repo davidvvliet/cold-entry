@@ -270,3 +270,53 @@ def _(name):
         z = noise(S, 900, 5200) * w * .9 + np.sin(ph) * w * .35 + .16 * np.sin(2.7 * ph) * w * w
         out.append(fade(mix((unit(z), 0, 0), (crack(.006), c, -5), (nb(.12, 200, 1300, .1, .01), c, -13)), .004, .1))
     return out
+
+# --- the player's own shotgun, the Ferrant 12: a big slow charge behind a fat silencer, and cartridges by hand
+@recipe('gun_ferrant')
+def _(name): # no crack: a push of air with a floor under it, gas sighing out of a large can, then a heavy bolt
+    out = []
+    for v in range(6):
+        t1, t2 = .034 * R(.95, 1.06), .112 * R(.96, 1.05)
+        y = mix((unit(shape(band(shot(v, .34), 45, 1050, 12), .17, .008)), 0, 0), (thump(128 * R(.95, 1.05), 41, .024, .27, .42, 1.9), .0004, -3), (thump(250, 96, .012, .08, .16, 1.3), .0003, -9),
+                (nb(.05, 700, 3600, .022, .0004), 0, -8), (gas(.5, 4300 * R(.94, 1.06), 1350, 420, .07, .15, .2, .002), .0008, -4.5), (unit(noise(.7, 900, 3800, 9) * decay(.7, .6, .015)), .012, -22),
+                (ring([690, 1130, 1870, 2640], .09), .0015, -24), (band(clack(v, .09, .075), 380, 8000), t1, -11), (scrape(.05, 1200, 5200), t1 + .012, -23), (band(clack(v + 3, .13, .11), 260, 9000), t2, -8), (thump(170, 92, .012, .06, .1, 1.1), t2, -14), (tick(v + 4), t2 + .013, -17), length=.85)
+        out.append(fade(room(sat(y / 2.2, 1.4), .14, -25, .004, 2400, sec=.18)[:n(.8)], .0003, .3))
+    return out
+def hull(i, g=1.): return unit(mix((nb(.03, 500, 2600, .012, .0006), 0, 0), (thump(410 * R(.9, 1.1), 240, .006, .02, .05, 1), 0, -6 + g)))   # plastic against steel: dull
+def brass(i): return ring([2650 * R(.96, 1.04), 4180, 6900], .035, .07)
+@recipe('ferrant_take')
+def _(name): # two fingers in a pocket of loose cartridges
+    return [fade(mix((unit(noise(.24, 400, 3800, 9) * np.interp(tt(.24), [0, .06, .15, .24], [0, 1, .5, 0]) * (1 + .5 * slow_noise(.24, 40))), 0, -5), (hull(v), .05 * R(.8, 1.3), -6), (hull(v + 1), .11 * R(.9, 1.2), -10), (brass(v), .07, -21), length=.3), .002, .08) for v in range(4)]
+@recipe('ferrant_nose')
+def _(name): # it finds the gate
+    return [fade(mix((hull(v), 0, -2), (band(tick(v + 2), 900, 7000), .004, -8), length=.12), .0005, .04) for v in range(4)]
+@recipe('ferrant_shell')
+def _(name): # along the lifter, the spring giving way, and the catch behind the rim
+    out = []
+    for v in range(6):
+        t = .125 * R(.94, 1.07); s = tt(.13); coil = unit(noise(.13, 1300, 4800, 9) * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(95 + 420 * s) / SR)) * (s / .13) ** .7 * np.minimum(1, (.13 - s) * 70))
+        out.append(fade(mix((coil, 0, -11), (scrape(.12, 900, 4200), 0, -13), (band(tick(v, .06, .05), 700, 9000), t, 0), (band(clack(v + 5, .08, .06), 500, 6500), t + .002, -5), (brass(v), t, -15), (hull(v), t - .006, -8), length=.32), .001, .1))
+    return out
+@recipe('ferrant_gate')
+def _(name): # the lifter springs shut
+    return [fade(mix((band(tick(v + 1, .06, .05), 600, 7500), 0, 0), (ring([1480, 2310, 3890], .04), .001, -14), (band(tick(v + 6, .03, .03), 1500, 9000), .016, -12), length=.16), .0005, .05) for v in range(4)]
+@recipe('ferrant_drop')
+def _(name): # one laid into the open port by hand
+    return [fade(mix((hull(v), 0, 0), (brass(v), .002, -9), (hull(v + 2), .045 * R(.9, 1.2), -9), (band(tick(v + 4), 800, 7000), .047, -13), length=.2), .0005, .06) for v in range(4)]
+@recipe('ferrant_grab')
+def _(name): # the bolt drawn against its spring
+    return [fade(mix((band(tick(v + 2), 700, 8000), 0, -7), (scrape(.11, 1000, 5200), .006, -9), (band(clack(v + 1, .1, .08), 350, 8000), .115, -2), length=.3), .001, .09) for v in range(4)]
+@recipe('ferrant_close')
+def _(name): # let go: a heavy bolt running home and locking
+    return [fade(room(mix((scrape(.05, 1100, 5600), 0, -14), (band(clack(v + 2, .13, .12), 240, 9500), .05, 0), (thump(185, 95, .011, .06, .12, 1.3), .05, -8), (band(tick(v + 3), 900, 9000), .062, -9), (ring([1020, 1690, 2950, 4400], .08), .051, -19), length=.36), .12, -26, .003, 3000, sec=.14)[:n(.36)], .001, .12) for v in range(4)]
+@recipe('ferrant_sling')
+def _(name): # it comes round from his back: webbing on cloth, a swivel, and the weight arriving in the hands
+    out = []
+    for v in range(4):
+        c = unit(noise(.75, 260, 3000, 9) * np.interp(tt(.75), [0, .12, .3, .5, .75], [0, .8, .35, 1, 0]) * (1 + .6 * slow_noise(.75, 22))); L = [(c, 0, 0)]
+        for t in (.09, .16, .47): L.append((ring([1890 * R(.95, 1.05), 3020, 5230], .05), t * R(.9, 1.1), -17))
+        out.append(fade(mix(*L, (thump(150, 80, .014, .07, .14, 1), .52, -7), (band(clack(v + 4), 250, 4000), .525, -13), length=.85), .01, .2))
+    return out
+@recipe('ferrant_wipe')
+def _(name): # a gloved thumb along the collar
+    return [fade(unit(noise(.42, 700, 4300, 9) * np.interp(tt(.42), [0, .1, .3, .42], [0, 1, .7, 0]) * (.6 + .4 * np.sin(2 * np.pi * 46 * tt(.42)))), .02, .1) for v in range(2)]

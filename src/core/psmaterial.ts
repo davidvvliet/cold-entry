@@ -108,7 +108,7 @@ void main(){
 const frag = /* glsl */`
 precision highp float;
 uniform sampler2D map; uniform float uAffine; uniform vec3 uFogColor; uniform vec3 uFog; uniform vec3 uColor; uniform float uOpacity;
-uniform vec3 uFlash; uniform float uGlow; uniform float uSpec; uniform float uWet;
+uniform vec3 uFlash; uniform float uGlow; uniform float uSoft; uniform float uSpec; uniform float uWet;
 #ifdef LM
 uniform sampler2D uLightmap; varying vec2 vLm;
 #endif
@@ -175,7 +175,7 @@ void main(){
   if (uSpotCol[1].r > 0.) L += spot(1, n, sh(uSpotMap1, uSpotMat[1] * vec4(vW + n * .03, 1.)));
   if (uSpotCol[2].r > 0.) L += spot(2, n, sh(uSpotMap2, uSpotMat[2] * vec4(vW + n * .03, 1.)));
   if (uPointCol.r > 0.) { vec3 d = uPointPos - vW; float D = length(d); float f = 1. - clamp(D / uPointRange, 0., 1.); L += uPointCol * f * f * (max(dot(n, d / max(D,.01)), 0.) * .8 + .2); }
-  L = mix(L, vec3(1.), uGlow);
+  L = mix(L, vec3(1.), uGlow); L /= 1. + uSoft * dot(L, vec3(.3, .59, .11)); // bright metal close under a lamp keeps its form
   vec3 col = t.rgb * uColor * vTint * min(L, vec3(2.2));
   #ifdef SPEC
     vec3 V = normalize(cameraPosition - vW);
@@ -187,7 +187,9 @@ void main(){
         col += L * uSpec * smoothstep(.3, .6, uSpec) * (.05 + .3 * m) * (t.g * .5 + .5); }
     #else
       vec3 H = normalize(V + uKeyDir);
-      col += (uKeyCol + uAmb * .4) * uSpec * (pow(max(dot(n, H), 0.), 24.) * (t.g + .25) * 1.6 + fr * .35);
+      float own = 1. - min(uSoft * 2., 1.) * .84 * smoothstep(.5, .9, dot(n, V)); // a face turned to the eye would mirror him who looks, not a lamp behind him
+      col += (uKeyCol + uAmb * .4) * uSpec * (pow(max(dot(n, H), 0.), 24.) * (t.g + .25) * 1.6 * own + fr * .35);
+      if (uSoft > 0. && t.r > .82 && t.r - t.b > .45) col = max(col, t.rgb * .95); // the bead of the front sight has a little light of its own
     #endif
   #endif
   #ifdef WET
@@ -249,7 +251,7 @@ export function psMaterial(o: PsOpts): PsMaterial {
       map: { value: typeof o.tex === 'string' ? texture(o.tex) : o.tex },
       uLightmap: { value: o.lightmap ?? null },
       uColor: { value: new THREE.Color(o.color ?? 0xffffff) },
-      uOpacity: { value: o.opacity ?? 1 }, uGlow: { value: o.glow ?? 0 }, uSpec: { value: o.spec ?? 0 }, ...(o.wet ? { uWet: { value: o.wet } } : {}), ...(o.wounds ? { uWound: { value: o.wounds } } : {}),
+      uOpacity: { value: o.opacity ?? 1 }, uGlow: { value: o.glow ?? 0 }, uSoft: { value: 0 }, uSpec: { value: o.spec ?? 0 }, ...(o.wet ? { uWet: { value: o.wet } } : {}), ...(o.wounds ? { uWound: { value: o.wounds } } : {}),
       uScroll: { value: new THREE.Vector2(...(o.scroll ?? [0, 0])) },
       uAmb: { value: new THREE.Color(0.5, 0.5, 0.5) }, uKeyCol: { value: new THREE.Color(0.5, 0.5, 0.5) },
       uKeyDir: { value: new THREE.Vector3(0.4, 0.8, 0.4).normalize() }, uAmbFlash: { value: 0 },

@@ -141,7 +141,8 @@ export class CharacterModel {
   private hand = new THREE.Vector3();
   /** The hand that holds him, or null. Copied: the caller's vector is anybody's a moment later. */
   setDragged(at: THREE.Vector3 | null) { const anchor = at && this.hand.copy(at); this.anchor = anchor; if (this.doll) { this.doll.pin = anchor; this.doll.wake(); if (!anchor) this.doll.t = Math.min(this.doll.t, 0.55); } }
-  dispose() { this.gone = true; this.group.removeFromParent(); for (const m of this.mats) m.dispose(); if (this.lens) (this.lens.material as THREE.Material).dispose(); this.sk.dispose(); }
+  /** what others made for him alone and want to give back when he goes: the realistic picture's clothes */ readonly heirs: (() => void)[] = [];
+  dispose() { this.gone = true; this.group.removeFromParent(); for (const f of this.heirs.splice(0)) f(); for (const m of this.mats) m.dispose(); if (this.lens) { this.lens.geometry.dispose(); (this.lens.material as THREE.Material).dispose(); } this.sk.dispose(); }
 
   // ---- update ---------------------------------------------------------------------------------
   /** what his hands are at, once they are there */ doing: Pose = 'stand';

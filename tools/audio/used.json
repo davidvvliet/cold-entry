@@ -92,6 +92,40 @@
 "gun_dry": [
 "ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
 ],
+"gun_ferrant": [
+"ff/X_39P.wav",
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"ferrant_close": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"ferrant_grab": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"ferrant_shell": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"ferrant_gate": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"ferrant_drop": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"ferrant_nose": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
+"ia/SSE_Library_MECHANICAL__MECHLock_Lock_opens_could_be_door_gun_or_other_small_CS_USC.wav"
+],
+"ferrant_take": [],
+"ferrant_wipe": [],
+"ferrant_sling": [
+"ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav"
+],
 "gun_slide_back": [
 "ia/SSE_Library_GUNS__GUNMech_38_colt_pistol_pulling_back_hammer_open_CS_USC.wav",
 "ia/SSE_Library_GUNS__GUNMech_Cock_and_fire_empty_rifle_many_takes_CS_USC.wav",

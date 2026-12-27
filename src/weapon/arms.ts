@@ -1,8 +1,10 @@
+import { Rng } from '../core/rng';
 import * as THREE from 'three';
 import type { Game } from '../game';
 import type { Npc } from '../actors/npc';
-import { GUN, GUN_MAT, gunMesh, type GunName } from './guns';
-import { LongGun, WORK, type GunLoad } from './longgun';
+import { GUN, gunKey, gunMesh, type GunName } from './guns';
+import { WORK, type GunLoad, type LongGun } from './longgun';
+import { longGun } from './tubegun';
 import { known } from './longHolds';
 import { materialFromKey, setProbe, type Probe, type PsMaterial } from '../core/psmaterial';
 
@@ -14,15 +16,30 @@ export class LooseGun {
   constructor(public load: GunLoad, public pos: THREE.Vector3, public q: THREE.Quaternion, /** he lies beside it, or wears it */ public man: Npc | null = null) {}
   get name() { return WORK[this.load.name].name; }
 }
-export interface ArmsSave { long: { load: GunLoad; state: unknown } | null; floor: { load: GunLoad; pos: number[]; q: number[] }[]; men: Record<string, { fired: number; taken: boolean }> }
+type Kept = { load: GunLoad; state: unknown } | null;
+export interface ArmsSave { long: Kept; /** his shotgun on his back; missing in saves from before he had one */ back?: Kept; /** the slow first look at it is behind him */ shown?: boolean; floor: { load: GunLoad; pos: number[]; q: number[] }[]; men: Record<string, { fired: number; taken: boolean }> }
 
 const bore = new V(), grip = new V(), tip = new V(), u = new V(), w = new V(), p = new V(), q = new Q(), at = new V();
 
 export class Arms {
   /** the captured gun, on its sling or in the hands */ long: LongGun | null = null; floor: LooseGun[] = [];
+  /** his own shotgun, on its sling behind him while the hands and the other sling hold something else; null while it is `long`, or lies somewhere */ back: LongGun | null = null;
   /** it was not ready to fire when he picked it up: he works the bolt as soon as it is in his hands */ cock = false;
   private men = new Map<Npc, LooseGun>();
   constructor(private g: Game) {}
+
+  /** Five in the tube, one in the chamber, six in the pocket; where he sets out with a single round for the pistol there is a single one for this too. */
+  kit() { const one = !this.g.mission.info.pistol.mags.length; this.back = this.make({ name: 'ferrant', mag: one ? 0 : 5, spare: one ? [] : [6], chambered: true }); this.long = null; }
+  /** The shotgun draws its chances from a row of its own: he has it in every mission, and the shared one must run on as if he had not. */
+  private make(l: GunLoad) { return l.name === 'ferrant' ? longGun(l, 0 /* clean, his own, and looked after */, new Rng(0x0417)) : longGun(l, (this.g.mission.info.pistol.jams || 0.5) * this.g.skill.jams); }
+  /** His shotgun, wherever on him it is. */
+  get shotgun(): LongGun | null { return this.long?.name === 'ferrant' ? this.long : this.back; }
+  /** A gun he took from somebody. */
+  get captured(): LongGun | null { return this.long && this.long.name !== 'ferrant' ? this.long : null; }
+  /** The shotgun comes round from his back; a captured gun is laid down for it. */
+  swing(slung: boolean): LongGun | null { if (this.long?.name === 'ferrant' || !this.back) return this.long; if (this.long) this.put(this.long.unload(), !slung); this.long = this.back; this.back = null; this.cock = false; return this.long; }
+  /** He lays the long gun he holds at his feet. */
+  drop() { if (!this.long) return; this.put(this.long.unload(), true); this.long = null; }
 
   /** What is left in a dead man's gun, and the one magazine he may still have in his pouch. */
   private loadOf(n: Npc): GunLoad {
@@ -47,9 +64,9 @@ export class Arms {
 
   /** Takes it up. The one he had is left where he stands. Returns the gun that was let go. */
   take(l: LooseGun, slung: boolean): LongGun {
-    const g = this.g, load = structuredClone(l.load), old = this.long; if (l.man) { l.man.taken = true; l.man.model.takeGun(); this.men.delete(l.man); } else this.away(l);
+    const g = this.g, load = structuredClone(l.load), mine = load.name === 'ferrant', old = !mine && this.long?.name === 'ferrant' ? null : this.long; if (!mine && this.long?.name === 'ferrant') { this.back = this.long; this.long = null; } if (l.man) { l.man.taken = true; l.man.model.takeGun(); this.men.delete(l.man); } else this.away(l);
     if (old) { const u = old.unload(); if (u.name === load.name) { const all = [...load.spare, ...u.spare].sort((a, b) => b - a); load.spare = all.slice(0, 1); u.spare = all.slice(1, 2); } this.put(u, !slung); }
-    this.long = new LongGun(load, (g.mission.info.pistol.jams || 0.5) * g.skill.jams); this.cock = !this.long.charged && ((this.long.magIn ?? 0) > 0); return this.long;
+    this.long = this.make(load); this.cock = !this.long.charged && ((this.long.magIn ?? 0) > 0); return this.long;
   }
   private away(l: LooseGun) { this.floor = this.floor.filter((o) => o !== l); l.mesh?.removeFromParent(); l.mat?.dispose(); this.g.odd = this.g.odd.filter((o) => o.ignore !== l); }
 
@@ -60,16 +77,16 @@ export class Arms {
     const l = this.lay(load, new V(p.x, (f?.y ?? m.pos.y) + 0.024, p.z), q.clone()); if (later && l.mesh) { l.mesh.visible = false; g.after(0.3, () => { if (l.mesh) l.mesh.visible = true; }); } g.oddity(at.copy(l.pos).setY(l.pos.y + 0.1), 8, l); return l;
   }
   private lay(load: GunLoad, pos: THREE.Vector3, turn: THREE.Quaternion) {
-    const l = new LooseGun(load, pos, turn); l.mat = materialFromKey(GUN_MAT, 'dynamic') as PsMaterial; l.mesh = gunMesh(load.name, { mag: load.mag !== null, material: l.mat }); l.mesh.position.copy(pos); l.mesh.quaternion.copy(turn); this.g.level.scene.add(l.mesh); this.floor.push(l); this.g.level.probe(u.copy(pos).setY(pos.y + 0.3), (this.pr ??= { amb: new THREE.Color(), key: new THREE.Color(), dir: new V(), flash: 0 })); setProbe([l.mat], this.pr); return l;
+    const l = new LooseGun(load, pos, turn); l.mat = materialFromKey(gunKey(load.name), 'dynamic') as PsMaterial; l.mesh = gunMesh(load.name, { mag: load.mag !== null, material: l.mat }); l.mesh.position.copy(pos); l.mesh.quaternion.copy(turn); this.g.level.scene.add(l.mesh); this.floor.push(l); this.g.level.probe(u.copy(pos).setY(pos.y + 0.3), (this.pr ??= { amb: new THREE.Color(), key: new THREE.Color(), dir: new V(), flash: 0 })); setProbe([l.mat], this.pr); return l;
   }
   private pr: Probe | null = null; private fr = 0;
   /** Light on what lies about; lamps go out and come on. */
   draw() { const l = this.floor[this.fr++ % Math.max(12, this.floor.length)]; if (l?.mat && this.pr) setProbe([l.mat], this.g.level.probe(u.copy(l.pos).setY(l.pos.y + 0.3), this.pr)); }
 
-  save(): ArmsSave { return { long: this.long && { load: this.long.unload(), state: this.long.save() }, floor: this.floor.map((l) => ({ load: l.load, pos: l.pos.toArray(), q: l.q.toArray() })), men: Object.fromEntries(this.g.npcs.map((n) => [n.id, { fired: n.fired, taken: n.taken }])) }; }
+  save(): ArmsSave { const kept = (g: LongGun | null): Kept => g && { load: g.unload(), state: g.save() }; return { long: kept(this.long), back: kept(this.back), shown: this.g.view.shown, floor: this.floor.map((l) => ({ load: l.load, pos: l.pos.toArray(), q: l.q.toArray() })), men: Object.fromEntries(this.g.npcs.map((n) => [n.id, { fired: n.fired, taken: n.taken }])) }; }
   restore(s: ArmsSave | undefined) {
-    for (const l of [...this.floor]) this.away(l); this.men.clear(); this.long = null; this.cock = false; if (!s) return;
-    if (s.long) { this.long = new LongGun(s.long.load, this.g.skill.jams); this.long.restore(s.long.state); this.cock = !this.long.charged && ((this.long.magIn ?? 0) > 0) && !this.long.action; }
+    for (const l of [...this.floor]) this.away(l); this.men.clear(); this.kit(); this.cock = false; if (!s) return; this.g.view.shown = !!s.shown; if (s.back !== undefined) { this.back = s.back && this.make(s.back.load); if (s.back) this.back!.restore(s.back.state); }
+    if (s.long) { this.long = longGun(s.long.load, s.long.load.name === 'ferrant' ? 0 : this.g.skill.jams); this.long.restore(s.long.state); this.cock = !this.long.charged && ((this.long.magIn ?? 0) > 0) && !this.long.action; }
     for (const f of s.floor) { const l = this.lay(f.load, new V(...(f.pos as [number, number, number])), new Q(...(f.q as [number, number, number, number]))); this.g.oddity(at.copy(l.pos).setY(l.pos.y + 0.1), 8, l); }
     for (const n of this.g.npcs) { const m = s.men[n.id]; if (!m) continue; n.fired = m.fired; if (m.taken) { n.taken = true; n.model.takeGun(); } }
   }

@@ -103,7 +103,7 @@ export class HdPeople {
   crowd(o: THREE.InstancedMesh) { return this.crowds.get(o) ?? null; }
   /** Clothes for one man; null while loading (asks for them) or when the outfit has none. */
   dress(model: CharacterModel): HdPerson | null {
-    const had = this.on.get(model); if (had) return had; const o = this.ofMan(model); if (!this.has(o)) return null; const kind = this.kindOf(model), k = this.ready.get(o + kind); if (!k) { void this.kit(o, kind); return null; } const p = new HdPerson(model, k); this.on.set(model, p); return p;
+    const had = this.on.get(model); if (had) return had; const o = this.ofMan(model); if (!this.has(o)) return null; const kind = this.kindOf(model), k = this.ready.get(o + kind); if (!k) { void this.kit(o, kind); return null; } const p = new HdPerson(model, k); this.on.set(model, p); model.heirs.push(() => { this.on.delete(model); p.dispose(); }); return p;
   }
 }
 /** People who only sit or stand there, drawn many times: takes the places of a classic crowd (`userData.crowd`: which figures of ours, by turns) and shares them out by distance. */
@@ -158,6 +158,8 @@ export class HdPerson {
     for (const [from, to] of [[k.solid, this.solid], [k.clear, this.clear], [[{ geo: k.shade, mat: plainShade }], this.shade]] as const) for (const g of from) { const o = new THREE.SkinnedMesh(g.geo[0], g.mat); o.name = 'hd_' + g.mat.name; o.bindMode = 'detached'; o.bind(this.sk, new THREE.Matrix4()); o.boundingSphere = man.bounds; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.parent = man.group; o.userData.flex = this.flex; o.userData.tone = this.tone; o.userData.stain = stain; to.push(o); }
     this.pick(0); this.pose();
   }
+  /** The shapes and the cloth are shared by all who wear them; his bones, and the picture that carries them to the card, are his own. */
+  dispose() { this.sk.dispose(); for (const o of [...this.solid, ...this.clear, ...this.shade]) (o as unknown as THREE.EventDispatcher<{ dispose: object }>).dispatchEvent({ type: 'dispose' }); /* three.js lets go of what it noted for each */ }
   /** Size by distance, and the place in the world. */
   pick(d: number, /** false: behind a wall, only his shadow may show */ seen = true) { this.far = d; this.seen = seen; const l = d < FAR[0] ? 0 : d < FAR[1] ? 1 : 2; if (l !== this.lod) { this.lod = l; this.solid.forEach((o, i) => { o.geometry = this.k.solid[i].geo[l]; }); this.clear.forEach((o, i) => { o.geometry = this.k.clear[i].geo[l]; }); } for (const o of this.shade) { o.geometry = this.k.shade[l ? 1 : 0]; o.matrixWorld.copy(this.man.group.matrixWorld); } for (const o of this.solid) o.matrixWorld.copy(this.man.group.matrixWorld); for (const o of this.clear) o.matrixWorld.copy(this.man.group.matrixWorld); }
   private marks = MARKS.map(V); private rev = 0; private quiet = 90; private since = 0;

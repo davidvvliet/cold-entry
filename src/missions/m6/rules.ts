@@ -5,7 +5,7 @@ import type { Npc, Stop } from '../../actors/npc';
 import type { V3 } from '../../core/mesh';
 import { dynBox } from '../../world/physics';
 import { DOORS, DUCTS, HATCHES, type Room } from './build';
-import { BODY, BORDER, BORES, GAP, GROUND, KM0, LIST, LOOSE_CUT, NAVZ, NOSE, P, PART, RAMPS, STATIONS, STEP, SUPPER, TAIL, X, clock, where } from './plan';
+import { BODY, BORDER, BORES, GAP, GROUND, KM0, LIST, LOOSE_CUT, NAVZ, NOSE, P, PART, RAMPS, STATIONS, STEP, SUPPER, TAIL, X, afterValve, clock, where } from './plan';
 import type { People } from './people';
 import { World, onBridge } from './world';
 import { ending } from './ending';
@@ -126,6 +126,9 @@ export function rules(g: Game, w: World, pp: People) {
     if (second) v.early2 = pp.early2 = Math.min(pp.early2, end); else v.early = pp.early = Math.min(pp.early, end); g.after(70, () => { rang7 = false; });
   } });
   // He goes through the bedroom first. The curtain hides whoever keeps still.
+  // Between its two halves is a slit of six centimetres. On his way to the parlour Kolb waits for the door forty centimetres from it, and a point on a line through a slit is a whole man to him. So the cloth is shut to a passing look, for whoever crouches behind it and does not move; a man who is looking for somebody has the slit.
+  const cloth = dynBox([0.015, 1.05, 0.37], 'fabric', { bullet: false, move: false, on: false, tag: 'curtain7' }); cloth.m.makeTranslation(X(7, 7.92), 1.05, -0.09); cloth.inv.copy(cloth.m).invert(); L.physics.boxes.push(cloth);
+  g.every(0.05, () => { cloth.on = pl.pos.x > X(7, 7.93) && pl.pos.x < X(7, 8.6) && pl.pos.z < 0.3 && pl.pos.z > PART && pl.crouchT > 0.5 && pl.still > 0.3 && [pp.kolb, pp.rehm].every((n) => n.dead || n.mode === 'routine' || n.mode === 'notice'); });
   pp.onRound = () => { const k = pp.kolb, c = new THREE.Vector3(X(7, 7.97), 1.2, -0.1), hid = () => pl.pos.x > X(7, 7.9) && pl.pos.x < X(7, 8.7) && pl.pos.z < 0.35 && pl.pos.z > -0.5; if (!hid()) return; g.sound('guard_notice', k.pos, 0.35, { bus: 'voice', ref: 2 });
     const from = pl.pos.clone(), t0 = g.time, it = g.every(0.1, () => { const e = g.time - t0; if (e > 4 || !k.alive || k.mode !== 'routine' || !hid()) { it.dead = true; return; } if (e > 0.8 && (pl.pos.distanceTo(from) > (g.skill.easy ? 0.4 : 0.12) || (pl.crouchT < 0.5 && !g.skill.easy))) { it.dead = true; k.lastSeen.copy(pl.pos); k.poi.copy(pl.pos); k.goAlert(false); g.note(pl.crouchT < 0.5 ? 'Kolb felt a shoulder behind the cloth.' : 'The curtain moved, and Kolb was standing in front of it.'); } }); g.after(1.4, () => { if (k.mode === 'routine') g.sound('cloth', c, 0.9); }); g.after(3, () => { if (k.mode === 'routine') g.sound('cloth', c, 0.5); }); };
   // What one hears through a wooden wall while one waits: it is also the second way out of this.
@@ -206,9 +209,9 @@ export function rules(g: Game, w: World, pp: People) {
 
   // ---- or now: the guard's valve on the tail platform ------------------------------------------------------------------
   { const at: V3 = [X(7, 13.42), 1.16, -0.72], up = () => pl.pos.x > X(7, 13.3) && Math.abs(pl.pos.z) < 1.5 && pl.pos.y < 1 && pl.pos.y > -0.3, set = (open: boolean) => { L.removeDyn('tailvalve'); L.addDyn('tailvalve', 'guard_valve', [X(7, 13.31), 1.12, -0.72], 90, { open }, false); };
-    g.interact({ id: 'valve', pos: at, r: 0.34, once: false, hold: 0.8, word: () => (w.bore ? 'brake valve: not in a tunnel' : 'pull the brake valve, they will come'), when: () => up() && !w.loose && w.v > 9 && g.time - w.valve > 60, use: () => {
-      if (w.bore) { g.note('Not in here. She would stand in the tunnel, and so would I.'); return; } w.valve = g.time; set(true); g.sound('valve_turn', at, 1); g.sound('steam_burst', at, 1.1); g.after(1.2, () => g.sound('train_brake', undefined, 1)); g.noise(pl.pos.clone(), 7, 'odd'); g.note('The air goes out of the pipe. In ten seconds she is slow enough to jump, for a quarter of a minute. And Kolb has felt it too.'); const k = pp.kolb, d = g.door('rear');
-      g.after(5, () => { if (!k.alive || g.over) return; if (k.mode === 'routine') k.investigate(new THREE.Vector3(X(7, 14.1), 0, 0), 'hear', true); const t0 = g.time, it = g.every(0.1, () => { if (g.time - t0 > 40 || !k.alive || d.target > 0.5) { it.dead = true; return; } if (k.pos.x > X(7, 12.2) && k.pos.x < X(7, 13.2) && Math.abs(k.pos.z) < 0.7) { it.dead = true; d.locked = false; g.openDoor(d, true, k); } }); });
+    g.interact({ id: 'valve', pos: at, r: 0.34, once: false, hold: 0.8, word: () => { const q = w.bore ? null : afterValve(pl.pos.x, w.s, w.v); return w.bore ? 'brake valve: not in a tunnel' : q ? `brake valve: not yet, a ${q} is coming` : 'pull the brake valve, they will come'; }, when: () => up() && !w.loose && w.v > 9 && g.time - w.valve > 60, use: () => {
+      if (w.bore) { g.note('Not in here. She would stand in the tunnel, and so would I.'); return; } const q = afterValve(pl.pos.x, w.s, w.v); if (q) { g.note(q === 'bridge' ? 'Not yet. She would slow down on a bridge, with nothing below but air. Wait until we are over it.' : 'Not yet. She would slow down in a tunnel. Wait until we are through.'); return; } w.valve = g.time; set(true); g.sound('valve_turn', at, 1); g.sound('steam_burst', at, 1.1); g.after(1.2, () => g.sound('train_brake', undefined, 1)); g.noise(pl.pos.clone(), 7, 'odd'); g.note('The air goes out of the pipe. In ten seconds she is slow enough to jump, for a quarter of a minute. And Kolb has felt it too.'); const k = pp.kolb, d = g.door('rear');
+      /* she is slow enough after 9 s; with 5 s here he could shoot after 8, and nobody could have jumped */ g.after(7.5, () => { if (!k.alive || g.over) return; if (k.mode === 'routine') k.investigate(new THREE.Vector3(X(7, 14.1), 0, 0), 'hear', true); const t0 = g.time, it = g.every(0.1, () => { if (g.time - t0 > 40 || !k.alive || d.target > 0.5) { it.dead = true; return; } if (k.pos.x > X(7, 12.2) && k.pos.x < X(7, 13.2) && Math.abs(k.pos.z) < 0.7) { it.dead = true; d.locked = false; g.openDoor(d, true, k); } }); });
       g.after(30, () => { set(false); if (g.over) return; g.alarm('Somebody pulled the brake valve at the tail.', pl.pos.clone(), true); });
     } });
   }

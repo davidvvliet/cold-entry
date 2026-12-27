@@ -7,6 +7,7 @@ import { HOLD, type LongGun } from './longgun';
 import { LongModel, TAKE, longMat } from './longModel';
 import { axes, c01, curve, fr, inv, mixN, mixPose, mul, NOPOSE, alongFrames, sm, type Fr, type Key, type V3 } from './motion';
 import { near, type Move } from './moves';
+import * as SG from './shotgunView';
 
 /** How a captured gun is held and worked, as seen by the man who holds it. The guns differ in measurements; the order of the hands comes from `Times` in longgun.ts. */
 const V = THREE.Vector3, Q = THREE.Quaternion, D = Math.PI / 180;
@@ -14,6 +15,7 @@ interface Feel { /** gun's frame at the hip in camera space, metres */ hip: V3; 
 const FEEL: Record<GunName, Feel> = {
   mp5: { hip: [0.082, -0.205, -0.235], roll: -4, kick: 0.24, twist: 0.12, flash: 0.75, brass: [2.6, 0.9, -1.0], cock: [-2.6, 2.6, 0, 7, 9, 7] }, akms: { hip: [0.085, -0.2, -0.235], roll: -4, kick: 0.5, twist: 0.3, flash: 1.15, brass: [2.8, 1.1, -1.8], cock: [-3, 2.4, 0.6, 5, 10, 30] }, aks74u: { hip: [0.085, -0.2, -0.235], roll: -4, kick: 0.36, twist: 0.2, flash: 1.5, brass: [2.8, 1.1, -1.4], cock: [-3, 2.4, 0.6, 5, 10, 30] },
   skorpion: { hip: [0.08, -0.148, -0.28], roll: -4, kick: 0.3, twist: 0.3, flash: 0.6, brass: [0.2, 2.6, 0.3], cock: [-2.4, 2.4, 0.4, 7, 6, -12] }, uzi: { hip: [0.082, -0.18, -0.25], roll: -4, kick: 0.26, twist: 0.14, flash: 0.75, brass: [2.4, 1.0, 0.2], cock: [-2.4, 1.6, 0.4, 6, 9, 2] }, p1: { hip: [0.079, -0.135, -0.3], roll: -3.5, kick: 1.1, twist: 1.1, flash: 0.9, brass: [-1.6, 1.4, 0.6], cock: [-2.2, 0.6, -5, 7, 58, 34] },
+  ferrant: { hip: [0.09, -0.185, -0.215], roll: -5, kick: 1.5, twist: 0.75, flash: 0.3, brass: [2.3, 1.2, -0.7], cock: [-3, 2.6, 1, 6, 10, 28] },
 };
 const POUCH = fr(-0.15, -0.42, -0.17, -50, 25, 10), REACH = pose([-5, 14, 20, 12], [0, 20, 26, 14], [3, 26, 32, 16], [8, 32, 38, 18], [44, 16, 10, 8]);
 /** the hand above the slide of a pistol, fingers opened over its top, and on the way there beside it */
@@ -29,7 +31,7 @@ export class LongView {
   model: LongModel; feel: Feel; hip: THREE.Vector3; private grip: Hold; private fore: Hold; private magHold: Fr; private magPose: HandPose; private bolt: Hold; private slap?: Hold; private straight: HandPose; private T;
   /** eye to gun: the rear sight at its distance, the front one behind it on the line of the bore */ private aimP = new V(); private aimQ = new Q();
   constructor(readonly name: GunName) {
-    this.model = new LongModel(name, longMat()); this.feel = FEEL[name]; this.hip = new V(...this.feel.hip); const get = (k: string) => HOLDS[`${name}_${k}`] ?? HOLDS[`mp5_${k}`]; this.grip = get('grip'); this.fore = get('fore'); this.bolt = get('bolt'); this.slap = HOLDS[`${name}_slap`]; const m = get('mag'); this.magHold = mul(inv({ p: this.model.mouth.clone(), q: new Q() }), m.f); this.magPose = m.pose; this.T = null as unknown as LongGun['w']['t'];
+    this.model = new LongModel(name, longMat(name)); this.feel = FEEL[name]; this.hip = new V(...this.feel.hip); const get = (k: string) => HOLDS[`${name}_${k}`] ?? HOLDS[`mp5_${k}`]; this.grip = get('grip'); this.fore = get('fore'); this.bolt = get('bolt'); this.slap = HOLDS[`${name}_slap`]; const m = get('mag'); this.magHold = mul(inv({ p: this.model.mouth.clone(), q: new Q() }), m.f); this.magPose = m.pose; this.T = null as unknown as LongGun['w']['t'];
     this.straight = this.grip.pose.slice(); const own = HOLDS[`${name}_straight`]; if (own) this.straight = own.pose; else [-17, 24, 6, 6].forEach((a, i) => { this.straight[i] = a * D; });
     const T = TAKE[name], at = traced(name), r = new V(...at(0, ...T.rear)), f = new V(...at(0, ...T.front)); this.aimQ.setFromUnitVectors(f.clone().sub(r).normalize(), new V(0, 0, -1)); this.aimP.copy(r).applyQuaternion(this.aimQ).negate(); this.aimP.z -= T.eye;
   }
@@ -52,13 +54,14 @@ export class LongView {
   hand(on: number, pull: number, g: LongGun): [Fr, HandPose] {
     const p = this.grip.pose.slice(), out = WAYS[`${this.name} trigger>straight`], k = c01(on), way = out && k > 0 && k < 1 ? alongFrames(1 - k, [[0, this.grip.f, p], ...out, [1, this.grip.f, this.straight]]).pose : null; /* out of the guard sideways, then forward */ for (let i = 0; i < 4; i++) p[i] = (way ? way[i] : mixN(this.straight[i], p[i], k)) + (i === 2 ? 7 * D * pull * k : 0); const a = g.action; if (a?.kind === 'slidelock' && this.name[0] === 'a') { const k = Math.exp(-(((a.t - 0.12) / 0.08) ** 2)); p[0] -= 0.1 * k; p[1] = mixN(p[1], -0.12, k); /* the lever is on the right: the forefinger lifts it */ } else if (a?.kind === 'slidelock') { const k = Math.exp(-(((a.t - 0.12) / 0.07) ** 2)); p[16] += 0.25 * k; p[17] -= 0.2 * k; p[18] += 0.22 * k; } return [this.grip.f, p];
   }
-  parts(g: LongGun, dt = 0) { const R = GUN[this.name].rounds, n = g.magIn ?? g.hand, m = this.model, a = g.action, semi = +(g.mode === 'semi'), turn = a?.kind === 'slidelock' ? sm((a.t - 0.07) / 0.1) : 1, was = a?.kind === 'slidelock' && a.t < 0.12 ? semi : 1 - semi, to = 1 - was, look = a?.kind === 'magcheck' ? sm((a.t - 0.95) / 0.12) * (1 - sm((a.t - 1.22) / 0.12)) : 0; const after = g === this.fake ? 0 : this.flying(dt); m.setHandle(Math.max(g.handle, after), this.lifted(g)); m.setLever(a?.kind === 'slidelock' ? was + (to - was) * turn : semi); m.setTrigger(g.trigger); m.setBolt(Math.max(g.slide, after)); m.setPort(this.name === 'mp5' || this.name === 'uzi' ? g.slide : g.handle, (a?.kind === 'presscheck' || a?.kind === 'slap' /* in the claw of the bolt, out of sight behind the port */) && (g.w.bolt === 'open' ? !!g.magIn : g.chamber === 'live')); m.mag.visible = n !== null; m.setMag(n && g.magIn === null ? n / R : null, look); /* in the gun nobody sees it */ }
+  parts(g: LongGun, dt = 0) { const R = GUN[this.name].rounds, n = g.magIn ?? g.hand, m = this.model, a = g.action, semi = +(g.mode === 'semi'), turn = a?.kind === 'slidelock' ? sm((a.t - 0.07) / 0.1) : 1, was = a?.kind === 'slidelock' && a.t < 0.12 ? semi : 1 - semi, to = 1 - was, look = a?.kind === 'magcheck' ? sm((a.t - 0.95) / 0.12) * (1 - sm((a.t - 1.22) / 0.12)) : 0; const after = g === this.fake ? 0 : this.flying(dt); m.setHandle(Math.max(g.handle, after), this.lifted(g)); m.setLever(a?.kind === 'slidelock' ? was + (to - was) * turn : semi); m.setTrigger(g.trigger); m.setBolt(Math.max(g.slide, after)); m.setPort(this.name === 'mp5' || this.name === 'uzi' ? g.slide : g.handle, (a?.kind === 'presscheck' || a?.kind === 'slap' /* in the claw of the bolt, out of sight behind the port */) && (g.w.bolt === 'open' ? !!g.magIn : g.chamber === 'live')); m.mag.visible = n !== null; m.setMag(n && g.magIn === null ? n / R : null, look); /* in the gun nobody sees it */ if (this.name === 'ferrant') { m.mag.visible = g.hand !== null; m.setTube(!!g.magIn, SG.gate(g), a?.kind === 'magcheck' ? c01(1 - (g.magIn ?? 0) / 6) * look2(a) : 0); m.setPort(g.slide, g.chamber === 'live'); } }
 
   /** MP5: how far the handle is turned up into its notch */
   private lifted(g: LongGun): number { const a = g.action; return this.name !== 'mp5' || !g.hung || g.handle < 0.98 ? 0 : a?.kind === 'reloadEmpty' ? sm((a.t - g.w.t.emp.back) / 0.1) : a?.kind === 'slap' ? sm((a.t - SLAP.back) / 0.1) : 1; }
   /** Gun offsets as in viewmodel.ts: [x, y, z cm, muzzle up, muzzle left, roll (top to the left) degrees]. */
   track(g: LongGun): number[] {
     const a = g.action!, t = a.t, T = g.w.t, O = [0, 0, 0, 0, 0, 0], C = this.feel.cock, c = (x = 0, y = 0, z = 0, u = 0, l = 0, r = 0) => [C[0] + x, C[1] + y, C[2] + z, C[3] + u, C[4] + l, C[5] + r], K = (...k: number[][]) => up(curve(t, k));
+    const own = this.name === 'ferrant' ? SG.track(g) : null; if (own) return own;
     const B = BUTT[this.name], b = (x = 0, y = 0, z = 0, u = 0, l = 0, r = 0) => [B![0] + x, B![1] + y, B![2] + z, B![3] + u, B![4] + l, B![5] + r];
     if (B) { /* the magazine goes into the butt: the gun comes up before the face and turns its foot to the left hand, so that he sees what he does */
       const seat = (i: number): number[][] => [[i - 0.14, ...b(-0.2, 0.2, 0, 1, 1, -2)], [i - 0.02, ...b(-0.2, -0.3, 0.1, 0, 1, -2)], [i + 0.05, ...b(0, 0.9, -0.1, 2.5, 0, 0)]], pull = (o: number): number[][] => [[o - 0.16, ...b()], [o + 0.06, ...b(0, 0.7, 0, 2, 1, -1)]];
@@ -75,6 +78,7 @@ export class LongView {
       case 'slap': { const q = SLAP, IN = [-5.4, 1.5, 0.5, 27, -34, 34]; /* less over on its side than for the press check: the hand under it can turn no further */ return K([0, ...O], [q.grab, -2.6, 2.6, 0, 7, 9, 7], [q.back, -2.6, 2.8, 1.4, 9, 9, 8], [q.look, ...IN], [q.look + 0.35, ...IN.map((x, i) => x + [0.3, 0.2, 0, 1.5, 1, 3][i])], [q.seen, ...IN], [q.close - 0.16, 1.6, 2.6, 0, 6, 4, 2], [q.close - 0.03, 1.6, 2.8, 0, 7, 4, 1], [q.close + 0.04, 1.7, 1.5, 0.2, 1, 4, 4], [q.close + 0.2, 0.3, 1.6, 0.2, 3, 4, 2], [q.dur, ...O]); }
       case 'turn': { const q = TURN, away = [2.6, -2.2, 2.4, 1, 13, -7]; return K([0, ...O], [q.out - 0.16, -1.5, 3.2, 1, 9, 9, -17], [q.out + 0.06, -1.6, 4, 1, 11, 10, -19], [q.side, ...away], [q.top, ...away.map((x, i) => x + [0.2, -0.3, 0.1, -1, 1, 1][i])], [q.back, ...away], [q.in - 0.1, -1.8, 3.2, 1.1, 10, 11, -20], [q.in + 0.05, -1.7, 4.2, 0.9, 13, 10, -18], [q.tug - 0.05, -1.7, 3.6, 0.9, 10, 10, -17], [q.tug + 0.05, -1.8, 2.5, 1, 5.5, 10, -17], [q.off, -1.2, 2.6, 0.7, 7, 7, -11], [q.dur, ...O]); }
       case 'slidelock': return K([0, ...O], [0.12, -0.2, 0.5, 0.1, 1.2, -1, -4], [0.34, ...O]);
+      default: return O;
     }
   }
   /** A look into the port: that side is turned up to the eye. */
@@ -83,6 +87,7 @@ export class LongView {
   }
   /** The magazine's own way, camera space. Out along its curve, away to the belt, a new one back. */
   magazine(g: LongGun, base: Fr, time: number): Fr {
+    if (this.name === 'ferrant') return mul(base, SG.shell(g, inv(base)));
     const seat = mul(base, { p: this.model.mouth.clone(), q: new Q() }), S = GUN[this.name].mag, rake = TAKE[this.name].rake, inGrip = rake !== undefined, ax = inGrip ? new V(0, -Math.cos(rake * D), Math.sin(rake * D)) : new V(S[1][0] - S[0][0], S[1][1] - S[0][1], S[1][2] - S[0][2]).normalize(), LEN = this.name === 'uzi' ? 0.148 : 0.1, straight = (d: number, tilt = 0): Fr => mul(base, { p: this.model.mouth.clone().addScaledVector(ax, d), q: new Q().setFromEuler(new THREE.Euler(tilt * D, 0, tilt * 0.4 * D)) }), out = (d: number, tilt = 0): Fr => { if (inGrip) return straight(d > 0.09 ? LEN * 1.12 : d > 0.05 ? LEN * 1.02 : d * (LEN / 0.09), d > 0.09 ? (this.name === 'uzi' ? 1 : 4) : 0); const c = d * 1.2; return mul(base, { p: this.model.mouth.clone().addScaledVector(ax, d * 0.4).add(new V(0, -d * 0.6, 0)), q: new Q().setFromEuler(new THREE.Euler(c + tilt * D, 0, tilt * 0.4 * D)) }); };
     const a = g.action, T = g.w.t; if (!a || (a.kind !== 'reload' && a.kind !== 'magcheck' && a.kind !== 'reloadEmpty' && a.kind !== 'turn')) return seat; const k: [number, Fr][] = [[0, seat]], under = (t: number): [number, Fr][] => (inGrip ? [[t, straight(LEN * 1.5, this.name === 'uzi' ? 0 : 6)]] : []); /* into the butt from straight below, past the fingers of the other hand */
     if (a.kind === 'reloadEmpty') { const q = T.emp; k.push([q.drop, seat], [q.drop + 0.002, POUCH], [q.fresh, POUCH], ...under(q.in - 0.31), [q.in - 0.22, out(0.075, 8)], [q.in - 0.08, out(0.025, 3)], [q.in, seat]); }
@@ -116,13 +121,14 @@ export class LongView {
   /** Where the hand takes the cocking handle, wherever that is now. */
   private atBolt(back: number, base: Fr): Fr { const f = this.bolt.f; return mul(base, { p: f.p.clone().add(new V(0, 0, back * this.model.travel)), q: f.q.clone() }); }
   /** The way from hold to hold between two moments, in either direction. */
-  private go(way: string, a: number, b: number, base: Fr): Key[] { const [x, y] = way.split('>'), w = WAYS[`${this.name} ${way}`]; if (w) return w.map(([u, f, p]) => [a + u * (b - a), mul(base, f), p]); return WAYS[`${this.name} ${y}>${x}`].map(([u, f, p]): Key => [b + u * (a - b), mul(base, f), p]).reverse(); }
+  private go(way: string, a: number, b: number, base: Fr): Key[] { const [x, y] = way.split('>'), w = WAYS[`${this.name} ${way}`]; if (w) return w.map(([u, f, p]) => [a + u * (b - a), mul(base, f), p]); if (!WAYS[`${this.name} ${y}>${x}`]) return []; return WAYS[`${this.name} ${y}>${x}`].map(([u, f, p]): Key => [b + u * (a - b), mul(base, f), p]).reverse(); }
   /** Hands from the solved holds and ways, in the gun's own frame: the curves between the keys bend differently in another one, and a finger's breadth is all there is. Null: `left()` is to be asked. */
   solved(g: LongGun, gun: Fr, mag: Fr): { f: Fr; pose: HandPose } | null {
-    const k = WAYS[`${this.name} fore>mag`] && g.action ? this.ways(g, inv(gun), mul(inv(gun), mag)) : null; if (!k) return null; const e = k.k[k.k.length - 1]; k.k.unshift([k.k[0][0] - 1, k.k[0][1], k.k[0][2]]); k.k.push([e[0] + 1, e[1], e[2]]); /* from rest to rest: one that arrives moving is carried on into the gun */ const w = alongFrames(k.t, k.k); w.f = mul(gun, w.f); return w;
+    const k = (WAYS[`${this.name} fore>mag`] || this.name === 'ferrant') && g.action ? this.ways(g, inv(gun), mul(inv(gun), mag)) : null; if (!k) return null; const e = k.k[k.k.length - 1]; k.k.unshift([k.k[0][0] - 1, k.k[0][1], k.k[0][2]]); k.k.push([e[0] + 1, e[1], e[2]]); /* from rest to rest: one that arrives moving is carried on into the gun */ const w = alongFrames(k.t, k.k); w.f = mul(gun, w.f); return w;
   }
   private ways(g: LongGun, eye: Fr, magF: Fr): { t: number; k: Key[] } | null {
     const base: Fr = { p: new V(), q: new Q() }, S = this.rest(); const a = g.action!, T = g.w.t, t = a.t, M: [Fr, HandPose] = this.onMag(magF, this.taken(a, T)), B: [Fr, HandPose] = [mul(base, this.model.onHandle(this.bolt.f, g.handle, this.lifted(g))), this.bolt.pose], back: [Fr, HandPose] = [mul(base, this.model.onHandle(this.bolt.f, 1)), this.bolt.pose], to = (from: string) => `${from}>bolt${g.locked && WAYS[`${this.name} ${from}>bolt@1`] ? '@1' : ''}`; /* a bolt that waits open is taken where it stands */
+    if (this.name === 'ferrant') { const h = (k: string) => HOLDS['ferrant_' + k], o = SG.hands(g, eye, { fore: this.fore, mag: h('mag'), push: h('push'), drop: h('drop'), bolt: this.bolt, wipe: HOLDS.ferrant_wipe ?? this.fore }, this.model, (w, x, y) => this.go(w, x, y, base)); if (o) return o; }
     switch (a.kind) {
       case 'reload': { const q = T.tac; return { t, k: [[0, ...S], ...this.go('fore>mag', 0, q.out - 0.1, base), [q.out - 0.1, ...M], [q.in + 0.06, ...M], ...this.go('mag>fore', q.in + 0.06, q.dur - 0.02, base), [q.dur - 0.02, ...S]] }; }
       case 'magcheck': { const q = T.tac, b = a.backAt + T.chk.back, k: Key[] = [[0, ...S], ...this.go('fore>mag', 0, q.out - 0.1, base), [q.out - 0.1, ...M]]; if (a.backAt < Infinity) k.push([b + 0.06, ...M], ...this.go('mag>fore', b + 0.06, a.dur, base), [a.dur, ...S]); else k.push([1e6, ...M]); return { t, k }; }
@@ -157,7 +163,7 @@ export class LongView {
   /** Edge of the hand above the hung-up handle; 1 raised, 0 on it. */
   private over(up: number): Fr { const at = traced(this.name), p = new V(...at(-24, 40, 222)); return axes(p.add(new V(-0.045, 0.02 + 0.038 * up, 0.06)), [0.62, 0.1 + 0.35 * up, -0.78], [-0.2, 0.95, 0.1]); }
   /** Moves of the whole gun: up from below, and a slow look at both sides. */
-  moves(id: string): Move { return id === 'draw' ? DRAW : id in SHOWS ? { dur: SHOWS[id as Show].dur, sounds: SHOWS[id as Show].sounds } : LOOK; }
+  moves(id: string): Move { if (this.name === 'ferrant') return SG.MOVES[id === 'inspect' ? 'calm' : id as 'draw']; return id === 'draw' ? DRAW : id in SHOWS ? { dur: SHOWS[id as Show].dur, sounds: SHOWS[id as Show].sounds } : LOOK; }
 
   // ---- rare looks: work on the gun that only the eye sees. A second gun, standing as it would in that moment, is drawn in place of the true one, which knows nothing of it.
   private fake: LongGun | null = null; private left0 = { h: 0, up: 0 };
@@ -168,7 +174,8 @@ export class LongView {
     if (!this.fake || Object.getPrototypeOf(this.fake) !== g) this.fake = Object.assign(Object.create(g) as LongGun, { action: { kind, t: 0, dur: 0, readyAt: Infinity, backAt: Infinity, done: 0 } }); const f = this.fake, a = f.action!; a.kind = kind; a.t = t; a.dur = SHOWS[kind].dur; f.magIn = g.magIn; f.hand = g.hand; f.handle = g.handle; f.slide = g.slide; f.hung = g.hung;
     if (kind === 'turn' && t > TURN.out && t < TURN.in) { f.hand = g.magIn; f.magIn = null; }
     if (kind === 'slap') { const q = SLAP; f.handle = f.slide = t < q.close ? sm((t - q.grab) / (q.back - q.grab)) : c01(1 - (t - q.close) / 0.045); f.hung = t >= q.back && t < q.close; }
-    this.left0.h = f.handle; this.left0.up = this.lifted(f); return f;
+    if (kind === 'first') f.handle = f.slide = g.locked ? 1 : SG.drawn(t);
+    this.left0.h = g.locked ? 0 : f.handle; this.left0.up = this.lifted(f); return f;
   }
   /** Broken off, a handle that was held back or hung up flies forward: how far back it still is. */
   private flying(dt: number) { const l = this.left0; if (l.h > 0) { l.h = Math.max(0, l.h - dt / 0.045); l.up = 0; } return l.h; }
@@ -180,13 +187,15 @@ export const HIGH = new V(-0.03, 0.068, 0.02);
 /** AKMS: the magazine rocked out, its back shown, turned over in the hand, a look at the top round, rocked in, a tug at it. */
 const TURN = { out: 0.6, side: 1.14, over: 1.44, top: 1.94, back: 2.56, in: 3.3, tug: 3.53, off: 3.71, dur: 4.26 };
 /** Rare looks: seconds, and what can be heard (seconds, name, how loud, how fast). MP5: handle back and up into its notch, both hands on the gun again, a look into the chamber, and slapped down with the flat hand. */
-export type Show = 'slap' | 'turn';
+export type Show = 'slap' | 'turn' | 'first' | 'calm';
 const SLAP = { grab: 0.4, back: 0.62, home: 1.3, look: 1.42, seen: 2.15, up: 2.12, close: 2.72, dur: 3.4 };
-export const SHOWS: Record<Show, { dur: number; sounds: [number, string, number, number?][] }> = { slap: { dur: SLAP.dur, sounds: [[0.02, 'cloth', 0.4], [SLAP.grab, 'gun_slide_back', 0.8, 0.84], [SLAP.back + 0.06, 'gun_slide_lock', 0.7], [SLAP.close, 'gun_slide_fwd', 1, 0.88]] }, turn: { dur: TURN.dur, sounds: [[0.02, 'cloth', 0.5], [TURN.out, 'gun_mag_out', 1, 0.88], [TURN.over + 0.05, 'cloth', 0.4], [TURN.in, 'gun_mag_in', 1, 0.88], [TURN.tug, 'gun_presscheck', 0.35, 0.8]] } };
+export const SHOWS: Record<Show, { dur: number; sounds: [number, string, number, number?][] }> = { slap: { dur: SLAP.dur, sounds: [[0.02, 'cloth', 0.4], [SLAP.grab, 'gun_slide_back', 0.8, 0.84], [SLAP.back + 0.06, 'gun_slide_lock', 0.7], [SLAP.close, 'gun_slide_fwd', 1, 0.88]] }, turn: { dur: TURN.dur, sounds: [[0.02, 'cloth', 0.5], [TURN.out, 'gun_mag_out', 1, 0.88], [TURN.over + 0.05, 'cloth', 0.4], [TURN.in, 'gun_mag_in', 1, 0.88], [TURN.tug, 'gun_presscheck', 0.35, 0.8]] }, first: { dur: SG.FIRST.dur, sounds: [] }, calm: { dur: SG.CALM.dur, sounds: [] } };
+/** the thumb on the last cartridge in the tube: it gives way the more, the fewer are in */
+const look2 = (a: NonNullable<LongGun['action']>) => sm((a.t - 0.8) / 0.12) * (a.backAt < Infinity ? 1 - sm((a.t - a.backAt) / 0.1) : 0.6 + 0.4 * Math.sin(a.t * 5) ** 2);
 /** Work on the gun happens up in view, a little further out. */
 const up = (o: number[]) => { const y = Math.max(0, o[1]); o[0] -= y * 0.35; o[1] += y * 0.9; o[2] -= y * 1.1; return o; };
 /** muzzle up and to the right, that side turned to the eye: the port within 50 degrees of square; or for a port on top the muzzle down */
-export const PEEK: Record<GunName, number[]> = { mp5: [-6, 1.5, 0.5, 28, -34, 54], akms: [-8, 1, 0, 32, -36, 54], aks74u: [-8, 1, 0, 32, -36, 54], skorpion: [-4, 3, 3, 28, 14, 14], uzi: [-8, 5, 1, 14, -46, 26], p1: [-6, 1.5, 0, 10, 60, 14] };
+export const PEEK: Record<GunName, number[]> = { mp5: [-6, 1.5, 0.5, 28, -34, 54], akms: [-8, 1, 0, 32, -36, 54], aks74u: [-8, 1, 0, 32, -36, 54], skorpion: [-4, 3, 3, 28, 14, 14], uzi: [-8, 5, 1, 14, -46, 26], p1: [-6, 1.5, 0, 10, 60, 14], ferrant: [-6, 2, 1, 20, -20, 46] };
 const W = (t: number, f: Fr): Key => [t, f, NOPOSE];
 const DRAW: Move = { dur: 0.46, gun: [[0, 4, -26, 4, -34, 14, 10], [0.28, -0.4, 0.9, 0.4, 3.5, -1, -2], [0.46, 0, 0, 0, 0, 0, 0]], left: (r) => [[0, near(r[0], -0.07, -0.08, 0.05), REACH], [0.26, near(r[0], -0.04, -0.03, 0.01), REACH], [0.42, ...r], [0.46, ...r]] };
 const LOOK: Move = { dur: 3.4, weapon: (r) => [W(0, r), W(0.5, fr(0.045, -0.14, -0.3, 10, 48, -16)), W(1.2, fr(0.04, -0.138, -0.298, 9, 54, -20)), W(1.75, fr(0.05, -0.16, -0.29, 5, 26, 34)), W(2.5, fr(0.048, -0.156, -0.292, 5, 30, 39)), W(3.2, near(r, 0.001, -0.005, 0, -1.5)), W(3.4, r)] };

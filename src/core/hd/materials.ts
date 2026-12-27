@@ -13,7 +13,7 @@ import { ASHLAR, CRAG, POWDER, POWDER_CUT, RINK, RINK_CUT } from './winter';
 import { bumpOf, FLAT, guessLook, KIND, type MapSet, type TextureLibrary } from './textures';
 
 export type Way = 'solid' | 'decal' | 'glass' | 'air';
-export interface Twin { mat: THREE.NodeMaterial; way: Way; name: string; sets: MapSet[]; /** its detail picture is in */ fine?: Promise<void> }
+export interface Twin { mat: THREE.NodeMaterial; way: Way; name: string; sets: MapSet[]; /** its detail picture is in */ fine?: Promise<void>; /** the mission it was last asked for in, as `Stream.turn` counts them */ used: number; /** pictures beside those of its sets */ files: string[] }
 /** What every shader reads. Textures are repointed, never rebuilt. */
 export interface Shared { F: THREE.Texture; lit: N; dir: N; shS: N; shD: N; sun: N; torch: N; env: N; /** height of the first thing under the open sky, from the game's own weather */ roof: N; depth: N; /** the same, for things drawn while the depth itself is in use */ depthCopy: N; /** colour (its root), normal and finish of what is seen, for light laid on after the lamps (candles in fire.ts) */ gA: N; gN: N; gM: N }
 
@@ -159,6 +159,8 @@ const psOf = (o: THREE.Object3D) => (o as { userData: { hdPs?: PsMaterial } }).u
 
 /** One shader per distinct surface; colour, glow, opacity and the like are read from the object being drawn, so spawning a new one costs nothing. */
 const THIN = 0.3;
+/** Takes out of `all` what was last asked for before `turn` and not drawn either; what stays. */
+export function left(all: Map<string, Twin>, turn: number, drawn: Set<THREE.Material>) { for (const [k, t] of all) if (t.used < turn && !drawn.has(t.mat)) { all.delete(k); t.mat.dispose(); } return all.values(); }
 export class Twins {
   private all = new Map<string, Twin>(); private samplers: N;
   constructor(private lib: TextureLibrary, private sh: Shared) { this.samplers = null; void this.samplers; }
@@ -166,7 +168,7 @@ export class Twins {
   /** `lit` = baked level geometry with its own `lit` attribute; otherwise a movable thing read from the light grid. */
   get(p: PsInfo & { drift?: Ground }, lit: boolean, polyOffset = false, skinned = false): Twin {
     const own = typeof p.tex !== 'string', name = own ? 'canvas' + (p.tex as THREE.Texture).id : p.tex as string, way = this.wayOf(p, polyOffset), tone = own ? undefined : reflectOf(this.lib.table, name, this.lib.mission), glow = (p.glow ?? 0) > 0.98, id = [name, way, p.cut ? 'c' : '', p.add ? '+' : '', p.double ? '2' : '', p.drift ?? '', lit ? 'L' : 'D', skinned ? 's' : '', way === 'solid' && lit ? `${p.glow ?? 0}|${p.spec ?? 0}` : '', own || this.lib.real(name) === name ? '' : this.lib.real(name), tone ?? ''].join('|') + (curve.on ? '|bent' : '');
-    let t = this.all.get(id); if (t) { for (const q of t.sets) this.lib.again(q); return t; } const set = own ? null : this.lib.get(name, way !== 'air' && !p.cut), look = own ? { rough: 0.85, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0, fixed: false } : guessLook(name), e = set?.entry, /** the entry whose pictures it wears in this mission */ worn = own ? null : this.lib.entry(this.lib.real(name)) ?? e, m = recordable(new THREE.NodeMaterial()); m.name = id; m.lights = false; m.fog = false; m.toneMapped = false; m.side = p.double || way === 'glass' ? THREE.DoubleSide : THREE.FrontSide;
+    let t = this.all.get(id); if (t) { if (t.used < this.lib.stream.turn) t.used = this.lib.stream.turn; for (const q of t.sets) this.lib.again(q); return t; } const set = own ? null : this.lib.get(name, way !== 'air' && !p.cut), look = own ? { rough: 0.85, metal: 0, coat: 0, sheen: 0, kind: 0, bump: 0, fixed: false } : guessLook(name), e = set?.entry, /** the entry whose pictures it wears in this mission */ worn = own ? null : this.lib.entry(this.lib.real(name)) ?? e, m = recordable(new THREE.NodeMaterial()); m.name = id; m.lights = false; m.fog = false; m.toneMapped = false; m.side = p.double || way === 'glass' ? THREE.DoubleSide : THREE.FrontSide;
     const F = tex(this.sh.F), mA = tex(own ? this.fix(p.tex as THREE.Texture) : FLAT.map), mN = tex(FLAT.normal), mO = tex(FLAT.orm), mD = tex(FLAT.normal), u = (x: number[]) => T.uniform(new THREE.Vector4(...x)), s = smp(mA), Ls = smp(this.sh.lit);
     const shine = !set?.hd && (p.spec ?? 0) > 0 && !look.metal && !look.fixed ? Math.min(look.rough, 0.62 - Math.min(0.45, p.spec! * 0.5)) : look.rough;
     const A = u([shine, look.metal, (e?.coat as number) ?? look.coat, (worn?.sheen as number) ?? look.sheen]), B = u([0, 1, 0, 0]), C = u([name.startsWith('snow') ? KIND.snow : look.kind, e?.stochastic ? 1 : 0, 0, set?.hd ? bumpOf(set) : look.bump]);
@@ -175,7 +177,7 @@ export class Twins {
     const thin = own && (p.tex as THREE.Texture).name === 'smoke_dot' ? THIN : 1; // gun smoke is laid over the picture in linear light here, where the same share of white hides far more than in the classic picture
     // per object: colour with opacity (negative = cut out), glow and its strength, scrolling, last frame's place
     const hue = (e?.hue as number[] | undefined) ?? [1, 1, 1]; // the same pictures in another paint: `hue` of an entry, as one sees it (sRGB)
-    const colr = T.uniform(new THREE.Vector4(1, 1, 1, 1)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); if (q) { const c = q.uniforms.uColor.value as THREE.Color; self.value.set(c.r * hue[0], c.g * hue[1], c.b * hue[2], way === 'solid' ? (p.cut ? -1 : 1) : q.uniforms.uOpacity.value * thin); } else self.value.set(hue[0], hue[1], hue[2], way === 'solid' ? (p.cut ? -1 : 1) : p.opacity ?? 1); });
+    const colr = T.uniform(new THREE.Vector4(1, 1, 1, 1)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); if (q) { const c = q.uniforms.uColor.value as THREE.Color; self.value.set(c.r * hue[0], c.g * hue[1], c.b * hue[2], way === 'solid' ? (p.cut ? -1 : 1) : q.uniforms.uOpacity.value * thin * ((object.userData.thick as number | undefined) ?? 1)); } else self.value.set(hue[0], hue[1], hue[2], way === 'solid' ? (p.cut ? -1 : 1) : p.opacity ?? 1); });
     const gl = T.uniform(new THREE.Vector4(p.glow ?? 0, 1, 0, 0)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: N) => { const q = psOf(object); self.value.x = q ? q.uniforms.uGlow.value : p.glow ?? 0; self.value.y = (object.userData.hdGlow as number) ?? (glow ? 1.6 : 1); });
     const old = lastPlace(), side = sided(T.attribute('tint', 'float')), still = lit ? side.goes : undefined; bent(m, F, undefined, still);
     const gun = T.uniform(0).onObjectUpdate((_: unknown, self: N) => { self.value = pass.gun; }), scroll = G.uTime, sc = p.scroll ?? [0, 0]; const time = T.uniform(0).onObjectUpdate((_: unknown, self: N) => { self.value = scroll.value; });
@@ -194,13 +196,15 @@ export class Twins {
       m.transparent = true; m.depthWrite = false; const mode = p.add ? 2 : way === 'air' ? 1 : VEIL.test(name) ? -1 : 0;
       m.fragmentNode = T.outputStruct(clearFn({ F, sl: T.uniform(set?.unit?.slot ?? 0), mA, s, C: this.sh.lit, D: this.sh.dir, Ls, shS: this.sh.shS, shD: this.sh.shD, shT: this.sh.torch, E: this.sh.env, dep: this.sh.depthCopy, px: T.screenCoordinate.xy, uv, P: W, Ng, tint, front, col: colr, a: A, b: T.vec4(gl.x, gl.y, B.z, B.w), c: C, mode: T.float(mode) }), T.expression('gM', 'vec4'));
     }
-    m.userData.unit = set?.unit; m.userData.unit2 = e?.detail ? this.lib.detailUnit(e.detail as string) : undefined; t = { mat: m, way, name, sets, fine }; this.all.set(id, t); return t;
+    m.userData.unit = set?.unit; m.userData.unit2 = e?.detail ? this.lib.detailUnit(e.detail as string) : undefined; t = { mat: m, way, name, sets, fine, used: own ? Infinity : this.lib.stream.turn, files: e?.detail ? this.lib.detailFiles(e.detail as string) : [] }; this.all.set(id, t); if (own) { /* a picture drawn by the game, not fetched: its copy here and what is painted with it go when it goes */ const from = p.tex as THREE.Texture, gone = () => { from.removeEventListener('dispose', gone); this.all.delete(id); m.dispose(); this.copies = this.copies.filter((c) => c.to !== mA.value || (c.to.dispose(), false)); }; from.addEventListener('dispose', gone); } return t;
   }
   private fix(t: THREE.Texture) { const c = t as THREE.CanvasTexture; const raw = (t as THREE.DataTexture).isDataTexture, q: THREE.Texture = raw ? new THREE.DataTexture((t as THREE.DataTexture).image.data, (t as THREE.DataTexture).image.width, (t as THREE.DataTexture).image.height) : new THREE.CanvasTexture(c.image as HTMLCanvasElement); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; q.wrapS = t.wrapS; q.wrapT = t.wrapT; q.repeat.copy(t.repeat); q.flipY = t.flipY; q.generateMipmaps = true; q.minFilter = THREE.LinearMipmapLinearFilter; q.needsUpdate = true; this.copies.push({ from: c, to: q, v: c.version }); return q; }
   private copies: { from: THREE.Texture; to: THREE.Texture; v: number }[] = [];
   /** Drawn pictures (notebook, screens) that changed since last frame. */
   sync() { for (const c of this.copies) if (c.v !== c.from.version) { c.v = c.from.version; c.to.needsUpdate = true; } }
   async settle(progress: (f: number) => void) { const s = [...new Set([...this.all.values()].flatMap((t) => t.sets))]; let n = 0; await Promise.all(s.map((q) => q.ready.then(() => progress(++n / s.length)))); await Promise.all([...this.all.values()].map((t) => t.fine)); }
+  /** Another mission is ready: what it did not ask for goes, unless it was drawn all the same. Its pictures: TextureLibrary.sweep. */
+  sweep(drawn: Set<THREE.Material>) { return left(this.all, this.lib.stream.turn, drawn); }
   get count() { return this.all.size; }
 }
 export { matInfo };

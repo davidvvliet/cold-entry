@@ -377,8 +377,8 @@ function lights(b: LevelBuilder) {
   const FIRE: V3 = [1, 0.5, 0.18], WARM: V3 = [1, 0.72, 0.42];
   b.light({ id: 'moon', type: 'sun', pos: [0, 0, 0], dir: [0.62, -0.62, -0.5], color: [0.5, 0.63, 0.92], power: 0.13, breakable: false });
   // fires: the animated layer
-  const fire = (id: string, x: number, y: number, z: number, p: number) => b.light({ id, pos: [x, y, z], color: FIRE, power: p, radius: 0.35, flash: true, group: 'fire', breakable: false });
-  fire('fire_hall', 16.75, Y1 + 0.7, -9.0, 26); fire('fire_kitchen', 17.7, Y0 + 0.6, -9.0, 13); fire('fire_braz', 25.8, Y3 + 1.2, -13.8, 7); fire('fire_bed', 8.0, Y2 + 0.5, -5.2, 9); fire('fire_valet', 31.3, Y2 + 0.6, -5.6, 2.2);
+  const fire = (id: string, x: number, y: number, z: number, p: number, realAt?: [number, number, number, number]) => b.light({ id, pos: [x, y, z], color: FIRE, power: p, radius: 0.35, flash: true, group: 'fire', breakable: false, ...(realAt && { realAt, real: 0.45 }) });
+  fire('fire_hall', 16.75, Y1 + 0.7, -9.0, 26); fire('fire_kitchen', 17.7, Y0 + 0.6, -9.0, 13); fire('fire_braz', 25.8, Y3 + 1.2, -13.8, 7); fire('fire_bed', 8.0, Y2 + 0.5, -5.2, 9); fire('fire_valet', 31.3, Y2 + 0.6, -5.6, 2.2, [31.6, Y2 + 0.5, -5.6, 0.12]); // the finer stove is closed: from within, its light came out only through the back, onto the wallpaper
   // hall
   b.light({ id: 'chand', pos: [CHAND[0], CHAND[1] - 0.2, CHAND[2]], color: WARM, power: 15, radius: 0.5, breakable: false });
   b.dynProp('chand', 'chandelier_iron', CHAND[0], CHAND[1] - 0.6, CHAND[2], 20, {}, false);

@@ -152,5 +152,49 @@ def p1():
     cut(sl, side([(60, -20), (83, -20), (83, -5.6), (60, -8)], -5.4, 5.4, mat='blue')); PART['moving'] = [sl, rs, *saf, side([(60, 6.4), (84, 6.4), (84, 8.8), (60, 8.8)], 1.6, 5, mat='steel')]; B += [br, fs, low, grip, fr]
     F = [(56.6, -36), (47.6, -76), (38.8, -116)]; K = [(20.4, -36), (11.4, -76), (2.4, -116)]
     return dict(body=B, mag=smg_mag('smgmag', F, K, 7.5, .2, ([(52.8, -116.6), (52.8, -119.6)], [(-3, -114), (-3, -121)]), 11.5, 10, -2.3), trigger=trig, **PART)
-HELD = dict(akms=akms, mp5=mp5, aks74u=aks74u, skorpion=skorpion, uzi=uzi, p1=p1)
+def ferrant():
+    """The Ferrant 12, a gun of our own: the same numbers as src/weapon/shotgunGeo.ts. Cartridges and sling lie at the origin of the hand's frame (f -36, y -24), as the classic ones do."""
+    T = 19.5; TY = -27; B = []
+    # receiver: flat sides, two steps down to the stock; hollow for the bolt, port on the right, gate in the belly
+    def sect(top, d=0): return [(14.4 - d, -43 + d, 1.6), (17.5 - d, -39.8 + d, 1.6), (17.5 - d, top - 7.5, 3), (15.2 - d, top - 3, 3), (9 - d, top - d, 3), (-9 + d, top - d, 3), (-15.2 + d, top - 3, 3), (-17.5 + d, top - 7.5, 3), (-17.5 + d, -39.8 + d, 1.6), (-14.4 + d, -43 + d, 1.6)]
+    rc = cross(sect(T), -13, 214, mat='nickel', seg=5, ease=.7, esteps=3)
+    step = side([(-30, 3.2), (5, 4.6, 1.2), (8.4, 12, 1.6), (25, 12.6, 1.2), (29.4, 24), (29.4, 60), (-30, 60)], -30, 30, mat='nickel', seg=5); cut(rc, step)
+    cut(rc, turn([(12.6, 116), (12.6, 211)], mat='under', n=40), side([(112, -10, 3), (192, -10, 3), (192, 10, 3), (112, 10, 3)], 8, 30, mat='nickel', seg=6), box('under', 92, 176, -60, -13.4, -11.8, 11.8, 1.5))
+    B += [rc, turn([(12.55, 214.4), (12.55, 192), (10.5, 191.6), (10.5, 214.4)], mat='steel', n=40)]                               # end of the chamber
+    B += [turn([(9.9, 174.4), (9.9, 176.5), (4.6, 177.6), (0, 177.6)], mat='steel', n=36, cy=TY)]                                  # follower in the tube's mouth
+    B += [strap('nickel', [(103, -41.5), (101, -53, 8), (92, -66, 10), (76, -70.5, 9), (48, -70.5, 9), (33, -64, 11), (20, -51, 12), (2, -42)], 5.6, [4, 3, 2.5, 2.3, 2.3, 2.6, 3.2, 4.6])]
+    for s in (1, -1): B += [button(32, -37, 4.3, s * 17, s * (20.4 if s > 0 else 18.3), mat='steel', n=26, ease=.7), button(206, -20, 3.2, s * 17, s * 18.3, mat='steel', n=20, ease=.4), button(48, -34.5, 2.1, s * 17, s * 17.8, mat='steel', n=18, ease=.3), button(88, -34.5, 2.1, s * 17, s * 17.8, mat='steel', n=18, ease=.3)]
+    # barrel, block and bead
+    B += [turn([(12.4, 212), (13, 213), (13, 232), (12, 262), (11, 420), (10.5, 560), (10.3, 690)], mat='nickel', n=34), side([(643, 9), (660, 9), (659, 15.4, 1), (644, 15.4, 1)], -2.6, 2.6, mat='nickel', seg=4, ease=.5, esteps=2), side([(650, 15), (654, 15), (653.3, 20.2), (650.7, 20.2)], -.8, .8, mat='nickel')]
+    B += [turn([(0, 649.2), (1.1, 649.5), (1.75, 650.6), (1.75, 653), (1.1, 654.1), (0, 654.4)], mat='bead', n=20, cy=21)]
+    # tube, cap, the ring that ties it to the barrel
+    B += [turn([(12.7, 211), (12.7, 558)], mat='nickel', n=34, cy=TY), turn([(12.7, 555.4), (13.9, 556), (14.6, 557.4), (14.6, 577), (13.6, 579.6), (11.6, 581.6), (7, 583), (0, 583.4)], mat='knurl', n=48, cy=TY), turn([(12.6, 451.6), (14.4, 452), (15, 453), (15, 479), (14.4, 480), (12.6, 480.4)], mat='nickel', n=36, cy=TY), side([(454, -14.5), (478, -14.5), (474, -5, 3), (458, -5, 3)], -8, 8, mat='nickel', seg=4, ease=1, esteps=2)]
+    # fore-end: slim, one long groove for the fingers that runs out at both ends
+    H = [(8, -46.6), (15.6, -43.4), (20.4, -36), (21.8, -27), (21.2, -20.4), (17.6, -15.2), (18.2, -9), (20.2, -4), (18.8, 1.6), (13.6, 4)]
+    def fore(k, g): return half([q[:2] for q in spline([((x + (21 - x) * (1 - g) if i in (5, 6) else x) * k, TY + 5 + (v - TY - 5) * (.35 + .65 * k)) for i, (x, v) in enumerate(H)], 5)], 0)
+    st = spline([(214.8, .97, 0), (217, 1, 0), (232, 1.02, .0), (239, 1.026, .45), (247, 1.03, .95), (290, 1.02, 1), (330, 1.01, 1), (380, .99, 1), (418, .97, .95), (427, .96, .45), (435, .945, 0), (443, .915, 0), (448, .86, 0), (450.4, .78, 0)], 4); B.append(loft([[V(q.x, q.y, f) for q in fore(k, min(1, max(0, g)))] for f, k, g in st], mat='walnut'))
+    # stock: wrist, comb, belly, half pistol grip with its cap, pad
+    S_ = [(-12.4, 3, -42.4, 16.8, 1), (-28, -1.5, -43, 16, 1), (-52, -9.5, -47, 14.8, 1), (-74, -14, -54, 14.8, 1), (-94, -14.5, -62, 16.2, .96), (-112, -11.5, -69, 17.8, .86), (-128, -10.4, -75, 18.8, .8), (-200, -14, -104, 20.6, .8), (-276, -19, -138, 21, .86)]
+    def ov(top, bot, hw, k): m, h = (top + bot) / 2, (top - bot) / 2; return [q[:2] for q in spline([(hw * .06, m - h), (hw * .34, m - h * .985), (hw * .76, m - h * .86), (hw * .97, m - h * .5), (hw, m - h * .08), (hw * .95, m + h * .42), (hw * .72 * k, m + h * .84), (hw * .3 * k, m + h), (hw * .05, m + h * 1.005)], 4)]
+    B.append(run('walnut', [(ov(t, b, w, k), f) for f, t, b, w, k in spline(S_, 7)])); B.append(run('rubber', [(ov(-18.8, -138.2, 21, .86), -276.2), (ov(-19.6, -140.6, 21.1, .86), -282), (ov(-20.2, -143, 21, .86), -289), (ov(-21.2, -142.6, 20.2, .84), -292.6), (ov(-23, -140, 17.5, .8), -295)]))
+    B.append(blade('walnut', [(5, -40), (0, -54), (-6, -70), (-14, -88), (-19, -101)], [(-42, -39), (-46, -58), (-51, -74), (-57, -90), (-60, -105)], [14.2, 14.6, 15.4, 16, 15.4], .8, 26, 4)); B.append(blade('steel', [(-18.4, -100), (-19.4, -102), (-21, -103.2)], [(-59.4, -104), (-60, -106.4), (-59, -107.6)], [15.8, 15.8, 14.6], .8, 26, 1))
+    for f, y in ((-222, -112), (566, -41)): B += [tube([V(0, y + 4, f - 8), V(0, y - 7, f - 8), V(0, y - 10.6, f - 6.6), V(0, y - 12, f - 3.6), V(0, y - 12, f + 3.6), V(0, y - 10.6, f + 6.6), V(0, y - 7, f + 8), V(0, y + 4, f + 8)], 1.35, 10, mat='steel')]
+    # silencer in two stages, hung below the bore, level on top; a waist in the rear one, a cut ring near the mouth; the hole goes in
+    B.append(turn([(10.2, 667.6), (14.6, 668), (16.2, 669), (17, 670.6), (17, 688), (16, 690), (12, 690.4)], mat='knurl', n=52))
+    can = lambda r, f, n=112: [V(r * cos(tau * k / n), 16 - r + r * sin(tau * k / n), f) for k in range(n)]; R = [(23, 687.4), (25.6, 688), (28.4, 689.4), (29.5, 690.8), (30, 692.8), (30, 703.6), (29.6, 704.6), (28.7, 705.4), (28.7, 708), (29.6, 708.8), (30, 709.8), (30, 836.5), (29.6, 839), (28.4, 841.4), (26.4, 843.4), (25, 844.8), (24.4, 846.6), (24.4, 959.6), (24, 960.6), (23.1, 961.4), (23.1, 964.2), (24, 965), (24.4, 966), (24.4, 972.4), (23.9, 974.2), (22.9, 975.4), (21.6, 976)]
+    c = loft([can(r, f) for r, f in R], mat='can'); cut(c, turn([(9.8, 950), (9.8, 974.2), (11.2, 978)], mat='under', n=36)); B.append(c)
+    # bolt with its extractor, and the handle: a drop that sits well in two fingers
+    b = turn([(8.8, 124), (9.6, 124.8), (9.6, 186), (8.9, 188), (8.6, 191), (8, 191.6), (0, 191.6)], mat='carrier', n=40); PART.clear(); PART['moving'] = [b, box('carrier', 126, 184, -7, 4, -6, 10.6, .8), side([(158, -2.4), (190.6, -2.4, .6), (190.6, 2.4, .6), (158, 2.4)], 8.4, 11, mat='steel', seg=3, ease=.4, esteps=2),
+        loft([[V(x, r * sin(tau * k / 32), 171 + r * cos(tau * k / 32) * w) for k in range(32)] for x, r, w in spline([(8, 4.2, 1), (15, 4.05, 1), (19, 3.9, 1), (22, 3.5, 1.04), (25, 4, 1.16), (28, 4.9, 1.3), (32, 5.4, 1.35), (34.6, 5.1, 1.35), (36, 4, 1.35), (36.5, 2.2, 1.35)], 3)], mat='carrier')]
+    lift = side([(101, -40, .4), (174, -40.2, .6), (175.2, -38.4, .6), (101, -37.4, .4)], -10.6, 10.6, mat='steel', seg=3, ease=.4, esteps=2); cut(lift, plan([(-4, 168, 3), (4, 168, 3), (4, 190), (-4, 190)], -50, -30, mat='steel', seg=5))
+    trig = blade('steel', [(68, -40), (65.5, -48), (65.5, -55), (69.5, -63)], [(56, -40), (58.6, -48), (59.4, -56), (65.4, -65)], [3.6, 3.6, 3.5, 2.8], .7, 14, 4)
+    # cartridges: brass head with its rim and cap, a paper-red hull, six folds; the fired one stands open
+    O, Y = -36, -24; at = lambda p: [(r, O + f) for r, f in p]; head = lambda: turn(at([(0, .5), (3, .5), (3.1, .1), (3.4, 0), (10.6, 0), (11.2, .4), (11.2, 1.6), (10.3, 2), (10.2, 2.6), (10.28, 15.2), (10.05, 15.7), (9.6, 15.7)]), mat='brass', n=44, cy=Y)
+    star = lambda r, f, d: [V(r * cos(a), Y + r * sin(a), O + f - d * (abs(cos(3 * a)) ** 6)) for a in (tau * k / 96 for k in range(96))]
+    shell = loft([star(9.6, 15.2, 0), star(10.02, 15.6, 0), star(10.02, 55.2, 0), star(9.8, 56.8, 0), star(9.2, 58, 0), star(8.2, 58.4, 0), star(7.4, 58.1, .25), star(5.4, 57.4, .7), star(3, 56.7, .6), star(1.2, 56.4, .1)], mat='hull')
+    spent = turn(at([(9.6, 15.2), (10.05, 15.6), (10.15, 60), (10.4, 65), (10.75, 69), (10.2, 69.2), (9.8, 66), (9.5, 58), (9.4, 30), (0, 30)]), mat='hull', n=44, cy=Y); warp(spent, lambda x, y, f: (x * (1 + .03 * max(0, (f - O - 61) / 8) * math.cos(6 * math.atan2(y - Y, x))), Y + (y - Y) * (1 + .03 * max(0, (f - O - 61) / 8) * math.cos(6 * math.atan2(y - Y, x))), f))
+    # a short piece of the sling; the loader makes it a metre long and the chain gives each its length
+    sl = loft([[V(x, Y + y, O + f) for x, y in ((-1.1, -14), (-.7, -15), (.7, -15), (1.1, -14), (1.1, 0), (1.1, 14), (.7, 15), (-.7, 15), (-1.1, 14), (-1.1, 0))] for f in (-30, -10, 10, 30)], mat='leather')
+    return dict(body=B, lever=[lift], trigger=[trig], mag=[head(), shell], hull=[head(), spent], strap=[sl], **PART)
+HELD = dict(ferrant=ferrant, akms=akms, mp5=mp5, aks74u=aks74u, skorpion=skorpion, uzi=uzi, p1=p1)
 SHEET = 4096

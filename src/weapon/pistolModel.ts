@@ -52,6 +52,8 @@ export class PistolModel {
     }
     this.setSlide(0); this.setHammer(1); this.setLock(0); this.setMag(13); this.setChamber(null);
   }
+  /** The parts are shared by every pistol; the rings behind the witness holes are not. */
+  dispose() { for (const o of this.parts.mag.children) if (o.userData.holes) for (const m of o.children) (m as THREE.Mesh).geometry.dispose(); }
   /** 0 closed .. 1 fully back; the barrel drops as it unlocks. */
   setSlide(s: number) {
     this.parts.slide.position.z = s * DIM.slideTravel;

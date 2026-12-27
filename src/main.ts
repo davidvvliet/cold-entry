@@ -25,10 +25,6 @@ let screen: Screen = 'title', back: Screen = 'menu', game: Game | null = null, m
 const setLevel = (l: typeof settings.level) => { settings.level = l; expert = l === 'expert'; saveSettings(); };
 const prog: Record<string, { normal?: string; hard?: string; expert?: string; time?: number }> = (() => { try { return JSON.parse(localStorage.getItem('ce.progress') ?? '{}'); } catch { return {}; } })();
 const apply = () => { pipe.look = settings.look; pipe.brightness = settings.brightness; pipe.resize(); audio.setVolume(settings.volume); audio.setBus('music', settings.music); saveSettings(); };
-{ let yaw = 0, pitch = 0, shots = 0, shotT = -9; pipe.calm = () => {
-  const g = game; if (!g) return false; const p = g.player; if (g.stats.shots !== shots) { shots = g.stats.shots; shotT = g.time; } if (g.time < shotT) shotT = -9;
-  const still = p.yaw === yaw && p.pitch === pitch && p.vel.lengthSq() < 0.0004; yaw = p.yaw; pitch = p.pitch;
-  return still && g.pistol.ads < 0.05 && g.time - shotT > 1 && !g.npcs.some((n) => !n.dead && n.mode === 'alert'); }; }
 /** Same game, other picture. Remembered with the settings; a machine that cannot do it stays in classic. */
 async function setPicture(m: PictureMode) { settings.picture = m; await picture.set(m, wish()); settings.picture = pipe.mode; saveSettings(); note = pipe.mode === 'real' && game ? earlyNote(game.mission.info.id) : ''; if (picture.error || note) noticeT = performance.now(); }
 let noticeT = -1e9, note = ''; picture.scenes = () => (game ? { world: game.level.scene, view: game.view.scene } : backdrop ? { world: backdrop.scene } : null);

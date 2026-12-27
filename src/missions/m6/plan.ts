@@ -109,4 +109,8 @@ export const seen = (d: number, s: number) => NOSE + s - d;
 export const boreAt = (x: number, s: number) => { const d = NOSE + s - x; return BORES.find((q) => d > q.d0 && d < q.d1) ?? null; };
 /** The next tunnel to reach this place, and in how many metres. */
 export const nextBore = (x: number, s: number) => { const d = NOSE + s - x, q = BORES.find((k) => k.d0 >= d); return q ? { bore: q, m: q.d0 - d } : null; };
+/** What lies where one would have to jump after pulling the guard's valve now: she is slow enough 9 s later, some 140 m on, and Kolb is there 2 s after that. A valve that can only be pulled to die is no way out. */
+export const afterValve = (x: number, s: number, v: number): 'bridge' | 'tunnel' | null => {
+  const d = NOSE + s - x, k = v / FAST; for (let m = 115; m <= 235; m += 5) { const q = d + m * k; if (BRIDGES.some((b) => q > dist(b.at) - 6 && q < dist(b.at + b.dur) + 6)) return 'bridge'; if (BORES.some((b) => q > b.d0 - 2 && q < b.d1 + 2)) return 'tunnel'; } return null;
+};
 export const SUPPER: [number, number][] = [[-1, 600], [1320, 1700]];

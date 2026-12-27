@@ -1,15 +1,15 @@
 /** Which key does what. The defaults are here, changes are kept with the settings, and every text that names a key asks `keyText`. */
-export type Action = 'forward' | 'back' | 'left' | 'right' | 'walk' | 'crouch' | 'duck' | 'jump' | 'leanL' | 'leanR' | 'fire' | 'ads' | 'reload' | 'rack' | 'lock' | 'check' | 'inspect' | 'long' | 'pistol' | 'knife' | 'swap' | 'next' | 'prev' | 'use' | 'takedown' | 'throw' | 'notebook' | 'picture' | 'pause';
+export type Action = 'forward' | 'back' | 'left' | 'right' | 'walk' | 'crouch' | 'duck' | 'jump' | 'leanL' | 'leanR' | 'fire' | 'ads' | 'reload' | 'rack' | 'lock' | 'check' | 'inspect' | 'long' | 'pistol' | 'knife' | 'shotgun' | 'swap' | 'next' | 'prev' | 'use' | 'takedown' | 'throw' | 'notebook' | 'picture' | 'pause';
 /** Keys by their place on the board (KeyboardEvent.code), mouse buttons as Mouse0 to Mouse4: Mouse3 and Mouse4 are the two at the side, printed 4 and 5. */
 export const DEFAULTS: Record<Action, string[]> = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], walk: ['ShiftLeft', 'ShiftRight'], crouch: ['KeyC'], duck: ['ControlLeft'], jump: ['Space'], leanL: ['Mouse4'], leanR: ['Mouse3'],
-  fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], rack: ['KeyX'], lock: ['KeyB'], check: ['KeyT'], inspect: ['KeyF'], long: ['Digit1'], pistol: ['Digit2'], knife: ['Digit3'], swap: ['KeyQ'], next: ['WheelDown'], prev: ['WheelUp'],
+  fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], rack: ['KeyX'], lock: ['KeyB'], check: ['KeyT'], inspect: ['KeyF'], long: ['Digit1'], pistol: ['Digit2'], knife: ['Digit3'], shotgun: ['Digit4'], swap: ['KeyQ'], next: ['WheelDown'], prev: ['WheelUp'],
   use: ['KeyE'], takedown: ['KeyV'], throw: ['KeyG'], notebook: ['Tab'], picture: ['KeyH'], pause: ['KeyP'],
 };
 /** As listed on the controls page, in two columns. */
 export const LIST: [Action, string][] = [
   ['forward', 'forward'], ['back', 'back'], ['left', 'left'], ['right', 'right'], ['walk', 'slow, silent walk (hold)'], ['crouch', 'crouch, stand up'], ['duck', 'crouch (hold)'], ['jump', 'jump, climb'], ['leanL', 'lean left'], ['leanR', 'lean right'], ['use', 'use, open, take a gun, drag'], ['takedown', 'takedown from behind'], ['throw', 'throw a coin'],
-  ['fire', 'fire, cut'], ['ads', 'sights, stab'], ['long', 'captured gun'], ['pistol', 'pistol'], ['knife', 'knife'], ['swap', 'the last weapon'], ['next', 'next weapon'], ['prev', 'weapon before'], ['inspect', 'look at the weapon'], ['reload', 'reload (hold: check magazine)'], ['rack', 'rack the slide, clears a jam'], ['lock', 'lock the slide, or single shots'], ['check', 'press check: one chambered?'], ['notebook', 'notebook (hold)'], ['picture', 'realistic or classic'], ['pause', 'pause (and ESC)'],
+  ['fire', 'fire, cut'], ['ads', 'sights, stab'], ['long', 'captured gun'], ['pistol', 'pistol'], ['knife', 'knife'], ['shotgun', 'shotgun (hold: lay it down)'], ['swap', 'the last weapon'], ['next', 'next weapon'], ['prev', 'weapon before'], ['inspect', 'look at the weapon'], ['reload', 'reload (hold: check magazine)'], ['rack', 'rack the slide, clears a jam'], ['lock', 'lock the slide, or single shots'], ['check', 'press check: one chambered?'], ['notebook', 'notebook (hold)'], ['picture', 'realistic or classic'], ['pause', 'pause (and ESC)'],
 ];
 let own: Partial<Record<Action, string[]>> = {}; let byCode = new Map<string, Action>();
 const build = () => { byCode = new Map(); for (const a of Object.keys(DEFAULTS) as Action[]) for (const c of keysOf(a)) byCode.set(c, a); };

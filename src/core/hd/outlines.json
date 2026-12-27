@@ -82,5 +82,12 @@
  "m9_agitator": {"y-": 42, "why": "its shaft goes down through the beam into the mud"},
  "m9_shaker": {"x+": 13, "why": "the switch box sits closer to the frame"},
  "mail_sacks": {"y+": 12, "z-": 6, "why": "canvas sacks settle lower than the round classic ones; nobody stands on them"},
-  "op_drum": {"y+": 20, "why": "its three ropes go on up to the boards of the ceiling at 2.40 m; the classic ones end in the air"}
+  "op_drum": {"y+": 20, "why": "its three ropes go on up to the boards of the ceiling at 2.40 m; the classic ones end in the air"},
+ "air_hose": {"y-": 6, "why": "the coupling heads hang a little lower, between the coaches"},
+ "rail_bogie": {"x-": 13, "x+": 13, "why": "brake shoes outside the wheels, under the coach"},
+ "rail_engine": {"x-": 6, "x+": 6, "why": "plough and buffers"},
+ "train_diner": {"z+": 7, "why": "soft corners of the cloth, over the edge of the table"},
+ "door_light": {"z+": 35, "why": "the classic one paints a fan of light on the floor; here only the strip under the door glows"},
+ "clothes_niche": {"x-": 14, "x+": 10, "why": "the classic coats stick out through the sides of the recess; these hang inside it"},
+ "coach_underframe": {"z-": 13, "z+": 13, "why": "the classic last coach has red halos round its tail lamps; here only the lamps glow"}
 }

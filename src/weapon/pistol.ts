@@ -15,15 +15,15 @@ export interface PistolContext {
 export interface PistolOptions { /** first entry is the magazine in the gun, the rest are in the pouch */ mags: number[]; chambered: boolean; suppressor: 'good' | 'worn' | 'ruined' | 'none'; /** multiplier, 0 disables */ jams: number }
 export type PistolEvent =
   | { type: 'sound'; name: string; gain?: number; delay?: number; rate?: number }
-  | { type: 'fire'; loudness: number }
+  | { type: 'fire'; loudness: number; /** shot: two numbers a pellet, metres off the line at one metre (right, up) */ pellets?: number[] }
   | { type: 'eject'; live: boolean }
   | { type: 'state'; state: string };
 export type Jam = 'stovepipe' | 'dud' | 'ftf';
-export type ActionKind = 'reload' | 'reloadEmpty' | 'magcheck' | 'rack' | 'release' | 'presscheck' | 'slidelock' | /* only for show (longView.ts) */ 'slap' | 'turn';
+export type ActionKind = 'reload' | 'reloadEmpty' | 'magcheck' | 'rack' | 'release' | 'presscheck' | 'slidelock' | /* a tube magazine (tubegun.ts): cartridges one by one from below; the first one through the port; the hand called back */ 'first' | 'calm' | 'feed' | 'port' | 'quit' | /* only for show (longView.ts) */ 'slap' | 'turn';
 /** 'spent': fired with the slide locked, the case is still in the chamber. 'dry': closed on nothing. */
 export type PistolState = 'ready' | 'empty' | 'dry' | 'spent' | Jam | ActionKind;
 export interface Action {
-  kind: ActionKind; /** seconds since it began */ t: number; dur: number; /** from here on the trigger works again */ readyAt: number;
+  kind: ActionKind; /** seconds since it began */ t: number; /** it goes on from another one: the moment on this one's clock when it took over */ since?: number; dur: number; /** from here on the trigger works again */ readyAt: number;
   /** magcheck: moment the magazine starts back up; Infinity while it is held out */ backAt: number; done: number;
   /** a round hung up on the ramp: the first pull or the second; the hand stays at the slide in between */ pull?: 1 | 2;
 }
@@ -91,6 +91,7 @@ export class Pistol {
   protected vp = [0, 0, 0]; protected vv = [0, 0, 0]; /** muzzle lag from turning, radians */ lagX = 0; lagY = 0; /** 0..1 off the ground */ air = 0; protected aimTime = 0; protected lastState = '';
 
   /** how the thing handles: seconds up to the sights and down again; drag of the muzzle in a turn; unsteadiness */ readonly feel = { up: 0.18, down: 0.16, lag: 1, sway: 1 };
+  /** how a shot dies away: springs of muzzle and head (1/s, higher is quicker), seconds of the climb. Heavy guns come back slowly. */ readonly settle = { muzzle: 25, head: 17, climb: 0.17 };
 
   constructor(o: PistolOptions, rng: Rng = sharedRng) { this.rng = rng; this.reset(o); }
 
@@ -235,6 +236,9 @@ export class Pistol {
     this.climb += (0.34 + 0.07 * k) * brace * D; this.climbY += side * 0.4;
     this.vv[0] += (0.85 + 0.06 * k) * brace * D * 17 * Math.E; this.vv[1] += side * 0.35 * 17 * Math.E; this.vv[2] += (n3 * 0.45 + (this.string & 1 ? 0.3 : -0.3)) * D * 17 * Math.E;
   }
+
+  /** A blow of its own on top of the springs (the shotgun's). */ protected struck(_dt: number) { /* none */ }
+  /** 0..1: how far it is pushed back into the shoulder by such a blow; what of it stays for him to bring back, radians, taken by the game */ shove = 0; readonly drift = { pitch: 0, yaw: 0 };
 
   protected stepCycle(dt: number) {
     if (this.cycle < 0) return;
@@ -388,13 +392,13 @@ export class Pistol {
     void still;
 
     // recoil springs, critically damped (exact step, so the frame rate does not matter)
-    [this.rp, this.rpv] = spring(this.rp, this.rpv, 25, dt); [this.ry, this.ryv] = spring(this.ry, this.ryv, 25, dt);
-    const rec = Math.exp(-dt / (this.since < 0.12 ? 1.2 : 0.17)); this.climb *= rec; this.climbY *= rec;
-    for (let k = 0; k < 3; k++) [this.vp[k], this.vv[k]] = spring(this.vp[k], this.vv[k], 17, dt);
+    [this.rp, this.rpv] = spring(this.rp, this.rpv, this.settle.muzzle, dt); [this.ry, this.ryv] = spring(this.ry, this.ryv, this.settle.muzzle, dt);
+    const rec = Math.exp(-dt / (this.since < 0.12 ? 1.2 : this.settle.climb)); this.climb *= rec; this.climbY *= rec;
+    for (let k = 0; k < 3; k++) [this.vp[k], this.vv[k]] = spring(this.vp[k], this.vv[k], this.settle.head, dt);
     this.viewPunch.pitch = this.vp[0]; this.viewPunch.yaw = this.vp[1]; this.viewPunch.roll = this.vp[2];
 
     this.aimOffset.pitch = p + this.lagY + this.rp + this.climb;
-    this.aimOffset.yaw = y + this.lagX + this.ry + this.climbY;
+    this.aimOffset.yaw = y + this.lagX + this.ry + this.climbY; this.struck(dt);
   }
 }
 

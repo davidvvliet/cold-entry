@@ -122,11 +122,12 @@ export class Stream {
   leave() { this.turn++; for (const u of this.units.values()) u.boxes.length = u.cells.length = 0; }
   /** Before the first picture: what must be whole, then what one can see is missing from the start place, as long as there is room. */
   async first(eye: THREE.Vector3 | undefined) { if (!this.on) return; this.early = true; if (eye) this.eye.copy(eye).setY(eye.y + 1.5); await Promise.all(Array.from({ length: 6 }, async () => { for (let u = this.choose(); u; u = this.choose()) await this.step(u); })); this.early = false; }
+  /** nothing new is asked for while a mission is being made ready */ hold = false;
   /** Once per frame: a piece onto the graphics card, more on its way, and the finest sizes shown into the frame's numbers. */
   tick(eye: THREE.Vector3, dt: number, data: Float32Array) {
     if (!this.on) return; if (!this.early) {
       this.eye.copy(eye); const late = dt > this.usual * 1.5 && !this.rested; this.rested = late; this.usual += (dt - this.usual) * 0.1; let room = late ? 0 : this.share; /* after a slow frame the next one gets nothing on top */ while (room > 0 && this.queue.length) { const q = this.queue[0], bh = Math.ceil(q.mip.height / 4); if (q.p.tex.userData.unit.gone) q.row = bh; else { const rows = this.write(this.gpu(q.p.tex), q.k, q.mip, q.row, room); q.row += rows; const b = rows * q.mip.data.length / bh; room -= b; this.stats.wrote += b; } if (q.row >= bh) { this.queue.shift(); this.queued -= q.mip.data.length; q.done(); } }
-      if (++this.beat % 4 === 0 && this.busy < LINES && this.queued < WAITING) { const u = this.choose(); if (u) { this.busy++; void this.step(u).finally(() => { this.busy--; }); } }
+      if (!this.hold && ++this.beat % 4 === 0 && this.busy < LINES && this.queued < WAITING) { const u = this.choose(); if (u) { this.busy++; void this.step(u).finally(() => { this.busy--; }); } }
     }
     for (const u of this.units.values()) { if (u.gone) continue; const top = u.parts.reduce((m, p) => Math.max(m, p.side), 0), to = Math.min(u.have, top); if (u.shown < to) u.shown = Math.min(to, u.shown * 2 ** (dt / RISE)); data[FR.FINE * 4 + u.slot] = u.have === Infinity && u.shown >= top ? 0 : u.shown; }
   }

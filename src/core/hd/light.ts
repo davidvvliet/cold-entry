@@ -70,5 +70,5 @@ export class BakedLight {
   /** Something added to the scene has changed. */ touch() { this.dirty = true; }
   /** Sum the tiles again if anything changed. */
   update(r: THREE.WebGPURenderer): boolean { if (!this.dirty || !this.ok) return false; this.dirty = false; this.version++; r.setMRT(null); r.setRenderTarget(this.rt); const a = r.autoClear; r.autoClear = false; r.setClearColor(0x000000, 0); r.clear(true, false, false); r.render(this.scene, this.cam); r.autoClear = a; return true; }
-  dispose() { this.rt.dispose(); for (const t of this.tex) t.dispose(); for (const m of [this.meshI, this.meshD]) { m?.geometry.dispose(); (m?.material as THREE.Material | undefined)?.dispose(); } }
+  dispose() { this.rt.dispose(); for (const t of this.tex) t.dispose(); this.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); /* also what the ducts have put there */ }
 }

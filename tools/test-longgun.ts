@@ -8,7 +8,7 @@ const none: PistolInput = { firePressed: false, fireHeld: false, ads: false, rel
 let bad = 0; const ok = (c: boolean, s: string) => { if (!c) { bad++; console.log('  FAIL ' + s); } };
 const make = (name: GunName, o: Partial<GunLoad> = {}) => new LongGun({ name, mag: GUN[name].rounds, spare: [GUN[name].rounds], chambered: true, ...o }, 0, new Rng(5));
 const run = (g: LongGun, sec: number, i: Partial<PistolInput> = {}, log?: (e: LongGun['events'][number], t: number) => void) => { for (let k = 0; k < Math.round(sec / DT); k++) { g.step(DT, { ...none, ...i, firePressed: !!i.firePressed && !k, reloadPressed: !!i.reloadPressed && !k, rackPressed: !!i.rackPressed && !k, checkPressed: !!i.checkPressed && !k, lockPressed: !!i.lockPressed && !k }, ctx); for (const e of g.events.splice(0)) log?.(e, g.clock); } };
-for (const n of Object.keys(WORK) as GunName[]) {
+for (const n of (Object.keys(WORK) as GunName[]).filter((k) => k !== 'ferrant' /* tools/test-ferrant.ts */)) {
   const R = GUN[n].rounds, W = WORK[n], open = W.bolt === 'open'; let g = make(n); const total = g.roundsTotal; const shots: number[] = []; let climb = 0;
   run(g, 4, { firePressed: true, fireHeld: true }, (e, t) => { if (e.type === 'fire') shots.push(t); }); climb = g.aimOffset.pitch;
   if (n !== 'p1') { const rate = 60 * (shots.length - 1) / (shots[shots.length - 1] - shots[0]); ok(Math.abs(rate - GUN[n].rpm) < GUN[n].rpm * 0.05, `${n} rate ${rate.toFixed(0)}`); ok(shots.length === R + (open ? 0 : 1), `${n} ${shots.length} shots from ${R}${open ? '' : '+1'}`); console.log(n, 'rate', rate.toFixed(0), 'shots', shots.length, 'state', g.state, 'hammer', g.hammer); } else ok(shots.length === 1, 'p1 fires once');

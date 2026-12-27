@@ -34,7 +34,7 @@ fn lampShadow(l: ptr<function, Lamp>, S: texture_depth_2d_array, D: texture_dept
   if (share < .02 || (share < .1 && (*l).rad < dist * .06)) { return select(0., 1., lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.); }
   let hard = lampBlock(l, S, D, p + spread(B, 0, 1., noise, cell)) <= 0.;
   // a small lamp far away: its shadows are sharp but for the squares of the map
-  if ((*l).kind < 1.5 && (*l).rad < dist * .012) { let more = lampBlock(l, S, D, p + spread(B, 1, 2., fract(noise + .37), cell * 1.3)) <= 0.; return (select(0., .5, hard) + select(0., .5, more)); }
+  if ((*l).kind < 1.5 && (*l).rad < dist * select(.012, .02, fine < .6)) { /* a finer map is sharp enough for that from nearer on: the looks along the ray below go past a thin glazing bar and leave seams of light */ let more = lampBlock(l, S, D, p + spread(B, 1, 2., fract(noise + .37), cell * 1.3)) <= 0.; return (select(0., .5, hard) + select(0., .5, more)); }
   // most places are wholly lit or wholly dark: when the first three looks agree (from here, and two far apart along the way and on the lamp), that is the answer; at the soft edge the rest follow
   let m = select(3, 4, share > .35);
   for (var j = 0; j < m + 1; j++) { let i = select((j * 2 + 1 + j / 2) % 4, (j * 3 + 1) % 5, m == 4); /* 1 and then the last: near the place and near the lamp */ let k = (f32(i) + fract(noise * 7.7 + f32(i) * .618)) / f32(m + 1); let o = outOf(onLamp(l, vogel((i * 2 + 1) % (m + 1), f32(m + 1), noise)), c, p, N); let s = k * k * .8 + .015; let g = lampBlock(l, S, D, mix(p, c + o, s)); if (g > 0.) { zb = min(zb, s * dist + g); nb += 1.; } if (j == 1) { if (nb > 1.5 && !hard) { return 0.; } if (nb < .5 && hard) { return 1.; } } }

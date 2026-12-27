@@ -43,6 +43,7 @@ def alongmag(g, f, y):
     return u, t / L[-1], t
 
 def paint(kind, gun, P, N, M):
+    if gun == 'ferrant': return ferrant(kind, P, N, M)
     x, y, f = P[:, 0], P[:, 1], P[:, 2]; nx, ny, nz = N[:, 0], N[:, 1], N[:, 2]; n = len(x); wide, narrow, inn = M[:, 0], M[:, 1], M[:, 2]; Z = lambda v: np.full(n, v, F); C3 = lambda *c: np.tile(np.array(c, F), (n, 1))
     ax, ay, az = np.abs(nx), np.abs(ny), np.abs(nz); sx = (ax >= ay) & (ax >= az); sy = ~sx & (ay >= az); u = np.where(sx | sy, f, x); v = np.where(sx, y + 40 * (nx > 0), np.where(sy, x + 70, y + 20)); sd = ORDER.index(gun) * 13
     big = fbm(x * .04, y * .04, f * .04, 1 + sd); mid = fbm(x * .22, y * .22, f * .22, 2 + sd); small = fbm(x * 1.2, y * 1.2, f * 1.2, 3 + sd, 3); dust = vn(x * 3.2, y * 3.2, f * 3.2, 4)
@@ -167,6 +168,76 @@ def paint(kind, gun, P, N, M):
         if np.any(fore): pass
         k1 = fore * ss(.5, .8, ax) * ss(242, 246, f) * ss(354, 350, f) * ss(-22, -20, y) * ss(9, 7, y); g1 = np.abs(((y / 3.6) % 1) - .5) * 2; k2 = (~fore) * ss(.6, .85, ax) * ss(134, 137, f) * ss(172, 169, f) * ss(-114, -112, y) * ss(-44, -46, y); g2 = np.abs(((y / 4.0) % 1) - .5) * 2; h -= .8 * k1 * ss(.62, .3, g1) + .8 * k2 * ss(.62, .3, g2); v_ = k1 * ss(.5, .2, g1) + k2 * ss(.5, .2, g2); b = mix(b, C3(.03, .025, .018), v_ * .55); r = mix(r, Z(.7), v_ * .6)
     b = mix(b, C3(.05, .049, .047), cl(rub * .6 + deep * .35 + hair * .1)); r = mix(r, Z(.42), rub * .4) + .08 * hair + .06 * deep; h -= .03 * deep; b, r, m = grime(b, r, m, .9, (.04, .034, .026)); lint = ss(.62, .85, dust) * ss(.3, .9, ny) * .12; return mix(b, C3(.15, .14, .12), lint), smudge(r, .1), m, h, occ
+
+# ---------------------------------------------------------------- the Ferrant 12: a gun of our own, painted by itself so that the six others stay as they are
+FW = None
+def outline(f, y, o):
+    """distance to the rim of an outline, and whether inside"""
+    d = np.full(len(f), 99, F); c = np.zeros(len(f), bool)
+    for (a, b), (p, q) in zip(o, o[1:] + o[:1]):
+        dx, dy = p - a, q - b; t = cl(((f - a) * dx + (y - b) * dy) / (dx * dx + dy * dy)); d = np.minimum(d, np.hypot(f - a - dx * t, y - b - dy * t)); w = (b > y) != (q > y); c ^= w & (f < dx * (y - b) / (dy if abs(dy) > 1e-6 else 1e-6) + a)
+    return d, c
+def ferrant(kind, P, N, M):
+    global FW
+    x, y, f = P[:, 0], P[:, 1], P[:, 2]; nx, ny, nz = N[:, 0], N[:, 1], N[:, 2]; n = len(x); wide, narrow, inn = M[:, 0], M[:, 1], M[:, 2]; Z = lambda v: np.full(n, v, F); C3 = lambda *c: np.tile(np.array(c, F), (n, 1))
+    ax, ay, az = np.abs(nx), np.abs(ny), np.abs(nz); sx = (ax >= ay) & (ax >= az); sy = ~sx & (ay >= az); u = np.where(sx | sy, f, x); v = np.where(sx, y + 40 * (nx > 0), np.where(sy, x + 70, y + 20)); sd = 91
+    big = fbm(x * .04, y * .04, f * .04, 1 + sd); mid = fbm(x * .22, y * .22, f * .22, 2 + sd); small = fbm(x * 1.2, y * 1.2, f * 1.2, 3 + sd, 3); dust = vn(x * 3.2, y * 3.2, f * 3.2, 4)
+    edge = cl((1 - inn - .05) * 2.4) * ss(.45, .85, narrow); hair, fine, deep, nick = (look(s, u * .45 + 31, v * .45) for s in (Q.HAIR, Q.FINE, Q.DEEP, Q.NICK)); h = Z(0); occ = cl(wide * .7 + narrow * .3)
+    if FW is None: FW = {k: Q.engrave(t, z, w, .04, 300 + i) for i, (k, t, z, w) in enumerate((('name', 'FERRANT 12', 5.2, .62), ('bore', '12-70  NO 0417', 3., .4), ('no', '0417', 3., .4), ('load', '12  00', 3.4, .5)))}
+    tone = .88 + .24 * big; smudge = lambda r, a=.08: cl(r + a * (fbm(x * .09, y * .09, f * .09, 8) - .5) * 2 + a * .4 * (small - .5) * 2, .06, 1)
+    def grime(b, r, m, amt=1.): g = cl(ss(.62, .18, narrow) * (.55 + .5 * mid) * amt); return mix(b, C3(.03, .024, .017), g * .8), mix(r, Z(.78), g), m * (1 - g * .9)
+    hand = lambda *q: cl(sum(k * np.exp(-((f - a) ** 2 + (y - c) ** 2) / (R * R)) for a, c, R, k in q))
+    if kind in ('dark', 'under'): return C3(.012, .012, .012), Z(.8), Z(0.), h, occ
+    if kind == 'bead': return C3(.95, .56, .1) * (.9 + .1 * tone[:, None]), Z(.4), Z(0.), h, occ
+    if kind in ('nickel', 'carrier', 'can'):                                                                  # satin plating: a grey sheen from the wheel, brighter where it is handled, yellow where nobody rubs it
+        sat = look(Q.HAIR, u * .9 + 5, v * .25); b = dict(nickel=C3(.49, .473, .43), can=C3(.5, .452, .378), carrier=C3(.52, .5, .465))[kind]; b = b * (.9 + .14 * big + .08 * (small - .5))[:, None]; r = .30 + .07 * mid + .06 * sat; h += .0025 * (sat - .5) + .003 * (dust - .5)
+        rub = hand((720, 12, 34, .6), (972, 0, 26, .7), (570, -27, 24, .5), (100, 14, 34, .7), (150, -32, 30, .6), (-6, 0, 24, .7), (70, -62, 30, .8)) * (.4 + .8 * mid); old = cl(ss(.6, .25, wide) * .6 + ss(.5, .78, fbm(x * .05, y * .05, f * .03, 61 + sd)) * .75) * (1 - .8 * rub); b = mix(b, b * np.array((.92, .8, .56), F), old * .75); r = r + .09 * old - .09 * rub
+        e = edge * (.25 + .7 * ss(.4, .75, fbm(x * .06, y * .06, f * .06, 62 + sd)) + .5 * rub); b = mix(b, C3(.66, .645, .61), ss(.2, .8, e)); r = mix(r, Z(.2), ss(.25, .9, e)); s = deep * ss(.42, .66, big + .06) + nick * edge * .6; b = mix(b, C3(.3, .29, .265), s * .5); r = r + .14 * s + .05 * fine; h -= .010 * s + .0012 * hair
+        spot = ss(.8, .9, vn(x * .8, y * .8, f * .8, 64)) * ss(.55, .75, fbm(x * .07, y * .07, f * .07, 65)) * (kind == 'nickel'); b = mix(b, C3(.2, .16, .11), spot * .45); r = mix(r, Z(.6), spot * .5); m = Z(.94)      # nearly all of its light is what it mirrors; a trace scatters, or a dark corridor would leave it black
+        tubes = (f > 212) & (kind != 'carrier'); br_ = vn(np.arctan2(y + np.where(y < -13, 27, 0), x) * 60, f * .05, x * 0 + 5, 88); r = r + .07 * tubes * (br_ - .5); h += .0035 * tubes * (br_ - .5); b = b * (.93 + .14 * np.where(tubes, br_, .5))[:, None]
+        low_ = ss(.25, -.85, ny); b = b * (1 - .42 * low_)[:, None]; seam = ss(.8, .35, narrow); b = b * (1 - .55 * seam)[:, None]; r = r + .12 * seam
+        if kind == 'nickel':                                                                            # the flat sides: ground lengthwise in long fine strokes, a softer patch where the hand carries it, bright along the edges
+            side_ = ss(.8, .95, ax) * (f < 212); st_ = vn(x * 0 + 3, y * 2.6, f * .035, 91) * .6 + vn(x * 0 + 7, y * 7, f * .09, 92) * .4; b = b * (1 + side_ * (.34 * (st_ - .5) + .16 * (fbm(x * .02, y * .03, f * .016, 93) - .5)))[:, None]; r = r + .12 * side_ * (st_ - .5); h += .003 * side_ * (st_ - .5)
+            w_ = cl(edge * 1.6) * side_ * ss(.3, .6, mid + .15 * small); b = mix(b, C3(.70, .68, .63), w_ * .6); r = mix(r, Z(.24), w_ * .6)
+        if kind == 'nickel':                                                                            # the two steps at the rear, before his eye when he aims: lighter upwards, a dark line at the foot, a thin bright edge on top
+            for f0, f1, y0, y1 in ((4.6, 8.3, 4.5, 12), (24.7, 29.3, 12.5, 19.5)):
+                on = (f > f0) & (f < f1) & (y > y0 - .3) & (np.abs(ny) < .97) & (ax < .8); q = cl((y - y0) / (y1 - y0)); b = b * (1 - on * (1 - (.58 + .42 * q) * (1 - .6 * ss(.14, .05, q))))[:, None]; b = mix(b, C3(.66, .64, .59), on * ss(.92, .97, q) * .7)
+        if kind == 'nickel' and np.any(ax > .8):
+            side_ = ax > .8; d = np.hypot(np.maximum(np.maximum(36 - f, f - 198), 0), y + 31); line = side_ * ss(.42, .22, d) * ~((nx > 0) & (f > 106)); d2 = np.hypot(np.maximum(np.maximum(36 - f, f - 198), 0), y + 28.6); line = np.maximum(line, .7 * side_ * ss(.3, .15, d2) * ~((nx > 0) & (f > 106)))
+            e = np.where(nx < -.8, np.maximum(stamp(FW['name'], 150 - f, y - 1.5), stamp(FW['bore'], 128 - f, y + 12.5)), 0) + np.where(nx > .8, stamp(FW['no'], f - 40, y + 11), 0); g = np.maximum(line, e); h -= .16 * g; b = mix(b, C3(.05, .043, .034), g * .82); r = mix(r, Z(.7), g * .7); m = m * (1 - .7 * g)
+        k = (ny > .9) * (np.abs(x) < 3.2) * (f > 32) * (f < 211) * (kind == 'nickel'); q = ss(.6, .3, np.abs((f / 1.6) % 1 - .5) * 2) * k; h -= .18 * q; b = b * (1 - .4 * q)[:, None]; r = r + .12 * k
+        if kind == 'can':                                                                              # brushed lengthwise; hot only just behind the collar: a little blue, then straw, faint; soot in the mouth
+            a = np.arctan2(y + 14, x) * 27; br = vn(a * 3.4, f * .035, a * 0 + 7, 81) * .6 + vn(a * 7.5, f * .07, a * 0 + 3, 82) * .4; h += .006 * (br - .5); r = r + .1 * (br - .4); b = b * (.9 + .2 * br)[:, None]
+            t = cl((f - 688) / 27 + .14 * (mid - .5)); H_ = np.stack([np.interp(t, [0, .22, .5, .8, 1], c) for c in ((.2, .25, .42, .55, .53), (.25, .24, .3, .45, .495), (.42, .38, .2, .27, .43))], 1); b = mix(b, H_, ss(1., .5, t) * (f > 687) * .5)
+            soot = ss(20, 10, np.hypot(x, y)) * (f > 973.5) * (.5 + .5 * mid); b = mix(b, C3(.012, .012, .012), soot * .85); r = mix(r, Z(.8), soot); m = m * (1 - .8 * soot)
+            q = (ny > .9) * (((f > 720) & (f < 834)) | ((f > 850) & (f < 956))) * ss(.6, .3, np.abs((f / 2.2) % 1 - .5) * 2) * (np.abs(x) < 7); h -= .2 * q; b = b * (1 - .5 * q)[:, None]
+        b, r, m = grime(b, r, m, .95); return b, smudge(r, .05), m, h, occ
+    if kind in ('steel', 'knurl'):                                                     # dark oiled steel; the knurled rings are nickel with dirt in their cuts
+        c0 = dict(steel=(.05, .049, .05), knurl=(.44, .425, .385))[kind]; b = C3(*c0) * (tone * (.85 + .3 * small))[:, None]; r = .37 + .08 * mid; m = Z(.68 if kind == 'knurl' else .8)
+        h += .004 * (dust - .5) + .004 * (small - .5)
+        rub = hand((700, 16, 30, .5), (972, 0, 26, .8), (570, -27, 24, .6), (300, 10, 60, .3)) * (.4 + .8 * mid); e = edge * (.3 + .8 * ss(.4, .72, fbm(x * .06, y * .06, f * .06, 66 + sd)) + .6 * rub); s = deep * ss(.42, .66, big + .05); w = cl(ss(.3, .85, e) + s * .45); b = mix(b, C3(.4, .37, .33) if kind == 'steel' else C3(.64, .62, .57), w * .85); r = mix(r, Z(.3), w * .7) + .05 * fine; m = mix(m, Z(1.), w); h -= .010 * s
+        if kind == 'knurl': R = np.where(f > 640, 17., 14.6); yy = y - np.where(f > 640, 0, -27); an = np.arctan2(yy, x) * R; d = np.minimum(np.abs(((an + f) / 1.7) % 1 - .5), np.abs(((an - f) / 1.7) % 1 - .5)) * 2; k = (np.hypot(x, yy) > R - .5) * (az < .5); h += .42 * k * ss(0, .8, d); lo = k * ss(.4, 0, d); b = mix(b * (.8 + .3 * k * ss(.55, 1, d))[:, None], C3(.02, .016, .012), lo * .7); r = mix(r, Z(.7), lo * .6)
+        if kind == 'steel': d = np.hypot(f - 32, y + 37); q = (ax > .8) * ss(.35, .15, np.abs(d - 3)) * (np.abs(x) > 17); h -= .15 * q; b = mix(b, C3(.4, .02, .012) if np.any(q * (nx < 0)) else C3(.03, .03, .03), q * .8 * (nx < 0))
+        b, r, m = grime(b, r, m, 1.); oil = ss(.5, .78, fbm(x * .12, y * .12, f * .08, 35)); r = mix(smudge(r, .06), Z(.24), oil * .3); lint = ss(.65, .88, dust) * ss(.4, .9, ny) * .07; return mix(b, C3(.15, .14, .12), lint), r, m, h, occ
+    if kind == 'walnut':                                                                               # dark oiled walnut: straight grain one to two millimetres wide, a few darker streaks, open pores filled with oil; chequering cut by hand, a little worn
+        warp = .5 * (fbm(x * .03, y * .03, f * .006, 70) - .5); cr = y + .45 * x + 9 * warp; g0 = fbm(x * .12, cr * .16, f * .009, 71, 4); g1 = fbm(x * .8, cr * .9, f * .03, 72, 3); streak = ss(.58, .74, fbm(x * .06, cr * .11, f * .006, 73, 3)); ring_ = .5 + .5 * np.sin(cr * 4.1 + 5 * fbm(x * .3, cr * .35, f * .008, 76, 3))
+        b = mix(C3(.070, .042, .026), C3(.028, .017, .011), cl(.55 * ring_ + .28 * (g0 - .2) + .35 * (g1 - .4))); b = mix(b, C3(.020, .011, .007), streak * .5); pore = ss(.7, .84, vn(x * 5, cr * 5, f * .16, 74)); b = mix(b, C3(.022, .01, .006), pore * .55); h -= .016 * pore + .01 * (g1 - .5); r = .34 + .07 * mid + .1 * pore
+        grip = [(-6, -57), (-11, -72), (-20, -96), (-53, -98), (-47, -76), (-41, -57), (-24, -52)]; fo = [(250, -44), (420, -42), (432, -32), (420, -21), (250, -21), (240, -32)]
+        for o in (grip, fo):
+            d, c = outline(f, y, o); on = (ax > .45); fld = on * c * ss(.7, 1.3, d); bord = on * ss(.75, .45, np.abs(d - .5)); a, q = (f + y * .55) / 1.55, (f - y * .55) / 1.55; dd = np.minimum(np.abs(a % 1 - .5), np.abs(q % 1 - .5)) * 2; worn = ss(.45, .7, big + .25 * (mid - .5)) * .5; h += fld * (.55 * ss(.0, .75, dd) * (1 - .3 * worn) - .55) - .35 * bord
+            b = mix(b, C3(.02, .009, .005), fld * ss(.4, .05, dd) * .75 + bord * .65); r = mix(r, Z(.55), fld * .5); b = b * (1 + fld * (.35 + .4 * worn) * ss(.6, 1, dd))[:, None]
+        e = cl(edge * 1.2) * ss(.35, .65, mid + .1 * small); b = mix(b, C3(.17, .105, .066), ss(.3, .8, e) * .5); s = deep * ss(.4, .64, big + .05); b = mix(b, C3(.15, .095, .06), s * .3); h -= .03 * s; dent = ss(.72, .84, vn(x * .13, y * .13, f * .13, 75)) * .3; h -= .2 * dent; r = mix(r, Z(.5), ss(.3, .8, e) * .5) + .05 * hair
+        b, r, m = grime(b, r, Z(0.), .9); return b, smudge(r, .08), m, h, occ
+    if kind == 'rubber':                                                                               # brown pad with moulded slots and a thin black plate in front of it
+        b = C3(.078, .03, .02) * tone[:, None]; r = Z(.72) + .06 * mid; k = (f < -291) * ss(.5, .25, np.abs((y / 7) % 1 - .5) * 2) * (np.abs(x) < 15); h += .06 * (dust - .5) - .7 * k; b = mix(b, C3(.02, .009, .007), k * .6); q = f > -278.6; b = mix(b, C3(.012, .011, .011), q * 1.); r = mix(r, Z(.4), q * 1.); w = cl(edge * ss(.35, .7, mid)); b = mix(b, C3(.15, .085, .065), w * .5); b, r, m = grime(b, r, Z(0.), .8); return b, smudge(r, .08), m, h, occ
+    if kind == 'leather':                                                                              # a short piece, repeated all along the sling: nothing on it may be recognised again
+        yy = y + 24; g = fbm(x * .5, yy * .9, f * .06, 80, 4); b = mix(C3(.034, .022, .015), C3(.016, .010, .007), g); r = .5 + .12 * mid; st = ss(.55, .25, np.abs(np.abs(yy) - 11.4)); b = mix(b, C3(.03, .013, .008), ss(1.1, .6, np.abs(np.abs(yy) - 11.4)) * .6); b = mix(b, C3(.16, .12, .08), st * .5 * ss(.2, .32, np.abs((f / 3) % 1 - .5) * 2)); h += .05 * (g - .5) - .25 * ss(1.1, .6, np.abs(np.abs(yy) - 11.4)); w = ss(12.6, 14.6, np.abs(yy)); b = mix(b, C3(.10, .062, .040), w * .5); return b, smudge(r, .08), Z(0.), h, occ
+    # cartridges, rim at f = -36, round y = -24
+    q, yy = f + 36, y + 24; rr = np.hypot(x, yy); an = np.arctan2(yy, x)
+    if kind == 'brass':
+        b = mix(C3(.5, .33, .12), C3(.4, .22, .075), ss(.4, .7, big + .3 * (mid - .5))) * (.9 + .2 * small)[:, None]; r = .3 + .08 * mid + .1 * hair; w = cl(edge * .8 + deep * .3); b = mix(b, C3(.66, .47, .2), w * .5); back = (q < 1) * (az > .5); cap = back * (rr < 3.1); b = mix(b, C3(.5, .47, .42), cap * .8); b = mix(b, C3(.05, .035, .02), back * ss(.3, .1, np.abs(rr - 3.25)) * .8); band = ss(.5, .25, np.abs(q - 9.6)) + ss(.5, .25, np.abs(q - 11.4)); h -= .12 * band * (rr > 9.8); b = b * (1 - .25 * cl(band))[:, None]; b, r, m = grime(b, r, Z(1.), .6); return b, smudge(r, .06), m, h, occ
+    ridge = .5 + .5 * np.cos(an * 40); b = C3(.2, .013, .009) * (.85 + .15 * ridge + .2 * (mid - .5))[:, None]; r = .36 + .06 * mid + .08 * hair; h += .05 * ridge * (rr > 9.5) * (q < 55)
+    e = np.where((x > 0) & (rr > 9.5), stamp(FW['load'], 41 - q, yy + 1.7), 0); b = mix(b, C3(.5, .45, .36), e * .8 * (q < 50)); fold = (rr < 8.6) * (q > 50) * (np.abs(np.cos(3 * an)) ** 14); b = b * (1 - .55 * fold)[:, None]; inside_ = (nx * x + ny * yy < -1) & (q > 20) | (q < 40) & (rr < 9.3); b = mix(b, C3(.02, .015, .013), inside_ * .8); b = mix(b, C3(.05, .02, .016), ss(60, 69, q) * .55); r = mix(r, Z(.7), inside_ * .7); return b, smudge(r, .06), Z(0.), h, occ
 
 if __name__ == '__main__':
     Q.KINDS = [''] + KINDS; Q.PARTS = ORDER; Q.paint = paint; Q.W = os.environ['HDG']

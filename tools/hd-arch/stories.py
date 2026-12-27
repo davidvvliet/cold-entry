@@ -14,8 +14,8 @@ class Story:
         m = (pos[across] - key[across]) / abs((pos - key) @ into); flat = k == 1; tilt = own.get('tilt', (35 if flat else 50) if m >= 0 else (145 if flat else 130))   # blades in a floor lie flatter, so that he sees the room between them as he crawls up
         return dict(key=dict(pos=key.tolist(), size=own.get('size', .025), power=own.get('power', 4.2), color=own.get('color', [1, 1, 1])), blades=dict(run=run, across=across, pitch=own.get('pitch', .06), width=own.get('width', .034 if flat else .05), tilt=tilt, thick=.0015), probe=own.get('probe', (pos - into * 1.1).tolist()), gain=own.get('gain', 1)) | s.mesh(g, run, across, J)
     def mesh(s, g, run, across, J):
-        """some grilles are a mesh of bars and have no blades. Only Check-In asks for it, the other files were made before"""
-        return dict(blades=dict(run=run, across=across, pitch=.0915, width=.007, tilt=0, thick=.006, mesh=1)) if J['id'] == 'm1_checkin' and g['mat'] == 'vent_grate_b' else {}
+        """some grilles are a mesh of bars and have no blades. The files of Thunder and the Embassy were made before and have none"""
+        return dict(blades=dict(run=run, across=across, pitch=.0915, width=.007, tilt=0, thick=.006, mesh=1)) if J['id'] not in ('m2_thunder', 'm3_embassy') and g['mat'] == 'vent_grate_b' else {}
     def holes(s, d): pass
     def dress(s, d):
         """what gathers in any duct: fluff where the air slows down behind the joints, webs in the blind corners, the fitter's arrows, grit and needles behind a grille to the open"""
@@ -105,5 +105,8 @@ class Embassy(Story):
         for k in range(5): fl(3, r.uniform(19.15, 20.3), .06, 19.1 + r.uniform(.01, .05) if k % 2 else 20.1 - r.uniform(.01, .05), r.uniform(.05, .12))
 class CheckIn(Story):
     keys = {'roof': dict(gain=3)}   # the air unit stands under the open sky, where the way in begins: about as light as in the classic picture
-ALL = {'m1_checkin': CheckIn, 'm2_thunder': Thunder, 'm3_embassy': Embassy}
+class Flashpoint(Story):
+    # lit rooms below and above: with the usual strength the shafts stayed three to five times darker than in the classic picture
+    keys = {'g_dry': dict(power=19), 'g_mess': dict(power=19), 'g_cine': dict(power=27), 'g_ctrl': dict(power=36)}
+ALL = {'m9_flashpoint': Flashpoint, 'm1_checkin': CheckIn, 'm2_thunder': Thunder, 'm3_embassy': Embassy}
 of = lambda id: ALL.get(id, Story)()

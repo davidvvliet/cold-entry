@@ -12,7 +12,7 @@ export function guide(g: Game, w: Water, pp: People) {
     if (!v.out) {
       if (goal >= 7) return 'The cells are filling. Turn a wheel and bring the water down.';
       if (!inside) return goal === 3 ? 'The hut by the river has a wheel for the drain. Its door is on the far side, towards the footbridge. The water has to go down from 3 to 0.' : moving ? 'The gallery is running dry. Wait for the flap on the outfall to rise.' : 'Through the round flap into the drain gallery.';
-      if (goal === 0) { if (all) return 'They are on their way out. To the shaft at the east end of the gallery, and wait at the wheel until all five are in the open.'; return p.y < 1.6 ? 'North, then west along the gallery, and up the stairs to the cells. Somebody comes to look at the valve: the niches are dark.' : g.get('baltar')!.dead ? 'Now the three bolts.' : 'One warder. He warms his hands at the stove, with his back to the door.'; }
+      if (goal === 0) { if (all) return 'They are on their way out. To the shaft at the east end of the gallery, and wait at the wheel until all five are in the open.'; return p.y < 1.6 ? 'North, then west along the gallery, and up the stairs to the cells. Somebody comes to look at the valve at the foot of the shaft. The two niches before the corner are dark. The one in the west gallery he passes with his torch.' : g.get('baltar')!.dead ? 'Now the three bolts.' : 'One warder. He warms his hands at the stove, with his back to the door.'; }
       return 'The water keeps the cell doors shut. It has to go down to 0: a drain wheel, at the foot of the shaft or in the hut by the river.';
     }
     if (!g.isDone('kill')) {

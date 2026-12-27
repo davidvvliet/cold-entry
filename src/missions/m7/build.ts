@@ -214,6 +214,7 @@ function niche(b: LevelBuilder) {
 /** What hangs under the pod: the cone, the shaft going down into the fog, inside and outside. */
 function below(b: LevelBuilder) {
   const d = b.noshadow, down = -46;
+  b.litAt = (p) => (p[1] < -2 && Math.hypot(p[0], p[2]) > 4.2 ? [Math.min(10.4, Math.max(-8.4, p[0])), Math.min(-2.5, Math.max(-11.8, p[1])), Math.max(8.2, Math.min(17, p[2]))] : null); // cone and shaft hang below every room: they take the glow of the fog from the open air before the niche
   for (let k = 0; k < N; k++) { const a = ring(k, RO), c = ring(k + 1, RO), e = ring(k, 5.3), f = ring(k + 1, 5.3); if (k !== NICHE.k) d.quad('concrete_stained', [f[0], -9, f[1]], [e[0], -9, e[1]], [a[0], -2, a[1]], [c[0], -2, c[1]], { tess: 4 }); d.quad('concrete_stained', [f[0], down, f[1]], [e[0], down, e[1]], [e[0], -9, e[1]], [f[0], -9, f[1]], { tess: 9 }); }
   const w = 3.6; d.quad('hull_black', [-w, down + 0.1, w], [w, down + 0.1, w], [w, down + 0.1, -w], [-w, down + 0.1, -w], { tess: 9, tint: 0.2 }); for (const [p, q] of [[[-w, -w], [w, -w]], [[w, -w], [w, w]], [[w, w], [-w, w]], [[-w, w], [-w, -w]]]) d.quad('concrete_wall_b', [p[0], down, p[1]], [q[0], down, q[1]], [q[0], -12, q[1]], [p[0], -12, p[1]], { tess: 3 });
   niche(b);

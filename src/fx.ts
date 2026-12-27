@@ -5,6 +5,7 @@ import { toDynamic } from './core/toMesh';
 import type { Level } from './world/level';
 import type { CharacterModel } from './actors/characterModel';
 import { Blood } from './blood';
+import { cartridge } from './weapon/guns';
 
 /** Decals, puffs, bouncing cases, snow and rain. All cosmetic. */
 export class Fx {
@@ -18,6 +19,8 @@ export class Fx {
   pool(p: THREE.Vector3) { this.bleeding.pool(p); }
   /** Used pictures and cases wait here for the next: the realistic renderer keeps notes for every mesh it has ever drawn, so a new one per spark would add up. */
   private spare = new Map<string, THREE.Object3D[]>();
+  /** What waits for its turn is in no scene, so the level does not find it when it goes. */
+  dispose() { for (const l of this.spare.values()) for (const o of l) o.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); (m.material as THREE.Material).dispose(); }); this.spare.clear(); this.plane.dispose(); for (const m of this.mats.values()) m.dispose(); if (this.weather) (this.weather.m.material as THREE.ShaderMaterial).uniforms.hm.value.dispose(); }
   /** Sparks, puffs and cases for the first burst, made and drawn once before play. */
   stock(): THREE.Object3D[] {
     for (const [k, n, add] of [['spark', 16, true], ['smoke_puff', 8, undefined]] as const) { const mt = psMaterial({ tex: k, blend: !add, add, light: 'dynamic', depthWrite: false, glow: add ? 1 : 0 }); for (let i = this.spare.get(k)?.length ?? 0; i < n; i++) this.keep(k, new THREE.Mesh(this.plane, mt)); }
@@ -35,16 +38,17 @@ export class Fx {
   puff(tex: string, p: THREE.Vector3, v: THREE.Vector3, size: number, life: number, o: { grow?: number; g?: number; op?: number; add?: boolean; glow?: number } = {}) {
     if (this.puffs.length > 60) return; const mt = psMaterial({ tex, blend: !o.add, add: o.add, light: 'dynamic', depthWrite: false, opacity: o.op ?? 0.6, glow: o.glow ?? 0 }); setProbe([mt], this.level.probe(p)); const m = this.quad(tex, mt); m.position.copy(p); m.scale.setScalar(size); m.renderOrder = 3; m.userData.r = Math.random() * 6.28; this.level.scene.add(m); this.puffs.push({ m, t: 0, life, v: v.clone(), grow: o.grow ?? 1.5, g: o.g ?? 0 });
   }
-  impact(s: Surface, p: THREE.Vector3, n: THREE.Vector3) {
-    if (s === 'flesh') return; const tex = s === 'metal' ? 'bullet_hole_metal' : s === 'wood' ? 'bullet_hole_wood' : s === 'glass' ? 'bullet_hole_glass' : 'bullet_hole_concrete'; if (!['snow', 'water', 'carpet', 'fabric', 'grass', 'dirt'].includes(s)) this.decal(tex, p, n, s === 'glass' ? 0.16 : 0.07);
+  impact(s: Surface, p: THREE.Vector3, n: THREE.Vector3, /** one of a handful of shot: a small hole */ small = false) {
+    if (s === 'flesh') return; const tex = s === 'metal' ? 'bullet_hole_metal' : s === 'wood' ? 'bullet_hole_wood' : s === 'glass' ? 'bullet_hole_glass' : 'bullet_hole_concrete'; if (!['snow', 'water', 'carpet', 'fabric', 'grass', 'dirt'].includes(s)) this.decal(tex, p, n, (s === 'glass' ? 0.16 : 0.07) * (small ? 0.62 : 1));
     for (let i = 0; i < 3; i++) this.puff('smoke_puff', p, tmp.copy(n).multiplyScalar(0.5 + Math.random()).add(rnd(0.35)), 0.07, 0.45 + Math.random() * 0.3, { op: s === 'snow' ? 0.9 : 0.45, grow: 5 });
     if (s === 'metal') for (let i = 0; i < 5; i++) this.puff('spark', p, tmp.copy(n).multiplyScalar(1.5).add(rnd(2.2)), 0.035, 0.22, { add: true, glow: 1, op: 1, g: 9, grow: 0 });
   }
   /** Small thrown or ejected thing that bounces. */
-  toss(kind: 'case' | 'live' | 'coin' | 'mag', p: THREE.Vector3, v: THREE.Vector3, done: ((p: THREE.Vector3, s: Surface) => void) | null = null) {
+  toss(kind: Tossed, p: THREE.Vector3, v: THREE.Vector3, done: ((p: THREE.Vector3, s: Surface) => void) | null = null) {
     const m = this.spare.get(kind)?.pop() ?? this.thing(kind); m.rotation.set(0, 0, 0); m.position.copy(p); setProbe(m.userData.mats, this.level.probe(p)); this.level.scene.add(m); this.cases.push({ m, v: v.clone(), w: rnd(24), t: 0, n: 0, heavy: kind === 'mag', done, kind }); if (this.cases.length > 40) { const o = this.cases.shift()!; this.level.scene.remove(o.m); this.keep(o.kind, o.m); }
   }
-  private thing(kind: 'case' | 'live' | 'coin' | 'mag') {
+  private thing(kind: Tossed): THREE.Object3D {
+    if (kind === 'shell' || kind === 'hull') { const m = cartridge(kind === 'shell'); m.userData.mats = [m.material]; return m; }
     const make = (b: MeshBuilder) => { if (kind === 'mag') b.box('gun_steel#spec0.4', [0.022, 0.12, 0.034], [0, 0, 0], { tess: 9 }); else { b.cyl('brass_case#spec0.9', 0.0049, 0.0049, 0.019, [0, 0, 0], { seg: 7 }); if (kind === 'live') b.sphere('copper_bullet#spec0.6', [0.0045, 0.008, 0.0045], [0, 0.011, 0], { seg: 6, rings: 4 }); } }, b = new MeshBuilder(); make(b); return toDynamic(b, make);
   }
   setWeather(kind: 'snow' | 'rain' | null, density = 1) {
@@ -65,5 +69,6 @@ export class Fx {
     if (this.weather) (this.weather.m.material as THREE.ShaderMaterial).uniforms.H.value = G.uSnap.value.y || 480;
   }
 }
+/** `shell`, `hull`: the shotgun's, whole and fired */ type Tossed = 'case' | 'live' | 'coin' | 'mag' | 'shell' | 'hull';
 const tmp = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0);
 const rnd = (k: number) => new THREE.Vector3((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, (Math.random() - 0.5) * k);

@@ -222,7 +222,8 @@ export function start(g: Game): void {
     if (v.deadReal) return out ? 'Back over the ice to where you started. Lenz walks the shore path: let him pass.' : 'Aurel is dead. Leave the way you came: down the chimney, through the cellar and the drain, and out over the ice.';
     if (v.ground) return 'Aurel is in the crypt. A crawlway leads there from the cellar: its grille is in the west wall, near the stair tower.';
     if (v.pawl) return 'Wait until Aurel sits under the chandelier in the great hall, then put a bullet into its chain. Make sure it is him: the dog goes only with the real one.';
-    if (v.pins) return 'Wait close by until the real king smokes on the balcony. Then a noise behind him: {throw} throws a coin.';
+    if (v.pins) return real.state.pose === 'smoke' && real.state.speed < 0.1 && real.mode === 'routine' ? 'The real king is smoking on the balcony. Out of the chimney, crouch, and make a noise behind him: {throw} throws a coin.'
+      : 'Back into the chimney and onto the irons: the grille can be seen into from the bedchamber, and somebody always comes by. Hang there until the real king smokes on the balcony.';
     if (v.dosed) return 'The steward fetches the bottle himself. Keep out of sight, or be on your way out, until the king has drunk.';
     if (v.lamp) return g.player.pos.distanceTo(ph3([7.4, Y1, -25.4])) < 0.9 ? 'Stay in here. After the single stroke of the bell the king prays, and then he kneels on the other side of this grille. Then hold {use} on the grille.' : 'The lamp is lit. Now sit in the priest\'s part of the confessional, behind the curtain, and wait for the king.';
     if (out) return 'Over the ice to the rocks at the left end of the castle. Mist comes out of the wall there: that is the drain. Open its grate and crawl in.';

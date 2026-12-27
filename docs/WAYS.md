@@ -77,3 +77,28 @@ Glances, recoil, who starts where and how long somebody stays differ from game t
 | | the second list | list | N, H, E 1a2c5572 (Mac; H seeds 1 to 3) |
 | | the cloak from the cloakroom | guest; list, on Expert only | N, H, E 1a2c5572 (Mac); guest H seeds 1 to 3, the last two on 68be8291 |
 | | he survives and the trap takes him down (guide) | below | N, H, E 1a2c5572 (Mac; H seeds 1 to 3) |
+
+## Dice check of 26 December (PC)
+
+First pass with Hard 2-3, Normal 2 and Expert 1-10; ways that were repaired also with evenings they were not tuned on (Hard 1 and 4, Normal 1, Expert 11-20 or further). Won of played.
+
+| Mission | Robot | Hard | Normal | Expert | |
+|---|---|---|---|---|---|
+| Check-In | careful, kill, silence | 2/2 each | 1/1 each | 10/10 each | |
+| Thunder | ghost | 2/2 | 1/1 | 10/10 | |
+| | major | 4/4 | 2/2 | 17/20 | repaired aca6446b, 5e793371 |
+| | careful | 2/2 | 1/1 | 2/10 | never on Expert, as above |
+| One Round | shot, bell | 2/2 each | 1/1 each | 10/10 each | |
+| | crane | 2/2 | 1/1 | 8/10 | |
+| | miss; torpedo | 4/4 each | 2/2 each | 18/20; 17/20 | repaired bbf3d456, 86887af1 |
+| The Winter King | balcony, car, chandelier, chapel, confession, crypt, wine | 2/2 each | 1/1 each | 10/10 each | |
+| | read; pistol | 2/2 each | 1/1 each | 9/10; 8/10 | |
+| | sled | 4/4 | 2/2 | 25/30 | repaired with the commit of this line; takes up to 840 s |
+| Night Express | sleep, niche, loose, swap, missed | 2/2 each | 1/1 each | 10/10 each | |
+| | dark | 2/2 | 1/1 | 19/20 | |
+| | duct | 1/1 | 1/1 | 31/31 | repaired with the commit of this line: lets Fink go back from the grille, waits at the valve; 18 of the 31 are evenings it was not tuned on |
+| Dead Air | tape; valve; general | 2/2 each | 1/1 each | 9/10; 10/10; 10/10 | |
+| | hala | 2/2 | 1/1 | 27/30 | 7/10, then 20/20: on Expert Lisec looks for her after 30 s, and which way he turns in the washroom is chance |
+| High Water | shaft; flood | 4/4 each | 2/2 each | 19/20; 20/20 | repaired 622c185f |
+| | nave; rescue | 2/2 each | 1/1 each | 10/10; 9/10 | nave repaired 622c185f |
+| | hall | 4/4 | 2/2 | 16/20 | repaired e5df87f6 |

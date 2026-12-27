@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { Bot } from '../../bot';
 import type { V3 } from '../../core/mesh';
-import { BODY, COR0, COR1, LIST, NAVZ, P, PART, RAMPS, STEP, X, where } from './plan';
+import { afterValve, BODY, COR0, COR1, LIST, NAVZ, P, PART, RAMPS, STEP, X, where } from './plan';
 import type { World } from './world';
 import type { People } from './people';
 import type { Vars } from './rules';
@@ -60,13 +60,13 @@ function* comeHome(g: Game, b: Bot): Gen {
 }
 /** Quiet, on the next ramp, if it is near; or by the guard's valve, with Kolb on his way. */
 function* offTail(g: Game, b: Bot): Gen {
-  const { w } = live(), next = () => (RAMPS.find((r) => r.at + r.dur - 12 > w.time())?.at ?? 1e9) - w.time(); if (next() > 60) { const k = at(g, 'kolb'); /* seen through the glass of the door: not while he is in the parlour */ yield* b.wait(() => (!w.bore && w.until(g.player.pos.x) > 30 && (k.dead || k.pos.x < X(7, 4))) || next() < 40, 120); if (b.failed || next() < 40) return; yield* b.to(P(7, 14.0, 0, -0.6), { mode: 'crouch', timeout: 5 }); yield* b.use(P(7, 13.42, 1.16, -0.72), () => g.time - w.valve < 5, 0.8, 12); if (b.failed) return; b.say('the brake valve is open'); yield* b.to(P(7, 14.0, 0, 0.9), { mode: 'crouch', timeout: 5 }); }
+  const { w } = live(), next = () => (RAMPS.find((r) => r.at + r.dur - 12 > w.time())?.at ?? 1e9) - w.time(); if (next() > 60) { const k = at(g, 'kolb'); /* seen through the glass of the door: not while he is in the parlour */ yield* b.wait(() => (!w.bore && w.until(g.player.pos.x) > 30 && (k.dead || k.pos.x < X(7, 4))) || next() < 40, 120); if (b.failed || next() < 40) return; yield* b.to(P(7, 14.0, 0, -0.6), { mode: 'crouch', timeout: 5 }); yield* b.wait(() => (!w.bore && !afterValve(g.player.pos.x, w.s, w.v)) || next() < 40, 60); /* no bridge and no tunnel where he would have to jump */ if (b.failed || next() < 40) return; yield* b.use(P(7, 13.42, 1.16, -0.72), () => g.time - w.valve < 5, 0.8, 32) /* it may refuse again by the time he has his hand on it: 18.5 s in a row at most */; if (b.failed) return; b.say('the brake valve is open'); yield* b.to(P(7, 14.0, 0, 0.9), { mode: 'crouch', timeout: 5 }); }
 }
 /** From the pocket before the guards' coach to the pocket behind it, over their heads. He goes when Dressler has smoked and is back behind his door. */
 function* duct(g: Game, b: Bot): Gen {
   const d = at(g, 'dressler'), gr = (e: string) => g.level.grates.find((q) => q.d.id === 'hatch6' + e)!, mid = (COR0 + COR1) / 2, up = () => g.player.pos.y > 1.8; yield* inside(g, b, 5); if (b.failed) return; b.say(`up into the duct, Dressler at ${(d.pos.x - X(6)).toFixed(1)}`);
   yield* b.to(P(6, 0.62, 0, mid + 0.2), { mode: 'walk' }); g.input.crouchOn = false; yield* b.use(P(6, 1.32, 2.56, mid), () => gr('west').open); yield* b.use(P(6, 1.32, 2.4, mid), up); yield* b.wait(() => !g.player.mantle, 5); if (b.failed) return; b.say('in the duct');
-  yield* b.to([X(6, 13.45), 2.11, mid], { mode: 'crouch', timeout: 60 }); if (b.failed) return; b.say(`at the far grille, noticed ${g.stats.spotted}`); yield* b.wait(() => nobodyIn(g, X(6, 12.8), X(7) + 0.5)(), 200); yield* b.use(P(6, 14.08, 2.56, mid), () => gr('east').open); yield* b.use(P(6, 14.16, 2.35, mid), () => !up()); yield* b.wait(() => !g.player.mantle, 5); if (b.failed) return; b.say('down behind them');
+  yield* b.to([X(6, 13.45), 2.11, mid], { mode: 'crouch', timeout: 60 }); if (b.failed) return; b.say(`at the far grille, noticed ${g.stats.spotted}`); /* the grille gives a clang that carries some metres, and Fink's round ends under it: he looks through the slats until Fink walks off to the far end, or into the compartment and up to the lookout */ const fk = at(g, 'fink'); yield* b.wait(() => nobodyIn(g, X(6, 10), X(7) + 0.5)() && (fk.dead || fk.stop === 2 || fk.stop === 4 || fk.stop === 5 || (fk.stop === 6 && fk.wait > 14) /* down from the lookout he comes straight back this way */), 200); yield* b.use(P(6, 14.08, 2.56, mid), () => gr('east').open); yield* b.use(P(6, 14.16, 2.35, mid), () => !up()); yield* b.wait(() => !g.player.mantle, 5); if (b.failed) return; b.say('down behind them');
   yield* b.to(P(6, 14.7, 0, 0), { mode: 'crouch' }); yield* b.use([X(6, BODY - 0.04), 1.05, 0], () => g.door('e6').target > 0.5); yield* b.wait(0.4); const x = X(6, BODY + 0.7), fl = g.level.grates.find((q) => q.d.id === 'flap6')!; yield* b.to([x, 0, -0.15], { mode: 'crouch' }); yield* b.use([x, 0.5, 0.6], () => fl.open); yield* b.to([x, STEP, 1.2], { mode: 'crouch', timeout: 10 });
 }
 function* sleep(g: Game, b: Bot, dark = false, niche = false, over = false): Gen {

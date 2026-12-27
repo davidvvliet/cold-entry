@@ -129,7 +129,7 @@ export class Npc {
     }
     switch (this.mode) { case 'routine': this.routine(dt); break; case 'notice': this.notice(dt); break; case 'investigate': this.investigating(dt); break; case 'alert': this.fight(dt); break; case 'search': this.searching(dt); break; case 'flee': this.flee(dt); break; }
     // head
-    if (this.lookT > 0) this.lookT -= dt; else if (this.mode === 'routine') this.lookGoal = 0;
+    if (this.lookT > 0) this.lookT -= dt; else if (this.mode === 'routine' || (this.mode === 'investigate' && this.path.length)) this.lookGoal = 0; /* on the way to a noise or a wheel too: else he walks the whole way with his head turned to where he first looked */
     this.lookYaw += (this.lookGoal - this.lookYaw) * Math.min(1, dt * (this.mode === 'routine' ? 3.4 : 6)); st.lookYaw = this.lookYaw;
     const seeing = this.seesPlayer || this.mode === 'alert'; st.lookPitch += ((seeing ? this.pitchTo(this.mode === 'alert' ? this.lastSeen : this.poi) : 0) - st.lookPitch) * Math.min(1, dt * 5);
     const al = this.mode === 'alert' ? 1 : this.mode === 'search' ? 0.72 : this.mode === 'investigate' ? 0.5 : this.mode === 'notice' ? 0.28 : this.aimAtStage ? 1 : this.wary > 0.5 ? 0.12 : 0; if (this.aimAtStage && this.mode === 'routine') { st.aimPitch = this.pitchTo(v1.copy(this.aimAtStage).setY(this.aimAtStage.y - 1.1)); if (st.speed < 0.3) this.facePoint(this.aimAtStage, dt, 4); } st.alert += (al - st.alert) * Math.min(1, dt * (al > st.alert ? 7 : 2)); st.searching = this.mode === 'search' || this.mode === 'investigate';
@@ -200,7 +200,7 @@ export class Npc {
   /** What he knows, for the note at the alarm and for the end: a sentence, "Sorley found the body of Dunne in the mess". A mission may write it, before goAlert(false). See cause.ts. */ why: string | null = null; /** he has it from another man's shout */ told = false; /** what had made him look before that */ drawn: string | null = null;
   private draw(k: string) { if (this.mode === 'routine') this.drawn = k; }
   private tell(from?: Npc) { if (this.why || this.g.alarmed || this.mode === 'alert' || this.mode === 'flee') return; this.why = from?.why ?? null; this.told = !!this.why; }
-  private followed = -1; private lead: THREE.Vector3 | null = null;
+  private followed = -1; /** a second place he goes to when the first one shows him nothing */ lead: THREE.Vector3 | null = null;
   private shoot() {
     const g = this.g, pl = g.player; this.model.fire(); this.burst++; this.fired++; this.model.muzzle(v1); const d = v1.distanceTo(pl.pos); g.enemyShot(this, v1);
     const w = this.fire; if (this.burst >= w.burst[0] + (rng.next() * (w.burst[1] - w.burst[0] + 1) | 0)) { this.burst = 0; this.shotT = rng.range(w.pause[0], w.pause[1]); } else this.shotT = 60 / w.rpm;

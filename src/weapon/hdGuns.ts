@@ -12,12 +12,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { url } from '../core/assets';
 import { TAKE } from './longModel';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GunName } from './guns';
 import type { HdMaps, HdWeapon } from './hdWeapon';
 
 /** normalXY: X in red, Y in alpha, z = sqrt(1 - x*x - y*y). ppm: texels per metre */
 export interface GunMaps { map: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture; normalXY: boolean; ppm: number }
-interface Index { held?: Record<string, { ppm: number; tris: number }>; guns: Record<string, { set: string; tris: number[] }>; sets: Record<string, { ppm: number; normalXY: boolean }> }
+interface Index { held?: Record<string, { ppm: number; tris: number }>; guns: Record<string, { set: string; tris: number[]; /** no model of its own for lying about: the one from his hands */ held?: boolean }>; sets: Record<string, { ppm: number; normalXY: boolean }> }
 interface Kit { geo: THREE.BufferGeometry[]; mat: THREE.Material }
 /** metres from the eye at which the middle and the far size take over */
 const FAR = [6, 16];
@@ -32,6 +33,10 @@ export class HdGuns {
   private kit(n: string) { let k = this.kits.get(n); if (!k) this.kits.set(n, (k = this.build(n).catch((e) => console.warn('hd guns:', n, e)))); return k; }
   private set(s: string) { let q = this.sets.get(s); if (!q) this.sets.set(s, (q = Promise.all([this.load(`hd/guns/${s}_map.ktx2`, true), this.load(`hd/guns/${s}_normal.ktx2`, false), this.load(`hd/guns/${s}_orm.ktx2`, false)]).then(([map, normal, orm]) => this.make(s, { map, normal, orm, ...this.index!.sets[s] })))); return q; }
   private async build(n: string) {
+    if (this.index!.guns[n].held) { // only he ever carries it: the one from his hands lies there, in one piece and one size
+      const [g, mat] = await Promise.all([bytes(url(`hd/guns/held_${n}.glb`)).then((b) => this.gltf.parseAsync(b, '')), this.set(this.index!.guns[n].set)]), l: THREE.BufferGeometry[] = []; g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && WHOLE.includes(m.name)) l.push(loose(m.geometry)); });
+      const all = mergeGeometries(l)!; all.computeBoundingSphere(); this.ready.set(n, { geo: [all, all, all], mat }); return;
+    }
     const [g, mat] = await Promise.all([bytes(url(`hd/guns/${n}.glb`)).then((b) => this.gltf.parseAsync(b, '')), this.set(this.index!.guns[n].set)]), geo: THREE.BufferGeometry[] = [];
     g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; loose(m.geometry); geo[+m.name.slice(3)] = m.geometry; });
     for (const q of geo) q.boundingSphere = geo[0].boundingSphere ?? (geo[0].computeBoundingSphere(), geo[0].boundingSphere); this.ready.set(n, { geo, mat });
@@ -64,9 +69,13 @@ export class HdHeld {
     const ix = await this.list(); if (!ix?.held?.[gun]) return; const f = `hd/guns/held_${gun}`;
     const [g, map, normal, orm] = await Promise.all([bytes(url(f + '.glb')).then((b) => this.gltf.parseAsync(b, '')), this.load(f + '_map.ktx2', true), this.load(f + '_normal.ktx2', false), this.load(f + '_orm.ktx2', false)]), parts = new Map<string, THREE.BufferGeometry>();
     const found: THREE.Mesh[] = []; h.maps = [map, normal, orm];
-    for (const t of h.maps) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) found.push(o as THREE.Mesh); }); for (const m of found) { parts.set(m.name, loose(m.geometry)); await new Promise((r) => setTimeout(r, 0)); /* play goes on meanwhile */ }
+    for (const t of h.maps) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) found.push(o as THREE.Mesh); }); for (const m of found) { parts.set(m.name, m.name === 'strap' ? metre(loose(m.geometry)) : loose(m.geometry)); await new Promise((r) => setTimeout(r, 0)); /* play goes on meanwhile */ }
     if (h.gone) { for (const t of h.maps) t.dispose(); return; } const meshes = w.addHeld(gun, parts, this.make({ map, normal, normalXY: true, orm }, gun), TAKE[gun as GunName].round, IN_BORE[gun]); this.fresh?.(meshes, h.maps);
   }
 }
+/** A piece of the shotgun's sling, stretched along z to one metre round its middle: the chain in longModel.ts gives each piece its length. */
+function metre(g: THREE.BufferGeometry) { g.computeBoundingBox(); const b = g.boundingBox!, z = (b.min.z + b.max.z) / 2; return g.translate(0, 0, -z).scale(1, 1, 1 / (b.max.z - b.min.z)); }
+/** What of the shotgun's parts lies on the floor as one piece. */
+const WHOLE = ['body', 'moving', 'lever', 'trigger'];
 /** plain floats instead of packed numbers */
 function loose(g: THREE.BufferGeometry) { for (const [k, a] of Object.entries(g.attributes)) { const t = a as THREE.BufferAttribute, f = new Float32Array(t.count * t.itemSize); for (let i = 0; i < t.count; i++) for (let c = 0; c < t.itemSize; c++) f[i * t.itemSize + c] = t.getComponent(i, c); g.setAttribute(k, new THREE.BufferAttribute(f, t.itemSize)); } return g; }
