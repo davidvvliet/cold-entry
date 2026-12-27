@@ -1,4 +1,5 @@
 // ONE ROUND. The paper plan (levels, routes, the Commodore's timetable, light, tools) is the comment at the top of ./m4/plan.ts
+import { place } from '../cause';
 import { lastCall } from './m4/end';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo, Shot } from '../game';
@@ -15,8 +16,8 @@ export const info: MissionInfo = {
   id: 'm4_pen', order: 4, title: 'ONE ROUND', place: 'Kovsk-9 submarine pen', date: '19 January 1986, 23:48', line: 'The sea took your magazines. There is one cartridge left, and it has a name on it.',
   brief: [
     'Commodore Varga sails tonight with the launch codes in his head. He must not board. The boat leaves at twelve minutes, on the bell, with or without a tide: they are flooding the dock to float her.',
-    'You came in through the outfall and the sea kept your magazines. You have ONE ROUND, in the chamber. It will not jam and it will not be replaced. Everybody else you deal with by hand, by dark, or by machine.',
-    'Varga wears a plate under his coat, so the round goes in the head. He is too big and too well watched to be taken by hand. He makes the same tour before every sailing: control cabin until the bell at 4, the gantry over his boat, the mess, bell at 8, a few minutes alone in the chapel corner, the landing square, bell at 11, and the brow. At the brow he says goodbye and goes aboard.',
+    'You came in through the outfall, the big drain at the north end of the dock, and the sea kept your magazines. You have ONE ROUND, in the chamber. It will not jam and it will not be replaced. Everybody else you deal with by hand, by dark, or by machine.',
+    'Varga wears a plate under his coat, so the round goes in the head. He is too big and too well watched to be taken by hand. He makes the same tour before every sailing: control cabin until the bell at 4, the gantry over his boat, the mess, bell at 8, a few minutes alone in the chapel corner, the landing square, bell at 11, and the brow, the gangway over to the boat. At the brow he says goodbye and goes aboard.',
     'They are testing the horn. The lamp on the crane turns red for six seconds, then the horn sounds for four. A shot under the horn is a shot nobody hears.',
     'If you miss, they hide him, but he still has to walk up that brow, and there is a torpedo hanging over it. That is your second chance, and there is no third.',
     'The dock floor runs beneath the boat to a stair near her bow, and the stair comes up on the west quay. When he is dead, leave by the outfall under her stern, the way you came.',
@@ -24,7 +25,7 @@ export const info: MissionInfo = {
   notes: [
     'ONE ROUND. Head only: he wears a plate.', 'Red lamp turns 6 s, then the horn, 4 s. Fire under the horn.', 'Bells at 4, 8 and 11. Sails at 12. Everything here runs by the bell on the west wall, whoever strikes it. Ring it early and Varga moves on early: cabin, gantry, chapel. The divers have a push for it in their store, by the crawlway to the chapel. There is another in the cable loft.',
     'The cabin glass is 20 mm. A pistol will not go through it. They only open it when they are too hot: their heating comes from the plant room.',
-    'Hoist release: upper catwalk, on the spur over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 'Hold the slide shut (B) and the shot is quieter still. There is no second round to feed.',
+    'Hoist release: upper catwalk, on the spur, the short arm that ends over the brow. A dropped weight is an accident. Nobody sounds an alarm for an accident.', 'Hold the slide shut (B) and the shot is quieter still. There is no second round to feed.',
   ],
   tip: 'Do not fire at anybody but Varga. Take the others from behind, or go round them. The best place for the shot is the chapel corner: he goes there after the bell at 8 and stands still for a while. Be there first, in the dark. When the lamp on the crane turns red, aim at his head and fire as the horn begins.',
   strictNote: 'Every rifle in the pen is on a count, by radio, man by man. Take one from a guard and the count begins at once. Half a minute later they know one is missing, and Varga goes behind a locked door.',
@@ -61,11 +62,13 @@ export function start(g: Game) {
   g.guide(() => {
     const p = g.player.pos, t = pp.varga, at = t.d.route![t.stop].p, store = p.x < -12.9 && p.z > 4 && p.z < 10.7, crawl = p.x < -12.9 && p.z >= 10.7 && p.z < 19.2;
     if (v.killed) return store ? 'Down the well in this store. It leads under the quay into the dock.' : p.y < -1 ? 'North along the dock, under her stern, and out by the outfall.' : 'Varga is dead. Back to the divers\' store. The well in there leads into the dock, and the outfall is at its north end.';
-    if (v.torp) return null; if (v.spent || at === 'v_brow') return 'He still has to walk up the brow after the bell at 11. A torpedo hangs over it. The hoist release is on the upper catwalk, on the spur above the brow.';
+    if (v.torp) return null; if (v.spent || at === 'v_brow') return 'He still has to walk up the brow, the gangway to the boat, after the bell at 11. A torpedo hangs over it. The hoist release is on the upper catwalk, on the short arm above the brow.';
     /* the clock can be put forward from here: nobody has to lie in the crawlway for six minutes */ const bells = (v.clock as number) < 226 ? 2 : (v.clock as number) < 466 && at !== 'v_chapel' && at !== 'v_land' ? 1 : 0;
     if (crawl) return at === 'v_chapel' ? 'There he is. Wait for the red lamp. It turns for six seconds. Aim at his head and fire as the horn begins.' : 'The crawlway to the chapel. Open the far grille and stay back in the dark. After the bell at 8 he comes and stands here alone.' + (bells ? ' You need not wait for it: the push in the store strikes the bell.' : '');
     if (store) return `${v.set ? '' : 'The breathing set on the bench is worth taking. '}${bells ? `The push beside the grille in the south wall strikes the pen's bell, and everybody here lives by it: ${bells === 2 ? 'strike it twice, for 4 and for 8,' : 'strike it once'} and Varga goes to the chapel now. ` : ''}The grille opens into the crawlway to the chapel.`;
     if (p.y < -1) return p.z < -27 ? 'Up the outfall into the dry dock. Then along the dock floor beneath the boat, on the right as you walk, to the stair near her bow.' : 'South along the dock floor beneath the boat. The stair up to the west quay is near her bow.';
+    if (p.x > 4) return 'The divers\' store is on the other side, in the west wall. The stair in the east quay leads down into the dock, and under the boat to the stair of the west quay.';
+    if (p.y > 2) return 'Down from the catwalks: the steel stair at the south end of the lower one, on the west side, ends close to the door of the divers\' store.';
     return p.z > 0 ? 'Straight across the west quay is the divers\' store. Wait until nobody looks this way, cross, and shut the door behind you.' : 'To the divers\' store, in the west wall towards the south end of the quay.';
   });
 
@@ -78,7 +81,7 @@ export function start(g: Game) {
   // ---- checkpoints: the first quiet corners, and only while the round is still yours ----------------------------------
   const safe = (min: [number, number, number], max: [number, number, number]) => g.zone(min, max, () => g.after(0.4, () => { if (!v.spent && !g.alarmed) g.saveCheckpoint(); }), { when: () => clock() > 40 && !v.spent });
   safe([-12.9, -1.2, -38], [-11.4, 2, -31]); safe([-18.6, L2, -25], [-12.9, 9, -20.6]); safe([-19, 0, 3.4], [-12.9, 2.6, 10.6]); safe([9.4, -3, -12], [11, 0.4, -5.6]); safe([12.9, 2.8, -8.8], [16, 4.2, 5]);
-  g.on('shot', (x) => { if ((x as Shot).own) v.spent = true; else if (!v.rifle) { v.rifle = true; g.after(1.1, () => g.alarm('Rifle fire in the pen. No horn covers that.', g.player.pos.clone(), true)); } });
+  g.on('shot', (x) => { if ((x as Shot).own) v.spent = true; else if (!v.rifle && g.ears.length) { /* somebody has to hear it: the horn and the distance count */ v.rifle = true; const at = (x as Shot).pos.clone(), what = (x as Shot).loud > 40 ? 'Rifle fire' : 'A shotgun'; g.after(1.1, () => g.alarm(`${what}${place(g, at) || ' in the pen'}. Everybody near it heard that.`, at, true)); } });
   // every rifle here is on the count: one that is taken is missed before long, and then nobody lets Varga near a corner any more
   g.on('armed', (x) => { const n = (x as { from: { d: { name?: string } } | null }).from; if (!n || v.missed !== undefined) return; const name = n.d.name ?? 'He';
     if (g.skill.easy) { v.missed = 1e9; g.note(`${name}'s rifle has no silencer. The horn will not cover it, and one shot brings them all. Varga's plate stops it too, unless it is the head.`); return; }

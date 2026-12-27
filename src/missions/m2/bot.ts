@@ -1,4 +1,4 @@
-/** Ways through, chosen with ?route=: `ghost` (default) and `major` win on Hard and are the ones to test with. `careful` (radar, radio, Orlov, power) and `loud` (power first, shots under the diesels and the thunder) are older than the final rules: the first is now too slow, the second wins only sometimes. `reckless` must lose. */
+/** Ways through, chosen with ?route=: `ghost` (default) and `major` win on Hard and are the ones to test with. `careful` (radar, radio, Orlov, power; on Expert the same as `major`, see there) and `loud` (power first, shots under the diesels and the thunder) are older than the final rules: the first is now too slow, the second wins only sometimes. `reckless` must lose. */
 import * as THREE from 'three';
 import { Rng } from '../../core/rng';
 import type { Game } from '../../game';
@@ -112,7 +112,7 @@ class Player {
     const out: V3 = [36.2, 0, 28.9]; yield* this.line([[44, 0, 28], [36.4, 0, 28]]); yield* b.wait(3); yield* b.wait(() => this.dark() > 6 && !this.watched(out, [40.8, 0, 28.9], 14), 240); yield* this.lid([36, 0, 28], 'lid_jeep', out); yield* this.shadow([56.3, 0, 54]);
     if (b.failed) return; yield* b.go([56.4, 0, 54.1], { mode: 'crouch' }); b.failed = null; yield* b.use([56.7, 0.35, 54.9], () => !!this.g.over, 2.4);
   }
-  *careful(): G { yield* this.into(); yield* this.radar(); yield* this.backDown(); yield* this.house(); yield* this.orlov(); yield* this.radio(); yield* this.toTrench(); yield* this.power(); yield* this.home('hall'); }
+  *careful(): G { /* on Expert a runner looks at the stations after every report: whoever begins with the radar is some fifteen seconds late at the Major's, every time */ if (this.g.skill.expert) return yield* this.major(); yield* this.into(); yield* this.radar(); yield* this.backDown(); yield* this.house(); yield* this.orlov(); yield* this.radio(); yield* this.toTrench(); yield* this.power(); yield* this.home('hall'); }
   *loud(): G { yield* this.into(); yield* this.line([[3.3, 0, 28]]); yield* this.power(); yield* this.b.go([20.4, 0, 36.6], { mode: 'crouch' }); yield* this.b.to([19, 0, 36.6], { mode: 'crouch' }); yield* this.line([[19, 0, 34], [19, 0, 28]]); yield* this.house(); yield* this.orlov(); yield* this.radio(); yield* this.toTrench(); yield* this.line([[10.2, 0, 28]]); yield* this.radar(); yield* this.backDown(); yield* this.home('house'); }
   /** The Major first: no reports, so nobody is ever sent to look. The Expert way. */
   *major(): G { yield* this.into(); yield* this.line([[3.3, 0, 28]]); yield* this.house(); yield* this.orlov(); yield* this.radio(); yield* this.toTrench(); yield* this.line([[10.2, 0, 28]]); yield* this.radar(); yield* this.backDown(); yield* this.power(); yield* this.home('hall'); }

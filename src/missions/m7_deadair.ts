@@ -1,4 +1,5 @@
 // DEAD AIR. The paper plan (floors, cameras, rounds, times) is the comment at the top of ./m7/plan.ts
+import { hunt } from '../actors/hunt';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
 import { build as tower } from './m7/build';
@@ -23,11 +24,11 @@ export const info: MissionInfo = {
     'You are at the foot of the shaft: a stair and a ladder lead up under the floor of the apparatus room, where the engineer works. If the alarm goes, they will not wait for six o\'clock, and you have a minute or two to stop them.',
     'Afterwards: the window cleaners have left a rope on the aerial platform.',
   ],
-  notes: ['Cameras: T floor north, east, south. S floor lobby, south, west.', 'Rehearsal tape: archive, in the cage.', 'Two transmitters: the main one is cooled by water, the reserve runs on a crystal.'],
+  notes: ['Cameras. Floor of the transmitters: corridors north, east, south. Studio floor, one up: lobby, corridors south and west.', 'Rehearsal tape: archive, in the cage.', 'Two transmitters: the main one is cooled by water, the reserve runs on a crystal.'],
   fog: { color: '#1b2230', near: 30, far: 215, max: 0.9 }, sky: { top: '#060912', horizon: '#2a3040', stars: 0.6, clouds: 0.3 }, pistol: { mags: [8, 8], chambered: true, suppressor: 'good', jams: 0.5 }, start: 'start', par: 780, tip: 'Watch the engineer from under the floor, and when he goes out to smoke, do what he did: tape the empty south corridor and show the guards the tape. Then fetch the rehearsal from the cage in the archive, put it on recorder 3, connect that to the transmitter and set the switch clock.', expertNote: 'Every recorder records once.',
 };
 export function build(b: LevelBuilder) { tower(b); lamps(b); dress(b); cables(b); exterior(b); decor(b); marks(b); }
 export function start(g: Game) {
   const rules = new Rules(g); people(g, rules.tv); new Screens(g, rules); new Sky(g, () => !!rules.show); guide(g, rules);
-  Object.assign(window, { m7: rules });
+  hunt(g); Object.assign(window, { m7: rules });
 }

@@ -1,4 +1,5 @@
 // HIGH WATER. The paper plan (levels, wheels, what every height changes) is the comment at the top of ./m8/plan.ts
+import { hunt } from '../actors/hunt';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
 import type { Bot } from '../bot';
@@ -36,7 +37,7 @@ export function start(g: Game) {
   const v = g.vars;
   g.objective('cells', 'Open the three cells and get all five prisoners out through the drain gallery.'); g.objective('kill', 'Kill Colonel Obando.'); g.objective('gates', 'Open the gates and leave by the launch.');
   const w = water(g), pp = people(g, w); rules(g, w, pp); pour(g, w); drowned(g, w, pp.obando); sky(g, w); puddles(g); guide(g, w, pp);
-  g.on('kill', (x) => { if (x !== pp.obando) { if (pp.cap.includes(x as never) && !g.over) g.fail(`I killed ${(x as typeof pp.obando).d.name}, one of the prisoners.`); return; } g.complete('kill'); g.note(v.churchKill ? 'The lake has him, in his own church.' : 'Obando is dead. Now the gates.'); });
+  hunt(g); g.on('kill', (x) => { if (x !== pp.obando) { if (pp.cap.includes(x as never) && !g.over) g.fail(`I killed ${(x as typeof pp.obando).d.name}, one of the prisoners.`); return; } g.complete('kill'); g.note(v.churchKill ? 'The lake has him, in his own church.' : 'Obando is dead. Now the gates.'); });
   g.every(0.5, () => { if (pp.obando.dead && !g.isDone('kill')) g.complete('kill'); });
   // ladder from the basin to the footbridge
   const p = g.player; g.interact({ id: 'ladder_up', word: 'climb', pos: [22.3, 0.5, 18.6], r: 0.8, once: false, los: false, when: () => !p.mantle && p.pos.y < 1, use: () => { p.mantle = { from: p.pos.clone(), to: g.where([22.3, 4.02, 17.7]), t: 0, dur: 2.6 }; } });

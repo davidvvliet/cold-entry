@@ -69,7 +69,7 @@ Mended since, all of it by `tools/hd-people/hairline.py` (a step between make.py
 |---|---|
 | the hairline was a cut edge, like a wig's; on the women 11 mm too high | the cap thins out over its last centimetre, the same strands go on sparser on the skin, down to single short hairs before the ears and at the nape. Where hair lies on skin is the fourth channel of the sheets `folk` and `mien` (1 = none), its colour is that of the head it belongs to |
 | nobody had stubble | every third man has not shaved for some days, by his name, the others have the shadow of a shaved beard. Conductor, stewards, the general and the bodyguards are always shaved (`NEAT` in src/actors/hdPeople.ts). Where it grows is worked out from the shape of the head, `bearded()` |
-| brows were a smooth band with a second dark arch above the lid | single hairs in the same place, lashes where the lid ends |
+| brows were a smooth band with a second dark arch above the lid | single hairs in the same place, thinning out towards the nose, lashes where the lid ends |
 | a pale line in the corners of the mouth | the lining of the mouth is black, the lower lip dark where the upper one lies on it: no shadow map is that fine |
 | faces close to white under a bright lamp | neither lamp nor exposure: the photographs of the skin are lit already. Foreheads threw back 46 to 63 % of the light, a fair one a good third (the light skin of a colour chart 36 %). The shader takes that out, dark skin stays as it is |
 

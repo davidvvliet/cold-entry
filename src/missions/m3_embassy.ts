@@ -37,6 +37,7 @@
  *        `candles` and the study fire, always on; `red`: battery lamps 25 s after the blackout; `white`: the front door at the end.
  *        Helicopter: flash layer through the street windows and skylight, and 12 s of cover for noise.
  */
+import { hunt } from '../actors/hunt';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
 import { house, F, B, ROOF } from './m3/house';
@@ -45,7 +46,7 @@ import { lamps } from './m3/lamps';
 import { outsides } from './m3/outside';
 import { people } from './m3/people';
 import { play } from './m3/bot';
-import type { Siege } from './m3/siege';
+import { ROAMERS, type Siege } from './m3/siege';
 
 export const info: MissionInfo = {
   id: 'm3_embassy', order: 3, title: 'TWO SECONDS', place: 'Moravan Embassy, London', date: 'May 1982, day six, 03:00', line: 'Nine gunmen, eleven hostages. They watch each other.', brief: [
@@ -99,6 +100,7 @@ function marks(b: LevelBuilder) {
 export function start(g: Game) {
   g.objective('telex', 'Free the telex room. Three hostages, two men.'); g.objective('ball', 'Free the ballroom. Six hostages, two men.'); g.objective('study', 'Free the study. Two hostages. Mercer is there.'); g.objective('timer', 'Clip the clockwork timer to the mains board in the basement.', { optional: true });
   siege = people(g);
+  /* the pairs stay with their hostages; the second shot is the order they have been given */ hunt(g, { goes: (n) => ROAMERS.includes(n.id), alarm: (why) => siege.order(why), heard: () => siege.threaten(), warning: 'They heard that. The men in the halls are searching, the others stay with the hostages. If they hear another one, they will start shooting them.' });
 }
 let siege: Siege;
 export function* bot(g: Game, b: import('../bot').Bot): Generator<unknown, void, unknown> { yield* play(g, b, siege, new URLSearchParams(location.search).get('plan') ?? 'careful'); }

@@ -23,6 +23,7 @@
  * Out of the garage: past the booth, exhaust duct to the ramp, or behind Lenz while he checks the late car.
  * Light: every lamp has a reason, pools with dark between; breakers in the plant room bring one man with a torch.
  */
+import { hunt } from '../actors/hunt';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
 import { shell } from './m1/shell';
@@ -54,4 +55,4 @@ export const info: MissionInfo = {
   expertNote: 'The round comes every 60 seconds. The order and the tunes change every time.',
 };
 export function build(b: LevelBuilder) { shell(b); city(b); dress(b); light(b); marks(b); outsides(b); }
-export function start(g: Game) { rules(g); }
+export function start(g: Game) { rules(g); hunt(g); }

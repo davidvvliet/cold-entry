@@ -229,12 +229,23 @@ export function start(g: Game): void {
     if (v.dosed) return 'The steward fetches the bottle himself. Keep out of sight, or be on your way out, until the king has drunk.';
     if (v.lamp) return g.player.pos.distanceTo(ph3([7.4, Y1, -25.4])) < 0.9 ? 'Stay in here. After the single stroke of the bell the king prays, and then he kneels on the other side of this grille. Then hold {use} on the grille.' : 'The lamp is lit. Now sit in the priest\'s part of the confessional, behind the curtain, and wait for the king.';
     if (out) return 'Over the ice to the rocks at the left end of the castle. Mist comes out of the wall there: that is the drain. Open its grate and crawl in.';
+    if (p.x < 0 && p.z > -7 && p.z < -4 && p.y > Y1 + 3) return 'This grille opens into the king\'s bedchamber. The robing room is one floor down.';
     if (p.x < 0 && p.z > -7 && p.z < -4) return p.y < Y1 - 0.4 ? 'Inside the old chimney. Climb the irons in its wall: forward goes up, back goes down. The next grille opens into the robing room, one floor up.' : 'Through the grille into the robing room, when nobody is in there.';
-    if (p.y < Y1 - 1 && p.x > 11.8 && p.x < 28 && p.z > -10 && !v.damper) return 'The kitchen. The low iron door in the corner is the foot of a chimney, and the hearth smokes into it. The chain beside it shuts the smoke out, until the cook comes back to her fire.';
-    if (p.y < Y1 - 1) return 'The wine cellar. A low grille in the west wall opens into a dead chimney. It leads up to the king\'s robing room.';
+    if (inK(p)) return 'Inside the kitchen chimney. Climb the irons in its wall: forward goes up, back goes down.';
+    if (p.y < Y1 - 1 && p.x > 11.8 && p.x < 28 && p.z > -10 && v.damper) return 'The smoke is out of the chimney. In by the low iron door in the corner of the kitchen, and up the irons, before the cook comes back to her fire.';
+    if (p.y < Y1 - 1 && p.x > 11.8 && p.x < 28 && p.z > -10) return 'The kitchen. The low iron door in the corner is the foot of a chimney, and the hearth smokes into it. The chain beside it shuts the smoke out, until the cook comes back to her fire.';
+    if (p.y < Y1 - 1 && (p.x > 11.8 || p.z < -9.2)) return 'Below stairs. The wine cellar is at the west end, through the kitchen. An old chimney leads up from it.';
+    if (p.y < Y1 - 1) return 'The wine cellar. A low grille in the west wall opens into a dead chimney, one without a fire. It leads up to the robing room, where the king dresses.';
+    if (p.y < Y1 + 3 && p.z < -16.4 && p.x > 8.6) return 'The courtyard. The door in its south side leads into the long gallery. At the west end of that is the stair lobby, and from there the chapel.';
     if (p.y < Y1 + 3 && p.z < -16.4) return 'The chapel. The confessional stands by the right-hand wall, near the altar. Light the small lamp inside it: the king comes when he sees that the priest is in.';
+    if (p.y < Y1 + 3 && p.x > 8.6) return p.z > -10.2 && p.x < 28.4 ? 'The great hall. The long gallery runs behind its north wall. At the west end of that is the stair lobby, and from there the chapel.' : 'To the chapel: west to the end of the long gallery, into the stair lobby, and there the door on the right.';
+    if (p.y < Y1 + 3 && p.z < -9.2) return 'The stair lobby. The chapel is through the north door.';
     if (p.y < Y1 + 3) return 'To the chapel: through the north door of the robing room, across the stair lobby, and through the next door.';
-    return null;
+    if (p.y > Y3 - 0.6) return 'The top of the keep. The cable car leaves from the terrace: a way home, when the king is dead.';
+    if (v.read) return 'Now I know what gives him away. The chapel is one floor down, in the west: the stair at that end leads to its lobby.';
+    if (p.x > 30.6 && p.z > -9.2) return 'Tobias\'s room. His diary lies on the desk, and it says what gives the real king away.';
+    if (p.x > 10.8 && p.x < 26 && p.z > -11.2 && p.z < -10.1) return 'Behind the bookshelves. Through the slits one looks down into the great hall.';
+    return 'The second floor. Tobias, the valet, has his room at the east end. His diary tells the king from his double.';
   });
 
   // ---- hands on things

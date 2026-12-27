@@ -165,10 +165,11 @@ export function rules(g: Game) {
     if (v.dials === 3) return 'The safe is open. Take the ledger out.';
     if (v.combo) return `The safe stands low in the corner of the same room. Hold {use} on it, once for each number: ${v.dials + 1} of 3.`;
     if (suite) return 'This is the director\'s suite. The numbers of the safe are written behind the framed photograph on the desk.';
-    if (p.y > 3.8) return 'Find the air plant on the roof. A grille on it opens into the duct.';
+    if (p.y > 3.8) return 'Find the air plant, the big ventilation unit in the north-east corner of the roof. A grille on it opens into the duct.';
     if (p.x < 10 && p.z > 9.8 && p.z < 11.2 && p.y < 2.5) return 'This low duct comes out in the director\'s suite.';
     if (p.x < 10 && p.z >= 11.2 && p.z < 18 && p.y < 2.5) return 'The archive. A low grille in the north wall leads into the director\'s suite, next door.';
-    return v.sheet ? 'To the director\'s suite in the north-west corner. The duct runs west to the archive, right beside it.' : 'Follow the duct. The duty sheet in the staff room tells you which tune is whose. The director\'s suite is in the north-west corner, and the duct runs to the archive right beside it.';
+    if (p.z < 0 && p.y > -1) return 'The ledge runs west along the wall to the director\'s suite. One window there stands open.';
+    return v.sheet ? 'To the director\'s suite in the north-west corner. The duct runs west to the archive, right beside it.' : (pl.inVent ? 'Follow the duct. ' : '') + 'The duty sheet in the staff room tells you which tune is whose. The director\'s suite is in the north-west corner, and the duct runs to the archive right beside it.';
   });
 
   // ---- keys, switches, breakers -----------------------------------------------------------------

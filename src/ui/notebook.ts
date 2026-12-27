@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../game';
 import { keyText } from '../core/keys';
 
+/** Where the compass sits on the page, and half the side of its corner. */ const CX = 342, CY = 42, CR = 41;
 /** The only "interface" in the game: a pocket notebook held in the left hand. */
 export class Notebook {
   canvas = document.createElement('canvas'); texture: THREE.CanvasTexture; notes: string[] = []; dirty = true;
@@ -9,6 +10,15 @@ export class Notebook {
     // the tick is in none of the handwriting fonts: finding one that has it takes 20 ms, which must not fall into the moment of the first kill
     const c = this.canvas.getContext('2d')!; for (const px of [22, 19]) { c.font = `${px}px "Bradley Hand","Segoe Print","Comic Neue",cursive`; c.fillText('✓–', 14, 98); } }
   dispose() { this.texture.dispose(); }
+  /** The paper under the compass, so that only this corner is drawn again when he turns. */ private bare = document.createElement('canvas'); private shown = 9;
+  /** A small compass in the corner of the page, in his own hand: up is where he looks, N is north (-z in every mission). The texts say north and west, and nothing else shows it. */
+  compass(yaw: number) {
+    if (Math.abs(Math.atan2(Math.sin(yaw - this.shown), Math.cos(yaw - this.shown))) < 0.035) return; this.shown = yaw; const c = this.canvas.getContext('2d')!, x = CX, y = CY, r = 19, p = (a: number, k: number): [number, number] => [x + Math.sin(yaw + a) * k, y - Math.cos(yaw + a) * k];
+    c.drawImage(this.bare, x - CR, y - CR); c.strokeStyle = '#1d2130'; c.fillStyle = '#1d2130'; c.lineCap = 'round'; c.lineWidth = 1.6;
+    /* the ring as one draws it without a tool, not quite round and a little past its start; it lies still, the needle turns */ c.beginPath(); for (let i = 0; i <= 26; i++) { const a = i / 24 * Math.PI * 2, k = r + Math.sin(a * 2 + 0.7) * 0.9 + i * 0.04; if (i) c.lineTo(x + Math.sin(a) * k, y - Math.cos(a) * k); else c.moveTo(x + Math.sin(a) * k, y - Math.cos(a) * k); } c.stroke();
+    c.beginPath(); c.moveTo(...p(0, 13)); c.lineTo(...p(Math.PI / 2, 4)); c.lineTo(...p(-Math.PI / 2, 4)); c.closePath(); c.fill(); c.beginPath(); c.moveTo(...p(Math.PI / 2, 4)); c.lineTo(...p(Math.PI, 13)); c.lineTo(...p(-Math.PI / 2, 4)); c.stroke();
+    c.font = 'bold 17px "Bradley Hand","Segoe Print","Comic Neue",cursive'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('N', ...p(0, r + 11)); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineCap = 'butt'; this.texture.needsUpdate = true;
+  }
   addNote(t: string) { if (!this.notes.includes(t)) this.notes.push(t); this.dirty = true; }
   draw() {
     this.dirty = false; const c = this.canvas.getContext('2d')!, W = 384, H = 512, g = this.g; c.fillStyle = '#c9c0a2'; c.fillRect(0, 0, W, H);
@@ -21,6 +31,6 @@ export class Notebook {
     const page = (ink: boolean) => { y = 98; f(22 * k); for (const o of g.objectives) { if (o.hidden) continue; const y0 = y, lh = 27 * k; if (ink) { c.fillStyle = o.done ? 'rgba(40,44,60,.5)' : '#1d2130'; c.fillText(o.done ? '✓' : '–', 14, y); } const n = wrap(o.text, 42, W - 60, lh, ink); if (o.done && ink) { c.strokeStyle = 'rgba(40,44,60,.6)'; c.lineWidth = 2; for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(42, y0 - 7 * k + i * lh); c.lineTo(W - 40, y0 - 9 * k + i * lh); c.stroke(); } } y += 5 * k; }
       y += 12 * k; f(19 * k); if (g.next) { c.fillStyle = '#1f3f78'; wrap('Next: ' + g.next, 42, W - 56, 23 * k, ink); y += 7 * k; }
       c.fillStyle = '#7a2c22'; /* what was found comes first, newest on top */ for (const n of notes) { if (ink && y + (rows(n, W - 56).length - 1) * 23 * k > H - 10) continue; wrap(n, 42, W - 56, 23 * k, ink); y += 5 * k; } return y; };
-    while (k > 0.76 && page(false) - 24 * k > H - 10) k -= 0.04; page(true); this.texture.needsUpdate = true;
+    while (k > 0.76 && page(false) - 24 * k > H - 10) k -= 0.04; page(true); this.bare.width = this.bare.height = CR * 2; this.bare.getContext('2d')!.drawImage(this.canvas, CX - CR, CY - CR, CR * 2, CR * 2, 0, 0, CR * 2, CR * 2); this.shown = 9; this.compass(g.player.yaw); this.texture.needsUpdate = true;
   }
 }
