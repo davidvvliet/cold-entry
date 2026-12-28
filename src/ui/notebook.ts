@@ -21,11 +21,12 @@ export class Notebook {
     c.font = 'bold 17px "Bradley Hand","Segoe Print","Comic Neue",cursive'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('N', ...p(0, r + 11)); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineCap = 'butt'; this.texture.needsUpdate = true;
   }
   /** The last passing remark (`Game.tell`). */ now: { text: string; at: number } | null = null;
+  /** Another paper in his hand instead of the page (`Game.read`). */ paper: ((c: CanvasRenderingContext2D, w: number, h: number) => void) | null = null;
   addNote(t: string) { if (!this.notes.includes(t)) this.notes.push(t); this.dirty = true; }
   /** A mission with a clock of its own: the present time, at the top of the page. */ watch: (() => string) | null = null;
   /** The notes that were there from the start, in the order that matters now; the first of them always has its place. */ kept: ((all: string[]) => string[]) | null = null;
   draw() {
-    this.dirty = false; const c = this.canvas.getContext('2d')!, W = 384, H = 512, g = this.g; c.fillStyle = '#c9c0a2'; c.fillRect(0, 0, W, H);
+    this.dirty = false; const c = this.canvas.getContext('2d')!, W = 384, H = 512, g = this.g; if (this.paper) { c.save(); this.paper(c, W, H); c.restore(); this.texture.needsUpdate = true; return; } c.fillStyle = '#c9c0a2'; c.fillRect(0, 0, W, H);
     for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${70 + Math.random() * 60 | 0},${60 + Math.random() * 50 | 0},40,${Math.random() * 0.07})`; c.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 5, 1 + Math.random() * 2); }
     c.strokeStyle = 'rgba(70,90,130,.28)'; c.lineWidth = 1; for (let y = 74; y < H; y += 27) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.strokeStyle = 'rgba(160,60,50,.35)'; c.beginPath(); c.moveTo(34, 0); c.lineTo(34, H); c.stroke();
     const f = (px: number, b = false) => { c.font = `${b ? 'bold ' : ''}${px}px "Bradley Hand","Segoe Print","Comic Neue",cursive`; }; c.fillStyle = '#1d2130'; f(27, true); c.fillText(g.mission.info.title, 44, 46); if (this.watch) { c.font = 'bold 17px "Courier New",Courier,monospace'; c.textAlign = 'right'; c.fillText(this.watch(), CX - CR + 2, 45); c.textAlign = 'left'; }

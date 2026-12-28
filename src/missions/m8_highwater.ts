@@ -16,7 +16,7 @@ import { play } from './m8/bot';
 import { RATE, inBasin, inWorks } from './m8/plan';
 
 export const info: MissionInfo = {
-  id: 'm8_highwater', order: 8, title: 'HIGH WATER', place: 'Agua Honda dam, Valcora', date: '19 August 1983, 22:40', line: 'He keeps his prisoners below the waterline. The wheels that fill the cells are the wheels that lift you.',
+  id: 'm8_highwater', order: 8, marked: ['obando'], title: 'HIGH WATER', place: 'Agua Honda dam, Valcora', date: '19 August 1983, 22:40', line: 'He keeps his prisoners below the waterline. The wheels that fill the cells are the wheels that lift you.',
   brief: [
     'Colonel Obando holds the dam at Agua Honda with a private army. Five people sit in the cells under the turbine hall. When he wants to be rid of somebody, he turns a wheel.',
     'Everything inside the dam is one vessel: drain gallery, shaft, cells, hall. The gauges on the walls all read the same number, in metres. Every hand wheel moves the water between two marks. At 0 the gallery is dry and the cells can be opened. At 3 the shaft lifts you to the crawlway. At 7 the generator drowns. At 11 you come up through the floor of the gatehouse.',

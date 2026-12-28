@@ -14,7 +14,7 @@ The pistol is a machine: it jams, it runs dry without telling you, it gets hot, 
 | Shift | slow, silent walk |
 | C / Ctrl | crouch (C stays down; in a window use C, since Ctrl+W closes the tab on Windows) |
 | Space | jump, climb |
-| Mouse 5 / Mouse 4 | lean left, right |
+| Z + A / D | lean left, right (also Mouse 5 / Mouse 4) |
 | Mouse | look, fire, sights |
 | 1 | the long gun you carry |
 | 2 / 3 / Q | pistol, knife, the other one. Knife: left mouse cuts, right mouse stabs, silent from behind |

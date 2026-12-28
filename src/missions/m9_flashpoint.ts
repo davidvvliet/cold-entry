@@ -23,7 +23,7 @@ import { Signs, signs } from './m9/signs';
 export { bot } from './m9/bot';
 
 export const info: MissionInfo = {
-  id: 'm9_flashpoint', order: 9, title: 'FLASHPOINT', place: 'Drilling rig Harrow Deep, North Sea', date: '19 November 1982, 02:40', line: 'Eight men have wired a drilling rig. Gas is coming up with the mud, and one shot in the wrong room does their work for them.',
+  id: 'm9_flashpoint', order: 9, marked: 'all', title: 'FLASHPOINT', place: 'Drilling rig Harrow Deep, North Sea', date: '19 November 1982, 02:40', line: 'Eight men have wired a drilling rig. Gas is coming up with the mud, and one shot in the wrong room does their work for them.',
   brief: [
     'Harrow Deep, a hundred and forty miles out, a full gale. Eight men came aboard with the relief crew. They have wired the rig and want it seen from three countries.',
     'Four charges: on the blowout preventer, the red and yellow iron tower over the well, on a mud pump, on the fuel tank, and one in the derrick, nineteen metres over the drill floor. Maddern sits at the detonator in the control room. The crew is locked in the cinema.',

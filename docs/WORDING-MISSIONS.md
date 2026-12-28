@@ -153,6 +153,10 @@ From a third newcomer, on Normal (won in 8:28, seen by nobody):
 | Hints in the duct | "turn left just before the last grille" | 1 | south just before the grille of the staff room, then west |
 | Hint: safe | "in the corner of the same room", also when he has left the room | 3 | south-west corner of the director's suite |
 | Dorn, Ruhl, Adler, "the booth" | names alone | 5 | the guard ..., the guard's booth |
+| Tip | "Leave the control room alone", and the lift key hangs there | against the briefing | leave the two men alone, the key hangs behind them, come when one goes for coffee |
+| Briefing | "Seven guards" | an eighth stands in the garage | seven on the floor, two more in the garage |
+| Guide in the staff room | the duct leads to the archive | how he gets back up was not said | from the kitchen counter |
+| Radio on a body | "take his radio" | whose, with several dead | "take Dorn's radio" |
 
 ## Looked at and left
 

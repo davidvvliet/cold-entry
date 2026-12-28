@@ -10,6 +10,9 @@ export function matInfo(name: string): MatInfo {
   return table[name.split('#')[0]] ?? { size: 1, surface: 'concrete' };
 }
 
+/** Has the classic picture a file of this name? */
+export const inClassic = (name: string) => name in table;
+
 /**
  * A material key is a texture name plus optional flags after '#':
  *   'desk_wood'            lit

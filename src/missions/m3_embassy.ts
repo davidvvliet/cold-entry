@@ -50,7 +50,7 @@ import { play } from './m3/bot';
 import { ROAMERS, type Siege } from './m3/siege';
 
 export const info: MissionInfo = {
-  id: 'm3_embassy', order: 3, title: 'TWO SECONDS', place: 'Moravan Embassy, London', date: 'May 1982, day six, 03:00', line: 'Nine gunmen, eleven hostages. They watch each other.', brief: [
+  id: 'm3_embassy', order: 3, marked: 'all', title: 'TWO SECONDS', place: 'Moravan Embassy, London', date: 'May 1982, day six, 03:00', line: 'Nine gunmen, eleven hostages. They watch each other.', brief: [
     'Six days ago nine men took the Moravan embassy. They are hired men. Their employer is a mining financier called Ormond, who wants a signature on a concession and has stopped answering his telephone. At 02:40 their leader, Mercer, said he would shoot the first hostage at dawn.',
     'Eleven hostages in three rooms: the telex room on the ground floor, east; the ballroom on the ground floor, west; the study on the first floor, east. Two gunmen in each. Three more walk the house. Nobody knows you are here: there is time to look round the service rooms first.',
     'The two in a room watch each other. If one goes down, the other shouts, raises his weapon and fires on the hostages. From the drop to the first shot is {three seconds|two seconds|a second and a half}. Take both men inside that time, or make sure the second does not see and does not hear.',

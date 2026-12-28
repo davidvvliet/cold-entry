@@ -15,7 +15,7 @@ import { busy, chance } from './m6/chance';
 import { sway } from './m6/sway';
 
 export const info: MissionInfo = {
-  id: 'm6_express', order: 6, title: 'NIGHT EXPRESS', place: 'Sleeping car train 311, over the Alps', date: '12 February 1985, 01:40', line: 'Early version. Forty names in a locked case, eight coaches ahead of you, and a mountain full of tunnels.',
+  id: 'm6_express', order: 6, cleaner: 'The order was for the list. Rehm can be asleep when it goes.', title: 'NIGHT EXPRESS', place: 'Sleeping car train 311, over the Alps', date: '12 February 1985, 01:40', line: 'Early version. Forty names in a locked case, eight coaches ahead of you, and a mountain full of tunnels.',
   brief: [
     'A courier called Rehm is carrying a list over the border tonight: the names of forty of our people. The case is never far from him, or from Kolb, his bodyguard. The train does not stop before the border, at 02:30.',
     'On the roof or on the footboard a tunnel kills you: there are thirty centimetres between the train and the rock. Between two coaches it passes over you, if you lie low on the bellows or stand in the pocket, the narrow gap beside them, where the ladder is. The times are in your notebook. In a tunnel nobody hears a door, a scuffle or a shot.',

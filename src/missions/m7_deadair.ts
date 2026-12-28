@@ -17,7 +17,7 @@ import { Screens } from './m7/screens';
 export { bot } from './m7/bot';
 
 export const info: MissionInfo = {
-  id: 'm7_deadair', order: 7, title: 'DEAD AIR', place: 'Television tower, Moravan capital', date: '9 March 1989, 05:10', line: 'The guards watch monitors. A monitor shows what is plugged into it.',
+  id: 'm7_deadair', order: 7, marked: ['straka'], cleaner: 'Another tape at six stops the general, and nobody has to die for it.', title: 'DEAD AIR', place: 'Television tower, Moravan capital', date: '9 March 1989, 05:10', line: 'The guards watch monitors. A monitor shows what is plugged into it.',
   brief: [
     'At six o\'clock General Straka goes on television and takes over the country. Studio 2, two hundred metres up, over the fog. His own men hold the tower since midnight.',
     'You have come up the cable shaft. Any of these will do: the general together with the proclamation on his desk, both transmitters, or a different tape at six. An engineer we know says there is a rehearsal from 04:20 in the archive, and that it is a disaster.',

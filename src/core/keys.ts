@@ -1,19 +1,24 @@
 /** Which key does what. The defaults are here, changes are kept with the settings, and every text that names a key asks `keyText`. */
-export type Action = 'forward' | 'back' | 'left' | 'right' | 'walk' | 'crouch' | 'duck' | 'jump' | 'leanL' | 'leanR' | 'fire' | 'ads' | 'reload' | 'rack' | 'lock' | 'check' | 'inspect' | 'long' | 'pistol' | 'knife' | 'shotgun' | 'swap' | 'next' | 'prev' | 'use' | 'takedown' | 'throw' | 'notebook' | 'picture' | 'pause';
+export type Action = 'forward' | 'back' | 'left' | 'right' | 'walk' | 'crouch' | 'duck' | 'jump' | 'lean' | 'leanL' | 'leanR' | 'fire' | 'ads' | 'reload' | 'rack' | 'lock' | 'check' | 'inspect' | 'long' | 'pistol' | 'knife' | 'shotgun' | 'swap' | 'next' | 'prev' | 'use' | 'takedown' | 'throw' | 'notebook' | 'picture' | 'pause';
 /** Keys by their place on the board (KeyboardEvent.code), mouse buttons as Mouse0 to Mouse4: Mouse3 and Mouse4 are the two at the side, printed 4 and 5. */
 export const DEFAULTS: Record<Action, string[]> = {
-  forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], walk: ['ShiftLeft', 'ShiftRight'], crouch: ['KeyC'], duck: ['ControlLeft'], jump: ['Space'], leanL: ['Mouse4'], leanR: ['Mouse3'],
+  forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], walk: ['ShiftLeft', 'ShiftRight'], crouch: ['KeyC'], duck: ['ControlLeft'], jump: ['Space'], /** held, the keys for left and right lean him instead of walking him */ lean: ['KeyZ'], leanL: ['Mouse4'], leanR: ['Mouse3'],
   fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], rack: ['KeyX'], lock: ['KeyB'], check: ['KeyT'], inspect: ['KeyF'], long: ['Digit1'], pistol: ['Digit2'], knife: ['Digit3'], shotgun: ['Digit4'], swap: ['KeyQ'], next: ['WheelDown'], prev: ['WheelUp'],
   use: ['KeyE'], takedown: ['KeyV'], throw: ['KeyG'], notebook: ['Tab'], picture: ['KeyH'], pause: ['KeyP'],
 };
-/** As listed on the controls page, in two columns. */
+/** The controls page: first what nobody can do without, then the rest, each in two columns. */
+export const FIRST: [Action, string][] = [
+  ['walk', 'slow, hardly a sound (hold)'], ['crouch', 'crouch, stand up'], ['jump', 'climb, jump'], ['use', 'use, open, take, drag'], ['notebook', 'notebook (hold)'],
+  ['fire', 'fire, cut'], ['ads', 'aim, stab'], ['reload', 'reload'], ['takedown', 'takedown from behind'], ['lean', 'lean left, right (hold)'], ['throw', 'throw a coin'],
+];
 export const LIST: [Action, string][] = [
-  ['forward', 'forward'], ['back', 'back'], ['left', 'left'], ['right', 'right'], ['walk', 'slow, silent walk (hold)'], ['crouch', 'crouch, stand up'], ['duck', 'crouch (hold)'], ['jump', 'jump, climb'], ['leanL', 'lean left'], ['leanR', 'lean right'], ['use', 'use, open, take a gun, drag'], ['takedown', 'takedown from behind'], ['throw', 'throw a coin'],
-  ['fire', 'fire, cut'], ['ads', 'sights, stab'], ['long', 'captured gun'], ['pistol', 'pistol'], ['knife', 'knife'], ['shotgun', 'shotgun (hold: lay it down)'], ['swap', 'the last weapon'], ['next', 'next weapon'], ['prev', 'weapon before'], ['inspect', 'look at the weapon'], ['reload', 'reload (hold: check magazine)'], ['rack', 'rack the slide, clears a jam'], ['lock', 'lock the slide, or single shots'], ['check', 'press check: one chambered?'], ['notebook', 'notebook (hold)'], ['picture', 'realistic or classic'], ['pause', 'pause (and ESC)'],
+  ['forward', 'forward'], ['back', 'back'], ['left', 'left'], ['right', 'right'], ['duck', 'crouch (hold)'], ['leanL', 'lean left'], ['leanR', 'lean right'], ['rack', 'rack: clears a jam'], ['check', 'one in the chamber?'], ['lock', 'lock slide, single shots'],
+  ['pistol', 'pistol'], ['knife', 'knife'], ['shotgun', 'shotgun (hold: lay it down)'], ['long', 'captured gun'], ['swap', 'the last weapon'], ['next', 'next weapon'], ['prev', 'weapon before'], ['inspect', 'look at the weapon'], ['picture', 'realistic mode on, off'], ['pause', 'pause (and ESC)'],
 ];
 let own: Partial<Record<Action, string[]>> = {}; let byCode = new Map<string, Action>();
 const build = () => { byCode = new Map(); for (const a of Object.keys(DEFAULTS) as Action[]) for (const c of keysOf(a)) byCode.set(c, a); };
-export const keysOf = (a: Action): string[] => own[a] ?? DEFAULTS[a];
+/** A key he has given to something himself is his: a default that came later does not take it back. */
+export const keysOf = (a: Action): string[] => own[a] ?? DEFAULTS[a].filter((c) => !Object.values(own).some((l) => l.includes(c)));
 export const actionOf = (code: string): Action | undefined => byCode.get(code);
 /** What was changed, for the settings; unknown or broken entries from a file are dropped. */
 export const ownKeys = () => own;
@@ -28,7 +33,7 @@ void (navigator as Navigator & { keyboard?: { getLayoutMap?(): Promise<{ get(c: 
 export const codeName = (c: string): string => NAMES[c] ?? (/^(Key|Digit)/.test(c) ? (layout?.get(c) ?? c.replace(/^(Key|Digit)/, '')).toUpperCase() : c.replace('Numpad', 'NUM ').toUpperCase());
 export const keyName = (a: Action): string => { const l = keysOf(a); return l.length ? codeName(l[0]) : 'NO KEY'; };
 /** For the controls page: both keys where they fit. */
-export const keyLabel = (a: Action): string => { const t = keysOf(a).slice(0, 2).map(codeName).join(' / '); return t.length > 13 ? keyName(a) : t; };
+export const keyLabel = (a: Action): string => { const t = keysOf(a).slice(0, 2).map(codeName).join(' / '); return a === 'lean' && t.length ? `${keyName(a)} + ${keyName('left')} / ${keyName('right')}` : t.length > 13 ? keyName(a) : t; };
 let rank = 1;
 /** On which level the texts are read: the numbers in them differ. */
 export const reads = (level: 'normal' | 'hard' | 'expert') => { rank = level === 'normal' ? 0 : level === 'hard' ? 1 : 2; };

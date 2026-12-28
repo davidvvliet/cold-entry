@@ -22,7 +22,7 @@ export { bot } from './m10/bot';
 export const ROUTES = ['pistol', 'bow', 'sun', 'shot', 'drink', 'list', 'hands'];
 
 export const info: MissionInfo = {
-  id: 'm10_thirdact', order: 10, title: 'THE THIRD ACT', place: 'Teatro San Zenobio, Venice', date: 'Carnival, 11 February 1986, 22:59', line: 'Two thousand people will see you. Make sure that none of them looks twice.',
+  id: 'm10_thirdact', order: 10, marked: ['sarkany'], cleaner: 'Only one man was in the order. Nobody else had to go with him.', title: 'THE THIRD ACT', place: 'Teatro San Zenobio, Venice', date: 'Carnival, 11 February 1986, 22:59', line: 'Two thousand people will see you. Make sure that none of them looks twice.',
   brief: [
     'General Sarkany sold the lists of our people in Moravan. Tonight he sits in box 14 of the Teatro San Zenobio, with six guards. At 23:09 his boat takes him to the airport and he is out of reach.',
     'It is carnival night: three guests in four wear a mask. The general does not, and neither do his men, for he wants to see faces. The house is full, and you cannot hide in it. You need not. A man in the right clothes, in the right place, walking at the right speed, is furniture. A man who creeps about in black is not.',

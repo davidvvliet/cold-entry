@@ -14,7 +14,7 @@ import { play } from './m4/bot';
 import { F, L2, BOAT, SAIL, waterAt } from './m4/plan';
 
 export const info: MissionInfo = {
-  id: 'm4_pen', order: 4, title: 'ONE ROUND', place: 'Kovsk-9 submarine pen', date: '19 January 1986, 23:48', line: 'The sea took your magazines. There is one round left in the pistol, and it has a name on it.',
+  id: 'm4_pen', order: 4, marked: ['varga'], cleaner: 'Only Varga was in the order. The others can be passed in the dark.', title: 'ONE ROUND', place: 'Kovsk-9 submarine pen', date: '19 January 1986, 23:48', line: 'The sea took your magazines. There is one round left in the pistol, and it has a name on it.',
   brief: [
     'Commodore Varga sails tonight with the launch codes in his head. He must not board. The boat leaves at midnight, in twelve minutes, with or without a tide: they are flooding the dock to float her.',
     'You came in through the outfall, the big drain at the north end of the dock, and the sea kept your magazines. You have ONE ROUND in the pistol, and it will not jam. The shotgun on your back holds one shell. There is nothing to reload either with. The shotgun is louder: if anybody hears it, the alarm goes. Everybody else you deal with by hand, by dark, or by machine.',

@@ -5,5 +5,5 @@ export const released = (id: string) => import.meta.env.DEV || id in RELEASED ||
 const EARLY = new Set(['m1_checkin', 'm3_embassy', 'm4_pen', 'm5_castle', 'm6_express', 'm7_deadair', 'm8_highwater', 'm9_flashpoint', 'm10_thirdact']);
 const names = Object.values(RELEASED), done = Object.keys(RELEASED).filter((k) => !EARLY.has(k)).map((k) => RELEASED[k]);
 export const earlyNote = (id: string) => (EARLY.has(id) ? `${RELEASED[id]} in the realistic picture is an early version. It is still being worked on.` : '');
-export const EARLY_ALL = `${done.join(' and ')} is the furthest. The other missions are early versions.`;
+export const EARLY_ALL = `Every mission has it. All but ${done.join(' and ')} are still being worked on.`;
 export const NOT_YET = `So far only ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + ' have' : names[0] + ' has'} the realistic picture. This mission stays in classic.`;

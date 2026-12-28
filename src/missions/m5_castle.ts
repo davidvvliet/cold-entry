@@ -47,7 +47,7 @@ import type { LevelBuilder } from '../world/builder';
 export { start } from './m5/script';
 export { bot } from './m5/bots';
 export const info: MissionInfo = {
-  id: 'm5_castle', order: 5, title: 'THE WINTER KING', place: 'Schloss Eisenruh', date: '19 December 1986, 22:40', line: 'Two kings behind one mask. Only one of them is worth a bullet.',
+  id: 'm5_castle', order: 5, marked: ['aurel'], cleaner: 'Only the king was in the order. The way by the drain and the chapel leads past the others.', title: 'THE WINTER KING', place: 'Schloss Eisenruh', date: '19 December 1986, 22:40', line: 'Two kings behind one mask. Only one of them is worth a bullet.',
   brief: [
     'King Aurel has been eleven years in exile. Tonight, in a borrowed castle, he dines with the men who will pay to put him back. If they shake hands on it there will be a war by spring. You are to see that he does not live to sign.',
     'The guests do not want to be recognised, so the banquet is a masked one. Every man and woman at that table wears a mask, and the king wears one too.',

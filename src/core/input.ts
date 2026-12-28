@@ -41,7 +41,11 @@ export class Input {
   take(a: Action) { const h = this.pressed.has(a); this.pressed.delete(a); return h; }
   peek(a: Action) { return this.pressed.has(a); }
   get crouch() { return this.crouchOn || this.held.has('duck'); }
-  axis(): { f: number; s: number } { if (this.script) return this.script; const h = (a: Action) => +this.held.has(a); let f = h('forward') - h('back') - this.pad.y, s = h('right') - h('left') + this.pad.x; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } return { f, s }; }
+  /** Which way he leans, -1 left to 1 right: the buttons at the side, or the one key together with left and right. */
+  get lean(): number { const h = (a: Action) => +this.held.has(a); return Math.sign(h('leanR') - h('leanL') + h('lean') * (h('right') - h('left'))); }
+  private leaned = new Set<Action>();
+  axis(): { f: number; s: number } { if (this.script) return this.script; /* he stands while he leans with the key, and a side key that is still down afterwards does not walk him out of his corner: it has to be pressed again */ for (const a of ['left', 'right'] as Action[]) if (!this.held.has(a)) this.leaned.delete(a); else if (this.held.has('lean')) this.leaned.add(a);
+    if (this.held.has('lean')) return { f: 0, s: 0 }; const h = (a: Action) => +(this.held.has(a) && !this.leaned.has(a)); let f = h('forward') - h('back') - this.pad.y, s = h('right') - h('left') + this.pad.x; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } return { f, s }; }
   private pb: boolean[] = [];
   pollPad(dt: number) {
     const p = navigator.getGamepads?.().find((g) => g && g.mapping === 'standard'); if (!p) { this.pad.x = this.pad.y = 0; return; }

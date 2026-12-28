@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
-import { matInfo, type Surface } from '../mesh';
+import { inClassic, matInfo, type Surface } from '../mesh';
 import { url } from '../assets';
 import { loadImage } from '../net';
 import { drop, Stream, type Unit } from './stream';
@@ -104,7 +104,8 @@ export class TextureLibrary {
     return q;
   }
   private async classic(q: MapSet) {
-    const img = await loadImage(url(`tex/${q.name}.png`)); if (!img) { q.map = FLAT.map; console.warn('texture missing', q.name); return; }
+    // a hundred sets were made for the realistic picture alone: what they are made of, or their plain sister, stands in for those
+    const name = [q.name, (q.entry?.map as string | undefined)?.replace(/^.*\/|\.ktx2$/g, '') ?? '', q.name.replace(/_(en|ru|de|far|low)$/, '')].find(inClassic), img = name ? await loadImage(url(`tex/${name}.png`)) : null; if (!img) { q.map = FLAT.map; console.warn('texture missing', q.name); return; }
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; this.setup(t); t.needsUpdate = true; q.map = t; q.normal = bumpFrom(img); if (q.normal) this.setup(q.normal);
   }
 }

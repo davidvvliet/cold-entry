@@ -10,14 +10,14 @@ export interface Stop { /** marker name or position */ p: string | V3; wait?: nu
 export interface NpcDef {
   id: string; name?: string; look: CharacterLook; route: Stop[]; loop?: boolean; /** start index in the route */ start?: number;
   armed?: boolean; radio?: boolean; torch?: boolean; /** flees and cowers instead of fighting */ civilian?: boolean; /** ignores everything */ passive?: boolean;
-  speed?: number; sight?: number; hearing?: number; hp?: number; /** cannot be choked from behind */ tough?: boolean; onDeath?: (how: string) => void; tag?: string; /** wears a plate: rounds in the body hurt him a quarter as much */ plate?: boolean;
+  speed?: number; sight?: number; hearing?: number; hp?: number; /** cannot be choked from behind */ tough?: boolean; onDeath?: (how: string) => void; tag?: string; /** wears a plate: rounds in the body hurt him a quarter as much */ plate?: boolean; /** he has a post (one place, or a stay of a minute and more) and leaves it all the same when somebody shouts */ leaves?: boolean;
 }
 export type Mode = 'routine' | 'notice' | 'investigate' | 'alert' | 'search' | 'flee' | 'dead' | 'held';
 const D = Math.PI / 180, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const spot = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), eye = new THREE.Vector3(), fwd = new THREE.Vector3();
 
 /** How the real weapons are used: cyclic rate, rounds in a burst, pause between bursts. The P1 is semi-automatic. */
-/** at his head alone he hits this much less often than at his chest */ const HEAD = 0.4; /** bursts at a place where nothing of him is free */ const BLIND = 2; /** a hunter who has not seen him for so many seconds lets his weapon sink; when he finds him again he needs so long to his first shot (times the level's `trigger`) */ const LOST = 1, AGAIN = 0.5;
+/** at his head alone he hits this much less often than at his chest */ const HEAD = 0.4; /** bursts at a place where nothing of him is free */ const BLIND = 2; /** a hunter who has not seen him for so many seconds lets his weapon sink; when he finds him again he needs so long to his first shot (times the level's `trigger`) */ const LOST = 1, AGAIN = 0.5; /** who stays at one place for so many seconds has a post there; and so long he keeps his weapon up at it after a shout */ const POST = 60, STAY = 20;
 const FIRE: Record<string, { rpm: number; burst: [number, number]; pause: [number, number] }> = {
   mp5: { rpm: 800, burst: [3, 5], pause: [0.42, 0.85] }, akms: { rpm: 600, burst: [2, 4], pause: [0.5, 0.95] }, aks74u: { rpm: 700, burst: [3, 5], pause: [0.45, 0.9] },
   skorpion: { rpm: 850, burst: [4, 7], pause: [0.45, 0.9] }, uzi: { rpm: 600, burst: [3, 5], pause: [0.42, 0.85] }, p1: { rpm: 190, burst: [2, 3], pause: [0.5, 0.9] },
@@ -67,7 +67,7 @@ export class Npc {
     if (this.dead || this.d.passive || this.mode === 'held') return; if (kind === 'friendly') return; const k = 1 - d / (r * (this.d.hearing ?? 1)); if (k <= 0) return;
     if (this.mode === 'alert') { if (kind === 'shot' || kind === 'step') { this.poi.copy(p); if (!this.seesPlayer) this.lastSeen.copy(p); } return; }
     if (kind === 'shot' && k > 0.15) { this.wary = 1; if (this.d.civilian) { if (!this.g.alarmed) this.why ??= `${short(this)} heard a shot${place(this.g, p)}`; return this.panic(p); } this.draw(kind); this.investigate(p, 'hear', true); return; }
-    if (kind === 'shout' || kind === 'alarm') { this.wary = 1; if (kind === 'shout') this.tell(from); if (this.d.civilian) return this.panic(p); this.lastSeen.copy(p); this.poi.copy(p); if (kind === 'shout') this.goAlert(false); return; }
+    if (kind === 'shout' || kind === 'alarm') { this.wary = 1; if (kind === 'shout') this.tell(from); if (this.d.civilian) return this.panic(p); const at = from?.holds ? from.lastSeen : p; /* he passes it on from his post: where he looks, not where he stands */ this.lastSeen.copy(at); this.poi.copy(at); if (kind === 'shout') { const post = this.atPost; this.goAlert(false); this.holds = post && (this.mode as Mode) === 'alert'; } return; }
     if (this.mode === 'search') { this.poi.copy(p); this.goTo(p); this.modeT = Math.min(this.modeT, 6); return; }
     this.sus = Math.min(0.95, this.sus + 0.22 + k * 0.6); if (this.sus > 0.4) { this.draw(kind); this.investigate(p, 'hear', k > 0.6); } else { this.turnLook(p); }
   }
@@ -78,9 +78,12 @@ export class Npc {
     if (this.mode === 'investigate') { if (this.t - this.modeT > 0.5) this.goTo(p); return; }
     this.mode = 'notice'; this.modeT = 0; this.react = sure ? 0.45 : 0.95; this.path = []; if (fresh) { this.g.say(this, 'guard_notice', 0.75); this.g.stats.noticed++; this.g.emit('notice', this); }
   }
+  /** He stands at a radio, a door, a desk: a shout somewhere else does not fetch him away from it. */
+  private get atPost() { const r = this.d.route, s = r[this.stop % r.length]; return !this.d.leaves && this.mode === 'routine' && this.calmPose && (r.length === 1 || (s.wait ?? 0) >= POST); }
+  /** He has heard a shout and stays: weapon up, turned to where it came from. Ends when he sees the player, is hit, at the alarm, or after a while. */ holds = false;
   goAlert(saw: boolean) {
     if (this.dead || this.mode === 'alert' || this.d.passive || this.mode === 'held') return; if (saw && !this.why && !this.g.alarmed) this.why = sawYou(this.g, this); if (this.d.civilian) return this.panic(this.g.player.pos);
-    this.hunt = null; this.readied = true; this.mode = 'alert'; this.modeT = 0; this.sus = 1; this.wary = 1; this.path = []; this.react = (saw ? 0.62 : 0.85) * this.g.skill.trigger; this.shotT = this.react; this.burst = 0; this.stand();
+    this.hunt = null; this.holds = false; this.readied = true; this.mode = 'alert'; this.modeT = 0; this.sus = 1; this.wary = 1; this.path = []; this.react = (saw ? 0.62 : 0.85) * this.g.skill.trigger; this.shotT = this.react; this.burst = 0; this.stand();
     if (saw) { this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.g.spotted(this); }
     this.radioT = this.d.radio === false ? -1 : saw || (!this.g.alarmed && !this.g.skill.easy) ? this.g.skill.radio + rng.next() * 0.35 : -1; if (this.g.alarmed) this.radioT = -1;
   }
@@ -184,13 +187,13 @@ export class Npc {
   }
   private scan(dt: number) { this.spin -= dt; if (this.spin <= 0) { this.spin = rng.range(0.9, 1.7); this.lookGoal = rng.range(-1.1, 1.1); this.lookT = 3; if (rng.chance(0.55)) this.scanYaw = this.yaw + rng.range(-1.7, 1.7); } this.turnTo(this.scanYaw, dt, 2.4); }
   private scanYaw = 0;
-  resume() { if (this.dead) return; this.hunt = null; this.why = this.drawn = null; this.told = false; this.mode = 'routine'; this.modeT = 0; this.sus = Math.min(this.sus, 0.2); this.path = []; this.lookGoal = 0; this.calmPose = false; this.stand(); this.wary = Math.max(this.wary, 0.5); }
+  resume() { if (this.dead) return; this.hunt = null; this.holds = false; this.why = this.drawn = null; this.told = false; this.mode = 'routine'; this.modeT = 0; this.sus = Math.min(this.sus, 0.2); this.path = []; this.lookGoal = 0; this.calmPose = false; this.stand(); this.wary = Math.max(this.wary, 0.5); }
 
   /** when he was last shot at, hit or not (game.ts) */ shotAt = -99; private get lost() { return this.g.time - this.lastSeenT > LOST; }
   private fight(dt: number) {
     const g = this.g, pl = g.player; const sees = this.seesPlayer && !pl.dead;
     /* he hunts, had lost him, and there he is again: the weapon comes up, he calls out, and one has a moment to act on it. Whoever has just shot at him gets no such moment */ if (sees && this.modeT > 1 && this.lost && g.time - this.shotAt > 1) { this.shotT = Math.max(this.shotT, g.again(this, AGAIN * g.skill.trigger)); }
-    if (sees) { this.lastSeen.copy(pl.pos); this.lastSeenT = g.time; }
+    if (sees) { this.lastSeen.copy(pl.pos); this.lastSeenT = g.time; this.holds = false; }
     if (this.modeT > 0.16 && this.modeT - dt <= 0.16) { g.say(this, 'guard_alert', 1); g.noise(this.pos, 15, 'shout', this); }
     if (this.radioT > 0 && !g.alarmed) { this.radioT -= dt; if (this.radioT < g.skill.radio * 0.72 && this.radioT + dt >= g.skill.radio * 0.72) g.sound('radio_squelch', this.pos, 0.9); if (this.radioT <= 0) g.alarm(because(this, 'got to his radio'), this.lastSeen); }
     if (pl.dead) { this.state.speed *= 0.9; return; }
@@ -198,6 +201,8 @@ export class Npc {
     if (sees && may()) {
       this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); const off = this.facePoint(pl.pos, dt, 7.5); this.state.aimPitch = this.pitchTo(this.at === 'head' ? pl.head(v3).setY(v3.y - 1.1) : pl.pos); this.shotT -= dt;
       if (this.shotT <= 0 && off < 0.16 && !g.ending && may()) this.shoot();
+    } else if (this.holds) {
+      this.shotT = Math.max(this.shotT, 0.3); this.state.aimPitch *= 0.95; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); this.facePoint(this.lastSeen, dt, 5); if (this.modeT > STAY) { g.say(this, 'guard_lost', 0.7); this.resume(); this.wary = 1; }
     } else {
       this.shotT = Math.max(this.shotT, 0.3); this.state.aimPitch *= 0.95;
       if (age > 0.7 || this.modeT < 3) { if ((!this.path.length || (this.repath -= dt) <= 0) && this.modeT > 0.6) { this.goTo(this.lastSeen); this.repath = 1.5; } this.follow(dt, 3.3); }
@@ -255,7 +260,7 @@ export class Npc {
   hit(part: 'head' | 'torso' | 'limb', dir: THREE.Vector3, harm?: number, force = 1, /** seconds until he can shoot again */ stun = 0): boolean {
     if (this.dead) return false; const a = wrap(Math.atan2(-dir.x, -dir.z) - this.yaw); this.hp -= harm !== undefined ? harm : force * (part === 'head' ? 9 : part === 'torso' ? (this.mode === 'routine' || this.mode === 'notice' ? 1.6 : 1.1) * (this.d.plate && force > 1.3 ? 0.25 : 1) : 0.6);
     if (this.hp <= 0) { this.die(part === 'head' ? 'head' : 'chest', a); return true; }
-    this.model.flinch(a); this.state.hurt = 1; this.g.say(this, 'guard_pain', 1); this.shotT = Math.max(this.shotT, 0.7); if (!this.why && !this.g.alarmed) this.why = `You wounded ${short(this)}${place(this.g, this.pos)}`; this.g.noise(this.pos, 8, 'shout', this); if (this.d.civilian) this.panic(this.g.player.pos); else { this.goAlert(false); this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.radioT = Math.max(this.radioT, this.g.skill.radio * 1.25); this.shotT = Math.max(this.shotT, stun); } return false;
+    this.model.flinch(a); this.state.hurt = 1; this.g.say(this, 'guard_pain', 1); this.shotT = Math.max(this.shotT, 0.7); if (!this.why && !this.g.alarmed) this.why = `You wounded ${short(this)}${place(this.g, this.pos)}`; this.g.noise(this.pos, 8, 'shout', this); if (this.d.civilian) this.panic(this.g.player.pos); else { this.goAlert(false); this.holds = false; this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.radioT = Math.max(this.radioT, this.g.skill.radio * 1.25); this.shotT = Math.max(this.shotT, stun); } return false;
   }
   die(kind: 'head' | 'chest' | 'choke' | 'fall', dir = 0) {
     if (this.dead) return; this.mode = 'dead'; this.radioT = -1; this.state.speed = 0; this.state.torchOn = false; this.deathBy = kind; this.model.die(kind, dir); this.d.onDeath?.(kind); this.g.npcDied(this, kind);

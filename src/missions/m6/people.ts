@@ -41,7 +41,7 @@ export class People {
     man('madame', 'Madame Orlay', { outfit: 'guest_f', head: 'f2', ...bare }, [S('madame', 9999, { pose: 'table' })], { ...civ, passive: true, tag: 'ignore' });
     // the courier and his man
     this.rehm = man('rehm', 'Rehm', { outfit: 'suit', head: 'm7', ...bare }, [S('r_table', 9999, { pose: 'eat' })], { ...civ, sight: 0.6 });
-    this.kolb = man('kolb', 'Kolb', { outfit: 'suit_grey', head: 'm1', weapon: 'skorpion', build: 1.08 }, [S('k_table', 9999, { pose: 'eat' })], { torch: true });
+    this.kolb = man('kolb', 'Kolb', { outfit: 'suit_grey', head: 'm1', weapon: 'skorpion', build: 1.08 }, [S('k_table', 9999, { pose: 'eat' })], { torch: true, leaves: true });
     // 6: the guarded coach
     this.dressler = man('dressler', 'Dressler', { outfit: 'castle', head: 'm0:0^', weapon: 'mp5' }, [S('d_post', 24), S('d_vest', 9, { pose: 'smoke' })], { torch: true });
     this.fink = man('fink', 'Fink', { outfit: 'castle', head: 'm3', weapon: 'mp5' }, [S('f_east', 8), S('f_mid', 9, { pose: 'smoke' }), S('f_west', 5), S('f_mid', 4), S('f_room', 15, { pose: 'read' }), S('f_dome', 1, { yaw: 180, on: () => this.climb(true) }), S(SEAT, 16, { pose: 'sit', yaw: 90 }), S(SEAT, 30, { pose: 'sit', yaw: 90, on: () => this.climb(false) }), S(FOOT, 1), S('f_west', 1) /* down from the lookout he goes to the far end first: who lies in the duct cannot see him up there, takes the corridor for empty, and would have him under the last grille six seconds later. He sits up there ten seconds less for it, so that his round stays as long as it was: longer, he fell out of step with Kolb and the waiter, and nobody got past coach 5 any more */], { torch: true, start: 4 });
