@@ -58,6 +58,7 @@ Put a few on racks and tables with the same models.
 
 ## Fairness
 Failure must always be something the player could have seen or heard. What `g.fail(reason)` has to say stands under Texts.
+No shot that kills comes without a sign one could have acted on. From the moment a calm guard has him in full view, the deadly shot can fall after 1.2 s at the earliest on Normal, 0.8 s on Hard and 0.5 s on Expert. A guard who is hunting and has not seen him for more than a second carries his weapon lower; when he finds him again he raises it and calls out, and his first shot comes 0.9, 0.5 or 0.375 s later (`Game.again`). Of several only the first calls, and they do not fire together. Whoever has just been shot at does not wait. A mission with shooters of its own keeps to the same times.
 No guard spawns in view. No instant-fail tripwires. One checkpoint (`g.saveCheckpoint()`) at the halfway beat, in a safe place.
 Tell the player what matters through the briefing, the notebook, `g.objective`, papers on the walls and sound (see Texts). Only Normal puts words on the screen.
 Writing: plain, specific, dry. Short sentences. Invented names, companies and countries only; no real organisations beyond "the Regiment".

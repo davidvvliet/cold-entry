@@ -144,3 +144,22 @@ Teatro San Zenobio, Venice, carnival, 11 February 1986, 22:59. General Sarkany s
 **Expert:** every costume works once.
 **The thunder sheet** in the west wing: shaken on the cue it makes the thunder longer, and nobody hears a thing; at any other time it brings everybody behind the scenes, and who is seen at it is out of place.
 **Robots:** `pistol`, `bow`, `list`, `sun`, `shot`, `drink`, `hands`, `load`, `guest`, `below`.
+
+## 11. CABIN ALTITUDE  `m11_cabin`  (built, still in `HIDDEN`)
+Halden HM-60 "Drayman" on the way from Drosk to Skarvoy, 7,600 m, 3 February 1988, 01:12. A crate in the bay holds the one machine that reads the cipher. It goes out over the ramp while she circles over a frozen lake.
+
+**The idea: height is a number in every section.** Under 3,500 m people are as usual, above it they tire, above 5,500 m they need a mask on four metres of hose, or they fall asleep. A door moves only when the air on both sides is nearly the same (`m11/air.ts`, numbers in `m11/plan.ts`).
+
+| He turns | It does |
+|---|---|
+| red wheel | lets air out of that half: the men go to their hoses, a bell rings if the middle door is up |
+| green wheel | pumps it back in |
+| tap at a socket | whoever hangs on that hose falls asleep |
+| call button under the floor | everybody awake in the bay goes forward to answer |
+| fuse in the crawl on top | the engineer does not see that the ramp is down |
+
+**The clock:** a round of 145 s, 100 of them over the lake. Let go over the forest and the crate is lost.
+**Ways:** both halves climb (`quiet`); the middle door down behind the men (`split`); Orban at the end of his hose (`choke`); his air shut off (`sleep`); through the crawl on top (`above`).
+**Exit:** after the crate with the parachute from the wheel well, pulled at 800 m; or everything back as it was, and the landing in the well.
+**Expert:** fewer rounds over the lake, and the frozen valve is believed for a shorter time.
+**To begin later:** `?auto=m11_cabin&at=crate` and `&at=ramp`. All measurements and reasons: `docs/M11-CARGO.md`.

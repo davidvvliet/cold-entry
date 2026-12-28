@@ -1,4 +1,5 @@
 /** The machinery of the stage: curtain, trap, the painted sun on its line, light and noise by the clock of the act. */
+import { greatCurtain, woven } from './velvet';
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import type { V3 } from '../../core/mesh';
@@ -14,7 +15,8 @@ export class Stagecraft {
   constructor(public g: Game) {
     const L = g.level, make = (fn: (b: MeshBuilder) => void, at: V3, light: V3) => { const b = new MeshBuilder(); fn(b); const o = toDynamic(b, fn); o.position.set(...at); L.scene.add(o); o.updateMatrixWorld(true); L.lightObj(o, new THREE.Vector3(...light)); return o; };
     const box = (half: V3, surface: 'fabric' | 'wood', at: V3, o: Partial<DynBox> = {}) => { const q = dynBox(half, surface, o); this.put(q, at); L.physics.boxes.push(q); return q; };
-    this.cloth = make((b) => { const n = 44, w = 10.3, h = 5.95, f = (i: number): V3 => [-w / 2 + w * i / n, 0, Math.sin(i * 1.9) * 0.09 + Math.sin(i * 0.7) * 0.04]; for (let i = 0; i < n; i++) { const p = f(i), q = f(i + 1); for (const [y0, y1, m] of [[0, 0.32, X.gold], [0.32, h, X.velvet]] as const) { b.quad(m, [p[0], y0, p[2]], [q[0], y0, q[2]], [q[0], y1, q[2]], [p[0], y1, p[2]], { tess: 2 }); b.quad(X.drape, [q[0], y0, q[2]], [p[0], y0, p[2]], [p[0], y1, p[2]], [q[0], y1, q[2]], { tess: 3 }); } } }, [0, S, -0.36], [0, 2, 1.5]);
+    this.cloth = make((b) => { if (b.fine) { greatCurtain(b, X.velvet, X.gold, X.drape); return; } const n = 44, w = 10.3, h = 5.95, f = (i: number): V3 => [-w / 2 + w * i / n, 0, Math.sin(i * 1.9) * 0.09 + Math.sin(i * 0.7) * 0.04]; for (let i = 0; i < n; i++) { const p = f(i), q = f(i + 1); for (const [y0, y1, m] of [[0, 0.32, X.gold], [0.32, h, X.velvet]] as const) { b.quad(m, [p[0], y0, p[2]], [q[0], y0, q[2]], [q[0], y1, q[2]], [p[0], y1, p[2]], { tess: 2 }); b.quad(X.drape, [q[0], y0, q[2]], [p[0], y0, p[2]], [p[0], y1, p[2]], [q[0], y1, q[2]], { tess: 3 }); } } }, [0, S, -0.36], [0, 2, 1.5]);
+    woven(this.cloth, X.gold);
     this.cbox = box([5.1, 2.95, 0.08], 'fabric', [0, 2.95, -0.36], { bullet: false });
     this.table = make((b) => { b.box(X.boards, [1.46, 0.1, 1.46], [0, -0.05, 0]); for (const s of [-1, 1]) for (const t of [-1, 1]) b.box('castle_beam', [0.1, 0.5, 0.1], [s * 0.6, -0.35, t * 0.6]); }, TRAP, [0, 0.6, -6]); this.tbox = box([0.74, 0.1, 0.74], 'wood', [TRAP[0], S - 0.1, TRAP[2]]);
     this.throne = make((b) => (props['op_throne'] ?? props['throne'])(b, { seed: 3 }), [TRAP[0], S, TRAP[2] - 0.25], [0, 1, -5.4]); this.throne.visible = false;

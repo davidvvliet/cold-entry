@@ -6,6 +6,8 @@ export const POWER: Record<string, number> = { m1_checkin: 0.84, m5_castle: 0.9,
 export const CIRCUIT: Record<string, Record<string, number>> = {
   // fitted on 25 December 2026 from 26 places against classic: rooms to about its brightness
   m3_embassy: { hall1: 1.1, hall2: 1.1, land1: 1.1, land2: 1.1, well: 1.1, study1: 1.4, study2: 1.4, dine1: 1.2, candles: 1.2, visa1: 1.45, boiler1: 1.35 },
+  // the lamp of the galley hangs a hand's breadth under the ceiling and burnt a white patch into it
+  m11_cabin: { galley: 0.6 },
 };
 /** How wide the wall lamps of a mission count for shadows, as a radius in metres; 0.17 if left out, the width of two shades. The wall behind a bracket shines as well, so its shadows are softer than those of the shades alone.
  *  Only here, not as `radius` of the lamp: both light bakes read that one. */

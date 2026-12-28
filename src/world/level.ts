@@ -272,7 +272,7 @@ export class Level {
           float m = dot(v, moon); c += vec3(.85,.88,.95) * smoothstep(.9994, .9997, m) * (1. - cl * .8) + vec3(.2,.23,.3) * pow(max(m, 0.), 220.) * step(0., moon.y);
           c = mix(c, hor * 1.25 + .012, cl); c += uFlash * mix(1., .05 + 1.5 * pow(max(dot(normalize(v * vec3(1.,.6,1.)), gd), 0.), 5.), from) * (.25 + cl * .7) * smoothstep(-.1, .2, y);
           gl_FragColor = vec4(c, 1.); }` });
-    if (this.sky) this.scene.remove(this.sky); this.sky = new THREE.Mesh(g, m); this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.scene.add(this.sky);
+    if (this.sky) this.scene.remove(this.sky); this.sky = new THREE.Mesh(g, m); this.sky.name = 'sky'; this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.scene.add(this.sky);
   }
 
   /** Call once a frame. `eye`: a sliding leaf stands between a lit corridor and a dark room, and one looks at it from one side at a time: it gets the light of that side (a hinged one stands in the light of its middle). */

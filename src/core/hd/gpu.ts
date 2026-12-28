@@ -1,7 +1,7 @@
 /** Small helpers over three's node system: full-screen passes and render targets, all through the standard WebGPURenderer. */
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { common, FRAME } from './wgsl';
+import { common, FRAME, framed } from './wgsl';
 
 // The node types are deep generics that slow the compiler and hide nothing useful here.
 export const T = TSL as unknown as Record<string, any>;
@@ -39,9 +39,14 @@ export function thrifty(r: THREE.WebGPURenderer) {
   u.getCurrentColorFormats = function (c) { let l = kept.get(c); if (!l) { l = old.call(this, c); const text = l.join(); l.join = () => text; kept.set(c, l); } return l; };
 }
 
-/** One buffer on the chip with the numbers of `F` for all passes over the whole screen (`fr`, wgsl.ts), written whenever and only when F is. three.js would make and fill one of its own for each of them. */
-export function frameToo(r: THREE.WebGPURenderer, F: THREE.DataTexture) {
-  const be = r.backend as unknown as { device: GPUDevice; get(o: object): { buffer?: GPUBuffer }; delete(o: object): void; updateTexture(t: THREE.Texture, o: object): void; createUniformBuffer(b: object): void; updateBinding(b: object): void; destroyUniformBuffer(b: object): void }, data = F.image.data as Float32Array<ArrayBuffer>, d = be.device, own = d.createBuffer({ label: FRAME, size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), is = (b: object) => (b as { name?: string }).name === `UniformBuffer_${FRAME}`;
+/** One buffer on the chip with the numbers of `F` for all passes over the whole screen (`fr`, wgsl.ts), written whenever and only when F is. three.js would make and fill one of its own for each of them.
+ * It asks for 27 KB, where every WebGPU device has room for 64, and only one in compatibility mode for 16. The buffer and a small shader that reads it are tried out before any other is built; if anything about them is refused, all passes read the texture as before. */
+export async function frameToo(r: THREE.WebGPURenderer, F: THREE.DataTexture) {
+  if (!framed.on) return; const be = r.backend as unknown as { device: GPUDevice; get(o: object): { buffer?: GPUBuffer }; delete(o: object): void; updateTexture(t: THREE.Texture, o: object): void; createUniformBuffer(b: object): void; updateBinding(b: object): void; destroyUniformBuffer(b: object): void }, data = F.image.data as Float32Array<ArrayBuffer>, d = be.device, is = (b: object) => (b as { name?: string }).name === `UniformBuffer_${FRAME}`;
+  const no = (why: unknown) => { framed.on = false; console.warn('the numbers of a picture stay in a texture:', why); }; if (!(d.limits.maxUniformBufferBindingSize >= data.byteLength)) return no('no room for them in a buffer');
+  const kinds = ['validation', 'out-of-memory', 'internal'] as const; let own!: GPUBuffer, wrong: unknown = null; for (const k of kinds) d.pushErrorScope(k);
+  let built: Promise<unknown> | undefined; try { own = d.createBuffer({ label: FRAME, size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); const m = d.createShaderModule({ label: FRAME, code: `struct Numbers { at: array<vec4f, ${data.length / 4}> } @group(0) @binding(0) var<uniform> N: Numbers; @vertex fn v(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { return vec4f(f32(i & 1u) * 4. - 1., f32(i >> 1u) * 4. - 1., 0., 1.); } @fragment fn f(@builtin(position) p: vec4f) -> @location(0) vec4f { return N.at[i32(p.x)]; }` }); const at = d.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }] }); d.createBindGroup({ layout: at, entries: [{ binding: 0, resource: { buffer: own } }] }); built = d.createRenderPipelineAsync({ label: FRAME, layout: d.createPipelineLayout({ bindGroupLayouts: [at] }), vertex: { module: m }, fragment: { module: m, targets: [{ format: 'rgba8unorm' }] } }); built.catch(() => {}); } catch (e) { wrong = e; }
+  const said = Promise.all(kinds.map(() => d.popErrorScope().catch((e: unknown) => e))); try { await built; } catch (e) { wrong ??= e; } wrong ??= (await said).find(Boolean) ?? null; if (wrong) { own?.destroy(); return no((wrong as Error).message ?? wrong); }
   const { updateTexture, createUniformBuffer, updateBinding, destroyUniformBuffer } = be;
   be.updateTexture = function (t, o) { updateTexture.call(this, t, o); if (t === F) d.queue.writeBuffer(own, 0, data); };
   be.createUniformBuffer = function (b) { if (is(b)) this.get(b).buffer = own; else createUniformBuffer.call(this, b); };

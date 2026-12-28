@@ -14,7 +14,7 @@ export const OUTFITS: Outfit[] = ['office_guard', 'soldier', 'winter', 'castle',
 export interface CharacterLook { outfit: Outfit; face?: number; /** see charGeo.ts BodyLook */ head?: string; hair?: number; build?: number; hat?: boolean; weapon?: 'smg' | 'pistol' | 'none' | 'mp5' | 'akms' | 'aks74u' | 'skorpion' | 'uzi' | 'p1'; torch?: boolean; seed?: number; /** left-handed: every movement the other way round, the clothes as on anybody */ left?: boolean; /** clothes of the realistic picture by name, whatever the outfit says */ wear?: string }
 export type Pose = 'stand' | 'sit' | 'sit_desk' | 'type' | 'eat' | 'drink' | 'smoke' | 'lean' | 'phone' | 'radio' | 'read' | 'kneel' | 'pray' | 'cuffed' | 'cower' | 'warm_hands' | 'piss' | 'clipboard' | 'binoculars' | 'sleep_chair' | 'operate' | /** both hands on the yoke of an aircraft */ 'fly' | /** before a wall of switches */ 'panel' | /** over a glass at a laid table */ 'table' | /** arms open, to the last row */ 'sing';
 export const POSES: Pose[] = ['stand', 'sit', 'sit_desk', 'type', 'eat', 'drink', 'smoke', 'lean', 'phone', 'radio', 'read', 'kneel', 'pray', 'cuffed', 'cower', 'warm_hands', 'piss', 'clipboard', 'binoculars', 'sleep_chair', 'operate', 'fly', 'panel', 'table', 'sing'];
-export interface CharacterState { /** forward, m/s */ speed: number; /** sideways, m/s, right positive */ strafe?: number; turnRate?: number; pose: Pose; /** head, relative to the body; left and up positive */ lookYaw: number; lookPitch: number; /** 0 relaxed .. 1 weapon shouldered */ alert: number; aimPitch: number; searching?: boolean; hurt?: number; torchOn?: boolean; /** the player's own body in a looking-glass, and nobody else: src/core/hd/self.ts */ own?: Own }
+export interface CharacterState { /** what he has hold of, left and right, in the group's space: the rungs of a ladder */ holds?: (OwnHand | null)[]; /** forward, m/s */ speed: number; /** sideways, m/s, right positive */ strafe?: number; turnRate?: number; pose: Pose; /** head, relative to the body; left and up positive */ lookYaw: number; lookPitch: number; /** 0 relaxed .. 1 weapon shouldered */ alert: number; aimPitch: number; searching?: boolean; hurt?: number; torchOn?: boolean; /** the player's own body in a looking-glass, and nobody else: src/core/hd/self.ts */ own?: Own }
 /** What a guard never does: crouch down to the floor, lean round a corner, and hold his hands exactly where the player sees his. All in the group's space, metres. */
 export interface Own { /** 0 upright .. 1 down on one heel */ low: number; /** hips lower and to the side by this much more */ down: number; side: number; /** upper body bent sideways, radians, right positive */ tilt: number; hands: (OwnHand | null)[] /* left, right */; /** which gun's finger angles */ gun: GunName | null; /** the long gun on his back, on the strap across his chest */ strap: Strapped | null }
 export interface Strapped { gun: GunName; position: THREE.Vector3; quaternion: THREE.Quaternion }
@@ -81,7 +81,7 @@ export class CharacterModel {
   }
 
   /** For the realistic clothes (hdPeople.ts), read only: joints in the group's space, how far each hand (left, right) is closed and how firmly it holds the gun. */
-  private own: Own | null = null; /** how far he is down on his right heel: not while he goes along crouched */ private heel = 0; /** how much he does that: short steps, both feet before him, knees up */ private duck = 0;
+  private holds: CharacterState['holds']; private own: Own | null = null; /** how far he is down on his right heel: not while he goes along crouched */ private heel = 0; /** how much he does that: short steps, both feet before him, knees up */ private duck = 0;
   /** the player, as a looking-glass shows him */ get mirrored() { return !!this.own; }
   get joints() { const x = this.m.x, me = this.own; if (me) return { P: this.P, O: this.O, scale: this.rig.scale, rest: this.rig.rest, grip: me.hands.map((h) => (h ? h.grip * h.k : 0)), curl: this.curls, left: false, gun: me.gun, mesh: this.gun, dropped: false, strap: me.strap }; return { P: this.P, O: this.O, scale: this.rig.scale, rest: this.rig.rest, grip: [this.dead ? 0 : x[this.left ? M.gripR : M.gripL], this.dead ? 0 : x[this.left ? M.gripL : M.gripR]], curl: this.curls, left: this.left, gun: this.wk === 'none' ? null : this.gun_, mesh: this.gun, dropped: this.dead, strap: null as Strapped | null }; }
   get bounds() { return this.bs; }
@@ -158,7 +158,7 @@ export class CharacterModel {
     this.alive(dt, s, 0);
   }
 
-  private alive(dt: number, s: CharacterState, dying: number) { const me = (this.own = s.own ?? null), low = me ? me.low : 0;
+  private alive(dt: number, s: CharacterState, dying: number) { this.holds = s.holds; const me = (this.own = s.own ?? null), low = me ? me.low : 0;
     if (this.left) { const g = this.group, r = g.rotation; this.at.position.set(-g.position.x, g.position.y, g.position.z); this.at.rotation.set(r.x, -r.y, -r.z, r.order); s = { ...s, lookYaw: -s.lookYaw, strafe: -(s.strafe ?? 0) }; }
     const m = this.m, T = m.t, x = m.x, g = this.at, rig = this.rig, first = this.first, H = rig.hipH; let yaw = g.rotation.y;
     const captive = CAPTIVE.has(s.pose), posing = s.pose !== 'stand' && (captive || s.alert < 0.35) && s.speed < 0.25 ? 1 : 0, wpn = this.wk;
@@ -300,7 +300,7 @@ export class CharacterModel {
       a6.addScaledVector(a4, -0.078).addScaledVector(a5, side ? -0.034 : -0.017); a6.applyQuaternion(this.WQ).add(this.W);
       if (side) { const up = pist ? 1 : Math.min(1, x[M.alert] * 2.5); a5.set(mix(0.4, 0.75, up), mix(-0.4, -0.75, up), mix(1, 0.25, up) - 0.1 * x[M.aim]); /* at ease the elbow rests against the ribs */ } else a5.set(-0.35, -1, 0.1); a5.applyQuaternion(ch); a1.lerp(a6, gw); pole.lerp(a5, gw); curl = mix(curl, side ? 0.85 : pist ? 0.8 : 0.72, gw);
     }
-    const mine = this.own?.hands[side]; if (mine && mine.k > 0.001) { a1.lerp(mine.at, mine.k); a5.set(sg * 0.55, -0.85, 0.3).applyQuaternion(ch); pole.lerp(a5, mine.k); curl = mix(curl, mine.curl, mine.k); }
+    const mine = (this.own?.hands ?? this.holds)?.[side]; if (mine && mine.k > 0.001) { a1.lerp(mine.at, mine.k); a5.set(sg * 0.55, -0.85, 0.3).applyQuaternion(ch); pole.lerp(a5, mine.k); curl = mix(curl, mine.curl, mine.k); }
     reach(l, S, a1, pole, O[l.a], O[l.b], P[l.b], P[l.c]);
     // hand: follows the forearm, turned by the wrist
     q2.setFromAxisAngle(l.dir2, -sg * roll); q3.setFromAxisAngle(hand.across, flex); q2.multiply(q3); if (dev) q2.multiply(q3.setFromAxisAngle(hand.palm, dev * sg)); q2.premultiply(O[l.b]);

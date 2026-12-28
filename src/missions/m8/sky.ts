@@ -15,7 +15,7 @@ void main(){ vec2 p = vec2(vW.x + vW.z * .6, vW.y); float a = n(vec2(p.x * .07 +
 export function sky(g: Game, w: Water) {
   const u = { uTime: G.uTime, uFogColor: G.uFogColor, uFlash: G.uFlash }, cards: THREE.Mesh[] = [];
   const lake = { value: w.planes[1].y }, river = { value: -0.14 }; g.every(0.5, () => { lake.value = w.planes[1].y; });
-  const card = (x: number, y: number, z: number, wd: number, h: number, yaw: number, k: number, uBase = lake) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(wd, h).translate(0, h / 2, 0), new THREE.ShaderMaterial({ uniforms: { ...u, uK: { value: k }, uBase }, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = yaw; m.renderOrder = 6; g.level.scene.add(m); cards.push(m); };
+  const card = (x: number, y: number, z: number, wd: number, h: number, yaw: number, k: number, uBase = lake) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(wd, h).translate(0, h / 2, 0), new THREE.ShaderMaterial({ uniforms: { ...u, uK: { value: k }, uBase }, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = yaw; m.renderOrder = 6; m.name = 'mist'; g.level.scene.add(m); cards.push(m); };
   // on the river, one behind the other, and over the far shore of the lake
   for (const [z, k] of [[52, 0.2], [84, 0.6]]) card(19, -0.9, z, 26 + (z - 30) * 1.5, 4.5 + (z - 30) * 0.12, 0.08, k, river); for (const [z, k] of [[-29, 0.3], [-37.6, 0.75]]) card(-2, 8.8, z, 56, 5 + -z * 0.05, 0, k); card(-29.6, 8.8, -22, 32, 6, Math.PI / 2, 0.6);
   if (g.silent) return;

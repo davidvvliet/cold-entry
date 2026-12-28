@@ -92,7 +92,7 @@ export class DroskSound {
     this.eng = new Engines(g, z); const L = (n: string, at: V3 | null, o: PlayOpts = {}) => new Layer(g, n, at && [at[0], at[1], at[2] + z], o);
     this.snow = L('amb_wind_snow', null, { bus: 'amb' }); this.high = L('amb_wind_mountain', null, { bus: 'amb' }); this.roll = L('m11_tyres', [20, -1.4, -2.9]); this.motor = L('crane', [36, 0.4, -1.4], { ref: 4, max: 60 }); this.pump = L('m11_pump', [20, -0.5, -2.4]); this.hum = L('searchlight_hum', null, { bus: 'sfx' });
   }
-  private hit(name: string, at: V3, gain: number, o: PlayOpts = {}) { this.g.sound(name, [at[0], at[1], at[2] + this.z], gain, { occlude: false, ...o }); }
+  private hit(name: string, at: V3, gain: number, o: PlayOpts = {}) { /* the ones worked out here are there only once somebody has clicked: before that nothing can be heard, and nothing is asked for */ if (name.startsWith('m11_')) { make(); if (!audio.has(name)) return; } this.g.sound(name, [at[0], at[1], at[2] + this.z], gain, { occlude: false, ...o }); }
   /** boots: on the plates of the ramp or in the snow */ step(x: number, y: number, z: number, plate: boolean) { this.hit(plate ? 'step_metal' : 'step_snow', [x, y, z], plate ? 1.5 : 1.3); }
   tick(s: AtDrosk) {
     const { dt, a, t, v } = s, T = this.T, q = this.last, is = (at: number) => q.a < at && a >= at, in_ = a >= 0, shut = ease((a - T.shut) / (T.dark - T.shut)), p = a < 0 ? 0.22 * ease((t - 25) / 6) * 0.5 : lever(a), away = ease((a - T.lift) / 2.5);

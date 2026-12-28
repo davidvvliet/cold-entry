@@ -17,7 +17,7 @@ const D = Math.PI / 180, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(
 const spot = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), eye = new THREE.Vector3(), fwd = new THREE.Vector3();
 
 /** How the real weapons are used: cyclic rate, rounds in a burst, pause between bursts. The P1 is semi-automatic. */
-/** at his head alone he hits this much less often than at his chest */ const HEAD = 0.4; /** bursts at a place where nothing of him is free */ const BLIND = 2;
+/** at his head alone he hits this much less often than at his chest */ const HEAD = 0.4; /** bursts at a place where nothing of him is free */ const BLIND = 2; /** a hunter who has not seen him for so many seconds lets his weapon sink; when he finds him again he needs so long to his first shot (times the level's `trigger`) */ const LOST = 1, AGAIN = 0.5;
 const FIRE: Record<string, { rpm: number; burst: [number, number]; pause: [number, number] }> = {
   mp5: { rpm: 800, burst: [3, 5], pause: [0.42, 0.85] }, akms: { rpm: 600, burst: [2, 4], pause: [0.5, 0.95] }, aks74u: { rpm: 700, burst: [3, 5], pause: [0.45, 0.9] },
   skorpion: { rpm: 850, burst: [4, 7], pause: [0.45, 0.9] }, uzi: { rpm: 600, burst: [3, 5], pause: [0.42, 0.85] }, p1: { rpm: 190, burst: [2, 3], pause: [0.5, 0.9] },
@@ -136,7 +136,7 @@ export class Npc {
     if (this.lookT > 0) this.lookT -= dt; else if (this.mode === 'routine' || (this.mode === 'investigate' && this.path.length)) this.lookGoal = 0; /* on the way to a noise or a wheel too: else he walks the whole way with his head turned to where he first looked */
     this.lookYaw += (this.lookGoal - this.lookYaw) * Math.min(1, dt * (this.mode === 'routine' ? 3.4 : 6)); st.lookYaw = this.lookYaw;
     const seeing = this.seesPlayer || this.mode === 'alert'; st.lookPitch += ((seeing ? this.pitchTo(this.mode === 'alert' ? this.lastSeen : this.poi) : 0) - st.lookPitch) * Math.min(1, dt * 5);
-    const al = this.mode === 'alert' ? 1 : this.mode === 'search' ? 0.72 : this.mode === 'investigate' ? 0.5 : this.mode === 'notice' ? 0.28 : this.aimAtStage ? 1 : this.ready && st.pose === 'stand' ? 0.4 : this.wary > 0.5 ? 0.12 : 0; if (this.aimAtStage && this.mode === 'routine') { st.aimPitch = this.pitchTo(v1.copy(this.aimAtStage).setY(this.aimAtStage.y - 1.1)); if (st.speed < 0.3) this.facePoint(this.aimAtStage, dt, 4); } st.alert += (al - st.alert) * Math.min(1, dt * (al > st.alert ? 7 : 2)); st.searching = this.mode === 'search' || this.mode === 'investigate';
+    const al = this.mode === 'alert' ? (this.lost && this.modeT > 1 ? 0.72 : 1) : this.mode === 'search' ? 0.72 : this.mode === 'investigate' ? 0.5 : this.mode === 'notice' ? 0.28 : this.aimAtStage ? 1 : this.ready && st.pose === 'stand' ? 0.4 : this.wary > 0.5 ? 0.12 : 0; if (this.aimAtStage && this.mode === 'routine') { st.aimPitch = this.pitchTo(v1.copy(this.aimAtStage).setY(this.aimAtStage.y - 1.1)); if (st.speed < 0.3) this.facePoint(this.aimAtStage, dt, 4); } st.alert += (al - st.alert) * Math.min(1, dt * (al > st.alert ? 7 : 2)); st.searching = this.mode === 'search' || this.mode === 'investigate';
     if (this.d.torch) st.torchOn = this.mode !== 'routine' || g.level.brightness(v1.copy(this.pos).setY(this.pos.y + 1.4)) < 0.5;
     if (st.speed > 0.2 && this.model.footstep) g.npcStep(this);
   }
@@ -186,8 +186,11 @@ export class Npc {
   private scanYaw = 0;
   resume() { if (this.dead) return; this.hunt = null; this.why = this.drawn = null; this.told = false; this.mode = 'routine'; this.modeT = 0; this.sus = Math.min(this.sus, 0.2); this.path = []; this.lookGoal = 0; this.calmPose = false; this.stand(); this.wary = Math.max(this.wary, 0.5); }
 
+  /** when he was last shot at, hit or not (game.ts) */ shotAt = -99; private get lost() { return this.g.time - this.lastSeenT > LOST; }
   private fight(dt: number) {
-    const g = this.g, pl = g.player; const sees = this.seesPlayer && !pl.dead; if (sees) { this.lastSeen.copy(pl.pos); this.lastSeenT = g.time; }
+    const g = this.g, pl = g.player; const sees = this.seesPlayer && !pl.dead;
+    /* he hunts, had lost him, and there he is again: the weapon comes up, he calls out, and one has a moment to act on it. Whoever has just shot at him gets no such moment */ if (sees && this.modeT > 1 && this.lost && g.time - this.shotAt > 1) { this.shotT = Math.max(this.shotT, g.again(this, AGAIN * g.skill.trigger)); }
+    if (sees) { this.lastSeen.copy(pl.pos); this.lastSeenT = g.time; }
     if (this.modeT > 0.16 && this.modeT - dt <= 0.16) { g.say(this, 'guard_alert', 1); g.noise(this.pos, 15, 'shout', this); }
     if (this.radioT > 0 && !g.alarmed) { this.radioT -= dt; if (this.radioT < g.skill.radio * 0.72 && this.radioT + dt >= g.skill.radio * 0.72) g.sound('radio_squelch', this.pos, 0.9); if (this.radioT <= 0) g.alarm(because(this, 'got to his radio'), this.lastSeen); }
     if (pl.dead) { this.state.speed *= 0.9; return; }

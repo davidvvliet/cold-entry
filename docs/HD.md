@@ -105,6 +105,7 @@ The game knows nothing of the mode: missions, guards and colliders are written o
 | Marks on walls | decals in `materials.json` (`decal: 1`, own normal map and occlusion) | Holes, footprints and fallen plaster get relief from their normal map; `normalXY: true` for maps with two channels |
 | Finer edges and shapes of the map | `src/core/hd/fine.ts` | Made from the level while loading; no work in the mission |
 | Classic things that would be in the way | `userData.classicOnly = true` on the object | Keep the mark when a mesh is split or copied |
+| Things with a shader of their own (`ShaderMaterial`, `Reflector`, `Points`) | tag `userData.hdOwn` (src/core/hd/gale.ts), or `classicOnly` beside a twin of `psMaterial` | Without a tag the realistic picture passes over them without a word. `npx tsx tools/test-twins.ts` finds them, without a browser, in about a minute: run it after every merge |
 
 ### Light
 Lamps come from the mission as they are. `npx tsx tools/hd-bake.ts <mission> --workers 2` works out how light spreads and writes `public/hd/bake/<mission>.bin`; it needs an up-to-date classic bake first. Bake again after any change of walls, lamps, materials' `reflect` or large props; `tools/check-bakes.ts` tells which files are stale. A mission without that file stays in classic and says so. `?nobake` in the address shows it unlit, for authors.

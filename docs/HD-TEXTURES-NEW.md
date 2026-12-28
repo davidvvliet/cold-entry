@@ -62,6 +62,8 @@ python3 check.py ; python3 docs.py        # at the end
 
 No `reflect` numbers for The Third Act. Anything that belongs to a height (lines of water, damp foot, runs, falls of plaster) is a mark on a sheet of its own (`wall_falls`, `front_marks`, `dam_marks`) and never part of a repeating picture. The fields of each sheet stand in the first line of its recipe; marks read relief, roughness and occlusion.
 
+`wall_rims` (falls_hd.py) holds broken edges to be laid along any line: rows of 80 mm for thick plaster on brick (0-7) and for missing finish (8-15, soft and stained over a third of the way), below them a salt line of 320 mm. `lime_grey` is the sandy undercoat under the finish. `brick_bare`, `lime_old` and `house_lime` are canal_brick and opera_plaster in other tones.
+
 ## Sizes
 - The canvas is always square, `at(name, 2048)`. `SIZES` at the top of each file gives metres: one number for a repeating tile, a pair (width, height) for one picture that is not repeated. They must equal `size` and `fit` in the builder's `src/core/materials.json`.
 - `save(name, a, colour px, relief px, …)`. `density()` halves them when they exceed about 800 px a metre in colour, 420 in relief.

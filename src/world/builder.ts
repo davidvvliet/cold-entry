@@ -35,7 +35,9 @@ export interface ClimbDef {
   /** where one can leave it: feet at height `at`, over to `to`. He stops there by himself */ exits: { at: number; to: V3 }[];
   /** a shaft in the middle of a passage: who walks up to it looking ahead swings across to the way out on the far side, who looks down climbs down */ cross?: boolean; /** no room to hang upright */ tight?: boolean; /** it ends over the floor: who lets go at its foot drops, and does not catch hold of it again */ drop?: boolean; surface?: Surface; /** where the irons are, for the hand: height of the lowest over the path's foot, height between two, how far from the path */ irons?: V3;
 }
-export interface LmFace { mat: Mat; a: V3; b: V3; c: V3; d: V3; n: V3; chart: number; /** chart-space 0..1 corners */ l: [V2, V2, V2, V2]; uv: [V2, V2, V2, V2] }
+export interface LmFace { mat: Mat; a: V3; b: V3; c: V3; d: V3; n: V3; chart: number; /** chart-space 0..1 corners */ l: [V2, V2, V2, V2]; uv: [V2, V2, V2, V2]; /** realistic picture only (core/hd/crumble.ts): drawn as these pieces in its own plane */ cut?: FaceCut[] }
+/** A part of a face in a surface of its own. at: shares of the way from a to b and from a to d. */
+export interface FaceCut { mat: Mat; at: V2[]; uv: V2[]; tint: number[]; idx: number[] }
 export interface Chart { o: V3; u: V3; v: V3; n: V3; w: number; h: number; tw: number; th: number; x: number; y: number; first: number; holes: [number, number, number, number][] | null; mat: Mat }
 export interface ClipBox { m: Matrix4; half: V3; surface: Surface; sight: boolean; bullet: boolean; move: boolean }
 export interface Marker { pos: V3; yaw: number }

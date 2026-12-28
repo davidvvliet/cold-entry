@@ -13,14 +13,14 @@ export const MAX_LAMPS = 12, MAX_HD_SPOTS = 4, MAX_PROBES = 8;
 const c = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `const ${k}: i32 = ${v};`).join('\n');
 
 /** The same numbers as in F, in a buffer the chip keeps at hand, for the passes over the whole screen. A look into a texture of whole floats is one of the dearest there is, and a pixel under ten lamps takes sixty of them. The buffer is written together with F and from the same numbers (`frameToo`, gpu.ts).
- * `fl`, for places that a loop or the pixel decides on, reads it in every such pass; `fr`, for fixed places, only in those named here. In the others the shader compiler rounds a sum differently once it knows a number to be the same for the whole picture, and a look that hit by a hair's breadth misses: no worse, but another picture (tools/test-frame.mjs). What is drawn as triangles still reads F: there it gained nothing.
- * `on`: for comparisons, before a shader is built; `?frame=texture` in the address does the same */
-export const FRAME = 'FRAME', framed = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('frame') !== 'texture', all: false, fixed: ['rebuild', 'occlusion blur'] };
+ * The shader compiler rounds a sum differently once it knows a number to be the same for the whole picture, so a look into a shadow that hit by a hair's breadth may miss: no worse, and less than another grain of the film changes. What is drawn as triangles still reads F: there it gained nothing.
+ * `on`: false where a chip or browser cannot have the buffer, or with `?frame=texture` in the address; set before the first shader is built */
+export const FRAME = 'FRAME', framed = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('frame') !== 'texture' };
 class Fr extends THREE.CodeNode {
   private at = (buffer(new Float32Array(FR.WIDTH * 4), 'vec4', FR.WIDTH) as unknown as { setName(n: string): THREE.Node & { generate(b: THREE.NodeBuilder): string } }).setName(FRAME);
   generate(b: THREE.NodeBuilder, out?: string) {
-    const { object, material } = b as unknown as { object: { isQuadMesh?: boolean } | null; material: THREE.Material | null }, near = framed.on && !!object?.isQuadMesh, far = 'textureLoad(F, vec2i(i, 0), 0)', own = near ? `${this.at.generate(b)}[i]` : far;
-    (this as unknown as { code: string }).code = `fn fr(F: texture_2d<f32>, i: i32) -> vec4f { return ${near && (framed.all || framed.fixed.includes(material?.name ?? '')) ? own : far}; }\nfn fl(F: texture_2d<f32>, i: i32) -> vec4f { return ${own}; }`; return (super.generate as (b: THREE.NodeBuilder, o?: string) => string).call(this, b, out);
+    const near = framed.on && !!(b as unknown as { object: { isQuadMesh?: boolean } | null }).object?.isQuadMesh;
+    (this as unknown as { code: string }).code = `fn fr(F: texture_2d<f32>, i: i32) -> vec4f { return ${near ? `${this.at.generate(b)}[i]` : 'textureLoad(F, vec2i(i, 0), 0)'}; }`; return (super.generate as (b: THREE.NodeBuilder, o?: string) => string).call(this, b, out);
   }
 }
 const fr = new Fr('', [], 'wgsl') as unknown as ReturnType<typeof code>;
@@ -119,7 +119,7 @@ fn byteOf(Rooms: ptr<storage, array<u32>, read>, i: i32) -> i32 { return i32(((*
 fn lampsAt(F: texture_2d<f32>, Rooms: ptr<storage, array<u32>, read>, p: vec3f) -> u32 {
   let o = fr(F, ROOMS); if (o.w <= 0.) { return 0xffffffffu; } let s = vec4i(fr(F, ROOMS + 1)); let i = vec3i(floor((p - o.xyz) / o.w)); if (any(i < vec3i(0)) || any(i >= vec3i(s.z))) { return 0xffffffffu; }
   let c = vec3i(byteOf(Rooms, i.x), byteOf(Rooms, s.z + i.y), byteOf(Rooms, 2 * s.z + i.z)); if (any(c == vec3i(255))) { return 0xffffffffu; }
-  let id = byteOf(Rooms, 3 * s.z + (c.y * s.y + c.z) * s.x + c.x); let near = u32(fl(F, ROOMS + 2 + id / 4)[id % 4]); if (near == 0u || id == 0) { return near; }
-  let b = fr(F, ZONE_BOX); if (b.z <= 0.) { return near; } let m = vec3i(floor((p - o.xyz) / b.z)); let q = s.w + ((m.y * i32(b.y) + m.z) * i32(b.x) + m.x) * 2; let z = i32(((*Rooms)[q >> 2u] >> (u32(q & 2) * 8u)) & 65535u); return near & u32(fl(F, ZONES + z / 4)[z % 4]);
+  let id = byteOf(Rooms, 3 * s.z + (c.y * s.y + c.z) * s.x + c.x); let near = u32(fr(F, ROOMS + 2 + id / 4)[id % 4]); if (near == 0u || id == 0) { return near; }
+  let b = fr(F, ZONE_BOX); if (b.z <= 0.) { return near; } let m = vec3i(floor((p - o.xyz) / b.z)); let q = s.w + ((m.y * i32(b.y) + m.z) * i32(b.x) + m.x) * 2; let z = i32(((*Rooms)[q >> 2u] >> (u32(q & 2) * 8u)) & 65535u); return near & u32(fr(F, ZONES + z / 4)[z % 4]);
 }
 `, [common]);

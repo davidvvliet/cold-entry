@@ -9,7 +9,7 @@ export type Who = 'hadek' | 'orban';
 /** The four heights a half can be set to: thick air, as usual, half way, open to the night. */ export const STEP = [1200, 2400, 4500, 7600]; /** the pilots' seats, from the middle: near enough to the throttles */ export const PILOT = 0.66;
 /** What the cabin keeps, and the height outside, metres. */ export const CABIN = 2400, OUTSIDE = 7600;
 /** Tired from here on; masks or sleep from here on. */ export const TIRED = 3500, THIN = 5500;
-/** The engineer has one needle for both halves: the bell rings when their mean is over this. */ export const HORN = 4800;
+/** The engineer has one needle for both halves: the bell rings when their mean is over this. One half open to the night and the other as usual make 5,000: with the middle door down it stays quiet. */ export const HORN = 5150;
 /** At this height he goes for his mask. Hadek is careful, Orban is not. */ export const MASK: Record<Who, number> = { hadek: 4700, orban: 5300 };
 /** Up to this difference a door between two sections moves. */ export const EVEN = 400;
 /** Metres a second: air let out, air pumped in; seconds the other half lags behind while the middle door is up. */ export const CLIMB = 100, SINK = 70, LAG = 10; /** With the middle door down only half as much air has to go: so much faster. */ export const ALONE = 1.7;
