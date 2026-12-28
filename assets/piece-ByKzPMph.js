@@ -1,1 +1,0 @@
-import{E as e,Mn as t,N as n}from"./index-B-FXhbBZ.js";function r(r,i={}){let a=e=>n[r](e,i),o=new t;a(o);let s=e(o,a);return s.userData.prop={name:r,o:i},s}export{r as t};

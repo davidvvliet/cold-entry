@@ -1,0 +1,1 @@
+import{E as e,N as t,Nn as n}from"./index-C4uumuZq.js";function r(r,i={}){let a=e=>t[r](e,i),o=new n;a(o);let s=e(o,a);return s.userData.prop={name:r,o:i},s}export{r as t};

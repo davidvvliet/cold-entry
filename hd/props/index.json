@@ -507,6 +507,10 @@
    "class": "scan",
    "map": "tex/ph_print_air.ktx2"
   },
+  "ph_print_bay": {
+   "class": "scan",
+   "map": "tex/ph_print_bay.ktx2"
+  },
   "ph_print_dam": {
    "class": "scan",
    "map": "tex/ph_print_dam.ktx2"
@@ -11681,7 +11685,7 @@
     {
      "opts": {},
      "file": "fireplace_marble.0.glbz",
-     "bytes": 190376,
+     "bytes": 191778,
      "node": "fireplace_marble.0",
      "lo": [
       -0.885,
@@ -11694,15 +11698,16 @@
       0.71
      ],
      "tris": [
-      16255,
-      8177,
-      3049
+      16340,
+      8273,
+      3053
      ],
      "mats": [
       "marble_wall_b",
       "plain",
       "brick_b",
       "metal",
+      "ember",
       "bark",
       "castle_wood_b",
       "ph_mantel_clock_01_",
@@ -11715,7 +11720,7 @@
       "on": true
      },
      "file": "fireplace_marble.0.glbz",
-     "bytes": 190376,
+     "bytes": 191778,
      "node": "fireplace_marble.0",
      "lo": [
       -0.885,
@@ -11728,15 +11733,16 @@
       0.71
      ],
      "tris": [
-      16255,
-      8177,
-      3049
+      16340,
+      8273,
+      3053
      ],
      "mats": [
       "marble_wall_b",
       "plain",
       "brick_b",
       "metal",
+      "ember",
       "bark",
       "castle_wood_b",
       "ph_mantel_clock_01_",
@@ -21606,7 +21612,7 @@
     {
      "opts": {},
      "file": "m7_bay.0.glbz",
-     "bytes": 376450,
+     "bytes": 379090,
      "node": "m7_bay.0",
      "lo": [
       -0.85,
@@ -21619,15 +21625,16 @@
       0.346
      ],
      "tris": [
-      47579,
-      21286,
-      7657
+      47588,
+      21489,
+      7759
      ],
      "mats": [
       "paint",
       "metal",
       "plain",
       "ph_print_air",
+      "ph_print_bay",
       "glass",
       "glow",
       "ph_wool",
