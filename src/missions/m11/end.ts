@@ -10,7 +10,7 @@ import type { Crew } from './crew';
 import type { Load, Sand } from './load';
 import type { V3 } from '../../core/mesh';
 import { CLOUDS, type Below } from './below';
-import { CHAMBER, KEEL, TUNNEL, HOOK, FUSE, LEVER, LOOP, OUTSIDE, PASSES, RAMP, RELEASE, ROUND, SPINE, STEP, WELL, inWell, phase, section } from './plan';
+import { CHAMBER, GRILLES, KEEL, TUNNEL, HOOK, FUSE, LEVER, LOOP, OUTSIDE, PASSES, RAMP, RELEASE, ROUND, SPINE, STEP, WELL, inWell, phase, section } from './plan';
 
 const DIR = new THREE.Vector3();
 /** How far the ramp stands up when it is shut. */ export const SHUT = 0.62;
@@ -23,6 +23,8 @@ export class End {
     g.interact({ id: 'pack', pos: HOOK, r: 0.34, hold: 1.2, once: false, when: () => this.at(HOOK) > this.at([TUNNEL, KEEL.y + 0.5, -CHAMBER.z1]) - 0.02, word: () => (c.pack ? 'hang the parachute up again' : 'put on the parachute'), use: () => { c.pack = !c.pack; g.sound('cloth', HOOK, 1); } });
     g.interact({ id: 'release', pos: RELEASE, r: 0.32, hold: 1.8, once: false, word: () => (phase(c.fly) === 'lake' ? 'let the crate go' : 'let the crate go: forest below'), when: () => c.load.at === 'tail' && !c.load.to && !c.out && c.ramp > 0.98, use: () => this.drop() });
     /* over the wing there is room for a man on his belly, not for one with a pack on his back */ for (const x of [SPINE.rise + 0.35, SPINE.fall - 0.35]) { const b = dynBox([0.05, 0.6, SPINE.z], 'fabric', { tag: 'pack', on: false, sight: false, bullet: false }); b.m.makeTranslation(x, SPINE.y + 0.6, 0); b.inv.copy(b.m).invert(); g.level.physics.boxes.push(b); let said = false; g.every(0.1, () => { const p = g.player.pos; b.on = c.pack; if (c.pack && !said && p.y > SPINE.y - 0.3 && p.y < SPINE.high && Math.abs(p.x - x) < 0.7) { said = true; g.note('With the parachute on your back you do not fit over the wing. Its hook is in the wheel well where you came aboard.'); } }); }
+    /* the parachute on its hook is something one stands before: without this he walked into it, saw it from inside, and the word for it was gone */ { const b = dynBox([0.2, 0.36, 0.22], 'fabric', { tag: 'hung', on: !c.pack, sight: false, bullet: false }); b.m.makeTranslation(HOOK[0] + 0.06, HOOK[1] - 0.06, HOOK[2]); b.inv.copy(b.m).invert(); g.level.physics.boxes.push(b); g.every(0.1, () => { b.on = !c.pack; }); }
+    /* an open grille in the tail, at one's own feet, is a hole nobody sees: upright he steps over it, crouching he climbs down */ { const q = g.level.grates.find((o) => o.d.id === 'g_tail'), [, x, z] = GRILLES.find(([id]) => id === 'g_tail')!, b = dynBox([0.49, 0.03, 0.49], 'metal', { tag: 'gap', on: false, sight: false, bullet: false }); b.m.makeTranslation(x, -0.03, z); b.inv.copy(b.m).invert(); g.level.physics.boxes.push(b); let said = false; g.every(1 / 30, () => { const p = g.player; b.on = !!q?.open && p.pos.y > -0.05 && p.crouchT < 0.5; if (b.on && !said && Math.abs(p.pos.x - x) < 0.5 && Math.abs(p.pos.z - z) < 0.5) { said = true; g.note('The open grille is under your feet. Crouch, and you climb down.'); } }); }
     g.every(1 / 30, () => this.tick(1 / 30));
   }
   /** How straight he looks at a place: the cosine. */ private at(q: V3) { const o = this.g.cam.position, d = this.g.cam.getWorldDirection(DIR), x = q[0] - o.x, y = q[1] - o.y, z = q[2] - o.z; return (x * d.x + y * d.y + z * d.z) / Math.max(1e-3, Math.hypot(x, y, z)); }

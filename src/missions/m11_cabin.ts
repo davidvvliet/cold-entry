@@ -41,6 +41,7 @@ export const info: MissionInfo = {
     'VALVE with the middle door up: the bell rings. They blame ice for a while, then somebody comes aft.',
     'SAND: pins out, push it aside. To leave no trace, it goes where the crate stood.',
     'PARACHUTE: in the wheel well you came by. Too thick for the crawl over the wing. Pull at 800 m.',
+    'HOSE: follow it to its socket on the wall. Shut the tap under it, and the man falls asleep, unless the other one finds him in time.',
     'BOTTLE: twelve minutes. Wall sockets fill it.',
     'FUSE of the ramp lamp: crawl over the bay, by the drum.',
   ],

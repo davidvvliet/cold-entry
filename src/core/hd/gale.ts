@@ -53,11 +53,14 @@ fn chop(p: vec2f, t: f32, px: f32) -> f32 {
   // light that goes into a wave and comes out green on the thin side of its crest
   let thin = smoothstep(.35, 1.5, P.y + y0) * pow(sat(1. - nv), 1.5); let body = vec3f(.004, .012, .013) * (lum(foamL) * 1.5 + .2 * lum(amb)) + vec3f(.05, .20, .16) * thin * foamL * .30;
   var c = body * (1. - F0) + env * F0 + glint;
-  // foam: born on breaking crests, torn into long threads down the wind, older foam in a net of cells between
-  let w = P.xz - vec2f(t * 1.1, t * .16); let warp = vec2f(vnoise(vec3f(w * .7, t * .1)), vnoise(vec3f(w * .7 + 19., t * .1))) - .5; let thread = vnoise(vec3f(w.x * .16 + warp.x * .6, w.y * 1.5 + warp.y * 1.6, 3.)) * .6 + vnoise(vec3f(w.x * .55, w.y * 4.3 + warp.y * 2., 8.)) * .4;
-  let cell = abs(vnoise(vec3f(w * 1.7 + warp * 2.4, t * .16)) - .5) * 2.; let net = smoothstep(.30 + px, .02, cell) * .8 + smoothstep(.25 + px, .0, abs(vnoise(vec3f(w * 5.1 + warp * 3., t * .3)) - .5) * 2.) * .35; let lace = mix(net, .45, smoothstep(.05, .5, px));
-  let crest = smoothstep(.62, 1.35, P.y + y0 * 1.6 + (thread - .5) * 1.0); var foam = crest * (.35 + .9 * lace) + smoothstep(.60, .80, thread) * lace * .45 * smoothstep(-1., .7, P.y);
-  foam += smoothstep(2.4, 0., ring) * (.35 + .8 * lace) + tail * (.25 + .9 * lace) * .8; foam = sat(foam) * smoothstep(420., 90., dist) ; let bub = .80 + .35 * vnoise(vec3f(w * 38., t)) * rip; c = mix(c, vec3f(.62, .66, .66) * foamL * .32 * bub, foam * .92);
+  // foam: born on breaking crests, torn into threads down the wind. It is a net of bubbles with holes at every size: how much there is moves the threshold, so thin foam is lace and never a film
+  let w = P.xz - vec2f(t * 1.1, t * .16); let warp = vec2f(vnoise(vec3f(w * .7, t * .1)), vnoise(vec3f(w * .7 + 19., t * .1))) - .5; let thread = vnoise(vec3f(w.x * .15 + warp.x * .6, w.y * 1.35 + warp.y * 1.4, 3.));
+  let r1 = 1. - abs(2. * vnoise(vec3f(w.x * 1.5 + warp.x * 2.2, w.y * 2.5 + warp.y * 2.2, t * .16)) - 1.); let r2 = 1. - abs(2. * vnoise(vec3f(vec2f(w.x * .80 - w.y * .60, w.x * .60 + w.y * .80) * 6.3 + warp * 6., t * .3)) - 1.); let r3 = 1. - abs(2. * vnoise(vec3f(vec2f(w.x * .45 - w.y * .89, w.x * .89 + w.y * .45) * 17. + warp * 16., t * .5)) - 1.);
+  let lace = mix(.62, r1, smoothstep(.9, .3, px)) * .40 + mix(.62, r2, smoothstep(.22, .07, px)) * .36 + mix(.62, r3, smoothstep(.07, .02, px)) * .24;
+  let crest = smoothstep(.78, 1.55, P.y + y0 * 1.5 + (thread - .5) * 1.1); let much = sat(crest * .85 + smoothstep(.70, .92, thread) * .34 * smoothstep(-.9, .6, P.y) + smoothstep(2.2, 0., ring) * .75 + tail * .55); let soft = .10 + .25 * smoothstep(.04, .5, px);
+  let foam = smoothstep(0., .25, much) * smoothstep(.98 - much * .52 - soft, .98 - much * .52 + soft, lace) * (.3 + .5 * much + .45 * smoothstep(.6, .95, lace)) * smoothstep(420., 90., dist);
+  // the fire dyes it, but white water stays paler than what it is lit by
+  let white = mix(vec3f(lum(foamL)), foamL, .5); let bub = .72 + .5 * r3 * rip + .14 * (1. - rip); c = mix(c, vec3f(.62, .67, .69) * white * .32 * bub, foam * .9);
   // spray and rain between him and it
   let fog = fr(F, FOG); let q = sat((dist - fog.x * .5) / (fog.y * 1.4)); let haze = skyAt(F, normalize(vec3f(-V.x, .02, -V.z)), 0.); c = mix(c, haze, q * (2. - q) * .97); gSea = vec4f(.85); return vec4f(max(c, vec3f(0.)), 0.);
 }`, [common, lib]);

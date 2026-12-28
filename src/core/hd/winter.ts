@@ -2,20 +2,25 @@
 const WIND = 'let w = vec2f(P.x * .94 + P.z * .34, P.z * .94 - P.x * .34);';
 /** `#powder`: snow that thins out over ice and rock. `lit.w` holds how thick it lies, up to 0.6 m. It ends in tongues along the wind, and its last centimetre is single grains: scattered from picture to picture, which the picture's memory (TAA) blends. */
 export const POWDER_CUT = /* wgsl */`  ${WIND} let px0 = length(dpdx(P)) + length(dpdy(P)); let left = (lit.w - 1.1) * 2.;
-  let frayed = left - (vnoise(vec3f(w.x * .33, 2., w.y * 2.1)) * .050 + vnoise(vec3f(w.x * 1.4, 5., w.y * 6.5)) * .022 + vnoise(P * 37.) * .006) * smoothstep(.45, .12, left);
+  var frayed = left; if (left < .45) { frayed -= (flat2(w.x * .33, 2., w.y * 2.1) * .050 + flat2(w.x * 1.4, 5., w.y * 6.5) * .022 + vnoise(P * 37.) * .006) * smoothstep(.45, .12, left); } // deep snow has no edge
   if (frayed < .016 * ign((cur.xy / cur.w * .5 + .5) * fr(F, SIZE).xy, fr(F, SIZE).w)) { discard; }
 `;
+/** `#firn`: the same snow where it lies deep. No holes, so what is under it need not be drawn. */
+export const FIRN_CUT = `  ${WIND} let px0 = length(dpdx(P)) + length(dpdy(P)); let frayed = 1.;\n`;
 export const POWDER = /* wgsl */`{
     let near = smoothstep(.030, .004, px0); let mid = smoothstep(.14, .03, px0);
+    // what is finer than a pixel is not worked out: most of a wide view is
+    var h = 0.; var lee = 0.;
     // wind ripples a hand apart, and between them sastrugi: tongues with a sharp edge towards the wind and a long soft back. Neither runs through: they rise and die out
-    let b1 = fbm3(vec3f(w.x * .30, 3., w.y * .55)); let b3 = vnoise(vec3f(w.x * 3.1, 9., w.y * 7.5));
-    let s1 = w.x * 5.6 + 2.2 * vnoise(vec3f(w.x * .5, 8., w.y * 1.7)) + .4 * b3; let f1 = fract(s1); let up1 = smoothstep(.60, .42, b1) * smoothstep(.2, .6, vnoise(vec3f(w.x * 1.1, floor(s1) * 7.7, w.y * 2.3)));
-    let s2 = w.x * 1.9 + 1.7 * vnoise(vec3f(w.x * .22, 11., w.y * .9)) + .5 * vnoise(vec3f(w.x * .6, 12., w.y * 3.)); /* the bends stay weaker than the spacing, or the crests would close into rings */ let f2 = fract(s2); let up2 = smoothstep(.40, .62, b1) * smoothstep(.38, .72, vnoise(vec3f(floor(s2) * 5.3, 4., w.y * 2.9))) * smoothstep(.42, .70, vnoise(vec3f(w.x * .8, 21., w.y * .9))); /* one steepness all along a crest reads as a thread laid on the snow: here it breaks off sharply, there it runs out */ let blunt = vnoise(vec3f(w.x * .9, 23., w.y * 3.3));
-    let soft1 = px0 * 2.5 + .10 + .22 * b3; let soft2 = px0 * 1.2 + mix(.13, .42, blunt); let r1_ = (1. - f1) * smoothstep(0., soft1, f1); let r2_ = pow(1. - f2, 1.4) * smoothstep(0., soft2, f2);
-    let h = (.0065 * r1_ * up1 * smoothstep(.10, .03, px0) + mix(.030, .014, blunt) * r2_ * up2 + .010 * fbm3(vec3f(w.x * 1.6, 6., w.y * 4.2))) * mid + (.0022 * vnoise(vec3f(w.x * 24., 1., w.y * 38.)) + .0010 * vnoise(vec3f(w * 93., 2.)) + .0006 * vnoise(vec3f(w * 260., 7.))) * near;
+    if (mid > 0.) { let b1 = flat3(w.x * .30, 3., w.y * .55); let b3 = flat2(w.x * 3.1, 9., w.y * 7.5);
+      let s1 = w.x * 5.6 + 2.2 * flat2(w.x * .5, 8., w.y * 1.7) + .4 * b3; let f1 = fract(s1); let up1 = smoothstep(.60, .42, b1) * smoothstep(.2, .6, flat2(w.x * 1.1, floor(s1) * 7., w.y * 2.3));
+      let s2 = w.x * 1.9 + 1.7 * flat2(w.x * .22, 11., w.y * .9) + .5 * flat2(w.x * .6, 12., w.y * 3.); /* the bends stay weaker than the spacing, or the crests would close into rings */ let f2 = fract(s2); let up2 = smoothstep(.40, .62, b1) * smoothstep(.38, .72, flat2(floor(s2) * 5.3, 4., w.y * 2.9)) * smoothstep(.42, .70, flat2(w.x * .8, 21., w.y * .9)); /* one steepness all along a crest reads as a thread laid on the snow: here it breaks off sharply, there it runs out */ let blunt = flat2(w.x * .9, 23., w.y * 3.3);
+      let soft1 = px0 * 2.5 + .10 + .22 * b3; let soft2 = px0 * 1.2 + mix(.13, .42, blunt); let r1_ = (1. - f1) * smoothstep(0., soft1, f1); let r2_ = pow(1. - f2, 1.4) * smoothstep(0., soft2, f2);
+      h = (.0065 * r1_ * up1 * smoothstep(.10, .03, px0) + mix(.030, .014, blunt) * r2_ * up2 + .010 * flat3(w.x * 1.6, 6., w.y * 4.2)) * mid; lee = r2_ * up2 * 1.6 + r1_ * up1 * .6; }
+    if (near > 0.) { h += (.0022 * flat2(w.x * 24., 1., w.y * 38.) + .0010 * flat2(w.x * 93., 2., w.y * 93.) + .0006 * flat2(w.x * 260., 7., w.y * 260.)) * near; }
     let hx = dpdx(h); let hy = dpdy(h); let ex = dpdx(P); let ey = dpdy(P); let r1 = cross(ey, n0); let r2 = cross(n0, ex); let det = dot(ex, r1); var g = (r1 * hx + r2 * hy) * sign(det) / max(abs(det), 1e-9); g *= min(1., .8 / max(length(g), 1e-4)); n = normalize(n - g);
     // thin snow lets the dark ice through; in the hollows between the tongues it is a little blue, for light comes through snow there. Far off, old and new snow lie in long bands along the wind
-    let thin = smoothstep(0., .05, frayed); let bands = fbm3(vec3f(w.x * .035, 1., w.y * .42)); let hollow = 1. - sat(r2_ * up2 * 1.6 + r1_ * up1 * .6 + .35);
+    let thin = smoothstep(0., .05, frayed); let bands = flat3(w.x * .035, 1., w.y * .42); let hollow = 1. - sat(lee + .35);
     A = vec4f(A.rgb * mix(vec3f(.40, .48, .58), vec3f(1.), thin) * mix(vec3f(1.02), vec3f(.88, .93, 1.), hollow * mid * .7) * (.90 + .20 * bands), A.a); damp = 1.; film = 0.; rough = max(rough, .72);
     // single grains lie like little mirrors: one in some hundred is turned so that a lamp or the moon flashes in it. Only close by
     let close = smoothstep(.007, .0025, px0); if (close > 0.) { let gp = P * 760.; let cell = floor(gp); let r = hash13(cell); if (r > .985) { let c_ = gp - cell - .5; let on = close * smoothstep(.20, .10, dot(c_, c_)); n = normalize(n + (vec3f(hash13(cell + 3.1), hash13(cell + 7.7), hash13(cell + 12.9)) - .5) * .55 * on); rough = mix(rough, .16, on); } } }`;

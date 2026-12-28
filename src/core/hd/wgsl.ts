@@ -50,6 +50,9 @@ fn vnoise(p: vec3f) -> f32 {
     mix(mix(hash13(i + vec3f(0., 0., 1.)), hash13(i + vec3f(1., 0., 1.)), f.x), mix(hash13(i + vec3f(0., 1., 1.)), hash13(i + vec3f(1., 1., 1.)), f.x), f.y), f.z);
 }
 fn fbm3(p: vec3f) -> f32 { return vnoise(p) * .55 + vnoise(p * 2.13 + 7.1) * .29 + vnoise(p * 4.37 + 3.7) * .16; }
+// the same field cut at a whole height k: half the work, and the very same values as vnoise(vec3f(x, k, z)); flat3 is its fbm3, near enough
+fn flat2(x: f32, k: f32, z: f32) -> f32 { let p = vec2f(x, z); let i = floor(p); var f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash13(vec3f(i.x, k, i.y)), hash13(vec3f(i.x + 1., k, i.y)), f.x), mix(hash13(vec3f(i.x, k, i.y + 1.)), hash13(vec3f(i.x + 1., k, i.y + 1.)), f.x), f.y); }
+fn flat3(x: f32, k: f32, z: f32) -> f32 { return flat2(x, k, z) * .55 + (flat2(x * 2.13 + 7.1, k + 20., z * 2.13 + 7.1) - .5) * .25 + (flat2(x * 4.37 + 3.7, k + 40., z * 4.37 + 3.7) - .5) * .14 + .225; }
 fn basis(n: vec3f) -> mat3x3f { let s = select(-1., 1., n.z >= 0.); let a = -1. / (s + n.z); let b = n.x * n.y * a; return mat3x3f(vec3f(1. + s * n.x * n.x * a, s * b, -s * n.x), vec3f(b, s + n.y * n.y * a, -n.y), n); }
 /** Which way the hair lies on the head, from root to tip, as one number: the angle in the surface. Kept where other stuffs keep their sheen */
 fn strandCode(n: vec3f, t: vec3f) -> f32 { let b = basis(n); return atan2(dot(t, b[1]), dot(t, b[0]) + 1e-9) / 6.2831853 + .5; }

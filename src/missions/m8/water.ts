@@ -77,6 +77,15 @@ export function water(g: Game) {
   const river = plane('river', quads([[14.9, 14.9, 23, 30], [4, 30, 34, 140]]), RIVER, [0.016, 0.02, 0.013], 0.06, true, 1, (c) => c.z > 9 && c.x > 14 && c.y < 9), apron = plane('river', quads([[14.9, -2.3, 23, 5]]), 0, [0.02, 0.026, 0.02], 0.2, false, 1, () => false); apron.mesh.visible = apron.on = false;
   const ring = (x: number, z: number, k: number) => { rings[ri = (ri + 1) % 6].set(x, z, G.uTime.value, k); };
   g.every(1 / 60, () => { const on = g.pipe.mode === 'real'; for (const [m, w] of twins) { w.visible = on && m.visible; w.position.y = m.position.y; w.geometry = m.geometry; } }, 0);
+  { // what is lit by the water and lies in it as broken streaks: the realistic picture mirrors lamps by itself and gets openings from this list, those that look towards him
+    const glass = twins[1][1], all: { x: number; y: number; z: number; w: number; n: [number, number]; by: string; col: readonly number[] }[] = ([
+      ...([[-5.5, -13.2, 0, 1], [-5.5, -16.5, 0, -1], [-7.4, -14.85, -1, 0], [-3.6, -14.85, 1, 0]] as const).map(([x, z, a, c]) => ({ x, y: 13.7, z, w: 1.1, n: [a, c] as [number, number], by: 'ch3' })), // the bell tower
+      { x: -14.6, y: 13.2, z: -8.6, w: 1.4, n: [1, 0], by: 'vi1' }, { x: -23, y: 13.65, z: -10.6, w: 1.3, n: [0, -1], by: 'vi2' }, // the colonel's salon and study
+      ...[-5.6, -2.4, 0.8, 4.0, 7.2].map((x) => ({ x, y: 13.85, z: 4.7, w: 1.6, n: [0, -1] as [number, number], by: 'ha0' })), { x: 9.7, y: 13.85, z: 16.6, w: 1.6, n: [1, 0], by: 'ha1' }, // the hall
+      { x: 16.5, y: 1.25, z: 24.2, w: 0.85, n: [0, -1], by: 'ri2' }] as { x: number; y: number; z: number; w: number; n: [number, number]; by: string }[]).map((q) => ({ ...q, col: q.by === 'ri2' ? [0.045, 0.042, 0.032] : q.by === 'ch3' ? [0.18, 0.1, 0.02] : [0.12, 0.09, 0.03] })); // the last is the open door of the valve house
+    const lamp = new Map(L.lamps.map((l) => [l.d.id, l])); let was = '?';
+    g.every(0.25, () => { const c = g.cam.position, l = all.filter((q) => lamp.get(q.by)?.on && (c.x - q.x) * q.n[0] + (c.z - q.z) * q.n[1] > 0), k = l.map((q) => all.indexOf(q)).join(); if (k !== was) { was = k; glass.userData.gleams = l; } }, 0);
+  }
   // ---- to eyes water is a lid: only what is above it shows
   const lid = (x0: number, x1: number, z0: number, z1: number) => { const bx = dynBox([(x1 - x0) / 2, 7, (z1 - z0) / 2], 'water', { bullet: false, move: false, tag: 'water' }); L.physics.boxes.push(bx); return (y: number) => { bx.m.makeTranslation((x0 + x1) / 2, y - 7.03, (z0 + z1) / 2); bx.inv.copy(bx.m).invert(); }; };
   const lidW = lid(X0, 14.9, Z0, Z1), lidL = lid(-60, 23, -90, Z0);

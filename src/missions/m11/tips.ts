@@ -67,7 +67,7 @@ export function tips(g: Game, air: Air, end: End) {
     if (!c.show && !g.vars.rangOnce && beside() && (v.callTip ?? 0) < 14) return 'CREW CALL rings at the forward station. Everybody in the bay goes forward to answer, and turns his back on you.';
     if (!c.show && across() && (v.sickTip ?? 0) < 10) return 'Yelin sits by the rear door, airsick, his head down. A cough, and he looks up: be out of his sight by then.';
     if (c.set.aft < 2 && c.aft < TIRED) return up();
-    if (c.set.aft === 2 && c.aft < 7000) return 'At 4,500 m they are only tired. One more turn of the red wheel, and each man here hangs on four metres of hose: good for you.';
+    if (c.set.aft === 2 && c.aft < 7000) return 'At 4,500 m they are only tired. One more turn of the red wheel, and each man here hangs on four metres of hose. It ends at a socket on the wall, and the tap under the socket shuts off his air.';
     return work();
   }, true);
   /** The last page: one thing to do otherwise. */
