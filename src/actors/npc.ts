@@ -5,6 +5,7 @@ import type { V3 } from '../core/mesh';
 import { rng } from '../core/rng';
 import { because, place, saw as sawYou, short } from '../cause';
 import type { Door } from '../world/level';
+import type { Part } from './stand';
 
 export interface Stop { /** marker name or position */ p: string | V3; wait?: number; pose?: Pose; /** a seat the floor grid ends short of: from this far off he slides onto it (0.4 without) */ near?: number; /** degrees; default keeps walking direction */ yaw?: number; run?: boolean; /** called on arrival */ on?: () => void; /** leave early when this returns true */ until?: () => boolean }
 export interface NpcDef {
@@ -65,7 +66,7 @@ export class Npc {
   /** A sound reached this man. `d` is the distance it travelled, `r` how far it carries. */
   hear(p: THREE.Vector3, d: number, r: number, kind: string, from?: Npc) {
     if (this.dead || this.d.passive || this.mode === 'held') return; if (kind === 'friendly') return; const k = 1 - d / (r * (this.d.hearing ?? 1)); if (k <= 0) return;
-    if (this.mode === 'alert') { if (kind === 'shot' || kind === 'step') { this.poi.copy(p); if (!this.seesPlayer) this.lastSeen.copy(p); } return; }
+    if (this.mode === 'alert') { if (this.part && (kind === 'odd' || kind === 'clink' || kind === 'break')) this.g.stand.heard(this, p); if (kind === 'shot' || kind === 'step') { this.poi.copy(p); if (!this.seesPlayer) this.lastSeen.copy(p); } return; }
     if (kind === 'shot' && k > 0.15) { this.wary = 1; if (this.d.civilian) { if (!this.g.alarmed) this.why ??= `${short(this)} heard a shot${place(this.g, p)}`; return this.panic(p); } this.draw(kind); this.investigate(p, 'hear', true); return; }
     if (kind === 'shout' || kind === 'alarm') { this.wary = 1; if (kind === 'shout') this.tell(from); if (this.d.civilian) return this.panic(p); const at = from?.holds ? from.lastSeen : p; /* he passes it on from his post: where he looks, not where he stands */ this.lastSeen.copy(at); this.poi.copy(at); if (kind === 'shout') { const post = this.atPost; this.goAlert(false); this.holds = post && (this.mode as Mode) === 'alert'; } return; }
     if (this.mode === 'search') { this.poi.copy(p); this.goTo(p); this.modeT = Math.min(this.modeT, 6); return; }
@@ -83,7 +84,7 @@ export class Npc {
   /** He has heard a shout and stays: weapon up, turned to where it came from. Ends when he sees the player, is hit, at the alarm, or after a while. */ holds = false;
   goAlert(saw: boolean) {
     if (this.dead || this.mode === 'alert' || this.d.passive || this.mode === 'held') return; if (saw && !this.why && !this.g.alarmed) this.why = sawYou(this.g, this); if (this.d.civilian) return this.panic(this.g.player.pos);
-    this.hunt = null; this.holds = false; this.readied = true; this.mode = 'alert'; this.modeT = 0; this.sus = 1; this.wary = 1; this.path = []; this.react = (saw ? 0.62 : 0.85) * this.g.skill.trigger; this.shotT = this.react; this.burst = 0; this.stand();
+    this.hunt = null; this.holds = false; this.part = null; this.readied = true; this.mode = 'alert'; this.modeT = 0; this.sus = 1; this.wary = 1; this.path = []; this.react = (saw ? 0.62 : 0.85) * this.g.skill.trigger; this.shotT = this.react; this.burst = 0; this.stand();
     if (saw) { this.lastSeen.copy(this.g.player.pos); this.lastSeenT = this.g.time; this.g.spotted(this); }
     this.radioT = this.d.radio === false ? -1 : saw || (!this.g.alarmed && !this.g.skill.easy) ? this.g.skill.radio + rng.next() * 0.35 : -1; if (this.g.alarmed) this.radioT = -1;
   }
@@ -92,7 +93,7 @@ export class Npc {
 
   // ---- movement ------------------------------------------------------------------------------
   private sideOf(d: Door) { return Math.sign(d.d.axis === 'x' ? this.pos.z - d.d.pos[2] : this.pos.x - d.d.pos[0]); }
-  goTo(p: THREE.Vector3): boolean { const r = this.g.level.nav.path(this.pos, p); this.path = r ?? []; const o = this.path.length === 1 ? this.path[0] : null; this.pi = o && (Math.abs(o.y - this.pos.y) > 0.3 || Math.hypot(o.x - this.pos.x, o.z - this.pos.z) > 0.6) ? 0 : 1; /* one point: he is there already, unless he stands off the net (on a table): then it is his way back */ this.stuck = 0; this.repath = 0; return !!r; }
+  goTo(p: THREE.Vector3): boolean { const nav = this.g.level.nav, shun = this.g.stand.shun(this), off = shun ? this.g.stand.leave(this, shun) : null; let r = off ? nav.path(this.pos, off) : nav.path(this.pos, p, shun); this.edge = !!off; if (!r && shun && !off) { r = nav.path(this.pos, p, shun, true); this.edge = !!r; } this.path = r ?? []; const o = this.path.length === 1 ? this.path[0] : null; this.pi = o && (Math.abs(o.y - this.pos.y) > 0.3 || Math.hypot(o.x - this.pos.x, o.z - this.pos.z) > 0.6) ? 0 : 1; /* one point: he is there already, unless he stands off the net (on a table): then it is his way back */ this.stuck = 0; this.repath = 0; return !!r; }
   /** Does the leaf open towards him? Then it stops at him. */
   private inSweep(d: Door) { const s = this.sideOf(d), lo = d.d.hinge === 'lo'; return !d.d.slide && (d.d.axis === 'x' ? (lo ? s : -s) : (lo ? -s : s)) !== d.d.swing; }
   /** Two who come to a door from both sides at once: the leaf stops at one of them and both would wait for it for ever. He takes a step back, up to 1.3 m from it, and stays there until it stands open and the other is through, but no longer than three seconds. */
@@ -139,7 +140,7 @@ export class Npc {
     if (this.lookT > 0) this.lookT -= dt; else if (this.mode === 'routine' || (this.mode === 'investigate' && this.path.length)) this.lookGoal = 0; /* on the way to a noise or a wheel too: else he walks the whole way with his head turned to where he first looked */
     this.lookYaw += (this.lookGoal - this.lookYaw) * Math.min(1, dt * (this.mode === 'routine' ? 3.4 : 6)); st.lookYaw = this.lookYaw;
     const seeing = this.seesPlayer || this.mode === 'alert'; st.lookPitch += ((seeing ? this.pitchTo(this.mode === 'alert' ? this.lastSeen : this.poi) : 0) - st.lookPitch) * Math.min(1, dt * 5);
-    const al = this.mode === 'alert' ? (this.lost && this.modeT > 1 ? 0.72 : 1) : this.mode === 'search' ? 0.72 : this.mode === 'investigate' ? 0.5 : this.mode === 'notice' ? 0.28 : this.aimAtStage ? 1 : this.ready && st.pose === 'stand' ? 0.4 : this.wary > 0.5 ? 0.12 : 0; if (this.aimAtStage && this.mode === 'routine') { st.aimPitch = this.pitchTo(v1.copy(this.aimAtStage).setY(this.aimAtStage.y - 1.1)); if (st.speed < 0.3) this.facePoint(this.aimAtStage, dt, 4); } st.alert += (al - st.alert) * Math.min(1, dt * (al > st.alert ? 7 : 2)); st.searching = this.mode === 'search' || this.mode === 'investigate';
+    const al = this.mode === 'alert' ? (this.lost && this.modeT > 1 ? 0.72 : 1) : this.mode === 'search' ? 0.72 : this.mode === 'investigate' ? 0.5 : this.mode === 'notice' ? 0.28 : this.edge && this.arrived ? 0.72 : this.aimAtStage ? 1 : this.ready && st.pose === 'stand' ? 0.4 : this.wary > 0.5 ? 0.12 : 0; if (this.aimAtStage && this.mode === 'routine') { st.aimPitch = this.pitchTo(v1.copy(this.aimAtStage).setY(this.aimAtStage.y - 1.1)); if (st.speed < 0.3) this.facePoint(this.aimAtStage, dt, 4); } st.alert += (al - st.alert) * Math.min(1, dt * (al > st.alert ? 7 : 2)); st.searching = this.mode === 'search' || this.mode === 'investigate';
     if (this.d.torch) st.torchOn = this.mode !== 'routine' || g.level.brightness(v1.copy(this.pos).setY(this.pos.y + 1.4)) < 0.5;
     if (st.speed > 0.2 && this.model.footstep) g.npcStep(this);
   }
@@ -162,6 +163,7 @@ export class Npc {
     for (const q of g.odd) { if (q.seen.has(this.id) || q.pos.distanceTo(this.pos) > q.r) continue; v2.subVectors(q.pos, eye).setY(0).normalize(); if (fwd.dot(v2) < 0.3 || !g.level.physics.clear('sight', eye, q.pos, q.ignore)) continue; q.seen.add(this.id); this.wary = Math.max(this.wary, 0.6); if (this.mode === 'routine') { this.draw('trace'); this.investigate(q.pos.clone(), 'odd'); } }
   }
   private routine(dt: number) {
+    if (this.edge) { if (!this.follow(dt, (this.d.speed ?? 1.25) * 1.12)) return; const q = this.g.stand.look(this); this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); if (q) { this.facePoint(q, dt, 4); this.wary = 1; } if ((this.edgeT += dt) < 7) return; this.edgeT = 0; this.edge = false; this.path = []; if (this.d.route.length > 1) this.stop = (this.stop + 1) % this.d.route.length; else this.repath = 20; return; }
     const r = this.d.route, s = r[this.stop % r.length], at = this.g.where(s.p, spot), d = Math.hypot(at.x - this.pos.x, at.z - this.pos.z);
     if (d > (s.near ?? 0.4) || Math.abs(at.y - this.pos.y) > 1) { if (!this.path.length || this.pi >= this.path.length) { if ((this.repath -= dt) > 0) return; if (!this.goTo(at.clone())) { this.repath = 1; return; } } this.stand(); this.follow(dt, (this.d.speed ?? 1.25) * (s.run ? 2 : 1) * (this.wary > 0.5 ? 1.12 : 1)); this.calmPose = false; return; }
     if (this.path.length) this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8);
@@ -187,7 +189,16 @@ export class Npc {
   }
   private scan(dt: number) { this.spin -= dt; if (this.spin <= 0) { this.spin = rng.range(0.9, 1.7); this.lookGoal = rng.range(-1.1, 1.1); this.lookT = 3; if (rng.chance(0.55)) this.scanYaw = this.yaw + rng.range(-1.7, 1.7); } this.turnTo(this.scanYaw, dt, 2.4); }
   private scanYaw = 0;
-  resume() { if (this.dead) return; this.hunt = null; this.holds = false; this.why = this.drawn = null; this.told = false; this.mode = 'routine'; this.modeT = 0; this.sus = Math.min(this.sus, 0.2); this.path = []; this.lookGoal = 0; this.calmPose = false; this.stand(); this.wary = Math.max(this.wary, 0.5); }
+  /** his way leads over ground where men have been shot (stand.ts): it ends at the edge, and there he looks in */ edge = false; private edgeT = 0;
+  /** What he does while they hold a place he will not walk into. */ part: Part | null = null;
+  /** the mission tells him where to go when he is on his guard: the others do not reckon with him (stand.ts) */ ordered = false;
+  /** He has been told of this dead man. */ knowsOf(d: Npc) { this.seenBodies.add(d.id); }
+  get arrived() { return this.pi >= this.path.length; }
+  /** They have waited long enough: he looks for him somewhere else. */
+  giveUp() { if (this.dead) return; this.mode = 'search'; this.modeT = 0; this.searches = this.g.alarmed ? 6 : 2; this.poi.copy(this.pos); this.path = []; this.repath = 1; }
+  /** One burst through the opening, at nobody. */
+  panicFire(at: THREE.Vector3) { const w = this.fire; let n = w.burst[1]; const one = () => { if (this.dead || this.mode !== 'alert' || this.seesPlayer) return; this.model.fire(); this.fired++; this.model.muzzle(v1); this.g.enemyShot(this, v1); v3.copy(at).setY(at.y + 1.2).sub(v1).normalize(); v3.x += rng.range(-0.06, 0.06); v3.y += rng.range(-0.03, 0.06); v3.z += rng.range(-0.06, 0.06); this.g.missShot(v1.clone(), v3.clone().normalize()); if (--n > 0) this.g.after(60 / w.rpm, one); }; one(); }
+  resume() { if (this.dead) return; this.hunt = null; this.holds = false; this.part = null; this.why = this.drawn = null; this.told = false; this.mode = 'routine'; this.modeT = 0; this.sus = Math.min(this.sus, 0.2); this.path = []; this.lookGoal = 0; this.calmPose = false; this.stand(); this.wary = Math.max(this.wary, 0.5); }
 
   /** when he was last shot at, hit or not (game.ts) */ shotAt = -99; private get lost() { return this.g.time - this.lastSeenT > LOST; }
   private fight(dt: number) {
@@ -195,12 +206,14 @@ export class Npc {
     /* he hunts, had lost him, and there he is again: the weapon comes up, he calls out, and one has a moment to act on it. Whoever has just shot at him gets no such moment */ if (sees && this.modeT > 1 && this.lost && g.time - this.shotAt > 1) { this.shotT = Math.max(this.shotT, g.again(this, AGAIN * g.skill.trigger)); }
     if (sees) { this.lastSeen.copy(pl.pos); this.lastSeenT = g.time; this.holds = false; }
     if (this.modeT > 0.16 && this.modeT - dt <= 0.16) { g.say(this, 'guard_alert', 1); g.noise(this.pos, 15, 'shout', this); }
-    if (this.radioT > 0 && !g.alarmed) { this.radioT -= dt; if (this.radioT < g.skill.radio * 0.72 && this.radioT + dt >= g.skill.radio * 0.72) g.sound('radio_squelch', this.pos, 0.9); if (this.radioT <= 0) g.alarm(because(this, 'got to his radio'), this.lastSeen); }
+    if (this.radioT > 0 && !g.alarmed) { this.radioT -= dt; if (this.radioT < g.skill.radio * 0.72 && this.radioT + dt >= g.skill.radio * 0.72) g.sound('radio_squelch', this.pos, 0.9); if (this.radioT <= 0) { g.stand.radioed(this); g.alarm(because(this, 'got to his radio'), this.lastSeen); } }
     if (pl.dead) { this.state.speed *= 0.9; return; }
     this.lookGoal = 0; const age = g.time - this.lastSeenT; if (this.blind && !sees && age > 8) this.blind = 0; const may = () => this.blind < BLIND || !!this.mark();
     if (sees && may()) {
       this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); const off = this.facePoint(pl.pos, dt, 7.5); this.state.aimPitch = this.pitchTo(this.at === 'head' ? pl.head(v3).setY(v3.y - 1.1) : pl.pos); this.shotT -= dt;
       if (this.shotT <= 0 && off < 0.16 && !g.ending && may()) this.shoot();
+    } else if (this.part) { // the others and he hold the edge of ground on which men have fallen (stand.ts)
+      this.shotT = Math.max(this.shotT, 0.3); this.state.aimPitch *= 0.95; if (this.pi < this.path.length) this.follow(dt, this.part.role === 'look' ? 2 : 3.3); else { this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 9); this.facePoint(this.part.face, dt, 5); }
     } else if (this.holds) {
       this.shotT = Math.max(this.shotT, 0.3); this.state.aimPitch *= 0.95; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); this.facePoint(this.lastSeen, dt, 5); if (this.modeT > STAY) { g.say(this, 'guard_lost', 0.7); this.resume(); this.wary = 1; }
     } else {

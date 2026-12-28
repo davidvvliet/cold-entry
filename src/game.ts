@@ -3,6 +3,7 @@ import { reads } from './core/keys';
 import { Level, Door, Grate, type Lamp, type SkyDef } from './world/level';
 import { LevelBuilder } from './world/builder';
 import { Player } from './actors/player';
+import { Stand } from './actors/stand';
 import { Npc, type NpcDef } from './actors/npc';
 import type { Pose } from './actors/characterModel';
 import { Pistol, type PistolOptions, type PistolContext, type PistolInput } from './weapon/pistol';
@@ -68,7 +69,7 @@ export class Game {
   begin(snap?: Snapshot | null) {
     const i = this.mission.info; rng['s'] = this.skill.expert ? (Date.now() & 0xffff) + 7 : 1984 + i.order; this.cam.fov = settings.fov; G.uFogColor.value.set(i.fog.color); G.uFog.value.set(i.fog.near, i.fog.far, i.fog.max ?? 1); this.pipe.air = i.fog.air ?? (i.weather ? 0.3 : 0); this.pipe.grade = { ...defaultGrade(), ...i.grade }; this.pipe.hurt = 0; this.pipe.dim = 0;
     if (i.sky) this.level.setSky(i.sky); if (i.weather) this.fx.setWeather(i.weather, i.weatherAmount ?? 1); const m = this.level.b.marks[i.start]; if (!m) throw new Error('no start marker ' + i.start); this.player.place(new THREE.Vector3(...m.pos), m.yaw);
-    if (snap) { this.vars = structuredClone(snap.vars); this.time = snap.time; /* missions store moments of this clock, and start() sets timers from it */ } this.restoring = !!snap; if (!this.skill.easy && this.mission.info.strictNote) this.notebook.addNote(this.mission.info.strictNote); this.mission.start(this); const t0 = performance.now(); this.level.nav.build(this.navSeeds()); console.info(`nav ${this.level.nav.x.length} cells ${(performance.now() - t0).toFixed(0)}ms`);
+    if (snap) { this.vars = structuredClone(snap.vars); this.time = snap.time; /* missions store moments of this clock, and start() sets timers from it */ } this.restoring = !!snap; if (!this.skill.easy && this.mission.info.strictNote) this.notebook.addNote(this.mission.info.strictNote); this.stand = new Stand(this); this.mission.start(this); const t0 = performance.now(); this.level.nav.build(this.navSeeds()); console.info(`nav ${this.level.nav.x.length} cells ${(performance.now() - t0).toFixed(0)}ms`);
     for (const d of this.level.doors) this.level.sound.closed.set(d.d.id, d.isOpen ? 0 : d.d.metal ? 11 : 7); for (const g of this.level.grates) this.level.sound.closed.set(g.d.id, 1.5);
     this.arms.kit(); if (!this.noGun) { this.view.prepare('ferrant'); this.view.kit = ['ferrant']; } if (snap) this.restore(snap); this.restoring = false; this.fx.onBounce = (p, s, v, first) => { audio.play(`casing_${CASE[s] ?? 'concrete'}`, { pos: p, gain: Math.min(1, v * 0.35), ref: 0.7, bus: 'foley' }); if (first) this.noise(p, s === 'carpet' || s === 'snow' ? 0.8 : 2.2, 'clink'); };
     this.view.onShow = (name, gain, rate) => { audio.play(name as never, { gain, rate, bus: 'foley' }); };
@@ -218,6 +219,8 @@ export class Game {
     if (e.t < 0.5) this.input.struck = false; if (stop || e.t >= e.sec || this.input.struck) { const k = this.kept!; this.kept = null; Object.assign(this.stats, k.stats); this.objectives = k.objectives; for (const h of this.endless) h.stop(2); this.end(true, e.reason); }
   }
   private end(won: boolean, reason: string) { if (this.over || this.kept) return; this.over = { won, reason }; this.overT = 0; for (const h of this.sirens) h.stop(2.5); if (!this.ending) this.stats.time = this.time; }
+  /** Where a man runs when comrades have fallen and nobody dares to go on, and what comes of it when he gets there. Without it he calls by radio (stand.ts). */ report: { at: V3 | string; then: (n: Npc) => void } | null = null;
+  /** the men who hold a place they will not walk into */ stand!: Stand;
   canSeePlayer() { return this.npcs.some((n) => n.alive && n.seesPlayer); }
   saveCheckpoint() { if (this.skill.expert || this.restoring || this.done) return; if (this.npcs.some((n) => n.mode === 'alert')) { this.after(2, () => this.saveCheckpoint()); return; } this.checkpoint = snapshot(this); }
 
@@ -273,7 +276,7 @@ export class Game {
     const idle = armed ? { ...ctx, busy: true } : ctx, held = armed && now; for (const g of long ? [this.pistol, long] : [this.pistol]) { const on = g === gun && held; g.step(dt, on ? work : REST, on ? ctx : idle); for (const e of g.events.splice(0)) this.gunEvent(e, g === long ? long : null); } if (long && (long.drift.pitch || long.drift.yaw)) { p.pitch = Math.min(1.5, p.pitch + long.drift.pitch); p.yaw += long.drift.yaw; long.drift.pitch = long.drift.yaw = 0; } // a heavy shot leaves his aim a little beside where it was
     if (ctl) this.hands(dt);
     for (const d of this.level.doors) { const r = d.update(dt, () => this.doorHits(d)); if (r) this.emit('door', d); }
-    this.readOn(); for (const n of this.npcs) { n.step(dt); if (n.seesPlayer && n.mode === 'alert' && n.hostile && !this.done) this.sawMe(n); }
+    this.readOn(); this.stand.step(dt); for (const n of this.npcs) { n.step(dt); if (n.seesPlayer && n.mode === 'alert' && n.hostile && !this.done) this.sawMe(n); }
     for (const t of this.timers) if (!t.dead && this.time >= t.t) { if (t.every) t.t += t.every; else t.dead = true; t.fn(); } if ((this.tick & 511) === 0) this.timers = this.timers.filter((t) => !t.dead);
     for (const z of this.zones) { if (z.done || p.dead || this.ending) continue; const q = p.pos, i = q.x > z.min[0] && q.x < z.max[0] && q.y + 0.5 > z.min[1] && q.y + 0.2 < z.max[1] && q.z > z.min[2] && q.z < z.max[2]; if (i && !z.in && (!z.when || z.when())) { z.in = true; if (z.once) z.done = true; z.fn(); } else if (!i && z.in) { z.in = false; z.leave?.(); } }
     if (this.ending) this.lastStep(dt); if (this.drag) this.dragBody(dt); if (this.over) { this.overT += dt; if (this.overT > (this.over.won ? 1.6 : 2.4) && !this.told) { this.told = true; this.onOver(this.over); } }

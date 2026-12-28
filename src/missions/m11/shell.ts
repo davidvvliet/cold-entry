@@ -53,7 +53,7 @@ export function shell(b: LevelBuilder) {
   // floor: four roller tracks, rings, the mat of balls, frame numbers are painted by room.ts
   const hole = (x: number, z: number) => GRILLES.some(([, gx, gz]) => Math.abs(gx - x) < 0.62 && Math.abs(gz - z) < 0.6), F = d;
   for (const z of [-0.85, -0.35, 0.35, 0.85]) for (const [a, e] of [[HOLD.x0 + 0.3, MD.x - 0.15], [MD.x + 0.15, 28.7], [TAIL.x0 + 0.05, RAMP.x0 - 0.06], [RAMP.x0 + 0.06, TAIL.x1 - 0.3]]) {
-    let from = a; const put = (p: number, q: number) => { if (q - p < 0.3) return; const n = Math.max(1, Math.round(q - p)), w = (q - p) / n; for (let i = 0; i < n; i++) { F.push([p + (i + 0.5) * w, 0, z], [0, 0, 0], [w, 1, 1]); props.m11_track(F, {}); F.pop(); } };
+    let from = a; const put = (p: number, q: number) => { if (q - p < 0.3) return; const n = Math.max(1, Math.round(q - p)), w = (q - p) / n; for (let i = 0; i < n; i++) { b.propTurn('m11_track', [p + (i + 0.5) * w, 0, z], [0, 0, 0], [w, 1, 1]); } };
     for (let x = a; x <= e; x += 0.05) if (hole(x, z)) { put(from, x - 0.02); while (x <= e && hole(x, z)) x += 0.05; from = x; } put(from, e);
   }
   for (let x = HOLD.x0 + 0.5; x < TAIL.x1 - 0.4; x += 0.5) for (const z of [-1.3, 1.3]) { if (hole(x, z) || Math.abs(x - MD.x) < 0.3 || Math.abs(x - RD.x) < 0.3 || (z < 0 && x < LOCK.door + 0.2)) continue; b.prop('m11_ring', x, 0, z, z > 0 ? 90 : -90, { noshadow: true }); }

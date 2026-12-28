@@ -1,4 +1,5 @@
 /** What moves in the tail and round it: ramp, net, lever, the fuse, the parachute on its hook; and the mask of the man at the rear door. */
+import { piece } from '../../core/piece';
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import { MeshBuilder } from '../../core/mesh';
@@ -13,7 +14,6 @@ import { wear } from './view';
 
 const drawn = (make: (b: MeshBuilder) => void) => { const b = new MeshBuilder(); make(b); return toDynamic(b, make); };
 /** A thing from the store by its name: the realistic picture puts the modelled one in its place. */
-const piece = (name: string, o: Record<string, unknown> = {}) => { const q = drawn((b) => props[name](b, o)); q.userData.prop = { name, o }; return q; };
 export class Gear {
   private plate = drawn((b) => { const l = RAMP.l; b.box('m11_deckplate', [l, 0.08, 4.12], [l / 2, 0, 0], { tess: 0.8 }); for (let x = 0.4; x < l; x += 0.55) b.box('painted_metal_grey_c', [0.09, 0.14, 4.0], [x, -0.1, 0], { tess: 1 }); for (const z of [-1.0, 1.0]) for (let x = 0.3; x < l - 0.2; x += 0.24) b.cyl('hull_black', 0.035, 0.035, 0.3, [x, 0.05, z], { seg: 8, rot: [Math.PI / 2, 0, 0] }); b.box('warning_stripe', [0.22, 0.012, 4.1], [l - 0.16, 0.046, 0], { tess: 9 }); });
   private net = drawn((b) => { for (const y of [0.35, 0.7, 1.05]) b.box('webbing', [0.02, 0.05, 4.16], [0, y, 0], { tess: 2 }); for (let z = -1.8; z < 2; z += 0.45) b.box('webbing', [0.024, 0.78, 0.04], [0, 0.7, z], { tess: 9 }); });

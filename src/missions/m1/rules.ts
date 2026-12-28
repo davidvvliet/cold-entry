@@ -94,6 +94,7 @@ export function rules(g: Game) {
   };
   /** He reports to Brandt. The first call comes seven seconds later and never sooner, so there is time to take a dead man's radio. */
   let heard = -99; const reportToBrandt = () => { const b = g.get('brandt'); if (!b || !seat(b) || r.phase !== 'quiet' || g.alarmed || m.v.down) return; b.wary = 1; if (g.time - heard < 10) return; heard = g.time; r.next = g.time + 6; };
+  /* where they run when men have fallen in a doorway (src/actors/stand.ts): to Brandt, as long as he sits at his set */ g.every(0.5, () => { const b = g.get('brandt'); g.report = b && seat(b) ? { at: 'c_look', then: () => m.report() } : null; });
   // a shout from elsewhere does not get him out of his chair: he sits at the pictures and the radio, and asks who does not answer. In his own room he fights like everybody
   { const b = g.get('brandt')!, own = b.hear.bind(b); b.hear = (p, d, q, kind, from) => { if (kind === 'shout' && from && seat(b) && !seat(from) && !(from.pos.x > 24 && from.pos.x < 32.5 && from.pos.z > 22.2 && from.pos.z < 29.5)) { reportToBrandt(); return; } own(p, d, q, kind, from); }; }
   let gone = '';

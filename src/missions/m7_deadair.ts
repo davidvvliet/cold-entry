@@ -1,6 +1,7 @@
 // DEAD AIR. The paper plan (floors, cameras, rounds, times) is the comment at the top of ./m7/plan.ts
 import { hang, sheet, write } from './hung';
 import { hunt } from '../actors/hunt';
+import { because } from '../cause';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
 import { build as tower } from './m7/build';
@@ -34,5 +35,5 @@ export function start(g: Game) {
   hang(g, { at: [6.455, 1.32, 1.36], yaw: 90, w: 0.15, h: 0.15, px: 2400, draw: (q, w, h) => { sheet(q, w, h, '#e6dc9a', 6); write(q, w, h, [['6:00', 0.2], ['VTR 3 = TX', 0.15], ['a hodiny!', 0.15], ['K.', 0.15]], { ink: '#20305e', top: 0.08 }); } });
   g.interact({ id: 'slip', word: 'read the slip', pos: [6.5, 1.32, 1.36], r: 0.17, use: () => g.note('The engineer\'s slip at the switch clock: "Six o\'clock: recorder 3 to the transmitter, TX on the patch bay. And set the clock! K."') });
   const rules = new Rules(g); people(g, rules.tv); new Screens(g, rules); new Sky(g, () => !!rules.show); guide(g, rules);
-  hunt(g); Object.assign(window, { m7: rules });
+  hunt(g); Object.assign(window, { m7: rules }); /* the telephone in the niche of the lobby */ g.report = { at: 'a_phone', then: (n) => { g.sound('phone_pickup', n.pos, 1); g.alarm(because(n, 'got to the telephone'), undefined, true); } };
 }

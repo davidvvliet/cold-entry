@@ -1,5 +1,6 @@
 // FLASHPOINT. The paper plan (decks, gas, men, ways) is the comment at the top of ./m9/plan.ts
 import { hunt } from '../actors/hunt';
+import { because } from '../cause';
 import type { LevelBuilder } from '../world/builder';
 import type { Game, MissionInfo } from '../game';
 import { build as rig } from './m9/build';
@@ -35,4 +36,4 @@ export const info: MissionInfo = {
   fog: { color: '#0c1118', near: 25, far: 150, max: 0.93 }, sky: { top: '#04060a', horizon: '#121820', stars: 0, clouds: 0.8, glowDir: [-1, 0.2, 0], flashFrom: 1 }, weather: 'rain', weatherAmount: 1, pistol: { mags: [8, 8], chambered: true, suppressor: 'good', jams: 0.5 }, start: 'start', par: 720, tip: 'Stay below decks at first: blowout preventer, mud pump, fuel tank. Then let the gas work. In the fan room stop the extract fan, take the air from the mud pits and climb into the duct: its damper sends the gas to the control room or to the quarters, and the men there leave by themselves. The derrick comes last. A rope leads from its board to the helideck.', expertNote: 'The wind will turn before morning.',
 };
 export function build(b: LevelBuilder) { rig(b); shell(b); steel(b); ties(b); onAirBox(b); under(b); plant(b); lamps(b); dress(b); signs(b); marks(b); }
-export function start(g: Game) { const rules = new Rules(g); people(g, rules.gas); new Sea(g, rules); new Signs(g, rules.gas); guide(g, rules); glow(g); film(g); onAir(g); hang(g); chains(g); hunt(g); Object.assign(window, { m9: rules }); }
+export function start(g: Game) { const rules = new Rules(g); people(g, rules.gas); g.report = { at: 'ma2', then: (n) => g.alarm(because(n, 'ran up to Maddern'), undefined, true) }; new Sea(g, rules); new Signs(g, rules.gas); guide(g, rules); glow(g); film(g); onAir(g); hang(g); chains(g); hunt(g); Object.assign(window, { m9: rules }); }

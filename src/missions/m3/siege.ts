@@ -65,7 +65,7 @@ export class Siege {
   trace(n: Npc) { const f = n.investigate.bind(n); n.investigate = (p, k, q) => { if (n.mode === 'routine') this.log(`${n.id} goes to look (${k}) at ${p.toArray().map((x) => x.toFixed(1))} from ${n.pos.toArray().map((x) => x.toFixed(1))}`); f(p, k, q); }; }
   /** Put this mission's rules between the engine and each man's ears and nerves. */
   private wire(n: Npc) {
-    const hear = n.hear.bind(n), alert = n.goAlert.bind(n); this.raw.set(n.id, alert); const p = this.pairOf(n.id), i = n as unknown as Inner;
+    const hear = n.hear.bind(n), alert = n.goAlert.bind(n); this.raw.set(n.id, alert); const p = this.pairOf(n.id), i = n as unknown as Inner; if (p) n.ordered = true; /* they stay with their hostages: nobody storms a room, nobody holds a door (stand.ts) */
     // the skylight from below, at night, with the hall lit: black glass and your own reflection. In the dark you can look out of it again
     const e = n as unknown as { sight(): number }, sight = e.sight.bind(n); e.sight = () => (this.g.player.pos.y > ROOF - 0.4 && n.pos.y < ROOF - 1 && this.s.dark <= 0 && !this.s.red ? ((n.seesPlayer = false), 0) : this.blind(n) ? ((n.seesPlayer = false), 0) : sight());
     n.hear = (at, d, r, kind, from) => {

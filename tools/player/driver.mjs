@@ -7,7 +7,7 @@ const from = (p) => import(pathToFileURL(`${root}/${p}`).href), { slot } = await
 const free = () => new Promise((ok) => { const s = net(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
 let done = await slot('browser', 2); const PORT = await free(); process.chdir(root);
 const { createServer } = await from('node_modules/vite/dist/node/index.js'), vite = await createServer({ root, configFile: `${root}/vite.config.ts`, logLevel: 'error', cacheDir: `/private/tmp/cold-entry-vite/${createHash('sha1').update(root).digest('hex').slice(0, 10)}`, server: { port: PORT, strictPort: true, hmr: false, watch: null, fs: { strict: false } } }); await vite.listen();
-const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] }), pg = await br.newPage({ viewport: { width: 960, height: 540 } });
+const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--mute-audio'] }), pg = await br.newPage({ viewport: { width: 960, height: 540 } });
 pg.on('pageerror', (e) => console.log('[pageerror]', e.message)); pg.on('console', (m) => { if (m.type() === 'error') console.log('[error]', m.text().slice(0, 300)); });
 await pg.addInitScript(() => { let t = performance.now(), n = 0, q = new Map(); performance.now = () => t; window.requestAnimationFrame = (f) => (q.set(++n, f), n); window.cancelAnimationFrame = (i) => q.delete(i);
   const tick = window.__tick = (ms = 1000 / 60) => { t += ms; const l = [...q.values()]; q = new Map(); for (const f of l) try { f(t); } catch (e) { console.error(e); } };

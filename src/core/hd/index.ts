@@ -171,7 +171,7 @@ class Real implements RealView {
     if (first) add.add(new THREE.Mesh(gear('board'), psMaterial({ tex: gearAtlas(), spec: 0.35 }) as unknown as THREE.Material)); /* what people take into their hands: made when they take it */
     this.always = add.children.length; const smoke = (view?.userData.vm as ViewModel | undefined)?.smokeMat, puff = smoke && new THREE.Mesh(quad, smoke as unknown as THREE.Material); if (puff) add.add(puff);
     (view?.userData.vm as ViewModel | undefined)?.stock(); const once: THREE.Object3D[] = [...(world.userData.fx as Fx | undefined)?.stock() ?? []]; /* what comes up in play, drawn once beforehand: the first drawing of a mesh takes about a millisecond */
-    for (const [name, o, n] of LATER[(world.userData.level as Level | undefined)?.name.slice(0, 2) ?? ''] ?? []) for (let i = this.spares.filter((s) => s.name === name && s.o === o).length; i < n; i++) { const g = this.props.loose(name, o); if (g) this.spares.push({ name, o, g }); }
+    for (const [name, o, n] of LATER[(world.userData.level as Level | undefined)?.name.split('_')[0] ?? ''] ?? []) for (let i = this.spares.filter((s) => s.name === name && s.o === o).length; i < n; i++) { const g = this.props.loose(name, o); if (g) this.spares.push({ name, o, g }); }
     for (const s of this.spares) { const q = new THREE.Object3D(); q.userData = { prop: s, hdProp: s.g }; once.push(q); } if (once.length) add.add(...once);
     world.add(add); return add;
   }
@@ -232,7 +232,7 @@ class Real implements RealView {
       if (gun && view && (!bearer || (bearer.userData.person as CharacterModel).dead)) this.gun.soon(o.name.slice(4));
       if (gun) { const c = GC.setFromMatrixPosition(o.matrixWorld); gun.pick(c.distanceTo(E)); gun.mesh.userData.hdPs = (o as THREE.Mesh).material; shiftWhole(gun.mesh, o.matrixWorld); if (!gone) solid.children.push(gun.mesh); if (movers) this.mover(movers, gun.mesh, 0.6, bearer, o, this.moved(o, c)).c.copy(c); for (const k of o.children) walk(k, solid, decal, clear, lamp); return; }
       if (pr && hl) {
-        let g = o.userData.hdProp as PropGroup | 0 | undefined; if (g === undefined) { g = o.userData.hdProp = this.spare(pr.name, pr.o) ?? this.props.loose(pr.name, pr.o) ?? 0; if (g && !this.spares.some((q) => q.g === g)) this.loose.push(g); }
+        let g = o.userData.hdProp as PropGroup | 0 | undefined; if (g === undefined) { g = o.userData.hdProp = this.spare(pr.name, pr.o) ?? this.props.loose(pr.name, pr.o) ?? 0; if (g && !this.spares.some((q) => q.g === g)) this.loose.push(g); if (!g) this.props.late(pr.name, pr.o, () => { delete o.userData.hdProp; }); }
         if (g) {
           const form = o.userData.hdForm as THREE.Matrix4 | undefined, M = form ? FORM.multiplyMatrices(o.matrixWorld, form) : o.matrixWorld, /* a bag that breathes */ at = GC.copy(g.c).applyMatrix4(M), hid = !!rooms && solid === S.solid && this.shut(rooms, g, M);
           for (const q of this.lod(g, at.distanceTo(E))) { const m = q.mesh; const u = m.userData as { was?: THREE.Matrix4; now?: THREE.Matrix4 }; if (u.now && u.was) { u.was.copy(u.now); u.now.copy(M); } else { u.was = M.clone(); u.now = M.clone(); } m.matrixWorld.copy(M); if (!hid || q.way === 'air') (q.way === 'solid' ? solid : q.way === 'decal' && decal ? decal : clear).children.push(m); else if (q.way === 'solid' && this.glass.now) this.inGlass.push(m); if (movers && q.way === 'solid' && !lamp) this.mover(movers, m, g.r, bearer, o).c.copy(at); }

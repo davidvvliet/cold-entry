@@ -43,7 +43,7 @@ export class Nav {
   pos(n: number, out = new Vector3()) { return out.set(this.x[n], this.y[n], this.z[n]); }
   private g = new Float32Array(0); private from = new Int32Array(0); private mark = new Int32Array(0); private gen = 0;
   /** A* that prefers the middle of corridors. Returns smoothed points, or null. */
-  path(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): Vector3[] | null {
+  path(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }, /** cells he keeps off */ shun?: (cell: number) => boolean, /** no way round them: only as far as their edge */ upTo = false): Vector3[] | null {
     const s = this.nearest(a), t = this.nearest(b); if (s < 0 || t < 0) return null;
     const N = this.x.length; if (this.g.length < N) { this.g = new Float32Array(N); this.from = new Int32Array(N); this.mark = new Int32Array(N); }
     const gen = ++this.gen, H = (n: number) => Math.hypot(this.x[n] - this.x[t], this.z[n] - this.z[t]) + Math.abs(this.y[n] - this.y[t]), heap: [number, number][] = [];
@@ -53,15 +53,15 @@ export class Nav {
     let found = false, guard = 60000;
     while (heap.length && guard--) {
       const [f, n] = pop(); if (n === t) { found = true; break; } if (f > this.g[n] + H(n) + 1e-3) continue;
-      for (const m of this.links[n]) { const c = this.g[n] + Math.hypot(this.x[m] - this.x[n], this.z[m] - this.z[n]) * (1 + (3 - this.room[m]) * 0.25) + Math.abs(this.y[m] - this.y[n]) * 0.5; if (this.mark[m] !== gen || c < this.g[m] - 1e-5) { this.mark[m] = gen; this.g[m] = c; this.from[m] = n; push(c + H(m), m); } }
+      for (const m of this.links[n]) { if (!upTo && shun?.(m)) continue; const c = this.g[n] + Math.hypot(this.x[m] - this.x[n], this.z[m] - this.z[n]) * (1 + (3 - this.room[m]) * 0.25) + Math.abs(this.y[m] - this.y[n]) * 0.5; if (this.mark[m] !== gen || c < this.g[m] - 1e-5) { this.mark[m] = gen; this.g[m] = c; this.from[m] = n; push(c + H(m), m); } }
     }
     if (!found) return null;
-    const ids: number[] = []; for (let n = t; n >= 0; n = this.from[n]) ids.push(n); ids.reverse();
+    const ids: number[] = []; for (let n = t; n >= 0; n = this.from[n]) ids.push(n); ids.reverse(); if (upTo && shun) { const k = ids.findIndex(shun); if (k >= 0) ids.length = Math.max(1, k - 1); shun = undefined; }
     const out: Vector3[] = [this.pos(ids[0])]; let i = 0;
-    while (i < ids.length - 1) { let j = Math.min(ids.length - 1, i + 26); while (j > i + 1 && !this.straight(ids[i], ids[j])) j--; out.push(this.pos(ids[j])); i = j; }
+    while (i < ids.length - 1) { let j = Math.min(ids.length - 1, i + 26); while (j > i + 1 && !this.straight(ids[i], ids[j], shun)) j--; out.push(this.pos(ids[j])); i = j; }
     return out;
   }
-  private straight(a: number, b: number) {
+  private straight(a: number, b: number, shun?: (cell: number) => boolean) {
     const dx = this.x[b] - this.x[a], dz = this.z[b] - this.z[a], L = Math.hypot(dx, dz), n = Math.ceil(L / (this.step * 0.6)); if (Math.abs(this.y[b] - this.y[a]) > 0.25) return false;
     let y = this.y[a]; const need = Math.min(2, this.room[a], this.room[b]);
     for (let i = 1; i < n; i++) { const c = this.cols.get(this.key(Math.round((this.x[a] + dx * i / n) / this.step), Math.round((this.z[a] + dz * i / n) / this.step))); const m = c?.find((q) => Math.abs(this.y[q] - y) < 0.3); if (m === undefined || this.room[m] < need) return false; y = this.y[m]; }

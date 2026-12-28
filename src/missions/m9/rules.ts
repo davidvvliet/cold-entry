@@ -52,7 +52,7 @@ export class Rules {
     g.on('alarm', (e) => { const why = String(e ?? '').trim(); /* what gave him away, or he learns nothing from it */ if (g.vars.leads || this.clear) { if (why) g.tell(why); return; } this.armed = g.time + wait; g.siren('alarm_siren', [27, B + 3, 20], 0.7, 40); g.tell(`${why ? why + ' ' : ''}Maddern is going to the box. ${wait} seconds.`); });
     // and he really goes: unless he has the player before his eyes he runs back to the desk and stays there; with gas in the room he waits on the terrace
     g.every(0.25, () => {
-      const m = g.get('maddern'); if (!this.armed || g.over || g.vars.leads || this.clear || !m?.alive || (m.mode !== 'alert' && m.mode !== 'search') || g.time - m.lastSeenT < 1.5) return;
+      const m = g.get('maddern'); if (!this.armed || g.over || g.vars.leads || this.clear || !m?.alive || (m.mode !== 'alert' && m.mode !== 'search') || g.time - m.lastSeenT < 1.5) return; m.ordered = true;
       const to = this.gas.s.c.ctrl >= 0.35 ? g.where('m_terr') : new THREE.Vector3(DET[0], C, DET[2] + 0.8), e = m as unknown as { path: unknown[]; mode: string };
       if (m.lastSeen.distanceToSquared(to) > 0.01) e.path = []; m.lastSeen.copy(to); m.poi.copy(to); e.mode = 'alert';
     });

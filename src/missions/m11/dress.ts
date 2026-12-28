@@ -1,7 +1,7 @@
 /** What stands in the rooms: flight deck, crew rest, radio and air plant, wheel wells, ramp well. Everything one can bump into has its collision here. */
 import type { LevelBuilder } from '../../world/builder';
 import type { Mat, MeshBuilder, V3 } from '../../core/mesh';
-import { PEDESTAL, YOKE, legPose, m11_wheel } from '../../props/freighter';
+import { PEDESTAL, YOKE, legPose } from '../../props/freighter';
 import { DECK, HOLD, HOOK, PILOT, PLANT, RAMP, RD, TAIL, WELL, WHEELS } from './plan';
 
 const GREY: Mat = 'painted_metal_grey_c', DARK: Mat = 'hull_black', STEEL: Mat = 'galvanised', RIM: Mat = 'galvanised_b', Y = DECK.y, H = Math.PI / 2;
@@ -63,7 +63,7 @@ function plant(b: LevelBuilder) {
 function wells(b: LevelBuilder) {
   const d = b.detail;
   for (const s of [-1, 1]) {
-    /* the main legs, folded in: the pieces of the prop as they stand when it is up */ for (const x of WHEELS.x) { const zm = s * 2.9, u = legPose(1), px = x - u.axle[0], py = WHEELS.y - u.axle[1], put = (part: string, [ax, ay]: number[], turn: number) => d.at([px + ax, py + ay, zm], [0, 0, turn], () => m11_wheel(d, { part })); put('mount', [0, 0], 0); put('wheels', u.axle, x); for (const k of ['leg', 'oleo', 'brace', 'brace_low', 'link', 'link_low'] as const) put(k, u[k].at, u[k].turn); solid(b, [WHEELS.r * 2 - 0.1, WHEELS.r * 2, 0.86], [x, WHEELS.y, zm]); }
+    /* the main legs, folded in: the pieces of the prop as they stand when it is up */ for (const x of WHEELS.x) { const zm = s * 2.9, u = legPose(1), px = x - u.axle[0], py = WHEELS.y - u.axle[1], put = (part: string, [ax, ay]: number[], turn: number) => b.propTurn('m11_wheel', [px + ax, py + ay, zm], [0, 0, turn], [1, 1, 1], { part }); put('mount', [0, 0], 0); put('wheels', u.axle, x); for (const k of ['leg', 'oleo', 'brace', 'brace_low', 'link', 'link_low'] as const) put(k, u[k].at, u[k].turn); solid(b, [WHEELS.r * 2 - 0.1, WHEELS.r * 2, 0.86], [x, WHEELS.y, zm]); }
     // hydraulic lines, a lamp, and on the left the hook with the harness that hangs there
     for (const y of [-0.2, -0.3]) d.tube(y < -0.25 ? 'painted_metal_red' : STEEL, [[WELL.x0, y, s * (WELL.z0 + 0.07)], [WELL.x1, y, s * (WELL.z0 + 0.07)]], 0.018, { seg: 5 });
     d.cyl(DARK, 0.05, 0.05, 0.08, [23.7, WELL.y1 - 0.05, s * 2.9], { seg: 8 });

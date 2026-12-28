@@ -5,7 +5,8 @@ import { MeshBuilder } from '../../core/mesh';
 import { toDynamic } from '../../core/toMesh';
 import { setProbe, type PsMaterial } from '../../core/psmaterial';
 import { dynBox, type DynBox } from '../../world/physics';
-import { LEG, legPose, m11_wheel } from '../../props/freighter';
+import { LEG, legPose } from '../../props/freighter';
+import { piece } from '../../core/piece';
 import { AMBER, ENGINE, MOUTH, drayman, letters, stencil } from '../../props/drayman';
 import { CRATE, FEET, RAMP, WELL, WHEELS } from './plan';
 import { cradle } from './loads';
@@ -39,7 +40,7 @@ export class Field {
     R.add(this.make((b) => drayman(b))); { const band = this.make((b) => drayman(b, { part: 'band' })); for (const m of band.userData.mats as PsMaterial[]) (m.uniforms.uColor.value as THREE.Color).setRGB(...AMBER); R.add(band); } this.names = [this.make((b) => drayman(b, { part: 'names' })), this.make((b) => drayman(b, { part: 'stencil' }))]; R.add(...this.names); for (const z of [...ENGINE.z, ...ENGINE.z.map((q) => -q)]) { const p = this.make((b) => drayman(b, { part: 'prop' })); p.position.set(ENGINE.prop, ENGINE.y, -z); this.props.push(p); R.add(p); }
     /* the well itself: back wall, roof, floor strip, the red pipe */ R.add(this.make((b) => { const m = (WELL.x0 + WELL.x1) / 2, w = WELL.x1 - WELL.x0, h = WELL.y1 - WELL.y0; b.box('painted_metal_grey_c', [w, h, 0.04], [m, WELL.y0 + h / 2, -WELL.z0], { tess: 0.8 }); b.box('rig_inner_low', [w, 0.04, 1.35], [m, WELL.y1, -2.93], { tess: 0.8 }); b.tube('painted_metal_red', [[WELL.x0, -0.3, -WELL.z0 - 0.07], [WELL.x1, -0.3, -WELL.z0 - 0.07]], 0.018, { seg: 6 }); b.box('painted_metal_grey_c', [1.75, 0.05, 1.3], [23.1, WELL.y0 - 0.025, -2.9], { tess: 0.8 }); }));
     this.upper = this.make((b) => drayman(b, { part: 'upper' })); this.upper.position.set((MOUTH.x0 + MOUTH.x1) / 2, MOUTH.y1, -MOUTH.z); this.lower = this.make((b) => drayman(b, { part: 'lower' })); this.lower.position.set((MOUTH.x0 + MOUTH.x1) / 2, MOUTH.y0, -2.3); R.add(this.upper, this.lower);
-    for (const x of WHEELS.x) { const parts: Record<string, THREE.Group> = {}; for (const k of ['mount', 'leg', 'oleo', 'brace', 'brace_low', 'link', 'link_low', 'wheels']) { const q = this.make((b) => m11_wheel(b, { part: k })); parts[k] = q; q.userData.base = [x - UP.axle[0], PIVOT, -2.9]; R.add(q); } this.legs.push(parts); } this.leg(0, STAND, 0);
+    for (const x of WHEELS.x) { const parts: Record<string, THREE.Group> = {}; for (const k of ['mount', 'leg', 'oleo', 'brace', 'brace_low', 'link', 'link_low', 'wheels']) { const q = piece('m11_wheel', { part: k }); setProbe(q.userData.mats as PsMaterial[], MOON); parts[k] = q; q.userData.base = [x - UP.axle[0], PIVOT, -2.9]; R.add(q); } this.legs.push(parts); } this.leg(0, STAND, 0);
     this.ramp = this.make((b) => { b.box('m11_pallet', [RAMP.l, 0.12, 3.6], [RAMP.l / 2, -0.06, 0], { tess: 0.8 }); }); this.ramp.position.set(RAMP.x0, 0, 0); R.add(this.ramp);
     this.crate = this.make((b) => { const h = CRATE.h - FEET; cradle(b, CRATE.l, CRATE.w); b.box('crate_wood', [CRATE.l - 0.04, h, CRATE.w - 0.04], [0, FEET + h / 2, 0], { uv: 'fit', tess: 0.6 }); }); R.add(this.crate);
     const box = (half: [number, number, number], x: number, y: number, z: number) => { const q = dynBox(half, 'snow'); q.m.makeTranslation(x, y, z + ASIDE); q.inv.copy(q.m).invert(); this.boxes.push(q); L.physics.boxes.push(q); return q; };

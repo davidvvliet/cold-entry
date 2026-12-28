@@ -1,4 +1,5 @@
 /** What one sees of the numbers: dials on the wall, lamps, hose, mask and breathing bag, the crate and the doors. Grey boxes. */
+import { piece } from '../../core/piece';
 import { paint } from './room';
 import * as THREE from 'three';
 import type { Game } from '../../game';
@@ -23,7 +24,6 @@ const HALF = new THREE.Vector3();
 function phones(n: { model: { group: THREE.Object3D; headPos(o: THREE.Vector3): THREE.Vector3; joints: { O: THREE.Quaternion[] } } }, o: THREE.Object3D) { o.quaternion.copy(n.model.group.quaternion).multiply(n.model.joints.O[4]); n.model.headPos(o.position).add(HALF.set(0, -0.07, -0.015).applyQuaternion(o.quaternion)); o.quaternion.multiply(OVER); o.updateMatrixWorld(true); }
 const OVER = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
 /** A thing from the store by its name: the realistic picture puts the modelled one in its place. */
-const piece = (name: string, o: Record<string, unknown> = {}) => { const q = drawn((b) => props[name](b, o)); q.userData.prop = { name, o }; return q; };
 const LEAVES = 6, LEAF = MD.h / LEAVES;
 /** The leaves of a door, lowest first, each hung at its lower edge. The two that carry the window have a hole for it. */
 function leaves(w: number, W: typeof WINDOW | null): THREE.Group[] {

@@ -173,6 +173,10 @@ export class LevelBuilder {
   propFit(name: string, x: number, y: number, z: number, yaw: number, size: [number, number, number], o: Record<string, unknown> = {}) {
     this.detail.push([x, y, z], [0, rad(yaw), 0], size); props[name](this.detail, o); this.detail.pop(); return this;
   }
+  /** The same, turned about all three axes, and within whatever `detail` stands in at the moment. */
+  propTurn(name: string, at: V3, rot: V3, size: V3, o: Record<string, unknown> = {}) {
+    this.detail.push(at, rot, size); props[name](this.detail, o); this.detail.pop(); return this;
+  }
   /** A prop that is gone, its number still taken: every prop after it looks as it did. */
   skip() { this.seed++; return this; }
   /** Prop that the mission can move, hide or break: `level.dyn[id]`. */
