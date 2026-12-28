@@ -94,7 +94,7 @@ export class Pipeline {
   private show(m: PictureMode) { if (m === 'classic' && this.drawn === 'real') this.real?.hidden(); this.drawn = m; if (this.real) { const d = m === 'real' ? 'block' : 'none', s = this.real.canvas.style; if (s.display !== d) s.display = d; } }
 
   /** Aim shadowed torch `i`. Pass null to switch it off. */
-  setSpot(i: number, s: { pos: THREE.Vector3; dir: THREE.Vector3; color: THREE.Color; angle: number; range: number } | null, scene?: THREE.Scene) {
+  setSpot(i: number, s: { pos: THREE.Vector3; dir: THREE.Vector3; color: THREE.Color; angle: number; range: number; /** throws no shadow in the classic picture: for a lamp that meets curved ground at a flat angle */ bare?: boolean } | null, scene?: THREE.Scene) {
     if (!s) { G.uSpotCol.value[i].setRGB(0, 0, 0); return; }
     G.uSpotPos.value[i].copy(s.pos); G.uSpotDir.value[i].copy(s.dir).normalize(); G.uSpotCol.value[i].copy(s.color);
     G.uSpotCone.value[i].set(Math.cos(s.angle), Math.cos(s.angle * 0.55), s.range);
@@ -105,7 +105,7 @@ export class Pipeline {
     G.uSpotMat.value[i].multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
     const r = this.renderer, om = scene.overrideMaterial;
     scene.overrideMaterial = this.depthMat; c.layers.set(0);
-    r.setRenderTarget(this.shadowRT[i]); r.clear(true, true, false); r.render(scene, c);
+    r.setRenderTarget(this.shadowRT[i]); r.clear(true, true, false); if (!s.bare) r.render(scene, c);
     scene.overrideMaterial = om; r.setRenderTarget(null);
   }
 

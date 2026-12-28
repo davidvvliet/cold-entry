@@ -36,7 +36,7 @@ function ironwork(d: DoorDef, s: 1 | -1): [MeshBuilder, (b: MeshBuilder) => void
 }
 export class Door {
   group = new THREE.Group(); box: DynBox; angle = 0; target = 0; speed = 2.6; locked: boolean; leaf: THREE.Group; private pivot = new THREE.Vector3(); private yaw0: number; private closedAt = 0;
-  lastProbe = -1; /** which side of it the player looks at, see Level.frame */ seen = 0;
+  lastProbe = -1; /** something keeps it shut for everybody, the crew too: people wait before it */ held = false; /** which side of it the player looks at, see Level.frame */ seen = 0;
   constructor(public d: DoorDef) {
     this.locked = !!d.locked;
     const w = d.w, make = (b: MeshBuilder) => {
@@ -64,6 +64,11 @@ export class Door {
     this.group.position.copy(this.pivot); if (this.d.slide) this.group.position[this.d.axis] -= (this.d.hinge === 'lo' ? 1 : -1) * this.angle * (this.d.w - 0.06); this.group.rotation.set(0, y, 0); this.group.updateMatrixWorld(true);
     this.box.m.compose(new THREE.Vector3(this.d.w / 2, this.d.h / 2, 0).applyMatrix4(this.group.matrixWorld), this.group.quaternion, new THREE.Vector3(1, 1, 1)); this.box.inv.copy(this.box.m).invert();
   }
+  /** How far along his gaze it meets the leaf, anywhere on it; 0 when it passes by. */
+  gaze(o: THREE.Vector3, d: THREE.Vector3): number {
+    const e = this.group.matrixWorld.elements, x = o.x - e[12], y = o.y - e[13], z = o.z - e[14], T = 0.05, oz = e[8] * x + e[9] * y + e[10] * z, dz = e[8] * d.x + e[9] * d.y + e[10] * d.z; if (Math.abs(dz) < 0.02) return 0;
+    const t = (Math.sign(oz) * this.d.t / 2 - oz) / dz; if (t <= 0) return 0; const u = e[0] * x + e[1] * y + e[2] * z + t * (e[0] * d.x + e[1] * d.y + e[2] * d.z), w = y + t * d.y; return u > -T && u < this.d.w + T && w > -T && w < this.d.h + T ? t : 0;
+  }
   /** Returns 'opened' | 'closed' on the frame it finishes moving. */
   update(dt: number, blocked: () => boolean): 'opened' | 'closed' | null {
     if (this.angle === this.target) return null;
@@ -74,7 +79,7 @@ export class Door {
 }
 
 export class Grate {
-  group: THREE.Group; box: DynBox; open = false; t = 0;
+  group: THREE.Group; box: DynBox; open = false; t = 0; /** something keeps it shut: it rattles, and the mission is told ('door') */ held = false;
   constructor(public d: GrateDef) {
     const [w, h] = d.size, m = d.mat ?? 'vent_grate', make = (b: MeshBuilder) => {
     b.box({ pz: m + '#two', nz: m + '#two' }, [d.size[0], d.size[1], 0.012], [0, 0, 0], { uv: 'fit', tess: 9 });

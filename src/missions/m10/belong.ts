@@ -58,9 +58,12 @@ export class Belong {
   }
   /** What is wrong with him in the eyes of this one. */
   judge(n: Npc): Why | undefined {
-    const w = this.s.on, d = n.pos.distanceTo(this.g.player.pos), a = this.fits(); if (a) return a; if (this.knows.get(n.id) === w && d < this.reach) return 'known';
+    const w = this.s.on, d = n.pos.distanceTo(this.g.player.pos), a = this.fits(); if (a) return a; if (this.knows.get(n.id) === w && d < this.reach && !this.passes(n)) return 'known';
     if (n.hostile && (this.s.wanted[w] ?? 0) > this.t && d < 9) return 'wanted'; return undefined;
   }
+  /** Somebody who comes through a door in the middle of the evening looks at nobody yet: from the moment he could know him the man in his way has a few seconds to step aside. */
+  glance: { id: string; len: number; from: number } | null = null;
+  private passes(n: Npc) { const q = this.glance; if (q?.id !== n.id) return false; q.from ||= this.t; return this.t - q.from < q.len; }
   /** How near somebody who knows better has to be. */
   get reach() { return this.g.skill.expert ? 6.5 : this.g.skill.easy ? 3.4 : 4.6; }
 
@@ -94,7 +97,7 @@ export class Belong {
   }
   /** One of the staff is sure: he goes and tells the next guard. */
   private report(n: Npc, q: Look) {
-    const g = this.g; n.sus = 0.4; if (g.time - q.told < 30 || this.away.has(n.id)) return; q.told = g.time; const at = g.player.pos.clone(), wear = this.s.on; let best: Npc | null = null, bd = 1e9; for (const o of g.npcs) { if (!o.alive || !o.hostile || o.mode === 'alert' || Math.abs(o.pos.y - n.pos.y) > 5) continue; const d = o.pos.distanceTo(n.pos); if (d < bd) { bd = d; best = o; } } if (!best) return;
+    const g = this.g; n.sus = 0.4; this.led.get(n.id)?.off?.(); if (g.time - q.told < 30 || this.away.has(n.id)) return; q.told = g.time; const at = g.player.pos.clone(), wear = this.s.on; let best: Npc | null = null, bd = 1e9; for (const o of g.npcs) { if (!o.alive || !o.hostile || o.mode === 'alert' || Math.abs(o.pos.y - n.pos.y) > 5) continue; const d = o.pos.distanceTo(n.pos); if (d < bd) { bd = d; best = o; } } if (!best) return;
     const to = best; this.explain(n, q.why!, false); g.stats.noticed++; g.emit('notice', n); this.errand(n, [{ p: [to.pos.x, to.pos.y, to.pos.z], wait: 2.5, on: () => { if (!to.alive || !n.alive) return; this.s.wanted[wear] = g.time + (g.skill.expert ? 1e6 : g.skill.easy ? 60 : 120); to.investigate(at, 'odd', true); g.say(to, 'guard_notice', 0.8); if (g.skill.easy) g.note(`They are looking for a man in ${SAY[wear]}. Change your clothes.`); } }]);
   }
   /** Something else to do; afterwards he goes back to his round. */
@@ -102,15 +105,21 @@ export class Belong {
     if (this.away.has(n.id) || !n.alive) return; const e = n as unknown as Inner, r = n.d.route, s = n.stop, set = (x: Stop[], i: number) => { n.d.route = x; n.stop = i; e.calmPose = false; e.path = []; n.state.pose = 'stand'; if (n.mode !== 'routine') n.resume(); };
     this.away.add(n.id); set([...stops, { p: stops[stops.length - 1].p, wait: 0, on: () => { this.away.delete(n.id); set(r, Math.min(s, r.length - 1)); } }], 0);
   }
+  /** Takes him off his round until `release`. `off` is called when something else comes between: he has seen the wrong man and goes to tell a guard. */
+  lead(n: Npc, stops: Stop[], off?: () => void) { if (!this.led.has(n.id)) this.led.set(n.id, { r: n.d.route, s: n.stop, off }); this.away.add(n.id); this.send(n, stops, 0); }
+  release(n: Npc) { const q = this.led.get(n.id); if (!q) return; this.led.delete(n.id); this.away.delete(n.id); if (n.alive) this.send(n, q.r, Math.min(q.s, q.r.length - 1)); }
+  private led = new Map<string, { r: Stop[]; s: number; off?: () => void }>();
+  private send(n: Npc, x: Stop[], i: number) { const e = n as unknown as Inner; n.d.route = x; n.stop = i; e.calmPose = false; e.path = []; n.state.pose = 'stand'; }
   busy(n: Npc) { return this.away.has(n.id); }
   /** Somebody else decides where he goes from now on: no timetable, no errand. */
   hold(n: Npc) { this.away.add(n.id); }
+  /** on the page about his clothes */ private get note() { return (this.g.vars.dressed as string) ?? ''; } private set note(t: string) { this.g.vars.dressed = t; }
   private lastTold = '';
   private tell(n: Npc, why: Why) { if (this.g.skill.easy && n.sus > 0.12) this.explain(n, why, false); }
   /** Normal says why somebody stares; every level says it when he is asked. */
   private explain(n: Npc, why: Why, loud: boolean) {
     const g = this.g, who = n.d.name ?? 'Somebody', w = SAY[this.s.on], key = why + this.area() + this.s.on + (why === 'known' ? n.id : ''); if (!loud && (key === this.lastTold || !g.skill.easy)) return; this.lastTold = key;
-    const text: Record<Why, string> = { place: `${who}: nobody in ${w} has any business here.`, known: `${who} knows every man in ${w}, and does not know you. Keep away from ${FEMALE.has(n.id) ? 'her' : 'him'}.`, wanted: `${who} has been told about a man in ${w}.`, run: 'People turn round when somebody runs. Walk.', crouch: 'A man who creeps about is a man with something to hide. Stand up.', gun: 'Put the weapon away.', drag: 'Not in front of witnesses.', tamper: `${who} is watching your hands.` };
+    const text: Record<Why, string> = { place: `${who}: nobody in ${w} has any business here.`, known: `${who} knows every man in ${w}, and does not know you. Keep away from ${FEMALE.has(n.id) ? 'her' : 'him'}.`, wanted: `${who} has been told about a man in ${w}.`, run: 'People turn round when somebody runs. Hold {walk} and walk.', crouch: 'A man who creeps about is a man with something to hide. Stand up.', gun: 'Put the weapon away.', drag: 'Not in front of witnesses.', tamper: `${who} is watching your hands.` };
     g.lastNote = { text: text[why], at: g.time };
   }
 
@@ -121,7 +130,7 @@ export class Belong {
     const g = this.g, was = this.s.on; this.s.left[place] = was; this.s.on = to; if (g.skill.expert && was !== 'kit') this.s.spent.push(was); this.dress(); g.sound('cloth', undefined, 1);
     g.lastNote = { text: { kit: 'Your own kit. Nobody here wears anything like it.', stagehand: 'A stagehand\'s overall. You belong behind the scenes: dock, wings, stairs, flies, under the stage. The foreman, Bassan, knows his men.', tails: 'Tails. You belong with the orchestra, and in the interval at the bar. The inspector, Corti, counts his musicians.', waiter: 'A waiter\'s jacket. You belong in pantry, foyer, cloakroom, salon and box corridor, in a box only with a tray. The maitre, Orsini, knows his waiters.', domino: 'Cloak and mask. You are a guest: foyer, salon, boxes, and in the masked ball even the stage. A mask makes people slower to be sure. The Contessa has greeted every guest.' }[to], at: g.time };
     if (g.skill.expert && was !== 'kit') g.lastNote.text += ` You will not wear ${SAY[was]} again tonight.`;
-    if (g.skill.easy) g.notebook.addNote(g.lastNote.text);
+    /* what he wore before is no longer true on the page; who can see through this one stands there in red */ g.notebook.notes = g.notebook.notes.filter((t) => t !== this.note); if (g.skill.easy) g.notebook.addNote(this.note = g.lastNote.text); g.notebook.dirty = true;
   }
   /** Sleeves and gloves. */
   private dress() { const v = this.g.view as unknown as { dress?: (n: string | null) => void }; v.dress?.({ kit: 'kit', stagehand: 'overall', tails: 'tails', waiter: 'waiter', domino: 'cloak' }[this.s.on]); }

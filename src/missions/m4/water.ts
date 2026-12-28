@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { G } from '../../core/psmaterial';
+import { G, psMaterial } from '../../core/psmaterial';
 import { dynBox } from '../../world/physics';
 import { DT, type Game } from '../../game';
 import { audio } from '../../audio/audio';
@@ -37,6 +37,10 @@ export function water(g: Game) {
   // the shadow passes draw the scene too: the mirror is for the player's own eye, and only where water can be seen
   w.onBeforeRender = function (this: unknown, ...a: Parameters<typeof mirror>) { if (a[1].overrideMaterial || a[2] !== g.cam) return; const s = L.volAt(g.cam.position)?.o.name ?? ''; if ((fr++ & 1) && !/pen|vault|dock|outfall|culvert|stair|lobby/.test(s)) return; mirror.apply(this as never, a); };
   L.scene.add(w);
+  // the realistic picture does not know that mirror: the same sheet once more as open water of its own (core/hd/materials.ts, WAVES), shown only there
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(pos.filter((_, i) => i % 3 < 2).map((x) => x / 4), 2)); geo.setAttribute('tint', new THREE.Float32BufferAttribute(new Array(pos.length / 3).fill(1), 1));
+  const open = new THREE.Mesh(geo, psMaterial({ tex: 'm8_water', light: 'dynamic', spec: 0.8, double: true })); open.name = 'open water'; open.rotation.x = w.rotation.x; open.visible = false; w.userData.classicOnly = true; L.scene.add(open);
+  g.every(1 / 60, () => { open.visible = g.pipe.mode === 'real'; open.position.y = w.position.y; }, 0);
   const ring = (x: number, z: number, k: number) => { rings[ri = (ri + 1) % 4].set(x, z, G.uTime.value, k); };
   // ---- to eyes it is a lid: only what is above it shows
   const lid = dynBox([6.4, 3, 45], 'water', { bullet: false, move: false, tag: 'water' }); L.physics.boxes.push(lid);

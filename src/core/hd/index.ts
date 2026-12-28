@@ -12,6 +12,7 @@ import { loadLand } from './land';
 import { Arch } from './arch';
 import { Glass, Ways } from './glass';
 import { ownTwins } from './gale';
+import { sinking } from './below';
 import { SlatLight, slatLib } from './slats';
 import { Still } from './still';
 import { Cull } from './cull';
@@ -29,7 +30,7 @@ import { FR, roomsLib } from './wgsl';
 import type { ViewModel } from '../../weapon/viewmodel';
 import type { Fx } from '../../fx';
 import { HandMesh } from '../../weapon/hands';
-import { Group, thrifty, Pass, smp, T, target, tex, type N } from './gpu';
+import { frameToo, Group, thrifty, Pass, smp, T, target, tex, type N } from './gpu';
 import { Reach } from './reach';
 import { airFn, airPutFn, aoBlurFn, aoFn, downFn, filmFn, focusFn, lightFn, meterFn, plainLight, resolveFn, ssrFn, upFn } from './passes';
 import { surfaceLib } from './shade';
@@ -55,6 +56,7 @@ export async function createRealView(pipe: Pipeline, progress: (f: number, what:
 interface DrawnThings { get(...a: unknown[]): { object: object; dispose(): void }; _renderObjects: Set<{ object: object; dispose(): void }> }
 /** uFlash is lightning on Thunder, but the hearth fires in the castle: that mission takes it away from its classic sky, and then the realistic sky and snowfall must not see it either. */
 const skyFlashes = (l: Level) => { const s = (l as unknown as { sky: THREE.Mesh | null }).sky; return !s || (s.material as THREE.ShaderMaterial).uniforms.uFlash === G.uFlash; };
+/** light on falling snow besides lamps and moon: none, unless a scene says so (userData.snowLight) */ const DARK = [0, 0, 0];
 class Real implements RealView {
   /** how far the picture follows its own film curve (1) or the old one held to classic (0); tools compare the two */ own = 1;
   canvas = document.createElement('canvas'); r!: THREE.WebGPURenderer; lib!: TextureLibrary; twins!: Twins; lamps!: Lamps; private hist!: THREE.RenderTarget[]; private soft!: THREE.RenderTarget; /** follow the machine's speed by drawing fewer pixels; tools switch it off */ dynamic = !new URLSearchParams(location.search).has('manual'); weather!: HdWeather; private sky0: THREE.Object3D | null = null; probes!: Probes; hl: HdLevel | null = null; quality: Quality = 'high'; scale = 1;
@@ -72,7 +74,7 @@ class Real implements RealView {
     this.r = new THREE.WebGPURenderer({ device, canvas: c, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', } as never);
     const r = this.r; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = true; r.setPixelRatio(1); r.sortObjects = true; (r as unknown as { frameAutoUpdate: boolean }).frameAutoUpdate = false; await r.init(); r.info.autoReset = false; (r.backend as unknown as { compatibilityMode: boolean }).compatibilityMode = false; THREE.ColorManagement.enabled = false;
     if ((r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend !== true) throw new Unsupported('The realistic picture needs WebGPU, which did not start. Staying in classic.');
-    this.F = new THREE.DataTexture(this.data, FR.WIDTH, 1, THREE.RGBAFormat, THREE.FloatType); this.F.magFilter = this.F.minFilter = THREE.NearestFilter; this.F.needsUpdate = true; this.blank.needsUpdate = true; this.lib = new TextureLibrary(r); await this.lib.open(); this.lamps = new Lamps();
+    this.F = new THREE.DataTexture(this.data, FR.WIDTH, 1, THREE.RGBAFormat, THREE.FloatType); this.F.magFilter = this.F.minFilter = THREE.NearestFilter; this.F.needsUpdate = true; frameToo(r, this.F); this.blank.needsUpdate = true; this.lib = new TextureLibrary(r); await this.lib.open(); this.lamps = new Lamps();
     this.probes = new Probes(); const lit = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); lit.magFilter = lit.minFilter = THREE.LinearFilter; lit.needsUpdate = true;
     this.gd = new THREE.DepthTexture(16, 16, THREE.FloatType); this.gd.compareFunction = null as never; this.gd.magFilter = this.gd.minFilter = THREE.NearestFilter;
     this.gd2 = this.gd.clone();
@@ -232,7 +234,7 @@ class Real implements RealView {
       if (pr && hl) {
         let g = o.userData.hdProp as PropGroup | 0 | undefined; if (g === undefined) { g = o.userData.hdProp = this.spare(pr.name, pr.o) ?? this.props.loose(pr.name, pr.o) ?? 0; if (g && !this.spares.some((q) => q.g === g)) this.loose.push(g); }
         if (g) {
-          const M = o.matrixWorld, at = GC.copy(g.c).applyMatrix4(M), hid = !!rooms && solid === S.solid && this.shut(rooms, g, M);
+          const form = o.userData.hdForm as THREE.Matrix4 | undefined, M = form ? FORM.multiplyMatrices(o.matrixWorld, form) : o.matrixWorld, /* a bag that breathes */ at = GC.copy(g.c).applyMatrix4(M), hid = !!rooms && solid === S.solid && this.shut(rooms, g, M);
           for (const q of this.lod(g, at.distanceTo(E))) { const m = q.mesh; const u = m.userData as { was?: THREE.Matrix4; now?: THREE.Matrix4 }; if (u.now && u.was) { u.was.copy(u.now); u.now.copy(M); } else { u.was = M.clone(); u.now = M.clone(); } m.matrixWorld.copy(M); if (!hid || q.way === 'air') (q.way === 'solid' ? solid : q.way === 'decal' && decal ? decal : clear).children.push(m); else if (q.way === 'solid' && this.glass.now) this.inGlass.push(m); if (movers && q.way === 'solid' && !lamp) this.mover(movers, m, g.r, bearer, o).c.copy(at); }
           return;
         }
@@ -262,8 +264,8 @@ class Real implements RealView {
     const VP = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), GP = gc.projectionMatrix.clone(), GVP = new THREE.Matrix4().multiplyMatrices(GP, gc.matrixWorldInverse);
     if (cut) { this.prevVP.copy(VP); this.prevGVP.copy(GVP); } const phase = 1 + (this.frame % 32), jx = (halton(phase, 2) - 0.5) * 2 / this.w, jy = (halton(phase, 3) - 0.5) * 2 / this.h, J = new THREE.Matrix4().makeTranslation(jx, jy, 0); u.jit.value.set(jx / 2, -jy / 2, cut ? 1 : 0, 0); c.projectionMatrix.premultiply(J); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); const VPJ = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), GVPJ = new THREE.Matrix4().multiplyMatrices(J, GVP); gc.projectionMatrix.copy(new THREE.Matrix4().makeScale(1, 1, 0.01)).multiply(J).multiply(GP); gc.projectionMatrixInverse.copy(gc.projectionMatrix).invert();
     const put = (i: number, ...x: number[]) => d.set(x, i * 4), e = c.matrixWorld.elements, ty = Math.tan(c.fov * Math.PI / 360), tx = ty * c.aspect, E = c.position; VP.toArray(d, FR.VP * 4); this.prevVP.toArray(d, FR.PREV_VP * 4); VPJ.toArray(d, FR.VP_J * 4); VPJ.clone().invert().toArray(d, FR.INV_VP * 4); GVP.toArray(d, FR.GVP * 4); this.prevGVP.toArray(d, FR.GPREV_VP * 4); GVPJ.toArray(d, FR.GVP_J * 4); GVPJ.clone().invert().toArray(d, FR.GINV_VP * 4);
-    put(FR.CAM, E.x, E.y, E.z, G.uTime.value); put(FR.SIZE, this.w, this.h, this.thrift ? 1 : this.fine ? -1 : 0, this.frame % 64); put(FR.RIGHT, e[0] * tx, e[1] * tx, e[2] * tx, 0); put(FR.UP, e[4] * ty, e[5] * ty, e[6] * ty, 0); put(FR.FWD, -e[8], -e[9], -e[10], 0); put(FR.NEARFAR, c.near, c.far, 1 / ty, 0); const fc = G.uFogColor.value, fg = G.uFog.value; put(FR.FOG_COL, lin(fc.r), lin(fc.g), lin(fc.b), 0); put(FR.FOG, fg.x, fg.y, fg.z, pipe.air * 0.03); const fl = G.uFlash.value; put(FR.FLASH, lin(fl.r), lin(fl.g), lin(fl.b), curve.on ? 0 /* moonlight beside a moving train, not lightning */ : 1);
-    const pc = G.uPointCol.value, pp = G.uPointPos.value; put(FR.PT_POS, pp.x, pp.y, pp.z, G.uPointEye.value); put(FR.PT_COL, lin(pc.r) * 1.6, lin(pc.g) * 1.6, lin(pc.b) * 1.6, G.uPointRange.value); put(FR.MISC, this.w / this.dw, G.uSpotCol.value.some((q: THREE.Color) => q.r + q.g + q.b > 0) ? 0.002 : 0, this.debug, 0); put(FR.ROOF, ...this.weather.lo.value.toArray()); part(world.userData.apart as Parameters<typeof part>[0]); putBend(d, cut); put(FR.WET, this.sky0 && !this.weather.isSnow ? 1 : 0, this.sky0 && this.weather.isSnow ? 1 : 0, 0, 0);
+    put(FR.CAM, E.x, E.y, E.z, G.uTime.value); put(FR.SIZE, this.w, this.h, this.thrift ? 1 : this.fine ? -1 : 0, this.frame % 64); const down = sinking(); /* he falls towards a painted ground: height now and in the last picture, and how far it has slid */ put(FR.RIGHT, e[0] * tx, e[1] * tx, e[2] * tx, down[0]); put(FR.UP, e[4] * ty, e[5] * ty, e[6] * ty, down[1]); put(FR.FWD, -e[8], -e[9], -e[10], down[2]); put(FR.NEARFAR, c.near, c.far, 1 / ty, down[3]); const fc = G.uFogColor.value, fg = G.uFog.value; put(FR.FOG_COL, lin(fc.r), lin(fc.g), lin(fc.b), 0); put(FR.FOG, fg.x, fg.y, fg.z, pipe.air * 0.03); const fl = G.uFlash.value; put(FR.FLASH, lin(fl.r), lin(fl.g), lin(fl.b), curve.on ? 0 /* moonlight beside a moving train, not lightning */ : 1);
+    const pc = G.uPointCol.value, pp = G.uPointPos.value; put(FR.PT_POS, pp.x, pp.y, pp.z, G.uPointEye.value); put(FR.PT_COL, lin(pc.r) * 1.6, lin(pc.g) * 1.6, lin(pc.b) * 1.6, G.uPointRange.value); put(FR.MISC, this.w / this.dw, G.uSpotCol.value.some((q: THREE.Color) => q.r + q.g + q.b > 0) ? (world.userData.torchAir as number | undefined) ?? 0.002 /* how much of a torch's light hangs in the air, unless a scene says so */ : 0, this.debug, 0); put(FR.ROOF, ...this.weather.lo.value.toArray()); part(world.userData.apart as Parameters<typeof part>[0]); putBend(d, cut); put(FR.AMB, ...((world.userData.snowLight as number[] | undefined) ?? DARK), 0); put(FR.WET, this.sky0 && !this.weather.isSnow ? 1 : 0, this.sky0 && this.weather.isSnow ? 1 : 0, 0, 0);
     if (cut) this.cull.forget(); this.cull.begin(E); this.inGlass.length = 0; if (this.warming) this.glass.ready(this.hl && st.glass ? this.hl.panes : [], this.size > 0); else this.glass.choose(this.hl && st.glass && this.mirrors ? this.hl.panes : [], E, VPJ, (b) => this.cull.sees(b), this.h / 2 / Math.tan(c.fov * Math.PI / 360), !!st.fine, !!st.glasses); this.view.copy(VPJ); const movers = this.movers; movers.length = 0; const b0 = pipe.casts[0]?.obj ?? null; this.collect(world, view, movers); const own: THREE.Object3D[] = b0 && !b0.parent ? [b0] : []; for (const o of own) { o.updateMatrixWorld(true); o.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh) { const w = this.mover(movers, m, 1.2); w.c.setFromMatrixPosition(o.matrixWorld).setY(o.position.y + 0.9); w.live = !!this.glass.now; } }); }
     if (this.warming) { for (const k in this.S) for (const o of this.S[k as keyof typeof this.S].children) if (o.frustumCulled) { o.frustumCulled = false; this.free.push(o); } if (this.hl) this.lamps.warm(r, movers); }
     this.mark('shadows'); if (this.sky0) { this.weather.follow(this.sky0, VPJ); this.S.clear.children.push(this.weather.mesh); } this.twins.sync(); const hl = this.hl; r.setMRT(null); if (hl) {
@@ -288,8 +290,8 @@ class Real implements RealView {
   }
   /** GPU milliseconds per part of the frame, last few frames; filled while `measure` is on. */
   /** look at one part: 1 baked light, 2 occlusion, 3 without reflections, 4 normals, 5 roughness metal coat, 6 colour, 7 reflections only */
-  debug = 0; /** looking-glasses show the room; off for comparisons */ mirrors = true; /** loose things in rooms he cannot look into are left out; off for comparisons */ hides = true; /** and ducts he cannot look into; for measuring them alone */ ducts = true; measure = false; gpuMs: Record<string, number[]> = {}; private tm: Record<string, THREE.GPUTimer> = {}; private at = '';
-  private mark(k: string) { if (!this.measure) return; if (this.at) { const a = this.at; void this.tm[a].end().then((q: { delta: number } | null) => { if (q) { const l = (this.gpuMs[a] ??= []); l.push(q.delta); if (l.length > 60) l.shift(); } }); } this.at = k; if (k) (this.tm[k] ??= new THREE.GPUTimer(this.r)).begin(); }
+  debug = 0; /** looking-glasses show the room; off for comparisons */ mirrors = true; /** loose things in rooms he cannot look into are left out; off for comparisons */ hides = true; /** and ducts he cannot look into; for measuring them alone */ ducts = true; measure = false; gpuMs: Record<string, number[]> = {}; /** the same with its picture's number, begin and end. A pass begins while the ones before it are still being drawn and then waits for them, so what it adds is the time from the end of the one before to its own */ gpuLog: [number, string, number, number][] = []; private tm: Record<string, THREE.GPUTimer> = {}; private at = '';
+  private mark(k: string) { if (!this.measure) return; if (this.at) { const a = this.at, n = this.frame; void this.tm[a].end().then((q: { delta: number; start: number | null; end: number | null } | null) => { if (q) { const l = (this.gpuMs[a] ??= []); l.push(q.delta); if (l.length > 60) l.shift(); if (q.start !== null && q.end !== null) { this.gpuLog.push([n, a, q.start, q.end]); if (this.gpuLog.length > 900) this.gpuLog.shift(); } } }); } this.at = k; if (k) (this.tm[k] ??= new THREE.GPUTimer(this.r)).begin(); }
   private gun!: HdGun; private lightRT!: THREE.RenderTarget; private reactRT!: THREE.RenderTarget;
   /** Pictures of the rooms: taken with every lamp's light read from the bake, so they do not depend on where the player stands. */
   /** draws somewhere else than on the screen, with the same surfaces and the same light */
@@ -319,7 +321,7 @@ function own(src: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 /** three widens these numbers when it first uploads them, after which it takes the shape for another kind and builds its shader again: so do it before. */
 const wide = (g: THREE.BufferGeometry) => { const a = g.attributes.skinIndex; if (a && a.array instanceof Uint16Array) g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint32Array(a.array), a.itemSize)); };
-const GC = new THREE.Vector3(), BOX = new THREE.Box3(), C3 = new THREE.Vector3();
+const GC = new THREE.Vector3(), FORM = new THREE.Matrix4(), BOX = new THREE.Box3(), C3 = new THREE.Vector3();
 /** Room a movable thing takes up right now. */
 const boxOf = (m: THREE.Mesh, skin: boolean) => { let r: number; if (skin) { const q = (m as unknown as THREE.SkinnedMesh).boundingSphere!; C3.copy(q.center).applyMatrix4(m.matrixWorld); r = q.radius; } else { const s = m.geometry.boundingSphere!; C3.copy(s.center).applyMatrix4(m.matrixWorld); r = s.radius * m.matrixWorld.getMaxScaleOnAxis(); } BOX.min.copy(C3).subScalar(r); BOX.max.copy(C3).addScalar(r); return BOX; };
 /** Props that missions put in while playing, with the options they use and how many at most: made and drawn once before play. */

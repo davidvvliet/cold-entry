@@ -33,7 +33,7 @@ export interface GrateDef { id: string; pos: V3; n: V3; size: V2; mat?: Mat; /**
 export interface ClimbDef {
   id: string; /** where his feet hang, from the bottom to the top; bends are allowed */ path: V3[]; /** level direction from him to the rungs */ n: [number, number];
   /** where one can leave it: feet at height `at`, over to `to`. He stops there by himself */ exits: { at: number; to: V3 }[];
-  /** a shaft in the middle of a passage: who walks up to it looking ahead swings across to the way out on the far side, who looks down climbs down */ cross?: boolean; /** no room to hang upright */ tight?: boolean; surface?: Surface; /** where the irons are, for the hand: height of the lowest over the path's foot, height between two, how far from the path */ irons?: V3;
+  /** a shaft in the middle of a passage: who walks up to it looking ahead swings across to the way out on the far side, who looks down climbs down */ cross?: boolean; /** no room to hang upright */ tight?: boolean; /** it ends over the floor: who lets go at its foot drops, and does not catch hold of it again */ drop?: boolean; surface?: Surface; /** where the irons are, for the hand: height of the lowest over the path's foot, height between two, how far from the path */ irons?: V3;
 }
 export interface LmFace { mat: Mat; a: V3; b: V3; c: V3; d: V3; n: V3; chart: number; /** chart-space 0..1 corners */ l: [V2, V2, V2, V2]; uv: [V2, V2, V2, V2] }
 export interface Chart { o: V3; u: V3; v: V3; n: V3; w: number; h: number; tw: number; th: number; x: number; y: number; first: number; holes: [number, number, number, number][] | null; mat: Mat }
@@ -106,12 +106,12 @@ export class LevelBuilder {
   }
 
   /** Crawlable duct along axis-aligned points (centre of the duct floor). Joints merge by themselves. */
-  duct(pts: V3[], o: { size?: number; mat?: Mat; name?: string } = {}) {
+  duct(pts: V3[], o: { size?: number; mat?: Mat; /** another one under his knees */ floor?: Mat; name?: string } = {}) {
     const s = o.size ?? 1.0, h = s / 2, m = o.mat ?? 'vent_metal';
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i];
       this.air(Math.min(a[0], b[0]) - h, Math.min(a[1], b[1]), Math.min(a[2], b[2]) - h, Math.max(a[0], b[0]) + h, Math.max(a[1], b[1]) + s, Math.max(a[2], b[2]) + h,
-        { wall: m, floor: m, ceil: m }, { space: 'vent', name: o.name ?? 'vent', damp: 1, density: 5 });
+        { wall: m, floor: o.floor ?? m, ceil: m }, { space: 'vent', name: o.name ?? 'vent', damp: 1, density: 5 });
       // ribs give the crawl rhythm and scale
       const L = Math.hypot(b[0] - a[0], b[2] - a[2]), alongX = Math.abs(b[0] - a[0]) > Math.abs(b[2] - a[2]);
       if (Math.abs(b[1] - a[1]) < 0.01) for (let d = 1; d < L; d += 1.5) {

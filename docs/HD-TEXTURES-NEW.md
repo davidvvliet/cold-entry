@@ -76,3 +76,32 @@ python3 adopt.py <that checkout> 'rig_*'          # High Water: 'dam_*' 'm8_*' '
 
 ## check.py
 It must end in `all good`. It finds missing files, sizes that differ from the classic, pictures whose sides are not multiples of 4, and prints the download of each mission. `--colour` also compares brightness with the classic. A name reported as `missing` has a classic picture and no realistic one yet.
+
+## Mission 11, the freighter (`cargo_hd.py`)
+One recipe draws both looks: `python3 build.py m11_skin` makes the realistic files, `HD_CLASSIC=1` before it also makes `public/tex/<name>.png`, with coarser rivets and stitches (`SMALL`), and enters size, surface and `alpha` in `src/core/materials.json`. Afterwards `node tools/hd-cuts.mjs` and `npx tsx tools/hd-means.ts`. The names stand in `tools/hd-released.json` only once the mission is released, as with every other one.
+
+| Name | Metres per repeat | Which way |
+|---|---|---|
+| m11_skin, m11_skin_b (dirty) | 1.0 | rivets every 25 mm, rows every 0.25 m, one lap joint, upright at u = 0.51; grain along u |
+| m11_quilt | 2.0, sixteen pads of 0.5 m | v up. Pad in column c, row r: u from c/4 to c/4 + 0.215, v from r/4 to (r + 1)/4. Rows 0 and 1 plain, 2 stained, 3 torn |
+| m11_rib | 1.0, sixteen lanes of 62.5 mm across | v along the rib, rivets down the middle of the lane |
+| m11_stringer | 1.0, thirty-two lanes of 31 mm across | u along the stringer |
+| m11_ply | 2.0, two sheets of 2.0 x 0.86 m | u along the walk; the sheets at v 0 to 0.43 and 0.5 to 0.93 |
+| m11_ply_deck | 1.2 | grain along u, metal strip at u = 0 |
+| m11_pallet | 2.0 | u along the load; the rims with their slots at v = 0 and v = 1 |
+| m11_deckplate | 1.0 | any way |
+| m11_cradle | 2.0 | on beams made of boxes: u = 0 and v = 0 are their edges, there the paint is knocked off |
+| m11_rubber | 0.64 | ribs of one centimetre along u |
+| m11_frost#blend | 1.0 | u along the edge it creeps from, v = 0 at that edge |
+| m11_rime#blend | 1.0 | lies on m11_skin with the same uv, begins on its rivets |
+| m11_tarp_blue, _olive, _red, _sand, _grey | 2.0 | any way |
+| m11_tarp_hem#blend | 2.0 x 0.1, one picture | u along the hem, v up; repeats along u |
+| m11_fleece | 0.4 | any way; matted sheepskin, for the seat |
+| m11_ballmat | 0.5, one tile of 7 x 7 balls | the same measures as the prop m11_balls, whose far step it is |
+| m11_bagcloth, m11_hub | 0.3, 0.64, one picture each | classic breathing bag and wheel hub, seen flat |
+| m11_panel_cream, m11_panel_grey | 1.0 | v up, rubber strip at u = 0 |
+| m11_wrinkle | 0.5 | any way |
+
+Frost grows by its opacity: the alpha holds the order in which it freezes, over six halvings. `uOpacity` 0.4 shows almost nothing, 60 all of it; raise it by equal factors for an even growth.
+
+`stochastic: [a, b]` in a line of `public/hd/materials.json` breaks up repeats in steps: the picture is moved by whole a-ths across and b-ths up, chosen by the place in the world, so rows of rivets, ribs and strips stay in line. 0 leaves that axis alone. `true` moves it freely, as before.

@@ -36,6 +36,24 @@ Everything below is mended unless the last column says otherwise. "Level" in the
 | Note on the load | 23:06 for both the taking and the shot | 7 | the shot, half a minute after he has taken it |
 | At the end | "and the list with him" also when you have the list | 7 | only when he has it |
 
+From a third newcomer, on Normal (won in 8:28, seen by nobody):
+
+| Place | What it said | What was wrong | Now |
+|---|---|---|---|
+| The overalls on their rail | nothing; only the locker beside them answered | 2 | the thing one looks at answers, and so does the locker |
+| Any hold of more than a second, all missions | "put on ... (hold)", unchanged while the hand works | 2: looks broken | "putting on ...", a dot for each third, and the sleeve is heard |
+| Doors, all missions | no word close by and off the middle, or at two metres; one from the wall beside it | 2 | the whole leaf, up to two metres, and nothing beside it |
+| A thing to take on a bench, all missions | "climb" | 2 | the thing first |
+| "Next", all missions | still the last step for up to nine seconds | 3 | the page moves on with the deed |
+| "People turn round when somebody runs. Walk." | the key | 4 | "Hold (key) and walk." |
+| The general | "uniform, cap, no mask": so has the tenor in dark blue, from behind | 5 | green uniform |
+| Red lines of the notebook | the last of them fell off, whoever it was | 4 | first the one who knows the wearers of the clothes he has on |
+| Top of the page | no time | 7 | the present time |
+| After the wait on the stool | "23:06. The masked ball" beside "wait until 23:06" | 3 | "The masked ball."; "wait for the shot"; from there until the shot has fallen the stool offers nothing |
+| While he looks through the glasses | "wait until 23:07 (hold)" | 3 | no word at all |
+| Last page | silent about the list | 7 | "The second list, in his overcoat: not taken." |
+| Back stair | the flight down behind the open door leaf, no storey on the landings | 1 | the leaf opens to the other side, an enamel plate on every landing |
+
 ## m3 Embassy
 
 | Place | What it said | What was wrong | Now |

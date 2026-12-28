@@ -21,6 +21,26 @@ Both states at the same places, at least two bright and two dark maps, with one 
 `node tools/serve.mjs . node tools/hd-shot.mjs <mission> <out> "x,y,z,yaw,pitch" --variants 'ce.pipe.real.own=0||ce.pipe.real.own=1'`. Places for a whole map come from `tools/tour.ts`. A change that is not clearly better in the pictures is taken out again.
 Then `node tools/dark-same.cjs <folder>`: below .012 the new picture has to be as dark as the old one. Measured on 25 December on four maps, ten places: 0.98 to 1.01 in the eight without somebody moving in front of the camera; lit places 1.24 to 1.80 times as bright.
 
+## Speed: the whole picture against 16 ms
+High on this Mac (M4) at 2560x1440, which draws at 1544x864 and makes it larger afterwards. Measured on 27 December, alone on the machine, sixteen places a map, with `node tools/quiet.mjs 8 node tools/serve.mjs . node tools/hd-frame.mjs <mission>`. Milliseconds; the passes are medians and add up to a little more or less than the median of the whole.
+
+| Mission | Whole, median | Worst | Places over 16 | Light | Surfaces | Larger | Film | Shadows | Air | Occlusion | The page itself |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Check-In | 18.6 | 21.3 | 13 | 8.1 | 3.6 | 2.5 | 1.1 | 1.1 | 1.0 | 0.8 | 6.5 |
+| Thunder | 16.1 | 20.0 | 8 | 6.0 | 4.3 | 2.5 | 1.1 | 0.9 | 0.9 | 0.8 | 5.4 |
+| Embassy | 18.1 | 22.0 | 13 | 8.8 | 3.7 | 2.5 | 1.1 | 0.8 | 0.2 | 0.9 | 6.5 |
+| Pen | 14.5 | 19.0 | 3 | 6.0 | 3.6 | 2.5 | 1.1 | 0.4 | 0.2 | 0.8 | 4.4 |
+| Castle | 23.6 | 28.0 | 15 | 10.8 | 5.7 | 2.6 | 1.1 | 1.2 | 1.2 | 0.9 | 6.4 |
+| Express | 18.0 | 21.8 | 13 | 7.8 | 3.3 | 2.5 | 1.1 | 0.8 | 0.8 | 0.9 | 7.8 |
+| Dead Air | 17.2 | 18.8 | 15 | 8.0 | 3.1 | 2.5 | 1.1 | 1.7 | 0.3 | 0.8 | 6.1 |
+| High Water | 18.1 | 22.7 | 15 | 8.1 | 4.0 | 2.5 | 1.1 | 1.0 | 1.1 | 0.9 | 5.5 |
+| Flashpoint | 20.6 | 32.0 | 15 | 7.7 | 5.7 | 2.5 | 1.1 | 2.1 | 1.1 | 0.9 | 6.3 |
+| Venice | 16.7 | 19.2 | 10 | 6.5 | 3.3 | 2.5 | 1.1 | 0.5 | 1.1 | 0.9 | 5.4 |
+
+**The graphics chip sets the pace, not the page.** The page works beside it and is done in 4 to 8 ms, so fewer or bundled draws gain nothing here. **Light is the largest pass, and lamps are most of it:** 5.0 of 7.7 ms in the Embassy, 7.1 of 9.9 in the Castle, 3.7 of 6.2 in Flashpoint; more than half of that is looking up their shadows.
+
+**Since then:** the passes over the whole screen read lamps and matrices from a uniform buffer and no longer from a texture (`frameToo` in `gpu.ts`, `fl` in `wgsl.ts`). In the running game that is 0.8 to 1.0 ms less a picture, and the picture is the same but for one pixel in Dead Air and one smallest step of the air in Flashpoint (ten missions, eight places, six passes; not yet tried on the PC). `?frame=texture` gives the old way back, `tools/test-frame.mjs` compares the two.
+
 ## Speed: what is left to do for slow processors
 What the page itself does in one frame while he walks, in ms, measured on 27 December with `node tools/serve.mjs . node tools/hd-profile.mjs` (the profiler itself costs about a third; without it the page needs some 7 ms):
 
@@ -39,4 +59,4 @@ What the page itself does in one frame while he walks, in ms, measured on 27 Dec
 | Weapon, effects, the rest | 0.73 | 0.50 | 0.51 |
 | **All** | **11.45** | **8.30** | **7.94** |
 
-**The next big thing is the first two rows:** 4 to 6 ms. Everything that stands still is recorded already (`still.ts`); what is left are the things that can move, one draw and one set of uniforms each, in the picture and again in the shadow pictures. Fewer and larger draws, or one buffer for all their places instead of one per thing, would take most of it away. In a large window it hardly helps, because there the graphics chip is what everything waits for; on a slow processor or in a small window it is the largest block there is. Not begun.
+**On a slow processor or in a small window the first two rows are the largest block:** 4 to 6 ms. Everything that stands still is recorded already (`still.ts`); what is left are the things that can move, one draw and one set of uniforms each, in the picture and again in the shadow pictures. Fewer and larger draws, or one buffer for all their places instead of one per thing, would take most of it away. In a large window it does not help (see above). Not begun.

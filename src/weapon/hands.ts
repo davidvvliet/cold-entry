@@ -66,7 +66,7 @@ class Skin {
 
 export class HandMesh {
   group = new THREE.Group(); mesh: THREE.Mesh; sleeve: THREE.Mesh;
-  /** where the forearm goes from the wrist, in the hand's frame */ fore = new THREE.Vector3(0, 0, 1);
+  /** where the forearm goes from the wrist, in the hand's frame */ fore = new THREE.Vector3(0, 0, 1); /** so many mm longer than usual, for arms stretched out where he can look along them; normally 0 */ reach = 0;
   pose: HandPose = POSES.relaxed.slice();
   private sk: Skin; private slk: Skin; private built = false; private nor!: Float32Array; private snor!: Float32Array; private last = '';
   constructor(public left: boolean) {
@@ -87,7 +87,7 @@ export class HandMesh {
   static wake() { if (!HandMesh.asleep) return; HandMesh.asleep = false; for (const h of HandMesh.missed) h.update(true); HandMesh.missed.clear(); }
   update(force = false) {
     if (HandMesh.asleep && !force) { HandMesh.missed.add(this); return; }
-    const k = this.pose.map((x) => Math.round(x * 500)).join() + Math.round(this.fore.x * 200) + ',' + Math.round(this.fore.y * 200) + ',' + Math.round(this.fore.z * 200);
+    const k = this.pose.map((x) => Math.round(x * 500)).join() + Math.round(this.fore.x * 200) + ',' + Math.round(this.fore.y * 200) + ',' + Math.round(this.fore.z * 200) + (this.reach ? ',' + Math.round(this.reach / 5) : '');
     if (!force && k === this.last) return; this.last = k; this.build();
     for (const [m, s] of [[this.mesh, this.sk], [this.sleeve, this.slk]] as const) { const p = m.geometry.getAttribute('position') as THREE.BufferAttribute; (p.array as Float32Array).set(s.pos); p.needsUpdate = true; m.geometry.getAttribute('normal').needsUpdate = true; }
   }
@@ -146,7 +146,7 @@ export class HandMesh {
 
     // sleeve: heavy cloth, bunched at the cuff
     const k = this.slk; k.begin(); const n = 10, rs: V[][] = [], pf: [number, number][] = [[30, 30], [27, 39.5], [33, 42.5], [52, 43], [74, 47.5], [92, 45.5], [126, 51], [170, 53], [240, 58], [330, 62]];
-    pf.forEach(([z, r], i) => { const o = add(O, F, z), droop = Math.min(1, z / 120) * -3; rs.push(Array.from({ length: n }, (_, j) => { const a = j / n * Math.PI * 2, fold = i < 3 ? 1 : 1 + 0.035 * Math.sin(a * 3 + i * 2.1) + 0.03 * Math.sin(a * 2 - i * 1.3); return add(add(o, wx, Math.cos(a) * r * fold), wy, Math.sin(a) * r * 0.9 * fold + droop + (i > 3 ? -2.5 * (i & 1) : 0)); })); });
+    pf.forEach(([z, r], i) => { const o = add(O, F, z + (i === 8 ? this.reach * 0.5 : i === 9 ? this.reach : 0)), droop = Math.min(1, z / 120) * -3; rs.push(Array.from({ length: n }, (_, j) => { const a = j / n * Math.PI * 2, fold = i < 3 ? 1 : 1 + 0.035 * Math.sin(a * 3 + i * 2.1) + 0.03 * Math.sin(a * 2 - i * 1.3); return add(add(o, wx, Math.cos(a) * r * fold), wy, Math.sin(a) * r * 0.9 * fold + droop + (i > 3 ? -2.5 * (i & 1) : 0)); })); });
     const su = UV.sleeve; grid(rs.reverse(), n, k, (i, j) => [su.x + su.w * (0.01 + 0.98 * j / n), su.y + su.h * (0.01 + 0.98 * (1 - pf[pf.length - 1 - i][0] / 330))]);
     this.snor = normals(k, first ? undefined : this.snor);
   }

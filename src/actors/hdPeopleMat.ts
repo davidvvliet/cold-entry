@@ -2,6 +2,7 @@
 import { slotOf } from '../core/hd/stream';
 import * as THREE from 'three/webgpu';
 import { common } from '../core/hd/wgsl';
+import { buffer } from 'three/tsl';
 import { smp, T, tex, type N } from '../core/hd/gpu';
 import { surfaceLib } from '../core/hd/shade';
 import { gameLight, surface, type Shared } from '../core/hd/materials';
@@ -25,14 +26,18 @@ function weaves() {
 
 /** Work on a dock leaves marks no sheet of cloth shared by several outfits can carry. Each has a cause and a place on the resting body (metres, y up, -z in front): eight for each of the four kinds of man, mirrored and shifted a little from one man to the next.
  *  Forearms are unrolled first: x = 1 at the elbow and grows along the arm. Per mark: middle and stuff (0 grey dirt, 1 rust, 2 oil), then its three half widths and how strong. */
-const M = (x: number, y: number, z: number, stuff: number, rx: number, ry: number, rz: number, k: number) => `vec4f(${[x, y, z, stuff].map((q) => q.toFixed(3))}), vec4f(${[rx, ry, rz, k].map((q) => q.toFixed(3))})`, MARKS = [
+const M = (x: number, y: number, z: number, stuff: number, rx: number, ry: number, rz: number, k: number) => [x, y, z, stuff, rx, ry, rz, k], MARKS = [
   /* leans on wet rails, kneels on one knee */ M(.02, 1.045, -.17, 1, .150, .020, .12, .75), M(1.14, 0, 0, 2, .055, .045, .2, .8), M(-1.17, -.02, 0, 0, .040, .07, .2, .8), M(.15, .535, -.08, 0, .062, .070, .10, .9), M(.16, .50, -.08, 2, .024, .030, .10, .7), M(-.09, .93, .12, 0, .085, .060, .09, .7), M(-.12, 1.28, -.16, 2, .018, .026, .1, .75), M(.20, .30, 0, 0, .10, .035, .2, .5),
   /* carries drums against his chest */ M(-.03, 1.21, -.17, 1, .085, .050, .12, .7), M(.09, 1.10, -.17, 0, .070, .085, .12, .7), M(1.08, .02, 0, 1, .070, .040, .2, .75), M(-1.10, .02, 0, 1, .085, .036, .2, .7), M(-1.19, 0, 0, 2, .026, .07, .2, .8), M(.13, .74, -.10, 0, .040, .095, .09, .6), M(-.15, .55, -.08, 0, .050, .045, .10, .7), M(.02, .90, .13, 0, .11, .040, .09, .6),
   /* greases winches, wipes his hands on his thigh */ M(1.16, 0, 0, 2, .060, .07, .2, .9), M(-1.18, 0, 0, 2, .034, .07, .2, .85), M(.17, .82, -.09, 2, .036, .070, .09, .85), M(-.05, 1.075, -.17, 2, .034, .028, .12, .8), M(.06, 1.02, -.17, 0, .11, .030, .12, .65), M(-.15, .53, -.08, 2, .040, .034, .10, .6), M(.15, .54, -.08, 0, .055, .060, .10, .8), M(.10, 1.36, .10, 0, .06, .05, .09, .5),
   /* sits on whatever there is, works on his knees */ M(0, .915, .12, 0, .16, .075, .10, .9), M(.15, .54, -.08, 0, .070, .090, .10, 1), M(-.15, .53, -.08, 0, .066, .080, .10, 1), M(-.14, .47, -.08, 1, .036, .034, .10, .7), M(1.18, 0, 0, 0, .032, .07, .2, .85), M(-1.18, 0, 0, 0, .038, .07, .2, .8), M(-1.02, .03, 0, 0, .034, .030, .2, .8), M(.10, 1.17, -.17, 2, .020, .032, .12, .7),
-];
-const soil = /* wgsl */`const STAINS = array<vec4f, 64>(${MARKS.join(', ')});
-fn soiled(p: vec3f, k: f32, low: f32, who: vec4f) -> vec4f {
+].flat();
+/** The marks lie in a buffer. As a table written into the shader (`const` and an index only the pixel knows) they cost 13 ms for one man seven metres away, more than twice all other surfaces of the picture; probably the chip lays out the whole table anew for each of the sixteen looks. No tables of that size in shaders; tools/hd-men.mjs shows what a man costs. */
+class Marked extends THREE.CodeNode {
+  private at = (buffer(new Float32Array(MARKS), 'vec4', MARKS.length / 4) as unknown as { setName(n: string): THREE.Node & { generate(b: THREE.NodeBuilder): string } }).setName('STAINS');
+  generate(b: THREE.NodeBuilder, out?: string) { (this as unknown as { code: string }).code = soil.replace(/STAINS/g, `${this.at.generate(b)}`); return (super.generate as (b: THREE.NodeBuilder, o?: string) => string).call(this, b, out); }
+}
+const soil = /* wgsl */`fn soiled(p: vec3f, k: f32, low: f32, who: vec4f) -> vec4f {
   var q = p; if (abs(p.x) > .27) { let ax = abs(p.x) - .375; let ay = p.y - 1.249; q = vec3f(sign(p.x) * (1. + ax * .726 - ay * .688), ax * .688 + ay * .726, p.z + .02); }
   let f = select(1., -1., who.y > .5); let r0 = p * 31. + who.y * 40.; let ragged = (fbm3(r0) - .5) * 1.5 + (vnoise(p * 150. + who.y * 9.) - .5) * .34; let thin = fbm3(p * vec3f(70., 34., 70.) + who.y * 17.);
   var c = vec3f(mix(.68, .86, smoothstep(.40, .60, fbm3(p * 5. + who.y * 23.)))); var wet = 0.; let first = i32(who.x + .5) * 16;
@@ -89,7 +94,7 @@ ${worn ? '  { let r1 = cross(dPy, n0); let r2 = cross(n0, dPx); let det = dot(dP
   let damp = rained(R, F, P, n0, n, rough, metal, o.r); n = damp.n; rough = damp.rough; let nx = dpdx(n); let ny = dpdy(n); rough = clamp(sqrt(rough * rough + min((dot(nx, nx) + dot(ny, ny)) * .35, .14) + deep * (1. - see) * .02), .05, 1.);
   let alb = clamp(A * (1. - .80 * slit * smoothstep(-.1, .55, n.y)) /* brow and cap keep off what comes from above */ * damp.alb * (1. + (w.b - .55) * tone * see), vec3f(0.), vec3f(.9)); gN = vec4f(n, coat * (1. - metal)); gM = vec4f(rough, metal, kind / 8., sheen * (1. - metal));${cut ? ' if (k == 12) { /* how the hair lies, taken from the resting head to where it is now */ let ax = dpdx(pb); let ay = dpdy(pb); let e = dot(ax, ax); let f = dot(ax, ay); let g = dot(ay, ay); let u = dot(lay, ax); let v = dot(lay, ay); let t = (u * g - v * f) * dpdx(P) + (v * e - u * f) * dpdy(P); let tt = t / max(length(t), 1e-20); let n2 = normalize(n + tt * (fib - .5) * .75); gN = vec4f(n2, gN.w); gM.a = strandCode(n2, normalize(tt - n2 * dot(tt, n2))); }' : ''} let got = arriving(F, C, D, Ls, vec4f(P + n0 * .12, 2.), n0, n); gL = vec4f(asWorn(got, n, pa, pk, pd), 2.);
   let p1 = cur.xy / cur.w; let p0 = prv.xy / prv.w; gV = vec4f(p1 - p0, 0., 0.); return vec4f(sqrt(alb), o.r); // the G-buffer keeps colour as its square root
-}`, hairFn = T.wgsl(tints), personFn = T.wgslFn(personSrc(false), [common, surface, hairFn]), cutFn = T.wgslFn(personSrc(false, true), [common, surface, hairFn]), soilFn = T.wgslFn(personSrc(true), [common, surface, hairFn, T.wgsl(soil, [common])]);
+}`, hairFn = T.wgsl(tints), personFn = T.wgslFn(personSrc(false), [common, surface, hairFn]), cutFn = T.wgslFn(personSrc(false, true), [common, surface, hairFn]), soilFn = T.wgslFn(personSrc(true), [common, surface, hairFn, new Marked('', [common] as never, 'wgsl')]);
 const clipFn = T.wgslFn('fn clipAt(F: texture_2d<f32>, p: vec3f, i: i32) -> vec4f { return frm(F, i) * vec4f(p, 1.); }', [common]);
 
 /** A scratched polycarbonate visor. Walls may shade it, the helmet it hangs on may not: at this size a shadow map's steps would show. */

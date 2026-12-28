@@ -1,0 +1,4 @@
+/** Are all the places the crew walks to joined for people? Run as tools/m11-ways.ts is: `.then((q) => q.nav({ Game, pipe: g.pipe, input, m, skill: g.skill }, [[x,y,z], ...]))` */
+import * as THREE from 'three';
+type Any = any;
+export async function nav(c: Any, pts: [number, number, number][]) { const g = new c.Game(c.pipe, c.input, c.m, c.skill); await g.load(() => { /* no bar */ }); g.silent = true; g.begin(null); const n = g.level.nav; console.log(n.x.length, 'cells, y', [...new Set(n.y.map((y: number) => y.toFixed(1)))].join(' ')); for (const p of pts) { const i = n.nearest(new THREE.Vector3(...p), 0.6), w = n.path({ x: 28, y: 0, z: 1.6 }, { x: p[0], y: p[1], z: p[2] }); console.log(p.join(','), i < 0 ? 'NO CELL' : `cell ${n.x[i].toFixed(2)},${n.y[i].toFixed(2)},${n.z[i].toFixed(2)}`, w ? `way of ${w.length}, ends ${w[w.length - 1].toArray().map((v: number) => v.toFixed(1))}` : 'no way'); } return 'done'; }

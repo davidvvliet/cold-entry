@@ -20,7 +20,7 @@ import { B, BLANKS, C, COAT, CUE, DESK, F, GLASSES, G_, GONDOLA, JACKETS, LINE, 
 
 type Gen = Generator<unknown, void, unknown>;
 export function* bot(g: Game, x: unknown): Gen {
-  const b = x as Bot, q = new URLSearchParams(location.search), route = q.get('route') ?? q.get('plan') ?? 'pistol', r = RULES.get(g)!, v = r.v; if (!['pistol', 'list', 'bow', 'sun', 'shot', 'drink', 'hands', 'load', 'guest', 'below'].includes(route)) throw new Error('no route ' + route);
+  const b = x as Bot, q = new URLSearchParams(location.search), route = q.get('route') ?? q.get('plan') ?? 'pistol', r = RULES.get(g)!, v = r.v; if (!['pistol', 'list', 'bow', 'sun', 'shot', 'drink', 'hands', 'load', 'guest', 'below', 'wall'].includes(route)) throw new Error('no route ' + route);
   const N = (id: string) => g.get(id)!, walk = { mode: 'walk' as const }, dead = () => !!b.failed;
   const idle = function* (what: string, ok: () => boolean, max = 90): Gen { if (dead()) return; const t = g.time; yield* b.wait(ok, max); const w = g.time - t; if (w > 3) b.say(`waited ${w.toFixed(0)} s: ${what}`); };
   const press = function* (id: string, p: V3 | THREE.Vector3, done: () => boolean): Gen { if (dead()) return; const i = g.interacts.find((e) => e.id === id)!; yield* b.use(p, done, i.hold, 12); };
@@ -86,6 +86,10 @@ export function* bot(g: Game, x: unknown): Gen {
     yield* idle('the man at the trap looks away', () => !r.rule.seen() && ugo.pos.distanceTo(him.pos) > 5, 14); if (!dead()) { yield* b.choke('sarkany'); b.say('done'); } yield* go([-13.3, C, -14.4]); yield* idle('the way to the boat is free', () => !r.rule.seen(), 60); yield* boat(); return;
   }
   yield* go([-9.6, U, -7.6], [BLANKS[0], U, BLANKS[2] - 0.95]); yield* press('blanks', [BLANKS[0], BLANKS[1] + 0.95, BLANKS[2]], () => !!v.live); if (!dead()) b.say('live rounds in the box');
+  // the foreman is called to the trap: either he waits beside the open door until the man has gone up again, or he walks along the north wall while the man stands at the trap
+  { const f = () => (g.vars.foreman as { s: string } | undefined)?.s ?? '', n = N('bassan'); yield* b.wait(3.8); if (f() !== 'over') { yield* go([7.2, U, -3.9]); const arms = g.door('arms')!; if (arms.target < 0.5) yield* b.use([6.2, U + 1.1, -3.2], () => arms.target > 0.5);
+    if (route === 'wall') { yield* idle('the foreman is at the trap', () => ['here', 'over', 'gate'].includes(f()), 60); if (!dead()) b.say('along the north wall'); yield* go([5.2, U, -5.0], [4.0, U, -9.3], [0, U, -10.3], [-3.2, U, -9.9], [-5.3, U, -7.8]); if (!dead()) b.say('past the foreman'); }
+    else yield* idle('the foreman has gone up again', () => f() === 'over' || (f() === 'up' && n.pos.y > -1.4), 90); } }
   if (route === 'list' || route === 'guest') {
     const pia = N('pia'), dobos = N('dobos'), halmi = N('halmi'), coat = new THREE.Vector3(...COAT); yield* under(); yield* alone(); yield* go([-8.0, C, 25.4], [7.6, C, 26.3]); yield* go([COAT[0] - 0.75, C, COAT[2] - 0.2]);
     // the girl out for her cigarette, and neither of the two men on his way past the counter

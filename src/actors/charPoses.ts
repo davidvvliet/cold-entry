@@ -16,7 +16,7 @@ export const PROP: Partial<Record<Pose, [GearName, 'L' | 'R']>> = { smoke: ['cig
 export const CAPTIVE = new Set<Pose>(['cuffed', 'cower']);
 
 /** Poses on a chair. */
-export const SEATS = new Set<Pose>(['sit', 'sit_desk', 'type', 'eat', 'sleep_chair']);
+export const SEATS = new Set<Pose>(['sit', 'sit_desk', 'type', 'eat', 'sleep_chair', 'fly', 'panel']);
 
 type T = Float64Array;
 /** Hand target. `space` 0: moves with the chest (coordinates as if standing upright), 1: fixed in the room. */
@@ -61,6 +61,10 @@ export function poseTargets(pose: Pose, t: T, time: number, hipH: number, down =
     case 'piss': feet(t, -0.17, -0.03, 0.2, 0.17, -0.03, -0.2); t[C.pz] = -0.05; t[C.lean] = 0.07; t[C.bend] = -0.08; L(t, -0.04, 0.95, -0.17, 0, 0.5); Rt(t, 0.04, 0.95, -0.17, 0, 0.5); wristL(t, 0.3, 0, 0.3); wristR(t, 0.3, 0, 0.3); poles(t, -0.9, -0.3, 0.3); t[C.hPitch] = -0.32 + beat(time, 8, 0.8, 1.6) * 0.5; t[C.side] = w * 0.02; break;
     case 'binoculars': L(t, -0.065, 1.61, -0.2, 0, 0.6); Rt(t, 0.065, 1.61, -0.2, 0, 0.6); wristL(t, 0, 0, 0.25); wristR(t, 0, 0, 0.25); poles(t, -0.75, -0.75, -0.1); t[C.twist] = Math.sin(time * 0.33) * 0.3; t[C.hYaw] = t[C.twist]; t[C.bend] = -0.03; break;
     case 'sleep_chair': { const b = Math.sin(time * 1.15) * 0.02; t[C.py] = 0.54; t[C.pz] = -0.06; t[C.lean] = 0.36; t[C.bend] = -0.2 + b; feet(t, -0.16, -0.62, 0.35, 0.13, -0.56, -0.3); L(t, 0.02, 1.07, -0.2, 0, 0.35); Rt(t, -0.02, 1.09, -0.225, 0, 0.35); wristL(t, 0, 0, 0.55); wristR(t, 0, 0, 0.55); poles(t, -0.9, -0.5, 0.2); t[C.hPitch] = -0.62 + b; t[C.hRoll] = 0.24; break; }
+    // small slow corrections, both hands at once; now and then the right one goes over to the throttles, or he looks out to his side
+    case 'fly': { seat(t); const b = beat(time, 31, 1.3, 3.4, 9), o = beat(time, 23, 1.6, 3.2, 2), k = wob(time, 0.43, 1.07) * 0.012, p = wob(time, 0.31, 0.83) * 0.012; t[C.lean] = 0.04; t[C.bend] = -0.12 - b * 0.1; L(t, -0.172, 0.805 + k, -0.425 + p, 1, 0.72); Rt(t, 0.172 + b * 0.36, 0.805 - k * (1 - b) - b * 0.03, -0.425 + p * (1 - b) - b * 0.05, 1, 0.72 - b * 0.2 + b * Math.max(0, Math.sin(time * 2.2)) * 0.1); wristL(t, 0.1, 0, 0.15); wristR(t, 0.1, 0, 0.15 + b * 0.7); poles(t, -0.7, -0.75, 0.3); t[C.twist] = -b * 0.12 + o * 0.08; t[C.side] = w * 0.012; t[C.hYaw] = o * 0.75 - b * 0.35 + w * 0.05; t[C.hPitch] = -0.04 - b * 0.22 - beat(time, 11, 0.6, 1.6, 4) * 0.2 * (1 - o); break; }
+    // one hand rests on the desk, the other goes from switch to switch and stays there while he reads
+    case 'panel': { seat(t, 0.555); const a = beat(time, 13, 0.9, 4.2), d = beat(time, 13, 0.9, 2.6, -6.4), q = Math.max(a, d); t[C.lean] = -0.1; t[C.bend] = -0.22 - q * 0.1; L(t, -0.14, 0.79, -0.4, 1, 0.4); wristL(t, 0, 0, 1); Rt(t, 0.13 + a * 0.1 - d * 0.12, 0.8 + a * 0.36 + d * 0.24, -0.41 - q * 0.17, 1, 0.45 - q * 0.15); wristR(t, -0.1 * q, 0, 1 - q * 0.7); poles(t, -0.8, -0.5, 0.2, 0.7, -0.8, 0.2); t[C.hPitch] = -0.1 + a * 0.2 + d * 0.08; t[C.hYaw] = w * 0.12 - a * 0.12 + d * 0.14; break; }
     case 'operate': { const a = beat(time, 3.7, 0.4, 0.8), b = beat(time, 5.3, 0.4, 1.1, 1.9); L(t, -0.17 + b * 0.05, 1.06 + b * 0.1, -0.4 - b * 0.08, 0, 0.35 + b * 0.2); Rt(t, 0.15 - a * 0.08, 1.06 + a * 0.13, -0.4 - a * 0.1, 0, 0.35 + a * 0.2); wristL(t, 0, 0, 0.8); wristR(t, 0, 0, 0.8); poles(t, -0.6, -0.8, 0.3); t[C.bend] = -0.1; t[C.hPitch] = -0.32 + b * 0.25; t[C.hYaw] = (a - b) * 0.18; break; }
   }
 }

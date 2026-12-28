@@ -22,8 +22,9 @@ export class Player {
   hang: { c: ClimbDef; y: number; v: number; key: 0 | -1 | null; way: number; /** which way the stick was pushed when `key` was set */ was: number } | null = null; private off = false; private rung = 0;
   constructor(private level: Level) {}
   place(p: { x: number; y: number; z: number }, yaw: number) { this.pos.set(p.x, p.y + 0.02, p.z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.eyeLag = this.prevEyeLag = this.lagV = 0; this.mantle = null; this.hang = null; this.off = false; this.onSill = false; this.easy = 0; if (this.level.physics.overlaps(this.pos, R - 0.02, STAND, 0.2)) this.crouchT = this.prevCrouch = 1; /* put back under a low ceiling: standing up there would push him out through it */ }
-  get height() { return STAND + (CROUCH - STAND) * this.crouchT; }
-  eyeHeight(c = this.crouchT) { return 1.65 + (0.78 - 1.65) * (c * c * (3 - 2 * c)); }
+  /** 0..1: flat on his belly, set by a mission where a crawl is too low for hands and knees. */ flat = 0;
+  get height() { return STAND + (CROUCH - STAND) * this.crouchT - 0.42 * this.flat; }
+  eyeHeight(c = this.crouchT) { return 1.65 + (0.78 - 1.65) * (c * c * (3 - 2 * c)) - 0.36 * this.flat; }
   /** Interpolated eye. */
   eye(a: number, out: THREE.Vector3) {
     out.lerpVectors(this.prev, this.pos, a); const c = this.prevCrouch + (this.crouchT - this.prevCrouch) * a, l = this.prevLean + (this.lean - this.prevLean) * a;
@@ -98,7 +99,7 @@ export class Player {
   private grab(m: MoveCmd): boolean {
     const all = this.level.b.climbs; if (!all.length) return false; if (m.f <= 0.1) this.off = false;
     for (const c of all) {
-      const lo = c.path[0][1], hi = c.path[c.path.length - 1][1], p = this.pos; if (p.y < lo - 0.1 || p.y > hi + 0.3) continue;
+      const lo = c.path[0][1], hi = c.path[c.path.length - 1][1], p = this.pos; if (p.y < lo - 0.1 || p.y > hi + 0.3 || (c.drop && p.y < lo + 0.15)) continue;
       const q = railAt(c, p.y), d = Math.hypot(p.x - q[0], p.z - q[2]); if (d > 0.5) continue;
       // after loading he counts as standing, though he hangs in a shaft: upright in the bend, one tick of collision would push him through the wall
       const stands = this.grounded && !!this.level.physics.floor(p, 0.25, 0.4);
@@ -138,9 +139,10 @@ export class Player {
   }
   /** What he would climb now if he pressed the key, or null: a place for his feet. */
   ledge(): THREE.Vector3 | null { return this.mantle || this.hang || !this.grounded ? null : this.findLedge()?.up.clone() ?? null; }
+  /** He stands in a hole in the floor: the key takes him out over whichever edge is free, wherever he looks. Set by the mission. */ anySide = false;
   private tryMantle(m: MoveCmd): boolean {
-    if (m.f <= 0.1 && (m.f < -0.1 || Math.abs(m.s) > 0.1 || !this.grounded)) return false; /* forward, or standing before it */ const q = this.findLedge(); if (!q) return false; const { fx, fz } = q, up = q.up;
-    const over = m.walk ? null : this.behind(up, fx, fz), rise = up.y - this.pos.y, dur = 0.52 + rise * 0.28 + (over ? 0.28 : 0), way = Math.hypot(up.x - this.pos.x, up.z - this.pos.z) + (over ? Math.hypot(over.x - up.x, over.z - up.z) : 0);
+    if (m.f <= 0.1 && (m.f < -0.1 || Math.abs(m.s) > 0.1 || !this.grounded)) return false; /* forward, or standing before it */ let q = this.findLedge(), side = false; if (!q && this.anySide) { const was = this.yaw; for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI]) { this.yaw = was + a; q = this.findLedge(); if (q) break; } this.yaw = was; side = !!q; } if (!q) return false; const { fx, fz } = q, up = q.up;
+    const over = m.walk || side ? null : this.behind(up, fx, fz), rise = up.y - this.pos.y, dur = 0.52 + rise * 0.28 + (over ? 0.28 : 0), way = Math.hypot(up.x - this.pos.x, up.z - this.pos.z) + (over ? Math.hypot(over.x - up.x, over.z - up.z) : 0);
     this.mantle = { from: this.pos.clone(), to: up.clone(), over, t: 0, dur, low: this.crouchT, slope: Math.min(2.6, EXIT * dur * FORE / Math.max(0.2, way)) }; this.events.push({ type: 'mantle', dur, over: !!over, rise }); this.vel.set(0, 0, 0); this.grounded = true; return true;
   }
   private findLedge(): { up: THREE.Vector3; fx: number; fz: number } | null {

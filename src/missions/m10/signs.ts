@@ -9,7 +9,7 @@ import { MeshBuilder, type V3 } from '../../core/mesh';
 import { psMaterial } from '../../core/psmaterial';
 import { toDynamic } from '../../core/toMesh';
 import { DOOR, FZ } from './canal';
-import { B, BLANKS, C, F, LINE, U } from './plan';
+import { B, BLANKS, C, F, G_, LINE, S, U } from './plan';
 
 /** Lines: text, height in the plate's own units (its height is 100), and whether it is the small second language. */
 type Line = [text: string, size: number, small?: boolean];
@@ -22,7 +22,10 @@ const SIGNS: Sign[] = [
   // PALCO 14 / Gen. Sarkany / champagne in the interval / and again in act three
   // under the only lamp of the hall: the first bright thing he sees when he turns round from the lockers
   { at: [-6.9, C + 1.6, -13.222], yaw: 180, w: 1.3, h: 0.98, kind: 'enamel', lines: [], pic: 'opera_slate_tonight' },
-  { at: [-12.222, C + 1.6, -12.5], yaw: -90, w: 0.62, h: 0.42, kind: 'enamel', lines: [['↑↑ BALLATOI  flies', 19], ['↑ PALCOSCENICO  stage', 19], ['↓ SOTTOPALCO  understage', 19]] },
+  { at: [-12.222, C + 1.6, -12.5], yaw: -90, w: 0.62, h: 0.42, kind: 'enamel', lines: [['▲▲ BALLATOI  flies', 19], ['▲ PALCOSCENICO  stage', 19], ['▼ SOTTOPALCO  understage', 19]] },
+  // on every landing of the back stair, where one looks when one has come up or in: what is behind this door
+  ...([[C, 'RIVA D\'ACQUA', 'water gate'], [B, 'GUARDAROBA', 'wardrobe'], [F, 'BALLATOI', 'flies, west gallery'], [G_, 'GRATICCIA', 'gridiron']] as const).map(([y, it, en]): Sign => ({ at: [y === C || y === B ? -14.09 : -13.3, y + 1.72, -12.988], yaw: 0, w: y === C || y === B ? 0.45 : 0.52 /* clear of the door's frame, which stands out */, h: 0.22, kind: 'enamel', lines: [[it, y === C ? 28 : y === B ? 29 : 34], [en, 26, true]] })),
+  ...([[U, 'SOTTOPALCO', 'understage'], [S, 'PALCOSCENICO', 'stage'], [4.8, '▲ BALLATOI  flies', '▼ GUARDAROBA  wardrobe'], [8.9, '▲ GRATICCIA  gridiron', '▼ BALLATOI  flies']] as const).map(([y, it, en], i): Sign => ({ at: [-13.3, y + 1.72, -7.012], yaw: 180, w: 0.62, h: 0.24, kind: 'enamel', lines: i < 2 ? [[it, 36], [en, 26, true]] : [[it, 27], [en, 27]] })),
   { at: [-9.55, U + 1.72, -7.012], yaw: 180, w: 0.42, h: 0.17, kind: 'enamel', lines: [['ORCHESTRA', 46]] },
   { at: [-7.35, U + 1.72, -8.188], yaw: 0, w: 0.42, h: 0.17, kind: 'enamel', lines: [['STRUMENTI', 46]], lit: [-9.3, U + 1.7, -7.6] },
   { at: [-6.412, U + 2.42, -7.6], yaw: -90, w: 0.72, h: 0.26, kind: 'enamel', lines: [['SOTTOPALCO', 36], ['trap room · to the ARMERIA', 25, true]], lit: [-9.3, U + 1.7, -7.6] },

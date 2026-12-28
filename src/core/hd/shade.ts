@@ -6,7 +6,7 @@ export const surfaceLib = T.code(/* wgsl */`
 fn linz(d: f32, far: f32) -> f32 { return SH_NEAR * far / max(far - d * (far - SH_NEAR), 1e-5); }
 fn tap(S: texture_depth_2d_array, layer: i32, q: vec3f, far: f32) -> f32 { let n = f32(textureDimensions(S).x); return linz(textureLoad(S, vec2i(clamp(q.xy, vec2f(0.), vec2f(.9999)) * n), layer, 0), far); }
 struct Lamp { pos: vec3f, kind: f32, col: vec3f, range: f32, dir: vec3f, co: f32, u: vec3f, ci: f32, v: vec3f, rad: f32, base: i32, far: f32, mask: i32, fire: f32, d0: vec4f, d1: vec4f };
-fn lampOf(F: texture_2d<f32>, i: i32) -> Lamp { let l = LAMPS + i * LAMP_STRIDE; let a = fr(F, l); let b = fr(F, l + 1); let c = fr(F, l + 2); let d = fr(F, l + 3); let e = fr(F, l + 4); let f = fr(F, l + 5); return Lamp(a.xyz, a.w, b.rgb, b.w, c.xyz, c.w, d.xyz, d.w, e.xyz, e.w, i32(f.x), f.y, i32(f.z), f.w, fr(F, l + 6), fr(F, l + 7)); }
+fn lampOf(F: texture_2d<f32>, i: i32) -> Lamp { let l = LAMPS + i * LAMP_STRIDE; let a = fl(F, l); let b = fl(F, l + 1); let c = fl(F, l + 2); let d = fl(F, l + 3); let e = fr(F, l + 4); /* this one from the texture: with all eight from the buffer the compiler rounds otherwise, and one pixel in a million differs (tools/test-frame.mjs) */ let f = fl(F, l + 5); return Lamp(a.xyz, a.w, b.rgb, b.w, c.xyz, c.w, d.xyz, d.w, e.xyz, e.w, i32(f.x), f.y, i32(f.z), f.w, fl(F, l + 6), fl(F, l + 7)); }
 // which picture of the lamp shows this direction, and where in it: xy, depth, number (below 0: none). A narrow spot (bit 64) looks along its own axis, in four pieces, instead of along the six axes of the world; its u and v are then the width and height of that view: Own in lamps.ts
 fn viewOf(l: ptr<function, Lamp>, d: vec3f) -> vec4f {
   if (((*l).mask & 64) == 0) { let f = faceOf(d); return vec4f(faceUV(d, f), f32(f)); }
@@ -90,6 +90,8 @@ fn lobe(s: Surf, L: vec3f, e: vec3f, solid: f32) -> vec3f {
   if (wrap <= 0.) { return vec3f(0.); }
   return s.alb * (1. - s.metal) * e * wrap + spec(s, L, e, solid) * max(nl, 0.);
 }
+/** The eye getting used to the dark (G.uPointEye) is no lamp: it shows what a surface is and never a highlight. Bare metal has no matte part, so there it shows its own colour. */
+fn eyed(s: Surf, L: vec3f, e: vec3f) -> vec3f { let nl = dot(s.n, L); return s.alb * e * mix(select(max(nl, 0.), max((nl + .25) / 1.25, 0.), s.kind == 5), max(nl, 0.) * .8 + .2, s.metal); }
 fn velvet(s: Surf, nh: f32, nl: f32) -> vec3f { let q = 1. / .45; let t = mix(vec3f(1.), s.alb / max(max(s.alb.r, s.alb.g), max(s.alb.b, .002)), .75); /* light in the pile takes on the dye: red velvet shines red, not grey */ return t * (.4 + .6 * lum(s.alb)) / lum(t) * s.sheen * (2. + q) * pow(max(1. - nh * nh, 1e-4), q * .5) / 6.2831853 / (4. * (nl + s.nv - nl * s.nv)) * .5; }
 /** Hair is a bundle of glass threads. Each throws light back as a cone about itself, so on a head the highlight is a long band across the strands and no spot. Two of them: the clear one off the outside of the hair, tipped towards the root by its scales, and a wider one that has been through the hair and carries its colour. After Marschner; what goes round between the hairs is the matte part. */
 fn strands(s: Surf, L: vec3f, blur: f32) -> vec3f {
@@ -151,8 +153,8 @@ struct Env2 { r: vec4f, m: vec3f };
 fn roomEnv2(F: texture_2d<f32>, E: texture_2d_array<f32>, S: sampler, P: vec3f, R: vec3f, rough: f32, Nn: vec3f) -> Env2 {
   var o: Env2; let n = i32(fr(F, COUNTS).z);
   for (var i = 0; i < n; i++) {
-    let a = fr(F, PROBES + i * PROBE_STRIDE); let b = fr(F, PROBES + i * PROBE_STRIDE + 1); let fade = min(min(P - a.xyz, b.xyz - P) * 2.5 + 1., vec3f(1.)); var w = max(min(fade.x, min(fade.y, fade.z)), 0.) * a.w * (1. - sat(o.r.w)); if (w <= 0.) { continue; } if (b.w > .5) { w *= outside(F, P, R); if (w <= 0.) { continue; } }
-    let c = fr(F, PROBES + i * PROBE_STRIDE + 2); let N = f32(textureDimensions(E).x); let pad = .5 / N; let free = step(.5, b.w); let b0 = i32(c.w) * 5;
+    let a = fl(F, PROBES + i * PROBE_STRIDE); let b = fl(F, PROBES + i * PROBE_STRIDE + 1); let fade = min(min(P - a.xyz, b.xyz - P) * 2.5 + 1., vec3f(1.)); var w = max(min(fade.x, min(fade.y, fade.z)), 0.) * a.w * (1. - sat(o.r.w)); if (w <= 0.) { continue; } if (b.w > .5) { w *= outside(F, P, R); if (w <= 0.) { continue; } }
+    let c = fl(F, PROBES + i * PROBE_STRIDE + 2); let N = f32(textureDimensions(E).x); let pad = .5 / N; let free = step(.5, b.w); let b0 = i32(c.w) * 5;
     let inv = 1. / (R + vec3f(1e-5)); let t = max((a.xyz - P) * inv, (b.xyz - P) * inv); let d = mix(P + R * min(t.x, min(t.y, t.z)) - c.xyz, R, free); let lod = clamp(rough / .9 * 4., 0., 4.); let uv = mix(vec2f(pad), vec2f(1. - pad), octa(normalize(d))); let k0 = i32(lod);
     let jnv = 1. / (Nn + vec3f(1e-5)); let u = max((a.xyz - P) * jnv, (b.xyz - P) * jnv); let g = mix(P + Nn * min(u.x, min(u.y, u.z)) - c.xyz, Nn, free);
     o.r += vec4f(mix(textureSampleLevel(E, S, uv, b0 + k0, 0.).rgb, textureSampleLevel(E, S, uv, b0 + min(k0 + 1, 4), 0.).rgb, fract(lod)), 1.) * w; o.m += textureSampleLevel(E, S, mix(vec2f(pad), vec2f(1. - pad), octa(normalize(g))), b0 + 4, 0.).rgb * w;
@@ -163,7 +165,7 @@ fn roomEnv2(F: texture_2d<f32>, E: texture_2d_array<f32>, S: sampler, P: vec3f, 
 fn roomEnv(F: texture_2d<f32>, E: texture_2d_array<f32>, S: sampler, P: vec3f, R: vec3f, rough: f32) -> vec4f {
   var sum = vec4f(0.); let n = i32(fr(F, COUNTS).z);
   for (var i = 0; i < n; i++) {
-    let a = fr(F, PROBES + i * PROBE_STRIDE); let b = fr(F, PROBES + i * PROBE_STRIDE + 1); let c = fr(F, PROBES + i * PROBE_STRIDE + 2); let fade = min(min(P - a.xyz, b.xyz - P) * 2.5 + 1., vec3f(1.)); var w = max(min(fade.x, min(fade.y, fade.z)), 0.) * a.w * (1. - sat(sum.w)); if (w <= 0.) { continue; } if (b.w > .5) { w *= outside(F, P, R); if (w <= 0.) { continue; } }
+    let a = fl(F, PROBES + i * PROBE_STRIDE); let b = fl(F, PROBES + i * PROBE_STRIDE + 1); let c = fl(F, PROBES + i * PROBE_STRIDE + 2); let fade = min(min(P - a.xyz, b.xyz - P) * 2.5 + 1., vec3f(1.)); var w = max(min(fade.x, min(fade.y, fade.z)), 0.) * a.w * (1. - sat(sum.w)); if (w <= 0.) { continue; } if (b.w > .5) { w *= outside(F, P, R); if (w <= 0.) { continue; } }
     let inv = 1. / (R + vec3f(1e-5)); let t = max((a.xyz - P) * inv, (b.xyz - P) * inv); let k = min(t.x, min(t.y, t.z)); let d = mix(P + R * k - c.xyz, R, step(.5, b.w) ); let N = f32(textureDimensions(E).x); let lod = clamp(rough / .9 * 4., 0., 4.); let pad = .5 / N; let uv = mix(vec2f(pad), vec2f(1. - pad), octa(normalize(d)));
     let k0 = i32(lod); let b0 = i32(c.w) * 5; sum += vec4f(mix(textureSampleLevel(E, S, uv, b0 + k0, 0.).rgb, textureSampleLevel(E, S, uv, b0 + min(k0 + 1, 4), 0.).rgb, fract(lod)), 1.) * w; if (sum.w > .995) { break; }
   }

@@ -1,5 +1,5 @@
 /** WGSL shared by every pass of the realistic view. Frame data lives in one small float texture `F`, one vec4 per texel. */
-import { code } from 'three/tsl';
+import * as THREE from 'three/webgpu'; import { code, buffer } from 'three/tsl';
 
 /** Where things sit in the frame texture. */
 export const FR = {
@@ -12,10 +12,21 @@ export const MAX_LAMPS = 12, MAX_HD_SPOTS = 4, MAX_PROBES = 8;
 
 const c = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `const ${k}: i32 = ${v};`).join('\n');
 
+/** The same numbers as in F, in a buffer the chip keeps at hand, for the passes over the whole screen. A look into a texture of whole floats is one of the dearest there is, and a pixel under ten lamps takes sixty of them. The buffer is written together with F and from the same numbers (`frameToo`, gpu.ts).
+ * `fl`, for places that a loop or the pixel decides on, reads it in every such pass; `fr`, for fixed places, only in those named here. In the others the shader compiler rounds a sum differently once it knows a number to be the same for the whole picture, and a look that hit by a hair's breadth misses: no worse, but another picture (tools/test-frame.mjs). What is drawn as triangles still reads F: there it gained nothing.
+ * `on`: for comparisons, before a shader is built; `?frame=texture` in the address does the same */
+export const FRAME = 'FRAME', framed = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('frame') !== 'texture', all: false, fixed: ['rebuild', 'occlusion blur'] };
+class Fr extends THREE.CodeNode {
+  private at = (buffer(new Float32Array(FR.WIDTH * 4), 'vec4', FR.WIDTH) as unknown as { setName(n: string): THREE.Node & { generate(b: THREE.NodeBuilder): string } }).setName(FRAME);
+  generate(b: THREE.NodeBuilder, out?: string) {
+    const { object, material } = b as unknown as { object: { isQuadMesh?: boolean } | null; material: THREE.Material | null }, near = framed.on && !!object?.isQuadMesh, far = 'textureLoad(F, vec2i(i, 0), 0)', own = near ? `${this.at.generate(b)}[i]` : far;
+    (this as unknown as { code: string }).code = `fn fr(F: texture_2d<f32>, i: i32) -> vec4f { return ${near && (framed.all || framed.fixed.includes(material?.name ?? '')) ? own : far}; }\nfn fl(F: texture_2d<f32>, i: i32) -> vec4f { return ${own}; }`; return (super.generate as (b: THREE.NodeBuilder, o?: string) => string).call(this, b, out);
+  }
+}
+const fr = new Fr('', [], 'wgsl') as unknown as ReturnType<typeof code>;
 export const common = code(/* wgsl */`
 ${c(FR)}
 const PI: f32 = 3.14159265;
-fn fr(F: texture_2d<f32>, i: i32) -> vec4f { return textureLoad(F, vec2i(i, 0), 0); }
 fn frm(F: texture_2d<f32>, i: i32) -> mat4x4f { return mat4x4f(fr(F, i), fr(F, i + 1), fr(F, i + 2), fr(F, i + 3)); }
 fn fineOf(F: texture_2d<f32>, slot: f32) -> f32 { if (slot < .5) { return 0.; } let i = i32(slot); return fr(F, FINE + i / 4)[i % 4]; }
 // A picture whose finest sizes have not come yet: never reads a size of more than p pixels. What needs no such size is read as ever; for the rest the samples along the slant are taken one by one, each from a size that is there.
@@ -99,7 +110,7 @@ fn faceUV(d: vec3f, f: i32) -> vec3f {
   switch f { case 0: { m = d.x; p = vec2f(d.z, d.y); } case 1: { m = -d.x; p = vec2f(-d.z, d.y); } case 2: { m = d.y; p = vec2f(-d.x, -d.z); } case 3: { m = -d.y; p = vec2f(-d.x, d.z); } case 4: { m = d.z; p = vec2f(-d.x, d.y); } default: { m = -d.z; p = vec2f(d.x, d.y); } }
   let q = p / max(m, 1e-4) * FACE_S; return vec3f(q.x * .5 + .5, .5 - q.y * .5, m);
 }
-`);
+`, [fr]);
 
 /** For the lighting pass alone: a storage buffer handed on to a function is a newer word of the language (unrestricted_pointer_parameters), and a browser that does not know it refuses every shader the word stands in. */
 export const roomsLib = code(/* wgsl */`
@@ -108,7 +119,7 @@ fn byteOf(Rooms: ptr<storage, array<u32>, read>, i: i32) -> i32 { return i32(((*
 fn lampsAt(F: texture_2d<f32>, Rooms: ptr<storage, array<u32>, read>, p: vec3f) -> u32 {
   let o = fr(F, ROOMS); if (o.w <= 0.) { return 0xffffffffu; } let s = vec4i(fr(F, ROOMS + 1)); let i = vec3i(floor((p - o.xyz) / o.w)); if (any(i < vec3i(0)) || any(i >= vec3i(s.z))) { return 0xffffffffu; }
   let c = vec3i(byteOf(Rooms, i.x), byteOf(Rooms, s.z + i.y), byteOf(Rooms, 2 * s.z + i.z)); if (any(c == vec3i(255))) { return 0xffffffffu; }
-  let id = byteOf(Rooms, 3 * s.z + (c.y * s.y + c.z) * s.x + c.x); let near = u32(fr(F, ROOMS + 2 + id / 4)[id % 4]); if (near == 0u || id == 0) { return near; }
-  let b = fr(F, ZONE_BOX); if (b.z <= 0.) { return near; } let m = vec3i(floor((p - o.xyz) / b.z)); let q = s.w + ((m.y * i32(b.y) + m.z) * i32(b.x) + m.x) * 2; let z = i32(((*Rooms)[q >> 2u] >> (u32(q & 2) * 8u)) & 65535u); return near & u32(fr(F, ZONES + z / 4)[z % 4]);
+  let id = byteOf(Rooms, 3 * s.z + (c.y * s.y + c.z) * s.x + c.x); let near = u32(fl(F, ROOMS + 2 + id / 4)[id % 4]); if (near == 0u || id == 0) { return near; }
+  let b = fr(F, ZONE_BOX); if (b.z <= 0.) { return near; } let m = vec3i(floor((p - o.xyz) / b.z)); let q = s.w + ((m.y * i32(b.y) + m.z) * i32(b.x) + m.x) * 2; let z = i32(((*Rooms)[q >> 2u] >> (u32(q & 2) * 8u)) & 65535u); return near & u32(fl(F, ZONES + z / 4)[z % 4]);
 }
 `, [common]);

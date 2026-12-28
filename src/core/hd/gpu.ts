@@ -1,7 +1,7 @@
 /** Small helpers over three's node system: full-screen passes and render targets, all through the standard WebGPURenderer. */
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { common } from './wgsl';
+import { common, FRAME } from './wgsl';
 
 // The node types are deep generics that slow the compiler and hide nothing useful here.
 export const T = TSL as unknown as Record<string, any>;
@@ -37,6 +37,16 @@ export function thrifty(r: THREE.WebGPURenderer) {
   const t = (r as unknown as { _textures: { get(q: THREE.Texture): { initialized?: boolean; version?: number; generation: number }; updateTexture(q: THREE.Texture, o?: object): number } })._textures, up = t.updateTexture; t.updateTexture = function (q, o) { const d = this.get(q); return d.initialized === true && d.version === q.version ? d.generation : up.call(this, q, o); };
   const u = (r.backend as unknown as { utils: { getCurrentColorFormats(c: object): string[] } }).utils, old = u.getCurrentColorFormats, kept = new WeakMap<object, string[]>();
   u.getCurrentColorFormats = function (c) { let l = kept.get(c); if (!l) { l = old.call(this, c); const text = l.join(); l.join = () => text; kept.set(c, l); } return l; };
+}
+
+/** One buffer on the chip with the numbers of `F` for all passes over the whole screen (`fr`, wgsl.ts), written whenever and only when F is. three.js would make and fill one of its own for each of them. */
+export function frameToo(r: THREE.WebGPURenderer, F: THREE.DataTexture) {
+  const be = r.backend as unknown as { device: GPUDevice; get(o: object): { buffer?: GPUBuffer }; delete(o: object): void; updateTexture(t: THREE.Texture, o: object): void; createUniformBuffer(b: object): void; updateBinding(b: object): void; destroyUniformBuffer(b: object): void }, data = F.image.data as Float32Array<ArrayBuffer>, d = be.device, own = d.createBuffer({ label: FRAME, size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), is = (b: object) => (b as { name?: string }).name === `UniformBuffer_${FRAME}`;
+  const { updateTexture, createUniformBuffer, updateBinding, destroyUniformBuffer } = be;
+  be.updateTexture = function (t, o) { updateTexture.call(this, t, o); if (t === F) d.queue.writeBuffer(own, 0, data); };
+  be.createUniformBuffer = function (b) { if (is(b)) this.get(b).buffer = own; else createUniformBuffer.call(this, b); };
+  be.updateBinding = function (b) { if (!is(b)) updateBinding.call(this, b); };
+  be.destroyUniformBuffer = function (b) { if (is(b)) this.delete(b); else destroyUniformBuffer.call(this, b); };
 }
 
 type Arg = N | THREE.Texture | { smp: THREE.Texture | N };

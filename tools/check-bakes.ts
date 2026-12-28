@@ -4,9 +4,10 @@ import { gunzipSync } from 'node:zlib';
 import { loadLevel } from './bake-common';
 import { fingerprint, layoutSamples } from '../src/world/soup';
 const list = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync('src/missions').filter((f) => /^m\d+_.*\.ts$/.test(f)).map((f) => f.slice(0, -3));
+/** missions that are still being built stand in no menu and in no release */ const hidden = /HIDDEN[^=]*= \[(.*?)\]/.exec(readFileSync('src/missions/index.ts', 'utf8'))?.[1] ?? '';
 let bad = 0;
 for (const m of list) {
-  const f = `public/bake/${m}.bin`; if (!existsSync(f)) { console.log(`${m}: no baked light`); bad++; continue; }
+  const f = `public/bake/${m}.bin`; if (!existsSync(f)) { const draft = hidden.includes(`'${m}'`); console.log(`${m}: no baked light${draft ? ' yet, and in no menu' : ''}`); if (!draft) bad++; continue; }
   const raw = gunzipSync(readFileSync(f)), head = JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString()), b = await loadLevel(m), total = layoutSamples(b).total, ok = head.hash === fingerprint(b) && head.total === total;
   console.log(`${m}: ${ok ? 'ok' : `STALE (baked ${head.total} samples, level has ${total})`}`); /* STALE_OK=<mission>: a difference one knows about (say, a new lamp that only glows) may go out while the new bake waits */ if (!ok && process.env.STALE_OK !== m) bad++;
   // the realistic light: the game refuses only a sheet of another size; one of the right size but of an older level it shows with a mere console line, so say it here

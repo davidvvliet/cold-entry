@@ -17,6 +17,7 @@ const D = Math.PI / 180, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(
 const spot = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), eye = new THREE.Vector3(), fwd = new THREE.Vector3();
 
 /** How the real weapons are used: cyclic rate, rounds in a burst, pause between bursts. The P1 is semi-automatic. */
+/** at his head alone he hits this much less often than at his chest */ const HEAD = 0.4; /** bursts at a place where nothing of him is free */ const BLIND = 2;
 const FIRE: Record<string, { rpm: number; burst: [number, number]; pause: [number, number] }> = {
   mp5: { rpm: 800, burst: [3, 5], pause: [0.42, 0.85] }, akms: { rpm: 600, burst: [2, 4], pause: [0.5, 0.95] }, aks74u: { rpm: 700, burst: [3, 5], pause: [0.45, 0.9] },
   skorpion: { rpm: 850, burst: [4, 7], pause: [0.45, 0.9] }, uzi: { rpm: 600, burst: [3, 5], pause: [0.42, 0.85] }, p1: { rpm: 190, burst: [2, 3], pause: [0.5, 0.9] },
@@ -190,13 +191,14 @@ export class Npc {
     if (this.modeT > 0.16 && this.modeT - dt <= 0.16) { g.say(this, 'guard_alert', 1); g.noise(this.pos, 15, 'shout', this); }
     if (this.radioT > 0 && !g.alarmed) { this.radioT -= dt; if (this.radioT < g.skill.radio * 0.72 && this.radioT + dt >= g.skill.radio * 0.72) g.sound('radio_squelch', this.pos, 0.9); if (this.radioT <= 0) g.alarm(because(this, 'got to his radio'), this.lastSeen); }
     if (pl.dead) { this.state.speed *= 0.9; return; }
-    this.lookGoal = 0; const age = g.time - this.lastSeenT;
-    if (sees) {
-      this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); const off = this.facePoint(pl.pos, dt, 7.5); this.state.aimPitch = this.pitchTo(pl.pos); this.shotT -= dt;
-      if (this.shotT <= 0 && off < 0.16 && !g.ending) this.shoot();
+    this.lookGoal = 0; const age = g.time - this.lastSeenT; if (this.blind && !sees && age > 8) this.blind = 0; const may = () => this.blind < BLIND || !!this.mark();
+    if (sees && may()) {
+      this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); const off = this.facePoint(pl.pos, dt, 7.5); this.state.aimPitch = this.pitchTo(this.at === 'head' ? pl.head(v3).setY(v3.y - 1.1) : pl.pos); this.shotT -= dt;
+      if (this.shotT <= 0 && off < 0.16 && !g.ending && may()) this.shoot();
     } else {
       this.shotT = Math.max(this.shotT, 0.3); this.state.aimPitch *= 0.95;
       if (age > 0.7 || this.modeT < 3) { if ((!this.path.length || (this.repath -= dt) <= 0) && this.modeT > 0.6) { this.goTo(this.lastSeen); this.repath = 1.5; } this.follow(dt, 3.3); }
+      /* he sees him and has no shot at him: he has gone as near as he can, holds the place and calls the others */ if (sees && this.pi >= this.path.length) { this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); this.facePoint(pl.pos, dt, 7.5); if (g.time > this.called) { this.called = g.time + 7; g.say(this, 'guard_alert', 1); g.noise(this.pos, 15, 'shout', this); } }
       if (this.modeT > 4 && age > 5 && this.pi >= this.path.length) { this.mode = 'search'; this.modeT = 0; this.searches = 0; this.poi.copy(this.lastSeen); this.path = []; }
     }
   }
@@ -204,11 +206,20 @@ export class Npc {
   private draw(k: string) { if (this.mode === 'routine') this.drawn = k; }
   private tell(from?: Npc) { if (this.why || this.g.alarmed || this.mode === 'alert' || this.mode === 'flee') return; this.why = from?.why ?? null; this.told = !!this.why; }
   private followed = -1; /** a second place he goes to when the first one shows him nothing */ lead: THREE.Vector3 | null = null;
+  /** What he has a line to with his gun, and where the bullet starts. His eyes stand higher than his barrel and his chest, so he may see a head over an edge that covers the rest. */ private at: 'chest' | 'head' | null = 'chest'; private from = new THREE.Vector3(); /** bursts at a place where nothing of him was free. Only a shot with a free line clears it, or that he has not seen him for eight seconds: with a free line he may always shoot, so whoever runs past behind cover draws two bursts and no more */ private blind = 0; private called = 0;
+  private mark() {
+    const ph = this.g.level.physics, pl = this.g.player, o = this.from; this.model.muzzle(o); /* a barrel pushed through a wall or a pane: the bullet starts on his side of it. Chest and head both, for an open door may stand right against his chest */ this.model.chestPos(v3); if (!ph.clear('bullet', v3, o, this.id) && !ph.clear('bullet', this.head(v3), o, this.id)) o.copy(v3);
+    return (this.at = ph.clear('bullet', o, pl.chest(v3), this.id) ? 'chest' : ph.clear('bullet', o, pl.head(v3), this.id) ? 'head' : null);
+  }
   private shoot() {
-    const g = this.g, pl = g.player; this.model.fire(); this.burst++; this.fired++; this.model.muzzle(v1); const d = v1.distanceTo(pl.pos); g.enemyShot(this, v1);
-    const w = this.fire; if (this.burst >= w.burst[0] + (rng.next() * (w.burst[1] - w.burst[0] + 1) | 0)) { this.burst = 0; this.shotT = rng.range(w.pause[0], w.pause[1]); } else this.shotT = 60 / w.rpm;
-    const L = Math.max(0.25, g.playerLight), hit = Math.min(0.85, (0.62 - d * 0.018) * (0.55 + L * 0.6) * (pl.speed > 3 ? 0.55 : pl.speed > 1 ? 0.8 : 1) * (pl.crouchT > 0.5 ? 0.8 : 1) * g.skill.aim * (this.burst > 1 ? 0.75 : 1));
-    pl.chest(v2); if (rng.chance(Math.max(0.04, hit)) && g.level.physics.clear('bullet', v1, v2, this.id)) g.hurtPlayer(this); else { v3.subVectors(v2, v1).normalize(); v3.x += rng.range(-0.05, 0.05); v3.y += rng.range(-0.03, 0.05); v3.z += rng.range(-0.05, 0.05); g.missShot(v1, v3.normalize()); }
+    const g = this.g, pl = g.player, at = this.mark(); this.model.fire(); this.burst++; this.fired++; this.model.muzzle(v1); const d = v1.distanceTo(pl.pos); g.enemyShot(this, v1); v1.copy(this.from); if (at) this.blind = 0;
+    const w = this.fire; if (this.burst >= w.burst[0] + (rng.next() * (w.burst[1] - w.burst[0] + 1) | 0)) { this.burst = 0; this.shotT = rng.range(w.pause[0], w.pause[1]); if (!at) this.blind++; } else this.shotT = 60 / w.rpm;
+    const L = Math.max(0.25, g.playerLight), aimed = Math.min(0.85, (0.62 - d * 0.018) * (0.55 + L * 0.6) * (pl.speed > 3 ? 0.55 : pl.speed > 1 ? 0.8 : 1) * (pl.crouchT > 0.5 ? 0.8 : 1) * g.skill.aim * (this.burst > 1 ? 0.75 : 1));
+    /* at arm's length nobody misses a man who stands still, on no level and hardly in the dark: all of it under 1.5 m, nothing from 2.5 m on */ const r = Math.hypot(pl.pos.x - this.pos.x, pl.pos.z - this.pos.z), close = Math.abs(pl.pos.y - this.pos.y) < 2.2 ? Math.max(0, Math.min(1, 2.5 - r)) : 0, hit = aimed + Math.max(0, 0.85 * Math.min(1, 0.75 + 0.25 * L) * (pl.speed > 3 ? 0.55 : pl.speed > 1 ? 0.8 : 1) - aimed) * close;
+    if (at === 'head') { // a head over an edge: harder to hit, and what misses strikes the edge
+      if (rng.chance(Math.max(0.04, hit) * HEAD)) { g.hurtPlayer(this); return; } const lo = pl.chest(v2), hi = pl.head(new THREE.Vector3()), c = new THREE.Vector3(); for (let i = 0; i < 6; i++) { c.lerpVectors(lo, hi, 0.5); if (g.level.physics.clear('bullet', v1, c, this.id)) hi.copy(c); else lo.copy(c); }
+      v3.subVectors(lo, v1).normalize(); v3.x += rng.range(-0.012, 0.012); v3.y -= rng.range(0, 0.012); v3.z += rng.range(-0.012, 0.012); g.missShot(v1, v3.normalize()); return; }
+    pl.chest(v2); if (rng.chance(Math.max(0.04, hit)) && at) g.hurtPlayer(this); else { v3.subVectors(v2, v1).normalize(); v3.x += rng.range(-0.05, 0.05); v3.y += rng.range(-0.03, 0.05); v3.z += rng.range(-0.05, 0.05); g.missShot(v1, v3.normalize()); }
   }
   /** With another man, outward from where the shot fell. */
   search(h: Hunt) { if (this.dead || this.d.passive || this.mode === 'alert' || this.mode === 'held' || this.mode === 'flee') return; this.hunt = h; this.readied = true; this.mode = 'search'; this.modeT = 0; this.poi.copy(h.at); this.rest = 0; this.stand(); if (!this.goTo(h.at)) this.path = []; }

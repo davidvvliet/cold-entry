@@ -269,6 +269,10 @@ class Engine {
   private master!: GainNode;
   private volume = 1;
   private muffled = 0;
+  private world: BiquadFilterNode | null = null;
+  private hollow: BiquadFilterNode | null = null;
+  private worldUntil = 0;
+  private worldOut = 0;
   private occFn: OcclusionTest | null = null;
   private occCursor = 0;
   private fwd: Vec3Like = { x: 0, y: 0, z: -1 };
@@ -301,7 +305,7 @@ class Engine {
 
   /** (+) Build the graph on any context. Tests hand in an OfflineAudioContext. */
   build(c: BaseAudioContext): void {
-    this.ctx = c; this.rooms.clear(); this.voices = [];
+    this.ctx = c; this.rooms.clear(); this.voices = []; this.world = this.hollow = null;
     const gain = (v: number, to?: AudioNode) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
     const clip = c.createWaveShaper(); const curve = new Float32Array(4097);
     for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 1.6, a = Math.abs(x); curve[i] = Math.sign(x) * (a < .8 ? a : .8 + .19 * Math.tanh((a - .8) / .19)); }
@@ -477,6 +481,34 @@ class Engine {
     this.muffle.frequency.setTargetAtTime(top * Math.pow(260 / top, Math.pow(this.muffled, .7)), now, .05);
     this.muffleG.gain.setTargetAtTime(1 - .35 * this.muffled, now, .05);
   }
+  /**
+   * (+) Dulls the world but not the player's own breath and heart (bus 'ui'): 0 clear .. 1 as through a wall. Thin air, a shut door.
+   * The score also gets a hollow round 1,400 Hz then: at rest it lies exactly as loud as his breath there, and would cover it.
+   * Whoever wants it says so again and again; a second without a word and it clears by itself, so no mission can leave it to the next.
+   * The filter is put in at the first call that asks, and taken out when it is clear: whoever never asks has the graph without it.
+   */
+  setWorld(x: number): void {
+    const c = this.ctx, k = clamp(x, 0, 1); if (!c || (!this.world && !k)) return;
+    const now = c.currentTime, top = c.sampleRate * .45, to = [this.ducker, this.roomOut, this.busIn.gun!];
+    if (!this.world) {
+      const f = this.world = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .2; f.frequency.value = top; f.connect(this.muffle);
+      for (const n of to) { n.disconnect(this.muffle); n.connect(f); }
+      const h = this.hollow = c.createBiquadFilter(), m = this.busIn.music!; h.type = 'peaking'; h.frequency.value = 1400; h.Q.value = .6; h.gain.value = 0;
+      h.connect(this.ducker); m.disconnect(this.ducker); m.connect(h);
+    }
+    if (k) { this.worldUntil = now + 1; this.worldOut = 0; }
+    this.world.frequency.setTargetAtTime(top * Math.pow(380 / top, Math.pow(k, .7)), now, .12);
+    this.hollow!.gain.setTargetAtTime(-36 * k, now, .12);
+  }
+  private worldTick(now: number): void {
+    const f = this.world!; if (now < this.worldUntil) return;
+    // Counted from here and not from the last word: the clock may have run on while nobody called (a page in the background).
+    if (!this.worldOut) { this.worldOut = now + 1.5; f.frequency.setTargetAtTime(this.ctx!.sampleRate * .45, now, .12); this.hollow!.gain.setTargetAtTime(0, now, .12); }
+    if (now < this.worldOut) return;
+    for (const n of [this.ducker, this.roomOut, this.busIn.gun!]) { n.disconnect(f); n.connect(this.muffle); }
+    const h = this.hollow!, m = this.busIn.music!; m.disconnect(h); m.connect(this.ducker); h.disconnect();
+    f.disconnect(); this.world = this.hollow = null;
+  }
   /** (+) Player's volume setting, 0..1. */
   setVolume(v: number): void { this.volume = clamp(v, 0, 1); if (this.ctx) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, .03); }
   /** (+) Per-bus level, 0..1+ (for mission mixes or an options page). */
@@ -495,6 +527,7 @@ class Engine {
 
   update(dt: number): void {
     const c = this.ctx; if (!c) return;
+    if (this.world) this.worldTick(c.currentTime);
     const vs = [...this.voices];
     // Rays are the caller's money: test a few voices a frame, each about ten times a second.
     const n = vs.length, budget = Math.max(1, Math.ceil(n * Math.min(1, dt * 12)));

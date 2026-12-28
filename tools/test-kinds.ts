@@ -5,7 +5,7 @@ type Entry = { by?: Record<string, string> }; const root = new URL('..', import.
 const TABLE: Partial<Record<keyof typeof KIND, string>> = {
   cloth: `fur balaclava banquet_cloth bed_linen canvas_olive carpet_blue carpet_exec carpet_exec_b carpet_office carpet_office_b curtain_green curtain_net curtain_red detail_canvas drop_linen flag_fictional house_curtain m7_acoustic m7_carpet m7_cyc opera_damask opera_people opera_velvet
     persian_rug persian_rug_b plush_blue scene_canvas shirt_blue shirt_white suit_black suit_brown suit_grey tapestry_a tapestry_b tapestry_c tapestry_d tapestry_e tarpaulin tarpaulin_b uniform_castle uniform_office_guard uniform_soldier uniform_winter upholstery velvet_red webbing wool_navy wool_olive
-    m11_quilt m11_tarp_blue m11_tarp_grey m11_tarp_hem m11_tarp_olive m11_tarp_red m11_tarp_sand`,
+    m11_bagcloth m11_fleece m11_quilt m11_tarp_blue m11_tarp_grey m11_tarp_hem m11_tarp_olive m11_tarp_red m11_tarp_sand`,
   skin: 'face_a face_b face_c face_d face_e face_f skin_base candle_wax', // light goes a little way into wax and comes out beside, as it does in skin
   hair: '', // only the people of the realistic look, for this way of light has to know how each strand lies (hdPeopleMat.ts)
   leaf: 'bare_branch bare_branch_b grass_dead jungle_ground leaf m8_frond m8_jungle pine_branch pine_branch_b',

@@ -1,6 +1,6 @@
-// node tools/merge-lists.mjs   During a merge with conflicts: joins the lists both sides add to (materials.json, origin.json, hd/materials.json, hd-released.json, the drawn list in docs/TEXTURES.md),
+// node tools/merge-lists.mjs   During a merge with conflicts: joins the lists both sides add to (materials.json, origin.json, hd/people/index.json, hd/materials.json, hd-released.json, the drawn list in docs/TEXTURES.md),
 // name by name against their common ancestor, and stages them. A name that both sides changed differently is printed and stays unstaged with THEIR value: look at it.
-import { execSync } from 'node:child_process'; import { readFileSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process'; import { readFileSync, writeFileSync } from 'node:fs'; import { lines as people } from './hd-people/lines.mjs';
 const sh = (c) => execSync(c, { maxBuffer: 1 << 28 }).toString(), open = sh('git diff --name-only --diff-filter=U').split('\n').filter(Boolean);
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), plain = (v) => v && typeof v === 'object' && !Array.isArray(v);
 for (const f of open) {
@@ -11,7 +11,7 @@ for (const f of open) {
     // written as our side writes it: one name per line if it does so, else indented, else on one line
     const lines = raw.split('\n'), row = lines.find((l) => /^\s*"/.test(l)), sp = row && /": /.test(row), one = (v) => sp ? (plain(v) ? '{' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + one(x)).join(', ') + '}' : Array.isArray(v) ? '[' + v.map(one).join(', ') + ']' : JSON.stringify(v)) : JSON.stringify(v);
     const perName = plain(m) && row && lines.length <= Object.keys(O).length + 4, end = raw.endsWith('\n') ? '\n' : '';
-    writeFileSync(f, (perName ? '{\n' + Object.entries(m).map(([k, v]) => row.match(/^\s*/)[0] + JSON.stringify(k) + (sp ? ': ' : ':') + one(v)).join(',\n') + '\n}' : JSON.stringify(m, null, row ? row.match(/^\s*/)[0].length : 0)) + end);
+    writeFileSync(f, f.endsWith('people/index.json') ? people(m) : (perName ? '{\n' + Object.entries(m).map(([k, v]) => row.match(/^\s*/)[0] + JSON.stringify(k) + (sp ? ': ' : ':') + one(v)).join(',\n') + '\n}' : JSON.stringify(m, null, row ? row.match(/^\s*/)[0].length : 0)) + end);
     console.log(`${f}: ours ${Object.keys(O).length}, theirs ${Object.keys(T).length}, joined ${Object.keys(m).length}${clash.length ? '  BOTH CHANGED: ' + clash.join(' ') : ''}`); if (!clash.length) sh(`git add "${f}"`);
   } else if (f === 'docs/TEXTURES.md') {
     const t = readFileSync(f, 'utf8').replace(/<<<<<<< .*\n([^\n]*)\n=======\n([^\n]*)\n>>>>>>> .*\n/g, (_, a, b) => [...new Set([...a.split(', '), ...b.split(', ')].map((x) => x.replace(/\.$/, '')))].sort().join(', ') + (a.endsWith('.') ? '.' : '') + '\n');
