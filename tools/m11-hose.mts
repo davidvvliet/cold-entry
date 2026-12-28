@@ -1,0 +1,10 @@
+/** Yelin's tap is shut in thin air: a line says so at once, he sinks down asleep, and stays so until the tap is opened. And with the rear door open he gets up once, not at every cough.
+ *    npx tsx tools/sim.ts m11_cabin --normal --plan "import(process.cwd() + '/tools/m11-hose.mts').then((q) => q.hose())" */
+export async function hose() {
+  const g = (globalThis as any).ce.game, DT = 1 / 120, T = (globalThis as any).t1, c = T.air.c, p = g.player, out: string[] = []; (await import(process.cwd() + '/src/missions/m11/drosk.ts') as any).giveWay(g); let ups = 0, was = ''; const y = g.npcs.find((n: any) => n.id === 'yelin');
+  const run = (s: number, end?: () => boolean) => { let i = 0; for (; i < s / DT && !g.over && !end?.(); i++) { g.step(DT); c.fore = c.aft = 7200; c.set.fore = c.set.aft = 3; c.bottle = 480; c.fly = 50; if (y.mode === 'alert' && was !== 'alert') ups++; was = y.mode; } return i * DT; }; const say = (ok: boolean, t: string) => out.push(`${ok ? 'ok  ' : 'BAD '} ${t}`);
+  c.show = 0; c.horn = false; c.crew.asleep.length = 0; c.crew.yelin = 0; for (const n of g.npcs.filter((n: any) => ['hadek', 'orban'].includes(n.id))) n.frozen = true; p.pos.set(24.3, -1.34, 0); p.prev.copy(p.pos); g.input.crouchOn = true; run(1);
+  c.cocks.f = true; c.rd = true; c.rdT = 1; run(150); say(ups === 1, `rear door open for 150 s: he got up ${ups} time(s), alarm ${g.alarmed}`);
+  const tap = g.interacts.find((q: any) => q.id === 'cock_f'); y.mode = 'routine'; c.crew.yelin = 0; tap.use(); const line = g.lastNote?.text ?? ''; say(/^Yelin breathes from an empty hose/.test(line), `tap shut: "${line}"`);
+  const t = run(180, () => c.crew.asleep.includes('yelin')); run(0.3); say(c.crew.asleep.includes('yelin'), `asleep after ${t.toFixed(0)} s, pose ${y.state.pose}, "${g.lastNote?.text ?? ''}"`); run(40); say(c.crew.asleep.includes('yelin'), 'still asleep 40 s later'); tap.use(); const u = run(60, () => !c.crew.asleep.includes('yelin')); run(0.3); say(!c.crew.asleep.includes('yelin'), `awake ${u.toFixed(0)} s after the tap was opened, pose ${y.state.pose}`); return '\n' + out.join('\n');
+}

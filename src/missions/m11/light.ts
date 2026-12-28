@@ -9,7 +9,7 @@ import type { Game } from '../../game';
 import { CIRCUIT } from '../../core/hd/power';
 import type { Air } from './air';
 import { psMaterial, type PsMaterial } from '../../core/psmaterial';
-import { CREW, DECK, GRILLES, HOLD, KEEL, LOCK, LOUVRES, PLANT, SEATS, SPINE, TAIL, WELL } from './plan';
+import { RD, LOOP, ROUND, CREW, DECK, GRILLES, HOLD, KEEL, LOCK, LOUVRES, PLANT, SEATS, SPINE, TAIL, WELL } from './plan';
 
 type C3 = [number, number, number];
 const RED: C3 = [1, 0.13, 0.07], WHITE: C3 = [0.9, 0.96, 1], WARM: C3 = [1, 0.78, 0.5], GREEN: C3 = [0.2, 1, 0.42], MOON: C3 = [0.5, 0.68, 1];
@@ -60,13 +60,14 @@ function nightPane(q: CanvasRenderingContext2D) {
 }
 const FIT: Record<string, Record<string, number>> = {};
 /** What changes while he is aboard: the moon goes over the wall as she circles, the ramp lets the night in, the alarm turns everything white. */
+/** So much stronger the night shines into the tail while the white ice is below. */ const ICE = 1.1;
 export class Lights {
   private spots = [0, 1].map(() => ({ pos: new THREE.Vector3(), dir: new THREE.Vector3(0, -1, 0), color: new THREE.Color(0, 0, 0), angle: 0.1, range: 9 })); private was = { night: -1, hold: -1, alarm: false };
   private panes: { mat: PsMaterial; s: number }[] = [];
   private stripes: { mat: PsMaterial; lit: () => number; o: THREE.Mesh }[] = [];
   /** The realistic picture knows a lamp only as on or off; how strong it is it takes from this row, which belongs to this mission alone. */ private real: Record<string, number>;
   private fit: Record<string, number>;
-  constructor(private g: Game, private air: Air) { /* what was fitted for this mission stays under what changes on the way: a second evening must not multiply it again */ this.fit = FIT[g.level.name] ??= { ...CIRCUIT[g.level.name] }; this.real = CIRCUIT[g.level.name] = { ...this.fit }; if (!g.silent) this.fall(); if (g.silent) { g.every(0.25, () => this.layers()); return; } g.every(1 / 30, () => { this.layers(); this.moon(); for (const s of this.stripes) { const v = this.g.alarmed ? Math.max(0.5, s.lit()) : s.lit(); s.o.visible = v > 0.01; s.mat.uniforms.uOpacity.value = v; } }); }
+  constructor(private g: Game, private air: Air) { this.fair(); /* what was fitted for this mission stays under what changes on the way: a second evening must not multiply it again */ this.fit = FIT[g.level.name] ??= { ...CIRCUIT[g.level.name] }; this.real = CIRCUIT[g.level.name] = { ...this.fit }; if (!g.silent) this.fall(); if (g.silent) { g.every(0.25, () => this.layers()); return; } g.every(1 / 30, () => { this.layers(); this.moon(); for (const s of this.stripes) { const v = this.g.alarmed ? Math.max(0.5, s.lit()) : s.lit(); s.o.visible = v > 0.01; s.mat.uniforms.uOpacity.value = v; } }); }
   /** What falls through the grilles into the crawls: the baked light has a sample every 25 cm and cannot draw a bar. Each patch goes with the lamp nearest to its grille, shot out or not. */
   private fall() {
     const g = this.g, c = this.air.c, t = bars(); if (!t) return; const near = (x: number) => g.level.lamps.filter((l) => l.d.group === 'hold').sort((a, b) => Math.abs(a.d.pos[0] - x) - Math.abs(b.d.pos[0] - x))[0];
@@ -76,10 +77,12 @@ export class Lights {
     for (const [, x] of LOUVRES) { const l = near(x); put(x, SPINE.top - 0.012, 0, 0.78, true, RED, () => (l?.on ? 0.3 * this.was.hold : 0)); }
   }
   private weight(group: string, w: number) { const L = this.g.level as unknown as { layers: LayerW[]; addLayer(l: LayerW, w: number): void; dirty: boolean }, names = new Set(this.g.level.b.lights.filter((l) => l.group === group).map((l) => (l.breakable ? l.id : group))); for (const y of L.layers) if (names.has(y.name) && y.w > 0 !== w > 0 || (names.has(y.name) && Math.abs(y.w - w) > 0.01)) { L.addLayer(y, w); L.dirty = true; } for (const n of names) this.real[n] = w; }
+  private ice = 0;
+  /** what the ice adds in the tail is for the eye alone: nobody sees him sooner by it */ private fair() { const L = this.g.level, all = L.brightness.bind(L); L.brightness = (p) => { const b = all(p); return this.ice > 0 && p.x > RD.x && p.y > -0.3 ? b * Math.pow(1 / (1 + ICE * this.ice), 1 / 2.2) : b; }; }
   /** In ten steps, for each of them costs the picture a rebuild of its light. */
   private layers() {
     const g = this.g, c = this.air.c; if (g.alarmed !== this.was.alarm) { this.was.alarm = g.alarmed; g.level.setLight('alarm', g.alarmed); }
-    const open = Math.round(c.ramp * 10) / 10, into = c.rdT > 0.5 ? 1 : 0; if (open !== this.was.night) { /* the realistic picture asks whether a lamp is on before it asks how strong */ if (open > 0 !== this.was.night > 0) g.level.setLight('night', open > 0); this.was.night = open; this.weight('night', open); this.weight('tail', 1 - 0.75 * open); } const hold = 1 - 0.55 * open * into; if (hold !== this.was.hold) { this.was.hold = hold; for (const l of g.level.lamps) if (l.d.group === 'hold' && l.on) this.one(l.d.id, hold); }
+    const open = Math.round(c.ramp * 10) / 10, into = c.rdT > 0.5 ? 1 : 0, /* white ice below throws the moon up into the tail: beside the crate he looks down too flat to see the lake, but he sees that it grows light */ t = c.fly % ROUND - (ROUND - LOOP.lake), ice = open < 1 || t < 0 ? 0 : Math.round(Math.min(1, t / 5, (LOOP.lake - t) / 5) * 4) / 4; if (ice !== this.ice && open > 0) { this.ice = ice; this.weight('night', open * (1 + ICE * ice)); } if (open !== this.was.night) { /* the realistic picture asks whether a lamp is on before it asks how strong */ if (open > 0 !== this.was.night > 0) g.level.setLight('night', open > 0); this.was.night = open; this.weight('night', open); this.weight('tail', 1 - 0.75 * open); } const hold = 1 - 0.55 * open * into; if (hold !== this.was.hold) { this.was.hold = hold; for (const l of g.level.lamps) if (l.d.group === 'hold' && l.on) this.one(l.d.id, hold); }
   }
   private one(id: string, w: number) { const L = this.g.level as unknown as { layers: LayerW[]; addLayer(l: LayerW, w: number): void; dirty: boolean }; for (const y of L.layers) if (y.name === id) { L.addLayer(y, w); L.dirty = true; } this.real[id] = w * (this.fit[id] ?? 1); }
   /** Two windows nearest to him, on the side where the moon stands: one round patch each, that wanders along the opposite wall and down to the floor in the course of a round. */

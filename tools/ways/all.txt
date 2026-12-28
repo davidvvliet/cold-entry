@@ -8,3 +8,4 @@ m4_pen shot bell torpedo miss crane
 m5_castle confession chapel read wine balcony sled chandelier car pistol crypt
 m6_express sleep duct niche loose swap dark missed
 m7_deadair tape valve general hala
+m11_cabin quiet split sleep choke above

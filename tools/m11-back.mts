@@ -1,0 +1,13 @@
+/** After a push the same key at the same place must not take the load back: only when he has stepped away. And the whole face of a load answers, up to its edges.
+ *    npx tsx tools/sim.ts m11_cabin --normal --plan "import(process.cwd() + '/tools/m11-back.mts').then((q) => q.back())" */
+import * as THREE from 'three';
+export async function back() {
+  const g = (globalThis as any).ce.game, DT = 1 / 120, T = (globalThis as any).t1, c = T.air.c, p = g.player, inp = g.input, out: string[] = []; (await import(process.cwd() + '/src/missions/m11/drosk.ts') as any).giveWay(g); const run = (s: number) => { for (let i = 0; i < s / DT; i++) g.step(DT); }; run(2);
+  g.npcs.length = 0; g.fail = () => {}; g.hurtPlayer = () => {}; c.show = 0; c.horn = false; c.fore = c.aft = 2400; c.bottle = 480; const E = new THREE.Vector3();
+  const stand = (x: number, z: number, at: [number, number, number]) => { p.pos.set(x, 0.01, z); p.prev.copy(p.pos); p.vel.set(0, 0, 0); g.setCam(1); E.set(...at).sub(g.cam.position); p.yaw = Math.atan2(-E.x, -E.z); p.pitch = Math.atan2(E.y, Math.hypot(E.x, E.z)); run(0.4); }, hold = (s: number) => { inp.press('use'); inp.held.add('use'); run(s); inp.held.delete('use'); run(0.2); }, say = (ok: boolean, t: string) => out.push(`${ok ? 'ok  ' : 'BAD '} ${t}`);
+  c.sand.chains = false; c.sand.at = 'home'; c.sand.to = null; c.sand.f = 0; T.sand.set(); const [x, z] = T.sand.at(), w = T.sand.d.w;
+  stand(x, z - w / 2 - 0.45, [x, 1.2, z - w / 2]); hold(12); say(c.sand.at === 'aside' && !c.sand.to, `pushed aside, and the key held on: ${c.sand.at}`); hold(6); say(c.sand.at === 'aside' && !c.sand.to, `pressed again at the same place: ${c.sand.at}, it says "${g.reachWord}"`);
+  const [u, v] = T.sand.at(); stand(u, v - w / 2 - 1.6, [u, 1.0, v - w / 2]); run(0.5); stand(u, v - w / 2 - 0.45, [u, 1.0, v - w / 2]); say(/^pull the sand back/.test(g.reachWord ?? ''), `stepped away and come back: "${g.reachWord}"`);
+  c.sand.at = 'aside'; c.load.chains = false; c.load.at = 'rail'; c.load.to = null; c.load.f = 0; T.load.set(); T.sand.set(); T.load.came = ''; const [a, b] = T.load.at(), l = T.load.d.l; for (const [face, sx, word] of [['fore', -1, /^push it aft/], ['aft', 1, /^pull it aft/]] as [string, number, RegExp][]) for (const side of [-0.85, -0.5, 0, 0.5, 0.85]) { const fx = a + sx * l / 2, y = face === 'fore' ? 1.15 : 0.75; stand(fx + sx * 0.6, b + side * 0.9, [fx, y, b + side]); say(word.test(g.reachWord ?? ''), `crate, ${face} face, ${side} m beside the middle: "${g.reachWord}"`); }
+  c.load.chains = true; run(0.3); stand(a + l / 2 + 0.6, b + 0.5, [a + l / 2, 1.1, b + 0.5]); say(/^chained down/.test(g.reachWord ?? ''), `chained, from behind: "${g.reachWord}"`); return '\n' + out.join('\n');
+}
