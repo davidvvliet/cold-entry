@@ -1,6 +1,7 @@
 import { bx, cy, rod, drumX, drumZ, torus, boulder, cables, diesel, hoistway, drum, fbm, grating, ladderGeo, rail, rad, ruts, steps, terrain, land, models, duckboard, tuft, vn, win, wire, soft, type B, type V2, type V3 } from './kit';
 import { Rng } from '../../core/rng';
 import { outsides } from './outside';
+import { openMouth } from './trench';
 import { props } from '../../props';
 import { bags, blanket, fence, valveCabinet, searchlight } from './kit';
 props.m2_cabinet = valveCabinet; props.m2_searchlight = searchlight; props.m2_blanket = blanket;
@@ -126,7 +127,7 @@ function trench(b: B) {
   b.air(18.45, -0.12, 35.9, 19.55, 0.02, 37.4, { wall: 'galvanised_b' }, T); b.grate('lid_hall', [19, 0, 36.65], [0, 1, 0], [1.08, 1.48], 'grating_floor');
   b.air(43.45, -0.12, 7.4, 44.55, 0.02, 8.9, { wall: 'galvanised_b' }, T); b.grate('lid_store', [44, 0, 8.15], [0, 1, 0], [1.08, 1.48], 'grating_floor');
   b.air(43.6, -0.12, 11.3, 44.4, 0.02, 12.3, { wall: 'galvanised_b' }, T); grating(b, 43.6, 11.3, 44.4, 12.3); b.air(43.6, -0.12, 14.6, 44.4, 0.02, 15.6, { wall: 'galvanised_b' }, T); grating(b, 43.6, 14.6, 44.4, 15.6);
-  cables(b, [4.5, y, 27.47], [43.3, y, 27.47], [0, 0, 1], 4); cables(b, [9.68, y, 26.8], [9.68, y, 14.6], [1, 0, 0], 3); cables(b, [19.52, y, 29], [19.52, y, 37], [-1, 0, 0], 3); cables(b, [44.52, y, 26.8], [44.52, y, 7.8], [-1, 0, 0], 4);
+  cables(b, [4.5, y, 27.47], [43.3, y, 27.47], [0, 0, 1], 4); cables(b, [9.68, y, 26.8], [9.68, y, 14.6], [1, 0, 0], 3); cables(b, [19.52, y, 29], [19.52, y, 37], [-1, 0, 0], 3); cables(b, [44.52, y, 26.8], [44.52, y, 7.8], [-1, 0, 0], 4); openMouth(b);
   const pud = (x: number, z: number, sx: number, sz: number, h = y) => b.detail.quad('water_dark#blend#op0.75#spec0.9', [x - sx / 2, h + 0.012, z + sz / 2], [x + sx / 2, h + 0.012, z + sz / 2], [x + sx / 2, h + 0.012, z - sz / 2], [x - sx / 2, h + 0.012, z - sz / 2]);
   pud(3.3, 37, 2.1, 3.4); pud(3.3, 42.5, 1, 4.6); pud(8, 28, 4, 1); pud(23, 28, 6, 0.95); pud(39, 28, 3, 1); pud(44, 22, 0.95, 5); pud(10.2, 23, 0.95, 4);
   // a rung pair in the pit wall, junction boxes, a dead rat's worth of rubbish

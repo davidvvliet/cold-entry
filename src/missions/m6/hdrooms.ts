@@ -5,6 +5,7 @@ import { cableLadder, nut, pipe, Plating, tube } from '../../core/hd/plating';
 import { along } from '../../core/hd/joinery';
 import { on, rosette } from '../../core/hd/rooms';
 import { reface, repart } from '../../core/hd/repaint';
+import { letters, stencil } from '../../core/hd/gala';
 import { DOORS } from './build';
 import { BODY, GAP, IN, PART, X } from './plan';
 // The steward lights the coaches from his seat: passengers find a brass toggle in their compartment and nothing in the corridor.
@@ -22,9 +23,11 @@ const MOTIFS: Motif[] = [
 ];
 /** Stretches of a wall, at one height, with nothing of the furniture in the way. */
 function open(k: Kit, w: Run, y: number, high: number, least: number, d = 0.07): [number, number][] { const o: [number, number][] = [], q = 0.05; let a = -1; for (let x = 0.03; x < w.l - 0.03; x += q) { const ok = k.clear(w, x + q / 2, y, q, high, d); if (ok && a < 0) a = x; if (!ok || x + q >= w.l - 0.03) { if (a >= 0 && x - a >= least) o.push([a, x]); a = -1; } } return o; }
+/** Sprayed on the walls of the vans, in the train's language: keep clear. */
+const KEEP = 'FREIHALTEN';
 /** The two vans: pressed posts over the boards, two rails with rings to lash the goods to, the steam pipe along the floor, lamps and brake fed from under the ceiling. */
 function van(k: Kit, room: string, wires: number, air: number, say: [number, number, number][]) {
-  const v = k.room(room), P = new Plating(k), G = 'painted_metal_grey', { m } = k; for (const near of say) P.write(v, 'clear', near, 0.07, 0.95);
+  const v = k.room(room), P = new Plating(k), G = 'painted_metal_grey', { m } = k; for (const near of say) { const w = letters(KEEP, 0.07), at = P.place(v, near, w, 0.07); if (at) { P.spare(k.at(at.w, at.x, at.y, 0), w + 0.06, 0.13); on(m, at.w, () => stencil(m, KEEP, at.x, at.y - 0.035, 0.07, 'enamel_white', 0.8)); } }
   // posts of the body, pressed hat section from floor to roof, behind the lashing rails; where a window or a door sits they stop at its frame
   const step = 0.8, H = v.max[1] - v.min[1], seen = new Set<string>(); for (let y0 = 0.1; y0 < H - 0.2; y0 += 0.1) for (const w of k.runs(v, y0)) { const t = w.ax ? 0 : 2; for (let n = 0; n * step < v.max[t] - v.min[t] - 0.2; n++) {
     const c = [0, 0, 0] as [number, number, number]; c[t] = v.min[t] + 0.4 + n * step; const x = w.u(c), id = (y: number) => `${w.ax} ${w.n} ${n} ${Math.round(y * 10)}`; if (x < 0.08 || x > w.l - 0.08 || seen.has(id(y0))) continue;
@@ -47,7 +50,7 @@ function bellowsCloth(k: Kit) {
 /** What a carriage builder screws in: handrail under the corridor windows, strips over the joints of the panels, a slide for fresh air. */
 function own(k: Kit) {
   for (const v of k.rooms()) panelled(k, v, MOTIFS); bellowsCloth(k);
-  van(k, 'hold', -1.0, 1.0, [[X(0, 7.0), 1.9, -IN], [X(0, 4.2), 1.9, IN]]); van(k, 'mail', 1.0, -1.05, [[X(1, 9.0), 1.9, -IN]]);
+  van(k, 'hold', -1.0, 1.0, [[X(0, 7.3), 1.9, -IN], [X(0, 4.2), 1.9, IN]]); van(k, 'mail', 1.0, -1.05, [[X(1, 9.0), 1.9, -IN]]);
   for (const d of k.b.doors) if (/^coach_door/.test(d.mat)) coachLeaf(k, d, { glass: d.mat.startsWith('coach_door_b'), wood: d.metal ? 'painted_metal_grey' : 'desk_wood', metal: d.mat.startsWith('coach_door_b') ? STEEL : BRASS });
   const { b, m } = k, outer = (n: string, y: number, side = -1) => { const v = b.vols.find((q) => q.air && q.o.name === n); return v ? k.runs(v, y).filter((w) => w.ax === 2 && w.n === -side && Math.abs(Math.abs(w.plane) - IN) < 0.02) : []; };
   for (const n of ['c2', 'c3', 'c4', 'c6', 'c7']) {

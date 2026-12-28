@@ -105,7 +105,7 @@ export class TextureLibrary {
   }
   private async classic(q: MapSet) {
     // a hundred sets were made for the realistic picture alone: what they are made of, or their plain sister, stands in for those
-    const name = [q.name, (q.entry?.map as string | undefined)?.replace(/^.*\/|\.ktx2$/g, '') ?? '', q.name.replace(/_(en|ru|de|far|low)$/, '')].find(inClassic), img = name ? await loadImage(url(`tex/${name}.png`)) : null; if (!img) { q.map = FLAT.map; console.warn('texture missing', q.name); return; }
+    const name = [q.name, (q.entry?.map as string | undefined)?.replace(/^.*\/|\.ktx2$/g, '') ?? '', q.name.replace(/_(en|ru|de|far|low)$/, '')].find((n) => inClassic(n) || n.startsWith('../models/') /* guns, hands and knife carry their classic paint until the realistic ones are there; those pictures stand beside the table */), img = name ? await loadImage(url(`tex/${name}.png`)) : null; if (!img) { q.map = FLAT.map; console.warn('texture missing', q.name); return; }
     const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; this.setup(t); t.needsUpdate = true; q.map = t; q.normal = bumpFrom(img); if (q.normal) this.setup(q.normal);
   }
 }

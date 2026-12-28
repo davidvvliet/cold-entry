@@ -46,15 +46,15 @@ export class Arms {
     const name = n.weapon as GunName, R = GUN[name].rounds, h = [...n.id].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261) >>> 3, full = R - (h % 3), F = n.fired; let spare = (h >> 4) % 5 < 3 ? [R - ((h >> 7) % 2)] : [], mag = full - F;
     if (mag < 0) { mag = R - ((F - full) % R); spare = []; } const hot = n.readied; if (hot && mag > 0 && WORK[name].bolt === 'closed') mag--; return { name, mag, spare, chambered: hot && (mag > 0 || F > 0) };
   }
-  /** Of all the guns within reach, the one he looks at. `than`: what the best other thing scored. */
-  look(o: THREE.Vector3, d: THREE.Vector3, than: number): LooseGun | null {
+  /** Of all the guns within reach, the one he looks at. `than`: what the best other thing scored. `man`: what the dead man under it scored: a gun he does not look straight at has to beat that too, or nobody could drag a man whose rifle fell across him. */
+  look(o: THREE.Vector3, d: THREE.Vector3, than: number, man = than): LooseGun | null {
     let best: LooseGun | null = null, bs = than; const g = this.g;
     const test = (l: LooseGun) => {
       const m = GUN[l.load.name].muzzle, L0 = Math.max(0.16, -m[2]); grip.set(0, 0, 0.03).applyQuaternion(l.q).add(l.pos); tip.set(0, m[1] * 0.5, -L0).applyQuaternion(l.q).add(l.pos);
       // nearest the line of sight comes to the gun
       bore.subVectors(tip, grip); const len = bore.length(); bore.divideScalar(len); w.subVectors(grip, o); const b = bore.dot(d), e = 1 - b * b, s = e < 1e-4 ? 0 : (b * w.dot(d) - bore.dot(w)) / e; at.copy(grip).addScaledVector(bore, Math.max(0, Math.min(len, s)));
       w.subVectors(at, o); const L = w.length(), a = w.dot(d); if (L > 2.45 || (a < 0 && L > 0.6)) return; const off = Math.sqrt(Math.max(0, L * L - a * a)); if (off > 0.12 + 0.03 * L) return; const score = 2 - off * 2.5 - L * 0.3 + (off < 0.07 ? 0.25 : 0); // straight at the gun beats the radio on his belt
-      if (score <= bs) return;
+      if (score <= bs || (off >= 0.07 && score <= man)) return;
       u.copy(at).setY(at.y + 0.1); if (L > 0.5 && !g.level.physics.clear('bullet', o, u) && !g.level.physics.clear('bullet', o, u.addScaledVector(d, -0.14))) return; bs = score; best = l;
     };
     for (const l of this.floor) if (l.mesh?.visible && l.pos.distanceToSquared(o) < 9) test(l);

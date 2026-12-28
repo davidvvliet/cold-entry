@@ -138,13 +138,15 @@ export class Player {
     if (h.y <= lo + 0.004 && want < 0) { this.hang = null; this.off = true; this.vel.set(0, 0, 0); }
   }
   /** What he would climb now if he pressed the key, or null: a place for his feet. */
-  ledge(): THREE.Vector3 | null { return this.mantle || this.hang || !this.grounded ? null : this.findLedge()?.up.clone() ?? null; }
+  ledge(): THREE.Vector3 | null { return this.mantle || this.hang || !this.grounded ? null : this.around()?.up.clone() ?? null; }
   /** He stands in a hole in the floor: the key takes him out over whichever edge is free, wherever he looks. Set by the mission. */ anySide = false;
   private tryMantle(m: MoveCmd): boolean {
-    if (m.f <= 0.1 && (m.f < -0.1 || Math.abs(m.s) > 0.1 || !this.grounded)) return false; /* forward, or standing before it */ let q = this.findLedge(), side = false; if (!q && this.anySide) { const was = this.yaw; for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI]) { this.yaw = was + a; q = this.findLedge(); if (q) break; } this.yaw = was; side = !!q; } if (!q) return false; const { fx, fz } = q, up = q.up;
+    if (m.f <= 0.1 && (m.f < -0.1 || Math.abs(m.s) > 0.1 || !this.grounded)) return false; /* forward, or standing before it */ const q = this.around(); if (!q) return false; const { fx, fz, side } = q, up = q.up;
     const over = m.walk || side ? null : this.behind(up, fx, fz), rise = up.y - this.pos.y, dur = 0.52 + rise * 0.28 + (over ? 0.28 : 0), way = Math.hypot(up.x - this.pos.x, up.z - this.pos.z) + (over ? Math.hypot(over.x - up.x, over.z - up.z) : 0);
     this.mantle = { from: this.pos.clone(), to: up.clone(), over, t: 0, dur, low: this.crouchT, slope: Math.min(2.6, EXIT * dur * FORE / Math.max(0.2, way)) }; this.events.push({ type: 'mantle', dur, over: !!over, rise }); this.vel.set(0, 0, 0); this.grounded = true; return true;
   }
+  /** The ledge before him; in a hole in the floor (`anySide`) also one beside or behind him. */
+  private around() { let q = this.findLedge(), side = false; if (!q && this.anySide) { const was = this.yaw; for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI]) { this.yaw = was + a; q = this.findLedge(); if (q) break; } this.yaw = was; side = !!q; } return q && { ...q, side }; }
   private findLedge(): { up: THREE.Vector3; fx: number; fz: number } | null {
     let hung: { y: number; f: number } | null = null; const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), ph = this.level.physics; const maxUp = this.crouchT > 0.5 ? 1.35 : 2.25;
     // first as far as an arm reaches; then nearer, for a sill narrower than that when one stands right against the wall; last a hand's breadth to either side

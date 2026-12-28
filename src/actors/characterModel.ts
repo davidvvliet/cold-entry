@@ -37,7 +37,7 @@ interface Kick { x: number; v: number }
 const flipP = (p: THREE.Vector3) => { p.x = -p.x; }, flipQ = (q: THREE.Quaternion) => { q.set(q.x, -q.y, -q.z, q.w); };
 
 export class CharacterModel {
-  group = new THREE.Group(); mats: PsMaterial[] = []; footstep = false; /** stains on his clothes, on the resting body: kept by src/blood.ts, read by both pictures */ readonly wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4(0, 0, 0, 0));
+  group = new THREE.Group(); mats: PsMaterial[] = []; /** a foot has come down; whoever makes the sound takes it back */ footstep = false; /** stains on his clothes, on the resting body: kept by src/blood.ts, read by both pictures */ readonly wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4(0, 0, 0, 0));
   /** Optional: keep a falling or dragged body out of walls. Move `p` (world, radius `r`) to a free place. */
   collide?: (p: THREE.Vector3, r: number) => void;
   /** Height of what lies under a point, and how far one gets from a towards b before a wall (0 to 1): for the gun he lets go of. */ ground?: (p: THREE.Vector3) => number | null; free?: (a: THREE.Vector3, b: THREE.Vector3) => number;
@@ -159,7 +159,7 @@ export class CharacterModel {
   // ---- update ---------------------------------------------------------------------------------
   /** what his hands are at, once they are there */ doing: Pose = 'stand';
   update(dt: number, s: CharacterState) {
-    dt = clamp(dt, 0, 0.1); this.dtNow = dt; this.footstep = false; if (dt === 0 && !this.first) return; this.time += dt;
+    dt = clamp(dt, 0, 0.1); this.dtNow = dt; if (dt === 0 && !this.first) return; this.time += dt;
     if (this.dead) { this.deathTime += dt; if (this.pre > 0) { this.pre -= dt; this.dying(dt); if (this.pre <= 0) this.goLimp(); } else this.limp(dt); return; }
     this.alive(dt, s, 0);
   }

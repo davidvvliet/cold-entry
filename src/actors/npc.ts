@@ -25,6 +25,7 @@ const FIRE: Record<string, { rpm: number; burst: [number, number]; pause: [numbe
 };
 /** `at`: where the shot fell. `first`: he looks, the other one covers him. */
 export interface Hunt { at: THREE.Vector3; until: number; len: number; mate: Npc | null; first: boolean; gone?: boolean }
+/** How much louder than its clip a footfall is. How far one hears a man was tuned while two clips lay on top of each other at 60 pictures a second: that is +3 dB, measured on every floor. */ const FALL = 1.41;
 export class Npc {
   model: CharacterModel; pos = new THREE.Vector3(); prev = new THREE.Vector3(); yaw = 0; prevYaw = 0; mode: Mode = 'routine'; id: string;
   sus = 0; /** how sure he is of the player, 0..1 */ aware = 0; hp: number; state: CharacterState = { speed: 0, pose: 'stand', lookYaw: 0, lookPitch: 0, alert: 0, aimPitch: 0 };
@@ -143,7 +144,7 @@ export class Npc {
     const al = this.mode === 'alert' ? (this.lost && this.modeT > 1 ? 0.72 : 1) : this.mode === 'search' ? 0.72 : this.mode === 'investigate' ? 0.5 : this.mode === 'notice' ? 0.28 : this.edge && this.arrived || this.passing ? 0.72 : this.aimAtStage ? 1 : this.ready && st.pose === 'stand' ? 0.4 : this.wary > 0.5 ? 0.12 : 0; if (this.aimAtStage && this.mode === 'routine') { st.aimPitch = this.pitchTo(v1.copy(this.aimAtStage).setY(this.aimAtStage.y - 1.1)); if (st.speed < 0.3) this.facePoint(this.aimAtStage, dt, 4); } st.alert += (al - st.alert) * Math.min(1, dt * (al > st.alert ? 7 : 2)); st.searching = this.mode === 'search' || this.mode === 'investigate';
     st.torchYaw = this.peek ? wrap(this.peek.yaw - this.yaw) : undefined; if (this.peek) st.lookYaw = Math.max(-1.1, Math.min(1.1, st.torchYaw!));
     if (this.torchBroken) st.torchOn = false; else if (this.lamp !== null) st.torchOn = this.lamp; else if (this.d.torch) st.torchOn = this.mode !== 'routine' || g.level.brightness(v1.copy(this.pos).setY(this.pos.y + 1.4)) < 0.5;
-    if (st.speed > 0.2 && this.model.footstep) g.npcStep(this);
+    if (this.model.footstep) { this.model.footstep = false; /* one sound for one footfall, whatever the picture rate */ if (st.speed > 0.2) g.npcStep(this, FALL); }
   }
   /** An actor in his part raises the pistol at this point (model.actor, model.stageGun). It is no alarm and nobody is hurt by it. */ aimAtStage: THREE.Vector3 | null = null;
   private pitchTo(p: THREE.Vector3) { return Math.atan2(p.y + 1.1 - (this.pos.y + 1.55), Math.max(0.5, Math.hypot(p.x - this.pos.x, p.z - this.pos.z))); }

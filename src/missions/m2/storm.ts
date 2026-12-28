@@ -20,7 +20,7 @@ type LevelX = { layers: LayerX[]; addLayer(l: LayerX, w: number): void; dirty: b
 
 export class Storm {
   private bolt = new THREE.Group(); private glow: THREE.Mesh; private uBolt = { value: 0 }; private uGlow = { value: 0 }; private uSeed = { value: 0 }; private elmo: THREE.Points; private uElmo = { value: 0 };
-  private base = new THREE.Color(); private hum: { stop(f?: number): void; setGain(g: number, t?: number): void } | null = null; private shown = -1; private rolled = -1; private crackled = -1; private side = 0; private fogC = new THREE.Color(); private voices: { setGain(g: number, t?: number): void; at: number }[] = []; private arcT = 0;
+  private base = new THREE.Color(); private hum: { stop(f?: number): void; setGain(g: number, t?: number): void } | null = null; private shown = -1; private rolled = -1; private crackled = -1; private coming: ReturnType<Game['sound']> | null = null; private side = 0; private fogC = new THREE.Color(); private voices: { setGain(g: number, t?: number): void; at: number }[] = []; private arcT = 0;
   constructor(private g: Game, private clock: () => number, private tips: [number, number, number][], private radios: [number, number, number][], fog: string) {
     this.base.set(fog); if (!g.vars.storm) g.vars.storm = { flash: 5.5, roll: 5.5 + delayAt(5.5), n: 0, dir: 0 } satisfies StormState;
     const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
@@ -49,11 +49,12 @@ export class Storm {
     this.uElmo.value += ((w > 0 ? 0.25 + w * 0.9 : 0) - this.uElmo.value) * 0.08;
     // the flash
     const f = t >= 0 ? flashCurve(t) * k : 0; g.lightning = f; G.uFlash.value.setRGB(0.84 * f, 0.92 * f, 1.06 * f); this.fogC.copy(this.base); this.fogC.r += 0.105 * f; this.fogC.g += 0.13 * f; this.fogC.b += 0.18 * f; G.uFogColor.value.copy(this.fogC);
-    if (t >= 0 && this.shown !== s.n) { this.shown = s.n; if (!quiet) { this.strike(near); for (const r of this.radios) if (Math.hypot(r[0] - g.player.pos.x, r[2] - g.player.pos.z) < 11) g.sound('radio_squelch', r, 0.55, { rate: 0.7 }); } }
+    if (t >= 0 && this.shown !== s.n) { this.shown = s.n; if (s.n === 0 && g.skill.easy) g.after(2.2 /* the first line on the screen has been read by then, and the thunder is still three seconds off */, () => g.tell('That was the flash. Now count. A dull rumble may come first: wait for the loud thunder, and fire while it rolls.')); if (!quiet) { this.strike(near); for (const r of this.radios) if (Math.hypot(r[0] - g.player.pos.x, r[2] - g.player.pos.z) < 11) g.sound('radio_squelch', r, 0.55, { rate: 0.7 }); } }
     this.bolt.visible = this.glow.visible = f > 0.004; this.uGlow.value = f * (0.5 + 0.35 * near); this.uBolt.value = t < 0.36 ? Math.min(1, f * 1.5) : f;
     // the thunder
-    const v = this.pick(near); if (this.rolled !== s.n && T >= s.roll - v.far.lead) { this.rolled = s.n; if (!quiet) { const h = g.sound('thunder_far', undefined, 1.5 + near, { variant: v.far.v } as never); this.voices.push({ setGain: (a, b) => h.setGain(a, b), at: s.roll + this.loud - this.fade }); } }
-    if (this.crackled !== s.n && T >= s.roll) { this.crackled = s.n; if (!quiet) { const h = g.sound('thunder_near', undefined, 0.3 + 0.7 * near, { variant: v.near.v } as never); this.voices.push({ setGain: (a, b) => h.setGain(a, b), at: s.roll + this.loud - this.fade }); } }
+    // before the crack one hears it come, far off: dull, and some thirty decibels below what covers a shot. With the crack it opens up, so that there is one moment at which the thunder begins
+    const v = this.pick(near); if (this.rolled !== s.n && T >= s.roll - v.far.lead) { this.rolled = s.n; if (!quiet) { const early = T < s.roll - 0.02, h = g.sound('thunder_far', undefined, early ? 0.42 : 1.5 + near, { variant: v.far.v, dull: early ? 140 : undefined }); if (early) this.coming = h; this.voices.push({ setGain: (a, b) => h.setGain(a, b), at: s.roll + this.loud - this.fade }); } }
+    if (this.crackled !== s.n && T >= s.roll) { this.crackled = s.n; this.coming?.setGain(1.5 + near, 0.05); this.coming?.clear(0.05); this.coming = null; if (!quiet) { const h = g.sound('thunder_near', undefined, 0.55 + 0.45 * near, { variant: v.near.v }); this.voices.push({ setGain: (a, b) => h.setGain(a, b), at: s.roll + this.loud - this.fade }); } }
     this.voices = this.voices.filter((q) => { if (T < q.at) return true; q.setGain(0.16, 0.7); return false; });
     // turn the light round between strikes, when nobody can see it happen
     if (this.side !== s.dir && T > s.roll + 1) this.swap(s.dir);

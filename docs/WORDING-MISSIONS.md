@@ -124,6 +124,11 @@ From a third newcomer, on Normal (won in 8:28, seen by nobody):
 | Hint: Orlov, after a cabinet | five lines | 6 | three |
 | Note after a cabinet | "He will send a man" | 7: below Expert he blames the storm first | if it stays dead, he will send a man |
 | "hatch" for the floor grating | | 5 | grating |
+| Hint in the trench | "west along the trench" with the grating of the hall over his head | 3 | goes by the branch he lies in: "The grating is above you, at the end." The branches have plates |
+| First flash (Normal) | nothing | the dull far rumble was taken for the thunder that covers a shot | "wait for the loud thunder, and fire while it rolls" |
+| Two gratings a metre apart | "lift the grating" on both | which is which | "to the generator hall", "out into the yard" |
+| Under an open hatch | nothing | {jump} climbs | said, wherever he looks |
+| Notebook after Orlov's death | "Orlov cannot send now. When he finds out..." | 3 | his lines go with him |
 
 ## m4 One Round
 
@@ -157,6 +162,11 @@ From a third newcomer, on Normal (won in 8:28, seen by nobody):
 | Briefing | "Seven guards" | an eighth stands in the garage | seven on the floor, two more in the garage |
 | Guide in the staff room | the duct leads to the archive | how he gets back up was not said | from the kitchen counter |
 | Radio on a body | "take his radio" | whose, with several dead | "take Dorn's radio" |
+| Ledger in hand | "lay it on the desk, under the lamp" | nobody said that Kessler looks in every three minutes; two deaths taught it | says whether he is due, where to wait, and when he has gone |
+| Hint: the key | "in the control room", "the guard Adler" | where those are | control room in the south, at the end of the duct; Adler in the lobby on the east side |
+| A second radio | "you have his radio now" | that the first one stays behind | said on the prompt and in the line |
+| Time to a call | "in about 20 seconds", "any moment now" for up to 15 | did not hold when the round moved | a number to five seconds where nothing can move it (17 calls measured, all within three seconds), else "soon" |
+| In the goods lift | nothing | the doors open by themselves on a guard | said on the way down |
 
 ## Looked at and left
 

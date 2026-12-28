@@ -28,6 +28,7 @@ Glances, recoil, who starts where and how long somebody stays differ from game t
 | Mission | Way the text offers | Robot | Last won |
 |---|---|---|---|
 | Check-In | ducts, nobody hurt, safe, key from the control room, goods lift, garage duct (guide) | careful | N, H, E (seed 1) 4e8259f7 (Mac) |
+| | with the ledger in hand into the low duct beside the safe until Kessler has looked in, then the photographs (guide) | patience | N, H, E (seeds 1 and 2) with the commit of this line (Mac) |
 | | down for the duty sheet, back into the duct from the kitchen counter (guide) | counter | N, H, E (seeds 1 and 2) 337799f9 (Mac) |
 | | duty sheet in the staff room, then a dead man's radio and his tune | kill (reads the sheet since critic-ways) | H 4e8259f7 (Mac); N, E not played |
 | | the lift key from Adler's belt | belt | off him dead: part of silence, H 4e8259f7 (Mac); off him alive, from behind: no robot yet |

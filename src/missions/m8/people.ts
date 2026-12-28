@@ -75,6 +75,8 @@ export function people(g: Game, w: Water) {
     if (!g.level.nav.path(n.pos, p)) { if (tries) g.after(1, () => { if (v.goal === goal) send(at, tries - 1); }); return; }
     g.sound('radio_chatter', paz.pos.clone().setY(9.4), 0.7); n.investigate(p, 'odd', true);
   };
+  /* from a checkpoint everybody stands at a stop of his round: it has to be the round that fits the water he was saved with, or the guards start under water and the five, long out by the river, sit in their cells again and drown there */
+  if (g.restoring) { if (v.out) for (const [i, n] of cap.entries()) n.d.route = wayOut(n, i).slice(-1); rounds(); }
   return { obando, lujan, cap, inCell, send, rounds };
 }
 export type People = ReturnType<typeof people>;

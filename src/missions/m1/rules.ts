@@ -9,6 +9,7 @@ import { dynBox } from '../../world/physics';
 import { holdStill } from '../../core/psmaterial';
 import { MAINS } from './light';
 import { LIFT, GY, ROOF } from './shell';
+import { goalLight, goalMarks } from './goal';
 import { PLANT } from './plant';
 import { dutySheet, floorSign } from './signs';
 
@@ -19,7 +20,7 @@ const SHAPE = ['', '/ / / /  climbs', '\\ \\ \\ \\  falls', '/ \\ / \\  see-saws
 
 export interface Vars {
   order: Man[]; /** Normal: men control has stopped calling, after a search for them */ given?: Man[]; tune: Record<Man, number>; /** whose radio the player carries */ radio: Man | null; mistakes: number; sheet: boolean; combo: boolean; dials: number;
-  ledger: 'safe' | 'hand' | 'desk' | 'done' | 'back'; pages: number; key: boolean; round: number; missed: number; sent: string | null; down: boolean; saved: boolean; blind: boolean; /** the player has stopped the fan of the air plant */ still?: boolean; /** Normal: what he has been told about the radio, once each */ said?: string[];
+  ledger: 'safe' | 'hand' | 'desk' | 'done' | 'back'; pages: number; key: boolean; round: number; missed: number; sent: string | null; down: boolean; /** which checkpoints he has had, a bit each: ledger 1, film 2, key 4 */ saved: number; blind: boolean; /** the player has stopped the fan of the air plant */ still?: boolean; /** Normal: what he has been told about the radio, once each */ said?: string[];
 }
 export interface Radio { /** time the current round began */ t0: number; next: number; i: number; phase: 'quiet' | 'call' | 'wait' | 'repeat'; man: Man | null; at: number; /** the player may answer until */ open: number; answered: boolean; period: number; coffee: boolean }
 export interface Lift { state: 'away' | 'coming' | 'open' | 'closing' | 'ride' | 'below'; t: number; gap: number; gapG: number }
@@ -32,7 +33,7 @@ export function rules(g: Game) {
   if (first) {
     const order = [...MEN], tunes = [1, 2, 3, 4, 5], mix = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } };
     if (X) { mix(order); mix(tunes); }
-    Object.assign(g.vars, { order, tune: Object.fromEntries(MEN.map((q, i) => [q, tunes[i]])) as Record<Man, number>, radio: null, mistakes: 0, sheet: false, combo: false, dials: 0, ledger: 'safe', pages: 0, key: false, round: 0, missed: 0, sent: null, down: false, saved: false, blind: false } satisfies Vars);
+    Object.assign(g.vars, { order, tune: Object.fromEntries(MEN.map((q, i) => [q, tunes[i]])) as Record<Man, number>, radio: null, mistakes: 0, sheet: false, combo: false, dials: 0, ledger: 'safe', pages: 0, key: false, round: 0, missed: 0, sent: null, down: false, saved: 0, blind: false } satisfies Vars);
   }
   const r: Radio = { t0: 0, next: g.time + 22, i: 0, phase: 'quiet', man: null, at: 0, open: 0, answered: false, period: X ? 60 : 80, coffee: false };
   const lift: Lift = { state: 'away', t: 0, gap: 0, gapG: 0 }, car = { x: -12.4, z: 30, yaw: 0, stage: 0, lights: false, speed: 0 };
@@ -42,7 +43,7 @@ export function rules(g: Game) {
 
   // ---- notebook ---------------------------------------------------------------------------------
   g.objective('ledger', 'Photograph three pages of the ledger. It is in the director\'s safe, north-west corner.');
-  g.objective('out', 'Leave through the garage. The goods lift needs a key: the guard Adler in the lobby carries one, another hangs in the control room.');
+  g.objective('out', 'Leave through the garage. The goods lift needs a key: one hangs in the control room in the south, the guard Adler has another, in the lobby on the east side.');
   g.objective('quiet', 'No alarm. Control must hear every man, every round.');
   const notes = (rustle = true) => {
     const v = m.v, n: string[] = [];
@@ -50,7 +51,7 @@ export function rules(g: Game) {
     /* what is done with goes: down in the garage nobody calls, and with the key in his pocket the control room is no longer his business */
     if (v.down) n.length = 0; else if (v.sheet) n.push(v.order.map((q, i) => `${i + 1}\u00a0${NAME[q]}\u00a0${SHAPE[v.tune[q]].split('  ')[0].replace(/ /g, '')}`).join('   '), 'Two calls without an answer: alarm.', ...(v.key ? [] : ['Coffee for control: Hoff, after every round.', 'House telephone: store to control. Whoever sits idle there walks to the wall set.']), ...(v.ledger === 'safe' && !v.combo ? ['Under the sheet, in a secretary\'s hand: "The director cannot remember numbers. He writes them down. Please do not tidy his desk."'] : [])); else n.push('Control calls five men by tune. Two calls without an answer: alarm.', ...(v.pages >= 3 ? [] : ['A duty sheet with the tunes hangs in the staff room.']));
     if (v.ledger === 'safe' && !v.combo) n.push('Another way in: window cleaners\' cradle, north edge of the roof. The ledge below runs west to the suite. One window stands open. {jump} climbs.');
-    if (v.key && !v.down) n.push('Lift key: got it.', 'The lift bell carries. If the guard Ruhl is in the goods lobby he looks into the cabin, finds it empty, and then searches the corners.'); else if (!v.key) n.push('Lift key: on the belt of the guard Adler in the lobby, or on the board in the control room.');
+    if (v.key && !v.down) n.push('Lift key: got it.', 'The lift bell carries. If the guard Ruhl is in the goods lobby he looks into the cabin, finds it empty, and then searches the corners.'); else if (!v.key) n.push('Lift key: on the board in the control room (south, where the duct ends), or on the belt of the guard Adler (lobby, east side).');
     g.notebook.notes = n.reverse(); /* the page puts the last one on top */ g.notebook.dirty = true; if (rustle && !g.restoring && g.time > 0) g.sound('paper', undefined, 0.5);
   }; notes(false);
 
@@ -123,7 +124,9 @@ export function rules(g: Game) {
     // this one cannot wait: he has four seconds, and then the second call
     if (r.phase === 'wait' && r.man && !r.answered && !said('his')) { const d = dead.find((q) => q.id === r.man); if (d) { once('his', `${NAME[d.id]}'s tune, from his belt. Control calls once more, then they come looking. Take the radio, then {use} answers.`); return; } }
     if (n && g.time - n.at < 3 + n.text.length * 0.045 || g.input.held.has('notebook')) return;
-    if (dead.length && !v.radio && !said('dead') && controller() && !g.npcs.some((q) => q.mode === 'alert' && q.seesPlayer)) { const d = dead.sort((a, b) => until(a.id as Man) - until(b.id as Man))[0], s = until(d.id as Man); if (s < Infinity) { once('dead', `${NAME[d.id]} has a radio. Control calls him ${s < 15 ? 'any moment now' : /* while they run about the round may still be moved: no number then */ g.npcs.some((q) => q.alive && q.hostile && q.mode !== 'routine') ? 'soon' : `in about ${Math.round(s / 10) * 10} seconds`}. Take it, and answer for him when his tune plays.`); return; } }
+    /** a number only where nothing can move the round: Brandt at his set, everybody on his feet at peace, and no dead man before this one whom he calls twice */ const when = (id: Man, s: number) => { const b = g.get('brandt')!, l = v.order, k = l.indexOf(id); return s < 9 ? 'any moment now' : seat(b) && !g.npcs.some((q) => q.alive && q.hostile && q.mode !== 'routine') && !l.some((q, i) => q !== id && !alive(q) && v.radio !== q && !v.given?.includes(q) && (r.phase === 'quiet' ? i < k : true)) ? `in about ${Math.round(s / 5) * 5} seconds` : 'soon'; };
+    { const d = v.radio && controller() && !g.npcs.some((q) => q.mode === 'alert' && q.seesPlayer) ? dead.find((q) => !said('dead_' + q.id)) : null, s = d ? until(d.id as Man) : Infinity; if (d && s < Infinity) { once('dead_' + d.id, `${NAME[d.id]} had a radio too, and control calls him ${when(d.id as Man, s)}. You can answer for one man only: the one whose radio you carry.`); return; } }
+    if (dead.length && !v.radio && !said('dead') && controller() && !g.npcs.some((q) => q.mode === 'alert' && q.seesPlayer)) { const d = dead.sort((a, b) => until(a.id as Man) - until(b.id as Man))[0], s = until(d.id as Man); if (s < Infinity) { once('dead', `${NAME[d.id]} has a radio. Control calls him ${when(d.id as Man, s)}. Take it, and answer for him when his tune plays.`); return; } }
     if (silent && !said('silent')) { once('silent', 'No more tunes: nobody sits at the radio in the control room. Somebody will go and look.'); return; }
     if (r.man && r.answered && !said('tune') && pl.pos.y < ROOF - 0.5 && !g.hunted() && sets.some((q) => tmp.set(...q).distanceTo(pl.pos) < 14)) once('tune', 'That tune is control calling one man by radio. He answers. A dead man cannot, unless you have his radio.');
   });
@@ -149,10 +152,10 @@ export function rules(g: Game) {
   const other = () => m.v.radio !== null && r.man !== null && r.man !== m.v.radio && g.time < Math.min(r.open, r.at + 2.5) && g.time > r.at + 0.3 && !g.input.held.has('notebook');
   const ansA = g.interact({ id: 'answer', word: 'answer the radio', pos: P(0, -99, 0), r: 0.6, once: false, when: mine, use: () => answer(true) }), ansB = g.interact({ id: 'answerWrong', word: () => `answer (this is not ${NAME[m.v.radio!]}'s tune)`, pos: P(0, -99, 0), once: false, los: false, when: other, use: () => answer(false) });
   // radios on belts
-  const belts = MEN.map((id) => ({ id, i: g.interact({ id: 'radio_' + id, word: `take ${NAME[id]}'s radio`, onBody: true, pos: P(0, -99, 0), r: 0.7, once: false, when: () => { const n = g.get(id)!; return n.dead && !n.hidden && m.v.radio !== id && !g.drag; }, use: () => { m.v.radio = id; g.sound('pickup', undefined, 0.8); g.sound('radio_squelch', undefined, 0.5, { delay: 0.35 }); notes(); if (g.skill.easy) g.tell(`You have ${NAME[id]}'s radio now. When his tune plays, answer with {use}.${m.v.sheet ? '' : ' The duty sheet in the staff room says which tune is his.'}`); } }) }));
+  const belts = MEN.map((id) => ({ id, i: g.interact({ id: 'radio_' + id, word: () => `take ${NAME[id]}'s radio${m.v.radio ? `, leave ${NAME[m.v.radio]}'s` : ''}`, onBody: true, pos: P(0, -99, 0), r: 0.7, once: false, when: () => { const n = g.get(id)!; return n.dead && !n.hidden && m.v.radio !== id && !g.drag; }, use: () => { const was = m.v.radio; m.v.radio = id; g.sound('pickup', undefined, 0.8); g.sound('radio_squelch', undefined, 0.5, { delay: 0.35 }); notes(); if (g.skill.easy) g.tell(`You have ${NAME[id]}'s radio now. When his tune plays, answer with {use}.${was ? ` ${NAME[was]}'s stays here${m.v.given?.includes(was) ? '.' : `, and nobody answers for ${NAME[was]} any more.`}` : m.v.sheet ? '' : ' The duty sheet in the staff room says which tune is his.'}`); } }) }));
   g.bodySays = (n) => ((MEN as readonly string[]).includes(n.id) ? m.v.radio === n.id ? ', you have his radio' : ', the radio is on his chest' : ', no radio on him');
   const adlerKey = g.interact({ id: 'adlerKey', word: 'take the lift key', pos: P(0, -99, 0), r: 0.32, hold: 0.7, when: () => { const n = g.get('adler')!; if (m.v.key || n.hidden) return false; if (n.dead) return m.v.radio === 'adler'; if (n.mode !== 'routine') return false; const dx = pl.pos.x - n.pos.x, dz = pl.pos.z - n.pos.z; return Math.sin(n.yaw) * dx + Math.cos(n.yaw) * dz > 0.25; }, sound: 'key_jingle', noise: 1.2, use: () => gotKey() });
-  const gotKey = () => { m.v.key = true; notes(); };
+  const gotKey = () => { m.v.key = true; notes(); keep(4); };
 
   // ---- staff room: duty sheet -------------------------------------------------------------------
   g.interact({ id: 'sheet', word: 'read the duty sheet', pos: [30, 1.47, 6.64], r: 0.4, when: () => !m.v.sheet, use: () => { m.v.sheet = true; notes(); g.read((q, w, h) => dutySheet(q, w, h, m.v)); } });
@@ -163,26 +166,34 @@ export function rules(g: Game) {
   g.interact({ id: 'photo', word: 'look behind the photograph', pos: [3.72, 0.88, 4.42], r: 0.22, when: () => !m.v.combo && m.v.ledger === 'safe', sound: 'paper', use: () => { m.v.combo = true; notes(); } });
   const book = (k: 'safe' | 'desk' | 'shut' | null) => { for (const [id, on] of [['ledgerS', k === 'safe'], ['ledgerD', k === 'desk'], ['ledgerC', k === 'shut']] as const) L.dyn[id].visible = on; };
   L.addDyn('ledgerS', 'm1_ledger', [1.0, 0.4915, 9.44], 5, { shut: true }, false); L.addDyn('ledgerD', 'm1_ledger', [DESK.x, 0.771, DESK.z], -90, {}, false); L.addDyn('ledgerC', 'm1_ledger', [DESK.x, 0.771, DESK.z], -80, { shut: true }, false); L.addDyn('photo', 'photo_frame', [3.72, 0.771, 4.42], -84, { pic: 'painting_e', w: 0.17, h: 0.22 }, false); for (const id of ['ledgerS', 'ledgerD', 'ledgerC', 'photo']) holdStill(L.dyn[id]);
-  g.interact({ id: 'takeLedger', word: 'take the ledger', pos: [1.0, 0.5, 9.2], r: 0.4, when: () => m.v.dials === 3 && m.v.ledger === 'safe', sound: 'pickup', use: () => { m.v.ledger = 'hand'; book(null); notes(false); } });
+  g.interact({ id: 'takeLedger', word: 'take the ledger', pos: [1.0, 0.5, 9.2], r: 0.4, when: () => m.v.dials === 3 && m.v.ledger === 'safe', sound: 'pickup', use: () => { m.v.ledger = 'hand'; book(null); notes(false); keep(1); } });
   /** wherever on the desk he looks: with the ledger in his hand nothing else is to be done there */ const lay = DESK.clone(); g.every(1 / 60, () => { if (m.v.ledger !== 'hand') return; const h = pl.head(), y = Math.sin(pl.pitch), t = y < -0.1 ? Math.min(1.7, (0.78 - h.y) / y) : 1.2, k = Math.cos(pl.pitch) * t; lay.set(Math.max(3.1, Math.min(3.95, h.x - Math.sin(pl.yaw) * k)), 0.8, Math.max(3.55, Math.min(5.25, h.z - Math.cos(pl.yaw) * k))); });
   g.interact({ id: 'layLedger', word: 'lay the ledger down', pos: lay, r: 0.4, when: () => m.v.ledger === 'hand', sound: 'paper', use: () => { m.v.ledger = 'desk'; book('desk'); } });
   const lit = () => L.lamps.some((l) => (l.d.id === 'desk' || l.d.id === 'suite1') && l.on);
-  const shot = g.interact({ id: 'page', word: () => `photograph page ${m.v.pages + 1} of 3`, pos: DESK, r: 0.4, hold: 1.1, once: false, when: () => m.v.ledger === 'desk', sound: 'camera_shutter', noise: 2.2, use: () => { if (++m.v.pages < 3) { g.sound('paper', DESK, 0.6, { delay: 0.4 }); return; } m.v.ledger = 'done'; book('shut'); g.complete('ledger'); g.objective('back', 'Put the ledger back and shut the safe.', { optional: true }); notes(false); keep(); } });
+  const shot = g.interact({ id: 'page', word: () => `photograph page ${m.v.pages + 1} of 3`, pos: DESK, r: 0.4, hold: 1.1, once: false, when: () => m.v.ledger === 'desk', sound: 'camera_shutter', noise: 2.2, use: () => { if (++m.v.pages < 3) { g.sound('paper', DESK, 0.6, { delay: 0.4 }); return; } m.v.ledger = 'done'; book('shut'); g.complete('ledger'); g.objective('back', 'Put the ledger back and shut the safe.', { optional: true }); notes(false); keep(2); } });
   g.interact({ id: 'closeBook', word: 'take the ledger back', pos: DESK, r: 0.4, when: () => m.v.ledger === 'done' && L.dyn.ledgerC.visible, sound: 'pickup', use: () => { book(null); } });
   g.interact({ id: 'shutSafe', word: 'ledger in, shut the safe', pos: SAFE, r: 0.5, when: () => m.v.ledger === 'done' && !L.dyn.ledgerC.visible, sound: 'safe_open', noise: 3, use: () => { m.v.ledger = 'back'; safeGoal = 0; book('safe'); g.odd = g.odd.filter((o) => o.ignore !== 'safe'); g.complete('back'); } });
-  g.interact({ id: 'desklamp', word: () => (L.lamps.find((l) => l.d.id === 'desk')!.on ? 'lamp off' : 'lamp on'), pos: [3.35, 1.05, 3.75], r: 0.2, once: false, when: () => m.v.ledger !== 'hand', sound: 'light_switch', noise: 1.2, use: () => L.setLight('desk', !L.lamps.find((l) => l.d.id === 'desk')!.on) });
-  // checkpoint: only when the anteroom is quiet, and never with Kessler about to walk in
-  const keep = () => { if (m.v.saved || X) return; const k = g.get('kessler')!; if (k.alive && (k.pos.x < 15.2 && k.pos.z < 10 || k.d.route[k.stop].p === 'k_suite' || k.d.route[k.stop].p === 'k_listen') || g.npcs.some((n) => n.mode !== 'routine' && n.mode !== 'dead') || r.phase !== 'quiet' || pl.pos.x > 10.2 || pl.pos.z > 11) { g.after(1, keep); return; } m.v.saved = true; g.saveCheckpoint(); };
+  g.interact({ id: 'desklamp', word: () => (L.lamps.find((l) => l.d.id === 'desk')!.on ? 'lamp off' : 'lamp on'), pos: [3.35, 1.05, 3.75], r: 0.2, lamp: true, once: false, when: () => m.v.ledger !== 'hand' && !(m.v.ledger === 'desk' && L.lamps.find((l) => l.d.id === 'desk')!.on) /* nobody wants it dark over the open book */, sound: 'light_switch', noise: 1.2, use: () => L.setLight('desk', !L.lamps.find((l) => l.d.id === 'desk')!.on) });
+  // checkpoint: only when nobody looks for him, in the suite only when the anteroom is quiet and never with Kessler about to walk in. Hard has the one with the film; Normal also with the ledger and with the key
+  const near = () => g.npcs.some((n) => n.alive && !n.frozen && n.pos.distanceTo(pl.pos) < 9 && L.physics.clear('sight', n.head(tmp), pl.head()));
+  const keep = (k: 1 | 2 | 4) => { if (m.v.saved & k || X || k !== 2 && !g.skill.easy) return; if (k === 4 ? lift.state !== 'away' || m.v.down : k === 1 && m.v.pages >= 3) return; if (k === 4 ? r.phase !== 'quiet' || g.drag || !pl.grounded || g.npcs.some((n) => n.mode !== 'routine' && n.mode !== 'dead') || near() : !still()) { g.after(1, () => keep(k)); return; } m.v.saved |= k; g.saveCheckpoint(); };
+  const still = () => { const k = g.get('kessler')!; return !(k.alive && (k.pos.x < 15.2 && k.pos.z < 10 || k.d.route[k.stop].p === 'k_suite' || k.d.route[k.stop].p === 'k_listen') || g.npcs.some((n) => n.mode !== 'routine' && n.mode !== 'dead') || r.phase !== 'quiet' || pl.pos.x > 10.2 || pl.pos.z > 11); };
 
   // Normal: one step at a time
-  g.guide(() => {
+  let waits = false; g.guide(() => {
     const v = m.v, p = pl.pos, suite = p.x < 10 && p.z < 10 && p.y > -1 && p.y < 2.5, over = lift.state;
+    if (over === 'ride') return 'The doors down there open by themselves, on a lit lift. The guard Maurer walks up and down outside: kneel behind the crate until his back is turned.';
     if (v.down) return 'Out of the lift and across the garage to the ramp, then up into the street. A grille in the north wall leads into a duct that comes out by the ramp, past the guard\'s booth.';
-    if (v.ledger === 'hand') return 'Lay the ledger on the desk, under the lamp.';
+    if (v.ledger === 'hand') {
+      const k = g.get('kessler')!, s = k.stop % 11; if (!k.alive || k.mode !== 'routine') return 'Lay the ledger on the desk, under the lamp.';
+      if (s >= 4 && s < 8) { waits = true; return 'The guard Kessler looks in here every three minutes, and he is due. Wait in the low duct beside the safe until he has been and gone, then take the pictures.'; }
+      if (s < 2) { waits = true; return 'The guard Kessler stands outside that door, and he would see the lamp under it. Wait in the low duct beside the safe until he has walked on.'; }
+      return waits ? 'Kessler has walked on. Lay the ledger on the desk, under the lamp.' : 'The guard Kessler looks in here every three minutes, but not just now. Lay the ledger on the desk, under the lamp.';
+    }
     if (v.ledger === 'desk') return `Here you take the pictures. Hold {use} on the open ledger: page ${v.pages + 1} of 3.${lit() ? '' : ' Switch the desk lamp on first, in the dark it takes far longer.'}`;
     if (v.ledger === 'done' && L.dyn.ledgerC.visible) return 'All three pages are on film. Take the ledger from the desk again.';
     if (v.ledger === 'done' && suite) return 'Put the ledger back in the safe and shut it.';
-    if (v.pages >= 3) return !v.key ? 'Now the key for the goods lift. It hangs on the key board in the control room, and the guard Adler has one on his belt.' : over === 'open' ? 'Into the lift, and press the button inside.' : over === 'coming' ? 'The lift is coming, and its bell carries. Wait in the dark.' : over === 'away' ? 'To the goods lift in the south-east corner. Hold {use} at the button by its doors.' : null;
+    if (v.pages >= 3) return !v.key ? 'The key for the goods lift hangs in the control room, in the south: the duct over the archive ends right above it. The guard Adler has another, in the lobby on the east side.' : over === 'open' ? 'Into the lift, and press the button inside.' : over === 'coming' ? 'The lift is coming, and its bell carries. Wait in the dark.' : over === 'away' ? 'To the goods lift in the south-east corner. Hold {use} at the button by its doors.' : null;
     if (v.dials === 3) return 'The safe is open. Take the ledger out.';
     if (v.combo) return `The safe stands low in the south-west corner of the director\'s suite. Hold {use} on it, once for each number: ${v.dials + 1} of 3.`;
     if (suite) return 'This is the director\'s suite. The numbers of the safe are written behind the framed photograph on the desk.';
@@ -196,7 +207,7 @@ export function rules(g: Game) {
 
   // ---- keys, switches, breakers -----------------------------------------------------------------
   L.addDyn('key', 'm1_key', [32.47, 1.35 + 0.24, 26.95], -90, {}, false); holdStill(L.dyn.key); g.interact({ id: 'boardKey', word: 'take the lift key', pos: [32.42, 1.53, 26.95], r: 0.3, when: () => !m.v.key, sound: 'key_jingle', noise: 1.5, use: () => { L.dyn.key.visible = false; gotKey(); } });
-  g.interact({ id: 'ctldesk', word: 'desk lamp', pos: [30.83, 1.05, 23.05], r: 0.25, once: false, sound: 'light_switch', noise: 1.2, use: () => L.setLight('ctl1', !L.lamps.find((l) => l.d.id === 'ctl1')!.on) }); g.lightSwitch('swSuite', [9.96, 1.25, 5.8], 'suite'); g.lightSwitch('swMeet', [23.95, 1.25, 9.76], 'meet'); g.lightSwitch('swStaff', [27.85, 1.25, 9.76], 'staff'); g.lightSwitch('swWc', [16.5, 1.25, 12.24], 'wc'); g.lightSwitch('swArch', [9.96, 1.25, 17.75], 'arch'); g.lightSwitch('swSrv', [21.35, 1.25, 12.24], 'srv'); g.lightSwitch('swCtl', [25.7, 1.25, 22.24], 'ctl'); g.lightSwitch('swStore', [24.04, 1.25, 30.5], 'store'); g.lightSwitch('swPool', [22.3, 1.25, 22.24], 'pool');
+  g.interact({ id: 'ctldesk', word: 'desk lamp', pos: [30.83, 1.05, 23.05], r: 0.25, lamp: true, once: false, sound: 'light_switch', noise: 1.2, use: () => L.setLight('ctl1', !L.lamps.find((l) => l.d.id === 'ctl1')!.on) }); g.lightSwitch('swSuite', [9.96, 1.25, 5.8], 'suite'); g.lightSwitch('swMeet', [23.95, 1.25, 9.76], 'meet'); g.lightSwitch('swStaff', [27.85, 1.25, 9.76], 'staff'); g.lightSwitch('swWc', [16.5, 1.25, 12.24], 'wc'); g.lightSwitch('swArch', [9.96, 1.25, 17.75], 'arch'); g.lightSwitch('swSrv', [21.35, 1.25, 12.24], 'srv'); g.lightSwitch('swCtl', [25.7, 1.25, 22.24], 'ctl'); g.lightSwitch('swStore', [24.04, 1.25, 30.5], 'store'); g.lightSwitch('swPool', [22.3, 1.25, 22.24], 'pool');
   const fuse = g.fuseBox('breaker', [39.6, 1.4, 5.6], MAINS, { hold: 1.2, onCut: (how) => { g.after(0.7, () => L.setLight('emerg', true)); g.after(X ? 5 : 8, () => { const n = ['ruhl', 'adler', 'weiss', 'dorn'].map((id) => g.get(id)!).find((q) => q.alive && q.mode === 'routine' && q.id !== m.v.sent); if (!n) return; n.wary = 1; send(n, [S('r_break', 4, { yaw: -90, on: () => { g.after(2.5, () => { if (n.dead || n.mode !== 'routine') return; if (how === 'hand') { fuse.restore(); L.setLight('emerg', false); } g.after(1.5, () => { if (n.alive && n.mode === 'routine') back(n); }); }); } }), S('r_break', 9999)]); }); } });
   // the fan of the air plant: stopped, the ducts fall silent on the whole floor, and somebody comes to start it again
   L.addDyn('fanOn', 'm1_pilot', [PLANT.box[0] - 0.057, PLANT.box[1] + 0.08, PLANT.box[2]], -90, { on: true }, false); L.addDyn('fanOff', 'm1_pilot', [PLANT.box[0] - 0.057, PLANT.box[1] + 0.08, PLANT.box[2]], -90, {}, false);
@@ -208,7 +219,7 @@ export function rules(g: Game) {
   g.every(0.4, () => { const k = g.get('kessler')!; if (k.alive && k.mode === 'routine' && k.pos.x > 10.2 && k.pos.x < 14.5 && k.pos.z < 9.8 && k.state.speed < 0.2 && Math.sin(k.yaw) > 0.7 && lit()) k.investigate(P(4.6, 0, 6.2), 'odd', true); });
 
   // his eye gets used to the dark in the suite as it does in a duct, so that his own shadow does not cover what he looks at. And the last stretch of the garage duct has the street lamp at its end
-  g.every(0.2, () => { const p = pl.pos; g.unlit = p.y > -1 && p.y < 2.5 && p.x < 10.1 && p.z < 9.8 && !lit(); const real = g.pipe.drawn === 'real', w = real ? 0.55 : 1.15; g.eyeLight = g.unlit && real ? [0.62, 0.62, 0.63, 9] : [0.31, 0.32, 0.335, 9]; /* as bright in both looks */ g.still = pl.inVent && p.y < GY + 2 && p.x < 4 ? { pos: [-1.5, GY + 1.75, 13.4], col: [0.95 * w, 0.56 * w, 0.24 * w], range: 11, eye: true } : null; });
+  g.every(0.2, () => { const p = pl.pos; g.unlit = p.y > -1 && p.y < 2.5 && p.x < 10.1 && p.z < 9.8 && !lit(); const real = g.pipe.drawn === 'real', w = real ? 0.55 : 1.15; g.eyeLight = g.unlit && real ? [0.62, 0.62, 0.63, 9] : [0.31, 0.32, 0.335, 9]; /* as bright in both looks */ g.still = goalLight(g); }); goalMarks(g);
 
   // ---- goods lift -------------------------------------------------------------------------------
   const cx = (LIFT.x0 + LIFT.x1) / 2; for (const [f, y] of [['', 0], ['G', GY]] as const) for (const s of [-1, 1]) L.addDyn(`lift${f}${s}`, 'm1_liftdoor', [cx + s * 0.482, y, 29.9], 0, {}, true);
@@ -220,7 +231,7 @@ export function rules(g: Game) {
   g.interact({ id: 'blind', word: () => (m.blind.down ? 'blind up' : 'blind down'), pos: [27.75, 1.3, 22.4], r: 0.3, once: false, sound: 'cloth', noise: 2, use: () => setBlind(!m.blind.down) });
   const doors = (f: '' | 'G', gap: number) => { for (const s of [-1, 1]) place(`lift${f}${s}`, cx + s * (0.482 + gap * 0.94), f ? GY : 0, 29.9); };
   const LP = P(37.6, 1.15, 29.7), inCar = () => pl.pos.x > LIFT.x0 && pl.pos.x < LIFT.x1 && pl.pos.z > LIFT.z0 + 0.12 && pl.pos.z < LIFT.z1;
-  g.interact({ id: 'liftcall', word: () => (m.v.key ? 'turn the key, call the lift' : 'call the lift'), pos: LP, r: 0.3, hold: 0.9, once: false, when: () => lift.state === 'away', use: () => { if (!m.v.key) { g.sound('door_locked', LP, 0.7); g.noise(LP, 2.5, 'odd'); g.objective('out', 'Leave through the garage. The goods lift needs a key: the guard Adler in the lobby carries one, another hangs in the control room.'); g.refuse('it needs a key'); return; } g.sound('key_jingle', LP, 0.7); g.sound('switch', LP, 0.8, { delay: 0.4 }); lift.state = 'coming'; lift.t = WAIT; } });
+  g.interact({ id: 'liftcall', word: () => (m.v.key ? 'turn the key, call the lift' : 'call the lift'), pos: LP, r: 0.3, hold: 0.9, once: false, when: () => lift.state === 'away', use: () => { if (!m.v.key) { g.sound('door_locked', LP, 0.7); g.noise(LP, 2.5, 'odd'); g.objective('out', 'Leave through the garage. The goods lift needs a key: one hangs in the control room in the south, the guard Adler has another, in the lobby on the east side.'); g.refuse('it needs a key'); return; } g.sound('key_jingle', LP, 0.7); g.sound('switch', LP, 0.8, { delay: 0.4 }); lift.state = 'coming'; lift.t = WAIT; } });
   g.interact({ id: 'liftgo', word: 'down to the garage', pos: [LIFT.x1 - 0.06, 1.25, 31], r: 0.3, once: false, when: () => lift.state === 'open' && inCar(), sound: 'switch', use: () => { if (m.v.pages < 3) { g.objective('ledger', 'Not without the ledger. Three pages, from the director\'s safe.'); return; } lift.state = 'closing'; lift.t = 0; g.sound('elevator_doors', [cx, 1.2, 29.9], 0.8); } });
   let hum: { stop(f?: number): void } | null = null;
   // while he waits: the number over the doors counts the floors up, and the car is heard coming up the shaft
@@ -252,7 +263,7 @@ export function rules(g: Game) {
     }
   };
   /** The two cars are identical, so nobody notices the step from one to the other. */
-  const descend = () => { m.v.down = true; notes(false); const dark = L.lamps.find((l) => l.d.id === 'car')!.broken; L.setLight('carG', !dark, dark); pl.pos.y += GY; pl.prev.y += GY; if (g.drag) { g.drag.pos.y += GY; g.drag.prev.y += GY; } g.objective('out', 'Up the ramp and into the street.'); };
+  const descend = () => { m.v.down = true; notes(false); /* the doors open while he walks away from them: nobody can know from inside a lift where he is. On Expert he is where his round has him */ const ma = g.get('maurer')!; if (!X && ma.alive && ma.mode === 'routine') { ma.pos.copy(g.where('g_m1')); ma.prev.copy(ma.pos); ma.stop = 1; const w = ma.wary; ma.resume(); ma.wary = w; } const dark = L.lamps.find((l) => l.d.id === 'car')!.broken; L.setLight('carG', !dark, dark); pl.pos.y += GY; pl.prev.y += GY; if (g.drag) { g.drag.pos.y += GY; g.drag.prev.y += GY; } g.objective('out', 'Up the ramp and into the street.'); };
 
   // ---- garage: the late car ---------------------------------------------------------------------
   L.addDyn('car', 'parked_car', [car.x, GY + 3, car.z], car.yaw, { color: 'blue', lights: true }, true); track('car'); L.dyn.car.visible = false; /* he is still on his way */ for (const i of [0, 1]) { L.addDyn('lens' + i, 'm1_lens', [car.x, GY + 3, car.z], 0, {}, false); Object.assign(L.dyn['lens' + i], { visible: false }).userData.classicOnly = true; } L.addDyn('arm', 'm1_arm', [4.9, GY + 0.95, 20.45], 0, {}, false);

@@ -89,7 +89,7 @@ export class Grate {
     this.box = dynBox([w / 2, h / 2, 0.03], 'metal', { sight: false, bullet: false, tag: this }); this.box.m.copy(this.group.matrixWorld); this.box.inv.copy(this.box.m).invert();
   }
   /** Slide aside and hang by one corner. */
-  setOpen() { this.open = true; this.box.on = false; if (this.d.up) { const h = this.d.size[1] / 2; this.group.position.addScaledVector(tmpD.set(...this.d.n), h).add(tmpD.set(0, h - 0.03, 0)); this.group.rotateX(-Math.PI / 2); this.group.updateMatrixWorld(true); return; } const n = new THREE.Vector3(...this.d.n), side = Math.abs(n.y) > 0.5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(n.z, 0, -n.x), s = this.d.flip ? -1 : 1; this.group.position.addScaledVector(side, this.d.size[0] * 0.86 * s).addScaledVector(n, this.d.out ?? 0.03); if (Math.abs(n.y) < 0.5) this.group.rotateZ(0.12 * s); else this.group.rotateZ(0.5 * s); this.group.updateMatrixWorld(true); }
+  setOpen() { this.open = true; this.box.on = false; if (this.d.up) { const h = this.d.size[1] / 2; this.group.position.addScaledVector(tmpD.set(...this.d.n), h).add(tmpD.set(0, h - 0.03, 0)); this.group.rotateX(-Math.PI / 2); this.group.updateMatrixWorld(true); return; } const n = new THREE.Vector3(...this.d.n), side = Math.abs(n.y) > 0.5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(n.z, 0, -n.x), s = this.d.flip ? -1 : 1; this.group.position.addScaledVector(side, this.d.size[0] * (this.d.side ?? 0.86) * s).addScaledVector(n, this.d.out ?? 0.03); if (Math.abs(n.y) < 0.5) this.group.rotateZ(0.12 * s); else this.group.rotateZ(0.5 * s); this.group.updateMatrixWorld(true); }
 }
 
 export class Lamp {

@@ -64,7 +64,7 @@ export class Pistol {
   /** 0 closed .. 1 fully back */ slide = 0;
   /** 0 down .. 1 cocked */ hammer = 1;
   /** 0 out .. 1 pulled */ trigger = 0;
-  /** 0 up and usable .. 1 gun lowered (walls, busy hands) */ lower = 0;
+  /** 0 up and usable .. 1 gun lowered (walls, busy hands) */ lower = 0; /** it has been all the way down since it was last raised */ private sunk = false;
   /** walk cycle, radians; one foot falls every PI */ footPhase = 0;
   /** 0..1 how disturbed the shooter is by his own feet */ motion = 0;
   action: Action | null = null;
@@ -167,7 +167,8 @@ export class Pistol {
     const down = c.busy ? 1 : wall, was = this.lower;
     this.lower = toward(this.lower, down, dt / (down < this.lower ? 0.11 : 0.2));
     if (c.busy && was === 0 && down === 1) this.snd('gun_lower', 0.6);
-    if (!c.busy && was === 1 && down === 0) this.snd('gun_raise', 0.6);
+    // it sounds when it is really on its way up: between two holds of a climb the hand is free for a single step, and it goes down again
+    if (this.lower === 1) this.sunk = true; else if (this.sunk && !c.busy && down === 0 && this.lower < 0.6) { this.sunk = false; this.snd('gun_raise', 0.6); }
 
     this.trigger = toward(this.trigger, i.fireHeld || this.since < 0.05 ? 1 : 0, dt / (i.fireHeld ? 0.018 : 0.06));
     this.strain *= Math.exp(-dt / 1.3); this.hot *= Math.exp(-dt / 3.5);

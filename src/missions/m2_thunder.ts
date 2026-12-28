@@ -41,11 +41,11 @@ import { build as station } from './m2/build';
 import { Thunder } from './m2/script';
 
 export const info: MissionInfo = {
-  id: 'm2_thunder', order: 2, marked: ['orlov'], title: 'THUNDER', place: 'Radar station Karsk Ridge, 2,140 m', date: '9 October 1983, 03:30', line: 'Your suppressor is ruined. Wait for the thunder.',
+  id: 'm2_thunder', order: 2, marked: ['orlov'], title: 'THUNDER', place: 'Radar station Karsk Ridge, 2,140 m', date: '9 October 1983, 03:30', line: 'Your suppressor is ruined. Wait for the thunder.', spare: 1, cleaner: 'The trench reaches every building, and one dead man besides Orlov is enough.',
   brief: [
     'Karsk Ridge is a mountain radar station. Three days ago it picked up one of our aircraft, and tonight two more must pass under it. Take it off the air before 04:00. They come over then, whatever you have done.',
     'Three cabinets with a red stripe keep it running: one in the radar hut under the dish, one in the equipment room of the radio house, one on the switchboard in the generator hall. Wreck all three, in any order. By hand it takes six quiet seconds; a bullet is quicker. Then kill Major Orlov, the signals officer. He is the only man who can rebuild it from memory.',
-    'Your suppressor went under in the river crossing and is ruined. Every shot will be heard by the whole mountain, unless something louder covers it.',
+    'Your suppressor went under in the river crossing. It is ruined, and you left it there. Every shot will be heard by the whole mountain, unless something louder covers it.',
     'The storm is louder. After each flash of lightning comes the thunder, and while it rolls, for about three seconds, nobody hears a thing. So: see the flash, count the seconds, fire on the thunder. The storm is coming closer, so the count gets shorter each time: five seconds now, less than two when it is overhead, then longer again.',
     'The flash itself is your enemy. For half a second it is daylight and anyone facing you will see you. The wires and masts hum for {two seconds|two seconds|little more than a second} before each strike. When you hear them, get behind something or be on the ground, and stay still.',
     'The diesels in the generator hall also cover shots, all the time, until the power goes. Orlov reports to his headquarters every four minutes; a red lamp burns over his windows while he is sending. If a station has stopped answering, he sends a man to look.',
@@ -60,6 +60,8 @@ export function build(b: LevelBuilder) { station(b); }
 export function start(g: Game) {
   new Thunder(g);
   // in the canteen of the radio house, on the wall right of the door from the bunk room: what an alarm means here
+  // on the wall beside his door, as in every barracks
+  hang(g, { at: [56.86, 1.62, 12.6], yaw: 180, w: 0.34, h: 0.15, px: 760, draw: (q, w, h) => { q.fillStyle = '#ddd8c6'; q.fillRect(0, 0, w, h); q.strokeStyle = '#7d1f18'; q.lineWidth = h * 0.05; q.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88); write(q, w, h, [['MAJOR ORLOV', 0.32], ['SIGNALS', 0.2]], { font: 'Arial, sans-serif', ink: '#23201c', top: 0.17 }); } });
   hang(g, { at: [43.16, 1.58, 12.806], yaw: 0, w: 0.3, h: 0.4, draw: (q, w, h) => { sheet(q, w, h, '#d8d2bd', 26); q.strokeStyle = '#a32a20'; q.lineWidth = w * 0.02; q.strokeRect(w * 0.05, h * 0.04, w * 0.9, h * 0.92); write(q, w, h, [['STANDING ORDER 4', 0.075]], { ink: '#a32a20', top: 0.1 }); write(q, w, h, [['On alarm Major Orlov', 0.062], ['goes to his set and', 0.062], ['sends the warning', 0.062], ['AT ONCE.', 0.075], ['Nobody else sends.', 0.062], ['No cabinet, no set.', 0.062]], { left: true, top: 0.27 }); } });
   g.interact({ id: 'order4', word: 'read the standing order', pos: [43.16, 1.58, 12.86], r: 0.35, use: () => g.note('Standing order: on alarm Major Orlov goes to his set and sends the warning at once. Nobody else sends. Without the cabinet in the equipment room the set is dead.') });
 }

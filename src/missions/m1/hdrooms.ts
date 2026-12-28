@@ -1,5 +1,5 @@
 import { GY } from './shell';
-import type { RoomTable } from '../../core/hd/fitout'; import { lying, mark } from '../../core/hd/rooms'; import { matInfo, type MeshBuilder, type V2, type V3 } from '../../core/mesh';
+import type { RoomTable } from '../../core/hd/fitout'; import { lying, mark } from '../../core/hd/rooms'; import { repart } from '../../core/hd/repaint'; import { matInfo, type MeshBuilder, type V2, type V3 } from '../../core/mesh';
 /** The end wall of the street by the ramp (city.ts): four windows and a door that were bare plates on the brick. Frames, sills and lintels, the door's casing and step, a rain pipe. */
 function yard(d: MeshBuilder) {
   const S = GY + 2.5, Z = 14.22, W = 'enamel_white', C = 'concrete_wall_c', box = (m: string, w: number, h: number, t: number, x: number, y: number, bevel = 0.004) => d.box(m, [w, h, t], [x, y, Z + t / 2], { bevel, tint: m === W ? 0.62 : 1 });
@@ -24,6 +24,7 @@ export default {
     // the woven border of its carpet, 30 cm from the walls: a green band between two threads of old gold; and the way from the door to the desk
     const v = k.room('suite'), ring = (mat: string, d: number, w: number, y: number, tint: number) => { const [x0, z0, x1, z1] = [v.min[0] + d, v.min[2] + d, v.max[0] - d, v.max[2] - d], s = matInfo(mat).size, q = (a: number, b: number, c: number, e: number) => { const n = Math.max(1, Math.round(Math.max(c - a, e - b) / 0.5)), t = c - a > e - b, P = (i: number, j: number): V3 => t ? [a + (c - a) * i / n, y, e + (b - e) * j] : [a + (c - a) * j, y, e + (b - e) * i / n]; for (let i = 0; i < n; i++) { const p = t ? [P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1)] : [P(i, 0), P(i, 1), P(i + 1, 1), P(i + 1, 0)]; k.m.quad(mat, p[0], p[1], p[2], p[3], { uv: p.map((g) => [g[0] / s, -g[2] / s]) as [V2, V2, V2, V2], tint }); } }; q(x0, z0, x1, z0 + w); q(x0, z1 - w, x1, z1); q(x0, z0 + w, x0 + w, z1 - w); q(x1 - w, z0 + w, x1, z1 - w); };
     ring('carpet_exec_b', 0.3, 0.11, 0.0009, 0.9); ring('cardboard', 0.285, 0.015, 0.001, 0.85); ring('cardboard', 0.41, 0.015, 0.001, 0.85);
+    repart(k.b.detail, 'plastic_white#spec0.25', 'painted_metal_grey#spec0.25', 0.55, (p) => p[0] < -18.8 && p[2] > 17 && p[2] < 22.2 && p[1] < GY + 4.6); // the van in the dark street: white, it shone there like a lamp
     yard(k.b.noshadow); // not k.m: the street lies outside every room, and what is there is taken off it (trim in rooms.ts)
     lying(k.m, [4.7, 0, 5.0], 0, () => mark(k.m, 'track', 2.55, 0, 5.1, 0.85, false, 1.6, 0.3, 0.0016)); },
 } satisfies RoomTable;

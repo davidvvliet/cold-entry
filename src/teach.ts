@@ -8,7 +8,18 @@ import type { Action } from './core/input';
 import type { Npc } from './actors/npc';
 
 interface Lesson { id: string; /** using one of these is knowing it */ keys: Action[]; when: () => string | null }
+/** what one learns once and not once a mission */ const known = new Set<string>();
 /** So long after one lesson the next has to wait. */ const REST = 14;
+
+/** Told once in the whole game, in whatever mission it happens first: that they hold the door he shot from. It is the only one that comes while they are after him, since it is about just that. */
+export const DOOR = 'They know where the shots came from, and somebody holds the door. Find another way, or make them look elsewhere.', TOLD = 'ce.told';
+export function doorLine(g: Game) {
+  if (!g.skill.easy) return; const p = g.player, read = () => { try { return JSON.parse(localStorage.getItem(TOLD) ?? '[]') as string[]; } catch { return []; } }; let done = read().includes('door');
+  g.every(0.2, () => {
+    if (done || !g.stand.held() || g.done || p.dead || g.noGun || g.reading || g.hint || g.input.held.has('notebook')) return; const n = g.lastNote; if (n && g.time - n.at < 4 + n.text.length * 0.045) return;
+    done = true; g.tell(DOOR); try { localStorage.setItem(TOLD, JSON.stringify([...read(), 'door'])); } catch { /* private window */ }
+  });
+}
 
 export function teach(g: Game) {
   if (!g.skill.easy) return; const p = g.player, a = new THREE.Vector3(), b = new THREE.Vector3(), v = g.vars as { taught?: string[] }, told = () => (v.taught ??= []); let last = -99, stood = 0;
@@ -29,9 +40,13 @@ export function teach(g: Game) {
   ];
   // what he does himself he need not be told
   g.every(1 / 30, () => { for (const l of lessons) if (!told().includes(l.id) && l.keys.some((k) => g.input.held.has(k))) told().push(l.id); });
+  // the first click that is no shot: it comes in the middle of a fight, so it waits for nothing
+  let held = false; g.every(1 / 30, () => {
+    const q = g.gun, now = g.input.held.has('fire'), pull = now && !held; held = now; if (!pull || known.has('click') || g.done || p.dead || g.stowed || g.view.weapon === 'knife' || g.stopped < 0.3 || q.jam) return; known.add('click');
+    g.tell(q.magIn ? 'Only a click: the magazine is in, the chamber is empty. {rack} loads it.' : q.roundsTotal ? 'Only a click: it is empty. {reload} reloads.' : g.gun !== g.pistol && g.pistol.roundsTotal ? 'Only a click: not a round left in it. {pistol} is your own pistol.' : 'Only a click: not a round left. {knife} is the knife, and a dead man has no use for his gun.');
+  });
   g.every(0.2, () => {
     stood = p.speed < 0.15 && p.grounded ? stood + 0.2 : 0; const n = g.lastNote;
-    /* the only one that comes while they are after him: it is about just that */ if (g.stand.held() && !told().includes('door') && !g.done && !p.dead && !(n && g.time - n.at < 4 + n.text.length * 0.045) && !g.input.held.has('notebook')) { told().push('door'); last = g.time; g.tell('They know where the shots came from, and somebody holds the door. Find another way, or make them look elsewhere.'); return; }
     if (g.done || p.dead || g.alarmed || g.time < 6 || g.time - last < REST || (n && g.time - n.at < 4 + n.text.length * 0.045) || g.input.held.has('notebook')) return;
     if (g.npcs.some((q) => q.mode === 'alert' || q.mode === 'search' || q.mode === 'notice' || q.mode === 'investigate')) return;
     for (const l of lessons) { if (told().includes(l.id)) continue; const t = l.when(); if (!t) continue; told().push(l.id); last = g.time; g.tell(t); return; }

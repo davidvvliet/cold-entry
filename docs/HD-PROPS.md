@@ -240,7 +240,7 @@
 | `console_table` | 1.2 x 0.4 x 0.84 | 1 | standard | 66 | Demi console with marble top, 1.2 x 0.86 x 0.4 against a wall |
 | `curtain` | 2.02 x 0.12 x 2.71 | 5 | standard; w 0.7; h 2.7, mat 'curtain_net', open 0.6, pelmet false, w 1.7; h 2.35, open 0.8, w 2.9; h 2.72, mat 'curtain_green', open 0.02, w 3.3 | 447 | Pair of drapes on a pole |
 | `fire_logs` | 0.93 x 0.39 x 0.34 | 2 | standard; on false | 259 | Logs and flames for any hearth, 0.9 x 0.5 x 0.45 |
-| `fireplace_marble` | 1.77 x 0.71 x 1.44 | 3 | standard; on true; dressed false, mirror false, on true | 517 | Louis-style chimneypiece on a wall, 1.7 x 1.2 x 0.35 |
+| `fireplace_marble` | 1.77 x 0.71 x 1.44 | 3 | standard; on true; dressed false, mirror false, on true | 520 | Louis-style chimneypiece on a wall, 1.7 x 1.2 x 0.35 |
 | `fireplace_stone` | 3.38 x 1.4 x 3.22 | 2 | standard; on false | 488 | Great hall hearth on a wall: 3.4 wide, breast reaches o.h (3.2), 0.95 deep |
 | `flag_stand` | 0.34 x 0.34 x 2.42 | 1 | standard | 66 |  |
 | `four_poster_bed` | 2.03 x 2.39 x 2.17 | 2 | standard; made true | 269 | 1.9 x 2.25 h x 2.25, headboard at -Z. o.curtains false, o.rumpled |
@@ -546,7 +546,7 @@
 | `m5_ham` | 0.26 x 0.47 x 0.21 | 1 | standard | 32 | smoked ham, cut into: brown rind tied with string, the cut with its rim of fat and the bone in it, shank bone towards +Z |
 | `m5_tomb` | 1.16 x 2.36 x 0.44 | 4 | who 0; who 1; who 2; who 3 | 661 | lid of a tomb with the dead lying on it in stone, hands together, a cushion under the head, a lion or a dog at the feet: a knight, a lady, a bishop, a |
 | `m7_bar` | 3.8 x 0.66 x 1.07 | 1 | w 3.8 | 32 | bar of the tower restaurant: veneered front in five panels with shadow gaps, kicked skirting, marble top with a rounded edge, brass foot rail on brack |
-| `m7_bay` | 1.7 x 0.37 x 3.2 | 1 | standard | 376 |  |
+| `m7_bay` | 1.7 x 0.37 x 3.2 | 1 | standard | 379 |  |
 | `m7_bench` | 1.94 x 1.08 x 1.21 | 1 | standard | 70 | restaurant bench, back to back: orange leathercloth over foam in sewn channels, both backs on one frame with an oak capping rail, cheeks of stained be |
 | `m7_boom` | 0.76 x 3.63 x 2.51 | 1 | standard | 72 | studio microphone boom: folding tripod on castors, two-draw column with clamp collars, tilting head, telescopic arm with iron discs behind, condenser  |
 | `m7_bottles` | 1.9 x 0.2 x 0.51 | 1 | standard | 10 | two bar shelves in veneer on brass brackets, a low brass rail in front so that nothing walks off when the tower sways |

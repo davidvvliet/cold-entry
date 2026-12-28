@@ -12,6 +12,7 @@ import { Storm } from './storm';
 import { DISH, TOWER } from './build';
 import { inTrench } from './kit';
 import { aircraft, overhead } from './end';
+import { lids, trenchMarks, wayTo } from './trench';
 
 type Cab = 'radar' | 'radio' | 'power';
 export interface Vars { T: number; cut: Partial<Record<Cab, boolean>>; power: boolean; dark: boolean; report: number; runner: null | { id: string; to: Cab; t: number; wreck: boolean }; alarmT: number; runners: number; saved: boolean; sent: number; warned: boolean; missed: number; awake: string[]; rang: number; /** the report for which the set has called the dead Major */ called?: number; cutT?: number; gaveUp?: boolean }
@@ -35,7 +36,7 @@ export class Thunder {
   constructor(public g: Game) {
     const d: Vars = { T: 0, cut: {}, power: true, dark: false, report: FIRST_REPORT, runner: null, alarmT: -1, runners: 0, saved: false, sent: 0, warned: false, missed: 0, awake: [], rang: -1 }; for (const [k, x] of Object.entries(d)) if (!(k in g.vars)) g.vars[k] = x;
     this.storm = new Storm(g, () => this.v.T, [[7.4, 16.4, 10.6], [63.4, 14.2, 14.6], [13.4, 10.6, 9.9], [46.4, 7.4, 36.6], [27.6, 7.4, 19.6], [49, 8.9, 33]], RADIOS, g.mission.info.fog.color);
-    (g as unknown as { thunder: Thunder }).thunder = this; this.goals(); this.people(); this.things(); this.sounds();
+    (g as unknown as { thunder: Thunder }).thunder = this; this.goals(); this.people(); this.things(); this.sounds(); trenchMarks(g, () => this.v.power); lids(g);
     g.masking = (p) => { const hall = this.v.power && inHall(p) ? 0.97 : this.v.power && Math.hypot(p.x - 19, p.z - 41) < 15 ? 0.35 : 0, rain = this.outside(p) ? 0.3 : 0; return 1 - (1 - this.storm.mask()) * (1 - hall) * (1 - rain); };
     g.on('shot', (x) => this.shot(x as { loud: number; pos: THREE.Vector3 })); g.on('alarm', () => this.onAlarm()); g.on('kill', (n) => this.onKill(n as Npc)); g.on('panic', (n) => { const c = n as Npc; g.after(5, () => { if (!c.dead) g.alarm(because(c, 'ran for help'), c.poi); }); });
     g.level.scene.add(village());
@@ -64,25 +65,36 @@ export class Thunder {
       const v = this.v, p = g.player.pos, below = p.y < -0.6;
       if (v.dark) return 'To the cliff in the south-east corner. A green light stick hangs on a white post, and the rope is beside it. Everybody is up and looking: keep out of the torches.';
       if (p.z > 48 && p.x < 8 && !Object.keys(v.cut).length) return 'A drain leads under the fence. Crawl through: it opens into the cable trench, and the trench reaches every building.';
-      const house = p.x > 43 && p.z < 18 && !below, hut = p.x < 17 && p.z < 20 && !below; // whoever is in the hut already is told about that one
+      const house = p.x > 43 && p.z < 18 && !below, hut = p.x < 17 && p.z < 20 && p.y > 1.5; // whoever is in the hut already is told about that one
       if (hut && !v.cut.radar) return 'The cabinet with the red stripe is in the radar hut, under the dish.';
-      if (!g.isDone('orlov')) return house ? 'Orlov has the corner office at the east end of this corridor. Be at his door when the wires hum. Then flash, count, and fire while the thunder rolls.' : `${Object.keys(v.cut).length ? 'Now Major Orlov, before he sends somebody to look.' : 'Now Major Orlov.'} Radio house: along the trench to its east end, then north to the grating in the store room.`;
-      if (!v.cut.radio) return 'The cabinet in the radio house: the equipment room is next to Orlov\'s office. Hold {use} on the red stripe.';
-      if (!v.cut.radar) return 'Now the radar hut under the dish. West along the trench, and into the branch to the north.';
-      if (!v.cut.power) return inHall(p) ? 'The switchboard is on the east wall. Hold {use} on the cabinet with the red stripe. The engines cover your shots in here.' : `${below ? `Follow the trench to the main line and then ${p.x > 19 ? 'west' : 'east'}.` : 'Back into the cable trench.'} The branch to the south ends under a grating in the generator hall.`;
+      if (!g.isDone('orlov')) return house ? 'Orlov has the corner office at the east end of this corridor. Be at his door when the wires hum. Then flash, count, and fire while the thunder rolls.' : `${Object.keys(v.cut).length ? 'Now Major Orlov, before he sends somebody to look.' : 'Now Major Orlov.'} ${wayTo(p, 'radio')}`;
+      if (!v.cut.radio) return house ? 'The cabinet in the radio house: the equipment room is next to Orlov\'s office. Hold {use} on the red stripe.' : `The cabinet in the radio house, next to Orlov\'s office. ${wayTo(p, 'radio')}`;
+      if (!v.cut.radar) return `Now the radar hut under the dish. ${wayTo(p, 'radar')}`;
+      if (!v.cut.power) return inHall(p) ? 'The switchboard is on the east wall. Hold {use} on the cabinet with the red stripe. The engines cover your shots in here.' : `Now the generator hall. ${wayTo(p, 'power')}`;
       return null;
     });
-    const jets = aircraft(g); g.interact({ id: 'rope', word: 'down the rope', pos: [56.7, 0.35, 54.9], r: 0.6, hold: 1.2, when: () => this.v.dark, los: false, use: () => { g.sound('rope_slide', undefined, 0.9); g.complete('rope'); g.after(0.8, () => overhead(g, this.storm, jets, 'Karsk Ridge is off the air.')); } });
+    const jets = aircraft(g); g.interact({ id: 'rope', word: 'down the rope', pos: [56.7, 0.35, 54.9], r: 0.6, hold: 1.2, when: () => this.v.dark, los: false, use: () => { g.sound('rope_slide', undefined, 0.9); g.complete('rope'); g.after(0.8, () => overhead(g, this.storm, jets, this.verdict())); } });
     // ladders
     const ladder = (id: string, x: number, z: number, out: [number, number], y0: number, y1: number, on: [number, number]) => { const bot = new THREE.Vector3(x + out[0] * 0.38, y0, z + out[1] * 0.38), top = new THREE.Vector3(on[0], y1, on[1]); const mk = (up: boolean) => { const pts: THREE.Vector3[] = [], n = Math.ceil((y1 - y0) / 0.62); for (let i = 1; i <= n; i++) pts.push(new THREE.Vector3(bot.x, y0 + (y1 - y0) * i / n, bot.z)); if (up) return [bot.clone(), ...pts, top]; return [...pts.reverse(), bot.clone()]; };
       g.interact({ id: id + '_up', word: 'climb', pos: [x, y0 + 1.35, z], r: 0.5, once: false, los: false, when: () => !this.climbing && g.player.pos.y < y0 + 0.7, use: () => { this.climbing = { pts: mk(true), i: 0, pause: 0 }; } }); g.interact({ id: id + '_down', word: 'climb down', pos: [x, y1 + 0.75, z], r: 0.5, once: false, los: false, when: () => !this.climbing && g.player.pos.y > y1 - 0.5, use: () => { this.climbing = { pts: mk(false), i: 0, pause: 0 }; } }); };
     ladder('lad_hut', 19.06, 13.35, [1, 0], 2.2, 5.72, [18.2, 13.2]); ladder('lad_tower', TOWER[0] + 1.86, TOWER[2] + 1.05, [1, 0], 0, 6, [TOWER[0] + 1.1, TOWER[2] + 1.05]);
   }
+  /** The last line, by how the night went. */
+  private verdict() {
+    const g = this.g, left = g.npcs.filter((n) => n.alive && n.hostile).length, dead = g.npcs.filter((n) => n.dead && n.id !== 'orlov').length, woken = g.stats.alarms > 0 || !!g.vars.searches, off = 'Karsk Ridge is off the air';
+    if (!left) return `${off}, and nobody is left on it to say how.`; if (woken) return `${off}. They called each other out of bed for it, and no warning ever left the ridge.`;
+    if (dead < 3) return g.stats.seen.length ? `${off}. The rest of them are out in the rain with torches, looking for one man.` : `${off}. The rest of them are out in the rain with torches, looking for somebody they never saw.`; return `${off}. By morning they will have counted their dead. The radar will take longer.`;
+  }
+  /** What the page says about Orlov goes when he is dead, and the hurry after an alarm when no warning can be sent any more. */
+  private stale() {
+    const g = this.g, o = g.isDone('orlov'), set = !!this.v.cut.radio; if (o) g.notebook.notes = g.notebook.notes.filter((q) => !/Orlov/.test(q) || /^Major Orlov is dead/.test(q));
+    g.notebook.kept = (all) => (o || set ? ['Off the air before 04:00.', ...all.slice(1)] : all); g.notebook.dirty = true;
+  }
   wreck(k: Cab, shot: boolean) {
     const g = this.g, v = this.v; if (v.cut[k]) return; v.cut[k] = true; v.cutT ??= v.T; const c = CABS[k], p = new THREE.Vector3(...c.hold); this.showWreck(k); g.sound('spark_burst', p, 0.9); if (!shot) g.noise(p, 3.4, 'odd'); g.oddity(p, 9, c.dyn); g.complete(c.obj);
     if (k === 'power') { v.power = false; this.powerOff(true); } else if (k === 'radio') { g.level.setLight('onair', false); g.level.setLight('onair2', false); g.sound('power_down', p, 0.7); } else g.sound('power_down', p, 0.8);
     if (!g.isDone('orlov') && v.missed === 0) g.note(k === 'radio' ? 'Orlov cannot send now. When he finds out, he will put a man on it.' : `Orlov rings all stations before he reports, every four minutes. ${g.skill.expert ? 'He' : 'If it stays dead, he'} will send a man to the ${c.name}.`);
-    this.progress();
+    this.stale(); this.progress();
   }
   private showWreck(k: Cab) { const L = this.g.level, c = CABS[k]; L.removeDyn(c.dyn); L.addDyn(c.dyn, 'm2_cabinet', c.pos, c.yaw, { dead: true }); }
   private progress() { const g = this.g, v = this.v, n = Object.keys(v.cut).length + +g.isDone('orlov'); if (n === 4 && !v.dark) { v.dark = true; g.objective('rope', 'All torches are out. Rope at the white post on the cliff, south-east. A green light stick hangs on it.'); g.sound('radio_chatter', [44, 1.5, 21], 1); if (v.power) { v.power = false; this.powerOff(true); } g.after(3, () => this.hunt()); } }
@@ -114,7 +126,7 @@ export class Thunder {
   /** A detour in front of his usual round. Once he is back, the round is exactly what it was: checkpoints store stop numbers. */
   private detour(n: Npc, stops: Stop[], back?: () => void) { const home = (this.home[n.id] ??= n.d.route); this.send(n, [...stops, ...home.map((s, i): Stop => ({ ...s, on: () => { if (n.d.route !== home) { n.d.route = home; n.stop = i; back?.(); } s.on?.(); } }))]); }
   private home: Record<string, Stop[]> = {}; private away() { return this.g.npcs.some((n) => n.alive && this.home[n.id] && n.d.route !== this.home[n.id]); }
-  private onKill(n: Npc) { if (n.id === 'orlov') { this.g.complete('orlov'); this.g.level.setLight('onair', false); this.g.level.setLight('onair2', false); this.progress(); } if (this.v.runner?.id === n.id) this.v.runner = null; }
+  private onKill(n: Npc) { if (n.id === 'orlov') { this.g.complete('orlov'); this.stale(); if (!this.v.cut.radio) this.g.note('Major Orlov is dead. Nobody else can send a warning.'); this.g.level.setLight('onair', false); this.g.level.setLight('onair2', false); this.progress(); } if (this.v.runner?.id === n.id) this.v.runner = null; }
 
   // ---- the Major's timetable -------------------------------------------------------------------
   private tea = 0;
@@ -203,7 +215,7 @@ export class Thunder {
   private overhead() { const p = this.g.player.pos; if (p.y > -0.9) return; for (const n of this.g.npcs) if (n.alive && n.state.speed > 0.4 && n.pos.y > -0.3 && n.pos.y < 0.4) { const d = Math.hypot(n.pos.x - p.x, n.pos.z - p.z); if (d < 7 && this.g.level.physics.floor(n.pos)?.surface === 'metal') this.g.sound('metal_step_above', n.pos, 0.9); } }
   private climb() { const c = this.climbing!, p = this.g.player; if (p.dead) { this.climbing = null; return; } if (p.mantle) return; if (c.pause > 0) { c.pause--; p.vel.set(0, 0, 0); p.mantle = { from: p.pos.clone(), to: p.pos.clone(), t: 0, dur: 0.02 }; return; } if (c.i >= c.pts.length) { this.climbing = null; return; } const q = c.pts[c.i++], last = c.i === c.pts.length; p.mantle = { from: p.pos.clone(), to: q.clone(), t: 0, dur: last ? 0.55 : 0.34 }; this.g.sound('step_metal', undefined, 0.35, { bus: 'foley' }); this.g.noise(p.pos, 2.2, 'step'); c.pause = 3; }
   /** After a checkpoint: make the world agree with what was saved. */
-  private resync() { const v = this.v; for (const k of Object.keys(v.cut) as Cab[]) this.showWreck(k); if (!v.power) { for (const e of this.engines) e.stop(); this.engines = []; this.torches(true); } if (v.cut.radar) this.dishV = 0; v.runner = null; this.storm.swap(this.storm.s.dir); for (const s of this.sleepers) if (v.awake.includes(s.n.id)) s.up(); }
+  private resync() { const v = this.v; this.stale(); for (const k of Object.keys(v.cut) as Cab[]) this.showWreck(k); if (!v.power) { for (const e of this.engines) e.stop(); this.engines = []; this.torches(true); } if (v.cut.radar) this.dishV = 0; v.runner = null; this.storm.swap(this.storm.s.dir); for (const s of this.sleepers) if (v.awake.includes(s.n.id)) s.up(); }
 }
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 

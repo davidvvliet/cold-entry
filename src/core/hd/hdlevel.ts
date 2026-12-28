@@ -117,6 +117,7 @@ export class HdLevel {
     for (const l of near.values()) this.props.push(this.lib.group(l)); this.panes = joined(this.placed.flatMap((p) => this.lib.panes(p.name, p.variant.node, p.m)));
     const cutAt = this.level.skyDef?.apart; for (const c of cells.values()) {
       if (cutAt !== undefined) leaves(cutAt, c.pos, c.idx, c.tint);
+      if (!c.idx.length) continue; // every piece of it was taken over by something else: a draw of nothing, which the card warns of
       const q = new THREE.BufferGeometry(), a = (name: string, d: number[], s: number) => q.setAttribute(name, new THREE.BufferAttribute(new Float32Array(d), s)); a('position', c.pos, 3); a('normal', c.nor, 3); a('uv', c.uv, 2); a('lit', c.lit, 4); a('tint', c.tint, 1); q.setIndex(c.idx); q.computeBoundingSphere(); q.computeBoundingBox();
       const m = new THREE.Mesh(q); m.matrixAutoUpdate = false; m.name = c.key; m.renderOrder = /^(wall_rims|cane_blind)/.test(c.key) ? -1 : 0; /* the broken edge of plaster (crumble.ts), then every other mark on it; a blind first of all, so that what it hides is not worked out */ this.meshes.push({ key: c.key, at: c.at, mesh: m }); this.tris += c.idx.length / 3; if (isAlphaName(c.key) && !/#blend|#add/.test(c.key)) this.cutCasters.push({ key: c.key, at: c.at, mesh: m });
     }

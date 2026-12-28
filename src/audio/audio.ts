@@ -33,12 +33,16 @@ export interface PlayOpts {
   variant?: number;
   /** (+) Room send multiplier, default 1. */
   wet?: number;
+  /** (+) Only what is below this many Hz comes through, until `clear`. For sounds without a position. */
+  dull?: number;
 }
 export interface Handle {
   stop(fade?: number): void;
   setPos(p: Vec3Like): void;
   setGain(g: number, t?: number): void;
   setRate(r: number, t?: number): void;
+  /** Takes away what `dull` put over it, within t seconds. */
+  clear(t?: number): void;
   readonly ended: boolean;
 }
 export type OcclusionTest = (from: Vec3Like, to: Vec3Like) => number;
@@ -65,7 +69,7 @@ const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const dist = (a: Vec3Like, b: Vec3Like) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const base = (): string => (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
-const DEAD: Handle = { stop() {}, setPos() {}, setGain() {}, setRate() {}, ended: true };
+const DEAD: Handle = { stop() {}, setPos() {}, setGain() {}, setRate() {}, clear() {}, ended: true };
 
 class Voice implements Handle {
   ended = false;
@@ -144,6 +148,7 @@ class Voice implements Handle {
       this.lp.connect(this.send); this.send.connect(room);
       this.apply(d, 0);
     } else {
+      if (this.o.dull) { this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.Q.value = .4; this.lp.frequency.value = this.o.dull; s.disconnect(); s.connect(this.lp); this.lp.connect(this.level); }
       this.level.connect(out);
       if (this.wet > 0 && BUS_SEND[this.bus] > 0) {
         this.send = c.createGain(); this.send.gain.value = this.wet * e.sendFor(0);
@@ -231,6 +236,11 @@ class Voice implements Handle {
     this.gainMul = g; if (this.ended || this.stopping || !this.src) return;
     const now = this.e.ctx!.currentTime, p = this.level.gain, cur = p.value;
     p.cancelScheduledValues(now); p.setValueAtTime(cur, now); p.linearRampToValueAtTime(this.baseGain * g, now + Math.max(.005, t));
+  }
+  clear(t = .05): void {
+    this.o.dull = undefined; if (this.ended || this.pos || !this.lp) return;
+    const now = this.e.ctx!.currentTime, p = this.lp.frequency, cur = p.value;
+    p.cancelScheduledValues(now); p.setValueAtTime(cur, now); p.exponentialRampToValueAtTime(this.e.ctx!.sampleRate * .45, now + Math.max(.005, t));
   }
   setRate(r: number, t = .05): void {
     this.rateMul = r; if (this.ended || !this.src) return;

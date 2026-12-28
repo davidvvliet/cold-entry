@@ -8,7 +8,7 @@ import { PLANT } from './plant';
 type G = Generator<unknown, void, unknown>;
 export function* bot(g: Game, b: Bot): G {
   const route = typeof location === 'undefined' ? 'careful' : new URLSearchParams(location.search).get('plan') ?? 'careful'; b.say('route ' + route);
-  const way = { careful, kill, silence, reckless, watch, fan, doorway, counter }[route]; if (!way) throw new Error(`m1 has no route "${route}"`); yield* answering(g, b, way(g, b));
+  const way = { careful, kill, silence, reckless, watch, fan, doorway, counter, patience }[route]; if (!way) throw new Error(`m1 has no route "${route}"`); yield* answering(g, b, way(g, b));
 }
 /** Whatever the plan, answer when the dead man's tune plays. */
 function* answering(g: Game, b: Bot, plan: G): G {
@@ -22,10 +22,15 @@ function* enter(g: Game, b: Bot): G {
 const at = (g: Game, id: string, p: string, near = 0.6) => { const n = g.get(id)!, q = g.where(p); return Math.hypot(n.pos.x - q.x, n.pos.z - q.z) < near; };
 const farFrom = (g: Game, d: number, ...ids: string[]) => ids.every((id) => { const n = g.get(id)!; return !n.alive || n.pos.distanceTo(g.player.pos) > d; });
 function* sheet(g: Game, b: Bot): G { yield* b.go([29.9, 0, 5.9]); yield* b.use([30, 1.47, 6.64], () => m().v.sheet); }
-function* photos(g: Game, b: Bot): G {
+function* photos(g: Game, b: Bot, hides = false): G {
   yield* b.to([2.4, 0, 5.0]); yield* b.use([3.72, 0.88, 4.42], () => m().v.combo); yield* b.to([1.2, 0, 7]); yield* b.to([1.05, 0, 8.45]); for (let k = 0; k < 3; k++) yield* b.use([1, 0.5, 9.08], () => m().v.dials > k, 2.4, 30); yield* b.wait(1.4); b.say('safe open');
-  yield* b.use([1, 0.5, 9.2], () => m().v.ledger === 'hand'); yield* b.to([1.2, 0, 7]); yield* b.to([2.45, 0, 4.4]); yield* b.use([3.3, 0.78, 4.42], () => m().v.ledger === 'desk'); yield* b.use([3.35, 1.05, 3.75], () => g.level.lamps.find((l) => l.d.id === 'desk')!.on);
+  yield* b.use([1, 0.5, 9.2], () => m().v.ledger === 'hand'); if (hides) yield* sitOut(g, b); yield* b.to([1.2, 0, 7]); yield* b.to([2.45, 0, 4.4]); yield* b.use([3.3, 0.78, 4.42], () => m().v.ledger === 'desk'); yield* b.use([3.35, 1.05, 3.75], () => g.level.lamps.find((l) => l.d.id === 'desk')!.on);
   for (let k = 0; k < 3; k++) yield* b.use([3.3, 0.78, 4.42], () => m().v.pages > k, 1.2, 30); yield* b.use([3.35, 1.05, 3.75], () => !g.level.lamps.find((l) => l.d.id === 'desk')!.on); yield* b.use([3.3, 0.78, 4.42], () => !g.level.dyn.ledgerC.visible); yield* b.to([1.2, 0, 7]); yield* b.to([1.05, 0, 8.4]); yield* b.use([1, 0.5, 9.08], () => m().v.ledger === 'back'); b.say('ledger back, safe shut');
+}
+/** With the ledger in his hand and Kessler due: into the low duct beside the safe until he has looked in and gone. */
+function* sitOut(g: Game, b: Bot): G {
+  const k = g.get('kessler')!, s = () => k.stop % 11; yield* b.wait(1.5); b.say(`ledger in hand, Kessler at stop ${s()}. The game says: ${g.lastNote?.text}`); yield* b.to([2.2, 0, 8.9], { mode: 'crouch' }); yield* b.to([2.2, 0.2, 10.5], { mode: 'crouch' }); yield* b.to([3.4, 0.2, 10.5], { mode: 'crouch' });
+  yield* b.wait(() => k.dead || k.mode === 'routine' && k.pos.x < 10.1 && k.pos.z < 9.9, 260); b.say(`Kessler looks in; noticed so far ${g.stats.noticed}`); yield* b.wait(() => k.dead || [8, 9, 10].includes(s()) && k.pos.x > 10.4, 60); yield* b.to([2.2, 0.2, 10.5], { mode: 'crouch' }); yield* b.to([2.2, 0, 8.8], { mode: 'crouch' }); yield* b.wait(0.6); b.say(`Kessler has gone. The game says: ${g.lastNote?.text}`);
 }
 /** Pull a door shut behind me. */
 function* shut(g: Game, b: Bot, id: string): G { const d = g.level.doors.find((q) => q.d.id === id)!; if (d.target < 0.5) return; yield* b.wait(0.4); const h = g.player.pos.clone().set(d.d.w - 0.1, 1.05, 0).applyMatrix4(d.group.matrixWorld); yield* b.to([h.x, h.y, h.z], { near: 0.95 }); yield* b.use(h, () => d.target < 0.5); }
@@ -49,9 +54,11 @@ function* leave(g: Game, b: Bot): G {
   } yield* b.to([36.6, GY, 28.6], { mode: 'walk' }); yield* b.go([36.4, GY, 14.2], { mode: 'walk' }); yield* b.go([34.4, GY, 13.3], { mode: 'crouch' });
   yield* b.wait(() => ma.dead || at(g, 'maurer', 'g_m2', 0.5), 90); yield* b.go([25, GY, 13.5], { mode: 'walk' }); yield* b.use([25, GY + 0.7, 12.4], () => grate(g, 'gExh').open); yield* b.to([25, GY + 0.2, 11.2], { mode: 'crouch' }); yield* b.to([-1.45, GY + 0.2, 11.0], { mode: 'crouch' }); yield* b.climb([-1.5, GY + 1.2, 12.4]); yield* b.to([-1.5, GY + 1.2, 15.2], { mode: 'crouch' }); yield* b.use([-1.5, GY + 1.7, 16], () => grate(g, 'gRamp').open); b.say('on the ramp'); yield* b.to([-1.9, GY + 1.2, 16.8], { mode: 'crouch' }); yield* b.to([-7, GY + 2.2, 17], { mode: 'crouch' });
 }
-function* careful(g: Game, b: Bot): G {
+/** Goes in with Kessler on his way, as a newcomer does, and lets him have his look before the photographs. */
+function* patience(g: Game, b: Bot): G { yield* careful(g, b, true); }
+function* careful(g: Game, b: Bot, hides = false): G {
   yield* enter(g, b); yield* b.wait(() => at(g, 'dorn', 'd_table') || g.get('dorn')!.dead || g.get('dorn')!.pos.z > 9.8, 90); yield* b.to([26.1, 3, 3.6], { mode: 'crouch' }); yield* b.to([26.1, 3, 13.6], { mode: 'crouch' });
-  yield* suite(g, b); yield* key(g, b); yield* leave(g, b);
+  yield* suite(g, b, hides); yield* key(g, b); yield* leave(g, b);
 }
 /** Tries the air plant: down through its ceiling, stop the fan, back up before the man comes, look down at him, and on with the careful plan. */
 function* fan(g: Game, b: Bot): G {
@@ -60,15 +67,15 @@ function* fan(g: Game, b: Bot): G {
   yield* b.to([34.6, 0, 4.5]); yield* b.climb([PLANT.x, 1.7, 3.5], { near: 0.12 }); yield* b.wait(0.3); yield* b.look([33.9, 3.4, 3.6]); yield* b.climb([33.9, DUCT, 3.6]); b.say(`back in the duct at y ${g.player.pos.y.toFixed(2)}`); yield* b.to([31.5, DUCT, 3.6], { mode: 'crouch' }); yield* b.wait(() => !m().v.still, 90); b.say(`fan runs again ${!m().v.still}`); yield* b.wait(12); yield* b.to([26.1, DUCT, 3.6], { mode: 'crouch' }); yield* b.to([26.1, DUCT, 13.6], { mode: 'crouch' }); yield* suite(g, b); yield* key(g, b); yield* leave(g, b);
 }
 /** From the duct at x 26: down into the archive, low duct to the suite, photographs, and back up. */
-function* suite(g: Game, b: Bot): G {
+function* suite(g: Game, b: Bot, hides = false): G {
   yield* b.to([3.9, 3, 13.6], { mode: 'crouch' }); b.say('over the archive');
   yield* b.wait(() => at(g, 'weiss', 'w_south', 3), 90); yield* b.use([3, 2.7, 13.6], () => grate(g, 'gArch').open); yield* b.to([3, 1.7, 13.6], { mode: 'crouch' }); yield* b.wait(0.4); yield* b.to([2.8, 1.3, 12.8], { mode: 'crouch' }); yield* b.to([3.6, 0, 12.2], { mode: 'crouch' });
-  yield* low(g, b);
+  yield* low(g, b, hides);
 }
 /** From the archive floor through the low duct to the suite, photographs, and back up into the duct at x 3.9. */
-function* low(g: Game, b: Bot): G {
-  yield* b.go([8.6, 0, 12.0], { mode: 'crouch' }); yield* b.use([8.6, 0.7, 11.2], () => grate(g, 'gLowA').open); yield* b.to([8.6, 0.2, 10.5], { mode: 'crouch' }); yield* b.to([2.9, 0.3, 10.5], { mode: 'crouch' }); yield* b.to([2.2, 0.3, 10.5], { mode: 'crouch', look: [2.2, 0.7, 9.8] }); const k = g.get('kessler')!; yield* b.wait(() => k.dead || ([8, 9, 10, 2, 3, 4].includes(k.stop % 11) || k.stop % 11 === 0 && k.pos.z > 8) && k.pos.x > 10.4, 260); yield* b.use([2.2, 0.7, 9.8], () => grate(g, 'gLowS').open); yield* b.to([2.2, 0, 8.8], { mode: 'crouch' }); b.say('in the suite');
-  yield* photos(g, b);
+function* low(g: Game, b: Bot, hides = false): G {
+  yield* b.go([8.6, 0, 12.0], { mode: 'crouch' }); yield* b.use([8.6, 0.7, 11.2], () => grate(g, 'gLowA').open); yield* b.to([8.6, 0.2, 10.5], { mode: 'crouch' }); yield* b.to([2.9, 0.3, 10.5], { mode: 'crouch' }); yield* b.to([2.2, 0.3, 10.5], { mode: 'crouch', look: [2.2, 0.7, 9.8] }); const k = g.get('kessler')!; yield* b.wait(() => k.dead || (hides ? k.stop % 11 === 3 : [8, 9, 10, 2, 3, 4].includes(k.stop % 11) || !hides && k.stop % 11 === 0 && k.pos.z > 8) && k.pos.x > 10.4, 260); yield* b.use([2.2, 0.7, 9.8], () => grate(g, 'gLowS').open); yield* b.to([2.2, 0, 8.8], { mode: 'crouch' }); b.say('in the suite');
+  yield* photos(g, b, hides);
   yield* b.to([2.2, 0, 8.9], { mode: 'crouch' }); yield* b.to([2.2, 0.2, 10.5], { mode: 'crouch' }); yield* b.to([4, 0.2, 10.5], { mode: 'crouch' }); yield* b.wait(() => at(g, 'weiss', 'w_south', 3), 90); yield* b.to([8.6, 0.2, 10.5], { mode: 'crouch' }); yield* b.to([8.6, 0, 11.8], { mode: 'crouch' });
   yield* b.go([3.9, 0, 12.2], { mode: 'crouch' }); yield* b.climb([2.8, 1.32, 12.75]); yield* b.climb([3, 1.72, 13.6], { near: 0.12 }); yield* b.look([3.6, 3.4, 13.6]); yield* b.climb([3.9, 2.9, 13.6]); b.say('back in the duct');
 }

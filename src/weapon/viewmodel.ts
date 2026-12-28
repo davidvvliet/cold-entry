@@ -203,7 +203,7 @@ export class ViewModel {
   private trick(w: string): boolean { const n = this.looks[w] ?? 0, k = w === 'knife'; this.looks[w] = n + 1; if (n > 0 && (n >= (k ? 4 : 5) || Math.random() < (k ? 0.42 : 0.29))) { this.looks[w] = 0; return true; } return false; }
   /** Which of the pistol's rare movements: not the same twice running where both are possible, and only what this gun, as it is now, allows. */
   private showFor(rare: true | string): string | null {
-    const p = this.p, can = !!p && p.suppressor !== 'none', round = !!p && p.chamber === 'live' && !!p.magIn && !p.jam && !p.locked && !p.lockOn && p.slide === 0, may: string[] = this.hand === 'long' ? (this.lv && this.long ? this.lv.shows(this.long) : []) : [...(round ? ['catch'] : []), ...(can ? ['can'] : [])];
+    const p = this.p, can = !!p && p.suppressed, round = !!p && p.chamber === 'live' && !!p.magIn && !p.jam && !p.locked && !p.lockOn && p.slide === 0, may: string[] = this.hand === 'long' ? (this.lv && this.long ? this.lv.shows(this.long) : []) : [...(round ? ['catch'] : []), ...(can ? ['can'] : [])];
     const n = typeof rare === 'string' ? may.find((x) => x === rare) : may.find((x) => x !== this.lastShow && (may.length < 2 || this.lastShow || Math.random() < 0.5)) ?? may[0]; return n ? (this.lastShow = n) : null;
   }
   private actNo = 0;
@@ -298,7 +298,7 @@ export class ViewModel {
     const seen = this.hide.x < 0.97 || this.armed; this.gun.visible = seen && !knife && !L0; this.knife.visible = seen && knife && !none && !(away > 0.9 && (this.iron || this.bar)) /* the long blade would still stand up into the picture */; if (L0) L0.model.root.visible = seen;
 
     // -------- moving parts
-    if (inLong) { L0!.parts(staged ?? inLong, dt); if (L0!.name === 'ferrant') L0!.model.hang(dt, new V(0, -1, 0).applyQuaternion(E.copy(base.q).invert()), base.p); } const m = this.model; m.setSlide(this.slide); m.setHammer(p.hammer); m.setTrigger(p.trigger); m.setLock(p.lockOn ? 1 : 0); m.setSlideStop(p.locked ? 1 : 0); m.parts.can.visible = p.suppressor !== 'none';
+    if (inLong) { L0!.parts(staged ?? inLong, dt); if (L0!.name === 'ferrant') L0!.model.hang(dt, new V(0, -1, 0).applyQuaternion(E.copy(base.q).invert()), base.p); } const m = this.model; m.setSlide(this.slide); m.setHammer(p.hammer); m.setTrigger(p.trigger); m.setLock(p.lockOn ? 1 : 0); m.setSlideStop(p.locked ? 1 : 0); m.parts.can.visible = p.suppressed /* a ruined one was thrown away */;
     m.setSafety(c01(safety)); m.parts.can.rotation.z = canTurn * D; const less = show?.less ?? this.home?.less ?? 0; m.setMag(p.magIn !== null ? Math.max(0, p.magIn - less) : p.hand); m.setChamber(show?.round && this.slide > 0.6 ? null : p.chamber === 'live' || p.chamber === 'dud' ? 'live' : p.chamber === 'case' ? 'case' : null);
     const br = m.parts.round, bc = m.parts.case, sz = this.slide * DIM.slideTravel;
     if (p.jam === 'ftf') { const s = p.ftfStage; br.position.set(0.0014, -0.0085, -0.0655 + sz - 0.001); br.rotation.set((50 - s * 7) * D, 0.06, 0); }
@@ -354,9 +354,9 @@ export class ViewModel {
 
     // -------- book, brass, smoke, flash
     this.book.visible = nb > 0.01; if (this.book.visible) { const w = this.bookFrame(nb); this.book.position.copy(w.p); this.book.quaternion.copy(w.q); }
-    if (L0) this.muzzle.copy(L0.model.muzzle); else this.muzzle.set(0, 0, p.suppressor === 'none' ? DIM.bareMuzzleZ : DIM.muzzleZ); this.muzzle.applyQuaternion(base.q).add(base.p); const mz = this.muzzle.clone(); this.muzzle.x /= zoom; this.muzzle.y /= zoom;
+    if (L0) this.muzzle.copy(L0.model.muzzle); else this.muzzle.set(0, 0, !p.suppressed ? DIM.bareMuzzleZ : DIM.muzzleZ); this.muzzle.applyQuaternion(base.q).add(base.p); const mz = this.muzzle.clone(); this.muzzle.x /= zoom; this.muzzle.y /= zoom;
     this.brass(dt, p, base, zoom); this.smoke(dt, p, ctx, base, mz);
-    this.flashT += dt; const fl = this.flashT < 0.045 ? 1 - this.flashT / 0.045 : 0; const glow = fl * this.flashPow; this.flash = glow * (L0?.name === 'ferrant' ? 0.3 : 1); /* the light on the walls: the silencer keeps most of it in */ this.flashMesh.visible = glow > 0.02; if (this.flashMesh.parent !== node && !knife) node.add(this.flashMesh); if (L0) this.flashMesh.position.copy(L0.model.muzzle); else this.flashMesh.position.set(0, 0, p.suppressor === 'none' ? DIM.bareMuzzleZ : DIM.muzzleZ); this.flashMesh.scale.setScalar(0.55 + 0.6 * this.flashPow); this.flashMat.uniforms.uOpacity.value = glow;
+    this.flashT += dt; const fl = this.flashT < 0.045 ? 1 - this.flashT / 0.045 : 0; const glow = fl * this.flashPow; this.flash = glow * (L0?.name === 'ferrant' ? 0.3 : 1); /* the light on the walls: the silencer keeps most of it in */ this.flashMesh.visible = glow > 0.02; if (this.flashMesh.parent !== node && !knife) node.add(this.flashMesh); if (L0) this.flashMesh.position.copy(L0.model.muzzle); else this.flashMesh.position.set(0, 0, !p.suppressed ? DIM.bareMuzzleZ : DIM.muzzleZ); this.flashMesh.scale.setScalar(0.55 + 0.6 * this.flashPow); this.flashMat.uniforms.uOpacity.value = glow;
   }
   private modeWas = '';
 
