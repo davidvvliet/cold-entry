@@ -1,1 +1,0 @@
-var e={m1_checkin:.84,m5_castle:.9,m10_thirdact:.85},t={m3_embassy:{hall1:1.1,hall2:1.1,land1:1.1,land2:1.1,well:1.1,study1:1.4,study2:1.4,dine1:1.2,candles:1.2,visa1:1.45,boiler1:1.35},m11_cabin:{"@ambient":3,deck:.4,red0:1.25,red2:1.25,red3:1.25}},n={m3_embassy:.3},r={m5_castle:4.2,m7_deadair:7,m11_cabin:11},i={general:6};export{n as a,r as i,i as n,e as r,t};
