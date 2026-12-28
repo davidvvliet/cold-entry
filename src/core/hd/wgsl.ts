@@ -80,7 +80,7 @@ fn volUV(F: texture_2d<f32>, g: vec3f, k: f32) -> vec2f { let o = fr(F, GRID2); 
 struct Vol { e: vec3f, d: vec3f };
 fn volume(F: texture_2d<f32>, C: texture_2d<f32>, D: texture_2d<f32>, S: sampler, p: vec3f) -> Vol {
   let g0 = fr(F, GRID0); let n = fr(F, GRID1).xyz; let o = fr(F, GRID2);
-  let g = clamp((p - g0.xyz) / vec3f(g0.w, o.z, g0.w), vec3f(0.), n - 1.); let y0 = floor(g.y); let y1 = min(y0 + 1., n.y - 1.); let f = g.y - y0;
+  let g = clamp((p - g0.xyz) / vec3f(g0.w, o.z, g0.w), vec3f(0.), n - vec3f(1., 1. + fr(F, AFAR).w, 1.)); /* beside a train the topmost points of the grid lie outside the air that was baked and are black: hills above them had lost the light of the snow */ let y0 = floor(g.y); let y1 = min(y0 + 1., n.y - 1.); let f = g.y - y0;
   let a = volUV(F, g, y0); let b = volUV(F, g, y1); var v: Vol;
   v.e = mix(textureSampleLevel(C, S, a, 0.).rgb, textureSampleLevel(C, S, b, 0.).rgb, f); v.d = mix(textureSampleLevel(D, S, a, 0.).rgb, textureSampleLevel(D, S, b, 0.).rgb, f) / max(lum(v.e), 1e-5); let k = fr(F, AFAR); if (k.w > .5) { let q = (p - g0.xyz) / vec3f(g0.w, o.z, g0.w); let off = length(max(max(-q, q - (n - 1.)), vec3f(0.)) * vec3f(g0.w, o.z, g0.w)); v.e *= mix(vec3f(1.), k.rgb, smoothstep(0., 4., off)); } return v;
 }

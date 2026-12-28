@@ -6,6 +6,7 @@ import { common } from './wgsl';
 import { T, tex, type N } from './gpu';
 import { cityTwin, type CityOwn } from './city';
 import { flow, type Flow } from './flow';
+import { glowTwin, type GlowOwn } from './glow';
 import { below, belowQuality, campTwin, shore, type BelowOwn, type CampOwn, type ShoreOwn } from './below';
 import type { Quality } from '../mode';
 
@@ -15,6 +16,7 @@ export type Own =
   | BelowOwn
   | ShoreOwn
   | CampOwn
+  | GlowOwn
   | Flow
   | { kind: 'sea'; /** wave: direction times 2 pi / length (x, z), height, speed of phase */ swell: number[][]; /** middle, and from where to where the swell dies out */ calm: [number, number, number, number]; /** lamps over the water: x, y, z, r, g, b (linear, at 1 m) */ lamps: number[][]; /** a flame that shines on it: place, and its strength just now */ fire: [number, number, number]; burn: () => number; /** body that stands over the water, x0, y0, z0, x1, z1, and its round legs x, z, radius */ hull: number[]; legs: number[][] }
   | { kind: 'flare'; /** foot of the flame in the world, and height */ foot: [number, number, number]; high: number; burn: () => number; /** -1..1: which way the wind lays it, along x */ lean: () => number };
@@ -58,9 +60,12 @@ fn chop(p: vec2f, t: f32, px: f32) -> f32 {
   let r1 = 1. - abs(2. * vnoise(vec3f(w.x * 1.5 + warp.x * 2.2, w.y * 2.5 + warp.y * 2.2, t * .16)) - 1.); let r2 = 1. - abs(2. * vnoise(vec3f(vec2f(w.x * .80 - w.y * .60, w.x * .60 + w.y * .80) * 6.3 + warp * 6., t * .3)) - 1.); let r3 = 1. - abs(2. * vnoise(vec3f(vec2f(w.x * .45 - w.y * .89, w.x * .89 + w.y * .45) * 17. + warp * 16., t * .5)) - 1.);
   let lace = mix(.62, r1, smoothstep(.9, .3, px)) * .40 + mix(.62, r2, smoothstep(.22, .07, px)) * .36 + mix(.62, r3, smoothstep(.07, .02, px)) * .24;
   let crest = smoothstep(.78, 1.55, P.y + y0 * 1.5 + (thread - .5) * 1.1); let much = sat(crest * .85 + smoothstep(.70, .92, thread) * .34 * smoothstep(-.9, .6, P.y) + smoothstep(2.2, 0., ring) * .75 + tail * .55); let soft = .10 + .25 * smoothstep(.04, .5, px);
-  let foam = smoothstep(0., .25, much) * smoothstep(.98 - much * .52 - soft, .98 - much * .52 + soft, lace) * (.3 + .5 * much + .45 * smoothstep(.6, .95, lace)) * smoothstep(420., 90., dist);
+  let near = smoothstep(.09, .02, px); let edge = .98 - much * .52;
+  // close by: a thin film at the rim, the body only further in, and the finest net as bubbles that have come loose
+  let body2 = mix(smoothstep(edge - soft, edge + soft, lace), .38 * smoothstep(edge - soft - .06, edge, lace) + .62 * smoothstep(edge, edge + .20, lace) + .24 * smoothstep(.74, 1., r3) * smoothstep(edge - .30, edge - .04, lace), near);
+  let foam = min(1., smoothstep(0., .25, much) * body2 * (.3 + .5 * much + .45 * smoothstep(.6, .95, lace))) * smoothstep(420., 90., dist);
   // the fire dyes it, but white water stays paler than what it is lit by
-  let white = mix(vec3f(lum(foamL)), foamL, .5); let bub = .72 + .5 * r3 * rip + .14 * (1. - rip); c = mix(c, vec3f(.62, .67, .69) * white * .32 * bub, foam * .9);
+  let white = mix(vec3f(lum(foamL)), foamL, .5); let bub = mix(.72 + .5 * r3 * rip + .14 * (1. - rip), .44 + .34 * r2 + .46 * r3 * r3, near); c = mix(c, vec3f(.62, .67, .69) * white * .32 * bub, foam * .9);
   // spray and rain between him and it
   let fog = fr(F, FOG); let q = sat((dist - fog.x * .5) / (fog.y * 1.4)); let haze = skyAt(F, normalize(vec3f(-V.x, .02, -V.z)), 0.); c = mix(c, haze, q * (2. - q) * .97); gSea = vec4f(.85); return vec4f(max(c, vec3f(0.)), 0.);
 }`, [common, lib]);
@@ -100,6 +105,6 @@ function flare(o: Extract<Own, { kind: 'flare' }>, sh: Shared): THREE.Object3D {
 const made = new WeakMap<object, THREE.Mesh[]>(), STEPS: Record<Quality, number> = { ultra: 44, high: 34, medium: 22, low: 14 }; let quality: Quality = 'high';
 /** The twins of a tagged object, made once. They stand in world coordinates, and go when the shape of the classic object goes with its level. */
 export function ownTwins(o: THREE.Object3D, sh: Shared, q: Quality): THREE.Mesh[] {
-  quality = q; belowQuality(q); let l = made.get(o); if (l) return l; const w = o.userData.hdOwn as Own, g = w.kind === 'sea' ? sea(w, (o as THREE.Mesh).geometry, sh) : w.kind === 'flow' ? flow(w, o as THREE.Mesh, sh) : w.kind === 'flare' ? flare(w, sh) : w.kind === 'below' ? below(w, (o as THREE.Mesh).geometry, sh) : w.kind === 'shore' ? shore(w, (o as THREE.Mesh).geometry) : w.kind === 'camp' || w.kind === 'blaze' ? campTwin(w as CampOwn, (o as THREE.Mesh).geometry) : cityTwin(w as CityOwn, (o as THREE.Mesh).geometry, sh); l = (g as THREE.Mesh).isMesh ? [g as THREE.Mesh] : [...g.children] as THREE.Mesh[]; for (const m of l) { m.frustumCulled = false; m.matrixAutoUpdate = false; } made.set(o, l);
-  let src: THREE.BufferGeometry | undefined; o.traverse((c) => { src ??= (c as THREE.Mesh).geometry; }); const all = l, gone = () => { src!.removeEventListener('dispose', gone); made.delete(o); for (const m of all) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }; src?.addEventListener('dispose', gone); return l;
+  quality = q; belowQuality(q); let l = made.get(o); if (l) return l; const w = o.userData.hdOwn as Own, g = w.kind === 'sea' ? sea(w, (o as THREE.Mesh).geometry, sh) : w.kind === 'flow' ? flow(w, o as THREE.Mesh, sh) : w.kind === 'flare' ? flare(w, sh) : w.kind === 'glows' || w.kind === 'bolt' || w.kind === 'shaft' || w.kind === 'film' ? glowTwin(w, o, sh) : w.kind === 'below' ? below(w, (o as THREE.Mesh).geometry, sh) : w.kind === 'shore' ? shore(w, (o as THREE.Mesh).geometry) : w.kind === 'camp' || w.kind === 'blaze' ? campTwin(w as CampOwn, (o as THREE.Mesh).geometry) : cityTwin(w as CityOwn, (o as THREE.Mesh).geometry, sh); l = (g as THREE.Mesh).isMesh ? [g as THREE.Mesh] : [...g.children] as THREE.Mesh[]; for (const m of l) { m.frustumCulled = false; m.matrixAutoUpdate = false; } made.set(o, l);
+  let src: THREE.BufferGeometry | undefined; o.traverse((c) => { src ??= (c as THREE.Mesh).geometry; }); const all = l, gone = () => { src!.removeEventListener('dispose', gone); made.delete(o); for (const m of all) { m.removeFromParent(); m.geometry.dispose(); if (m.name !== 'lightning' /* all strokes share one */) (m.material as THREE.Material).dispose(); } }; src?.addEventListener('dispose', gone); return l;
 }

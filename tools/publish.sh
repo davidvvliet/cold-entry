@@ -23,7 +23,7 @@ GIT_INDEX_FILE="$sidx" git rm -r -f -q --cached --ignore-unmatch tools/hd-props 
 # with them, only what the released missions need (src/core/released.ts, tools/hd-released.json)
 [ "$HD" != 1 ] || { node "$tree/tools/hd-files.mjs" --prune "$tree/public"; GIT_INDEX_FILE="$sidx" git ls-files public/hd | while IFS= read -r f; do [ -e "$tree/$f" ] || echo "$f"; done | GIT_INDEX_FILE="$sidx" git update-index --force-remove --stdin; }
 src="$(GIT_INDEX_FILE="$sidx" git write-tree)"; rm -f "$sidx"
-(cd "$tree" && npx tsc --noEmit && node tools/check-tables.mjs && { npx tsx tools/check-bakes.ts && npx tsx tools/check-ducts.ts || [ "$DRY" = 1 ]; } && npx vite build --outDir "$out" --emptyOutDir)
+(cd "$tree" && npx tsc --noEmit && node tools/check-tables.mjs && node tools/test-asked.mjs && { npx tsx tools/check-bakes.ts && npx tsx tools/check-ducts.ts || [ "$DRY" = 1 ]; } && npx vite build --outDir "$out" --emptyOutDir)
 touch "$out/.nojekyll"
 if git grep -nIiE "$own"'|gmail\.com|david vv|BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20}' "$src" -- . ':!package-lock.json' ':!tools/publish.sh'; then echo "Private details in the source (above). Not publishing."; exit 1; fi
 if grep -rlIiE "$own" "$out"; then echo "Private details in the build (above). Not publishing."; exit 1; fi

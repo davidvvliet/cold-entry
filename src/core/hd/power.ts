@@ -12,3 +12,8 @@ export const CIRCUIT: Record<string, Record<string, number>> = {
 /** How wide the wall lamps of a mission count for shadows, as a radius in metres; 0.17 if left out, the width of two shades. The wall behind a bracket shines as well, so its shadows are softer than those of the shades alone.
  *  Only here, not as `radius` of the lamp: both light bakes read that one. */
 export const WIDTH: Record<string, number> = { m3_embassy: 0.3 };
+/** Men in snow clothes, for whom a player looks at night: how strongly the light counts that the game itself gives them (materials.ts asWorn); 1 is what all others get. Only where moon or red night lamps are the light: under One Round's lamps they stand out as they are.
+ *  Fitted on 27 December 2026 against snow, rock and wall at 10, 25 and 40 m, until the difference to what stands behind them was near that of the classic picture. */
+export const SNOWMEN: Record<string, number> = { m5_castle: 4.2, m7_deadair: 7, m11_cabin: 11 };
+/** Whom a player has to know from behind, in a place too dark for it: as SNOWMEN, for all of the person and in every mission, by outfit. The general sits with his back to the door of his box and the lit house in front of him. */
+export const KNOWN_BY: Record<string, number> = { general: 6 };

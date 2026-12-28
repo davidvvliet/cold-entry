@@ -7,22 +7,21 @@ const root = new URL('..', import.meta.url).pathname, ids = readdirSync(root + '
 /** left out, and meant so: `name`, or `mission:name` */
 const KNOWN: Record<string, string> = {
   sky: 'the realistic picture has a sky of its own, made from the same numbers',
+  'm2:bolt glow': 'the realistic clouds are lit by the strike themselves, and the bolt has its own rim', 'm8:mist': 'the realistic air lies thick over river and lake by itself', 'm9:cones': 'the realistic air is lit under every floodlight by itself',
 };
 /** left out, and a fault: they wait for their twin. Listed at every run, but they fail nothing. Take the line out when the twin is there. */
 const OPEN: Record<string, string> = {
-  'm2:village': 'windows far down the fjord', 'm2:searchlight beam': 'the beam that walks over the yard', 'm2:bolt glow': 'the lit cloud behind a strike', 'm2:elmo': 'the warning on the tips before a strike',
-  'm8:mist': 'cards of mist on river and lake', 'm9:halos': 'the glow of every lamp in the open', 'm9:cones': 'lit rain under the floodlights', 'm9:projector beam': 'smoke of the cinema',
 };
 /** places in the source that make a shader (or a mirror) of their own: how many a file has, and what the realistic picture does with them */
 const SOURCE: Record<string, [number, string]> = {
   'src/core/pipeline.ts': [2, 'the classic picture itself'], 'src/core/psmaterial.ts': [1, 'the surfaces, all known'], 'src/world/level.ts': [1, 'sky: has its own'], 'src/fx.ts': [1, 'rain and snow: weather.ts'],
   'src/actors/hdHound.ts': [1, 'for shadows only'], 'src/actors/hdPeople.ts': [1, 'for shadows only'], 'src/weapon/longModel.ts': [1, 'a hole in the classic gun'],
   'src/actors/testpage.ts': [1, 'a page for makers'], 'src/levelview.ts': [2, 'a page for makers'], 'src/viewer.ts': [1, 'a page for makers'], 'src/weapon/hdpage.ts': [1, 'a page for makers'], 'src/weapon/testpage.ts': [2, 'a page for makers'],
-  'src/missions/m2/script.ts': [2, 'beam and village: OPEN'], 'src/missions/m2/storm.ts': [3, 'glow, St. Elmo\'s fire and the bolt itself, which comes with the strike: OPEN'],
+  'src/missions/m2/script.ts': [2, 'hdOwn: glow.ts'], 'src/missions/m2/storm.ts': [3, 'hdOwn: glow.ts; the lit cloud is meant to be left out'],
   'src/missions/m4/water.ts': [1, 'the mirror; its twin is "open water"'], 'src/missions/m5/world.ts': [1, 'the valley: land.ts'], 'src/missions/m6/alps.ts': [1, 'hdRing: ring.ts'],
   'src/missions/m7/city.ts': [2, 'hdOwn: city.ts'], 'src/missions/m7/screens.ts': [2, 'the tubes have a twin each; the other copies pictures'], 'src/missions/m7/sky.ts': [1, 'hdOwn: city.ts'],
-  'src/missions/m8/pour.ts': [2, 'hdOwn: flow.ts; the wet film is classic only'], 'src/missions/m8/puddles.ts': [1, 'classic only, the realistic floor is wet by itself'], 'src/missions/m8/sky.ts': [1, 'mist: OPEN'], 'src/missions/m8/water.ts': [2, 'the mirrors; their twins are "open water"'],
-  'src/missions/m9/glow.ts': [3, 'halos, cones, projector beam: OPEN'], 'src/missions/m9/sea.ts': [2, 'hdOwn: gale.ts'],
+  'src/missions/m8/pour.ts': [2, 'hdOwn: flow.ts; the wet film is classic only'], 'src/missions/m8/puddles.ts': [1, 'classic only, the realistic floor is wet by itself'], 'src/missions/m8/sky.ts': [1, 'mist: meant to be left out'], 'src/missions/m8/water.ts': [2, 'the mirrors; their twins are "open water"'],
+  'src/missions/m9/glow.ts': [3, 'halos and projector beam hdOwn: glow.ts; cones meant to be left out'], 'src/missions/m9/sea.ts': [2, 'hdOwn: gale.ts'],
   'src/missions/m11/below.ts': [1, 'hdOwn: below.ts'], 'src/missions/m11/camp.ts': [2, 'hdOwn: below.ts'], 'src/missions/m11/shore.ts': [1, 'hdOwn: below.ts'], 'src/missions/m11/end.ts': [2, 'NOT LOOKED AT: the dark spot under a man on the ice and the line of dawn in the well, both only at the end'],
 };
 const look = `(() => { g.pipe.mode = 'real'; for (let i = 0; i < 120; i++) g.step(1 / 60); const out = [], c = new THREE_.Vector3(), b = new THREE_.Box3(); g.level.scene.updateMatrixWorld(true);

@@ -7,11 +7,10 @@ import * as THREE from 'three';
 import type { Game } from '../../game';
 import { MeshBuilder, type V3 } from '../../core/mesh';
 import { toDynamic } from '../../core/toMesh';
+import { piece } from '../../core/piece';
 import { G, psMaterial, setProbe, type Probe, type PsMaterial } from '../../core/psmaterial';
 import { PlayerBody } from '../../actors/playerBody';
 import { texture } from '../../core/assets';
-import { rod } from '../../props/kit';
-import { props } from '../../props/index';
 import { FPS, MAXF, type Cctv, type Pic } from './cctv';
 import { CK, DESK, TVSET, VT, WALL, glassOf } from './kit';
 import { jackPos, keyPos, type Rules } from './rules';
@@ -63,7 +62,7 @@ export class Screens {
     g.every(0.5 / 7, () => { if (!g.silent) this.step(); }, 0); const old = g.dispose.bind(g); g.dispose = () => { for (const t of [...this.live, ...this.tapes]) t.dispose(); this.atlas.dispose(); old(); };
     g.every(1, () => this.clocks(g.time)); g.every(0.1, () => this.small(), 0);
   }
-  private piece(name: string, p: V3, yaw: number, o: Record<string, unknown>) { const make = (q: MeshBuilder) => props[name](q, o), b = new MeshBuilder(); make(b); const e = toDynamic(b, make); e.position.set(...p); e.rotation.y = yaw * D2R; this.g.level.scene.add(e); e.updateMatrixWorld(true); this.g.level.lightObj(e, new THREE.Vector3(...p)); return e; }
+  private piece(name: string, p: V3, yaw: number, o: Record<string, unknown>) { const e = piece(name, o); e.position.set(...p); e.rotation.y = yaw * D2R; this.g.level.scene.add(e); e.updateMatrixWorld(true); this.g.level.lightObj(e, new THREE.Vector3(...p)); return e; }
   private lamp(p: V3, yaw: number, c: string, w: number, h: number, lit: () => boolean, tilt = 0) { const [on, off] = [true, false].map((q) => { const e = this.piece('m7_lamp', p, yaw, { c, w, h, on: q }); if (tilt) e.rotation.set(tilt, yaw * D2R, 0, 'YXZ'); e.updateMatrixWorld(true); return e; }); on.visible = false; this.lamps.push({ on, off, lit }); }
   private tube(at: V3, yaw: number, p: V3, q: ReturnType<typeof glassOf>, src: Source, group: number) {
     const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: this.black }, cell: { value: new THREE.Vector4(0, 0, 1, 1) }, on: { value: 0 }, dead: { value: 0 }, gain: { value: 1.7 }, colour: { value: 0 }, jump: { value: 0 }, seed: { value: this.list.length * 0.37 }, uTime: G.uTime } });
@@ -117,8 +116,13 @@ export class Screens {
     const key = JSON.stringify(s.cords) + s.hand; if (key === this.cordKey) return; this.cordKey = key; for (const c of this.cords) this.g.level.scene.remove(c); this.cords = [];
     const all: [string, string | null][] = Object.entries(s.cords).map(([i, o]) => [o, i]); if (s.hand) all.push([s.hand, null]);
     for (const [k, [o, i]] of all.entries()) { const c = ['painted_metal_red', 'painted_metal_yellow', 'painted_metal_green', 'painted_metal_blue', 'plastic_white'][(o.charCodeAt(0) + +o[1] * 2) % 5], A = jackPos(o), B: V3 = i ? jackPos(i) : [A[0] + 0.12, 0.72, A[2] + 0.1], L = Math.hypot(A[1] - B[1], A[2] - B[2]), low = Math.min(A[1], B[1]) - 0.05 - L * 0.16, out = 0.1 + (k % 4) * 0.022;
-      const make = (b: MeshBuilder) => { for (const [e, q] of [[A, 1], [B, i ? 1 : 0]] as const) if (q) { rod(b, 'brass', [e[0] - 0.005, e[1], e[2]], [e[0] + 0.012, e[1], e[2]], 0.008, { seg: 6 }); rod(b, c, [e[0] + 0.01, e[1], e[2]], [e[0] + 0.06, e[1] - 0.003, e[2]], 0.012, { seg: 7 }); } b.tube(c, [[A[0] + 0.055, A[1], A[2]], [A[0] + out, A[1] - 0.05, A[2] + (B[2] - A[2]) * 0.12], [A[0] + out + 0.01, low + 0.02, A[2] + (B[2] - A[2]) * 0.4], [A[0] + out + 0.01, low + 0.01, A[2] + (B[2] - A[2]) * 0.62], [B[0] + (i ? out : 0), B[1] - (i ? 0.05 : -0.05), A[2] + (B[2] - A[2]) * 0.9], [B[0] + (i ? 0.055 : 0), B[1], B[2]]], 0.0065, { seg: 5 }); }, b = new MeshBuilder(); make(b);
+      for (const q of i ? [A, B] : [A]) this.cords.push(this.piece('m7_plug', [q[0] + 0.002, q[1], q[2]], 90, { c }));
+      const way: V3[] = [[A[0] + 0.055, A[1], A[2]], [A[0] + out, A[1] - 0.05, A[2] + (B[2] - A[2]) * 0.12], [A[0] + out + 0.01, low + 0.02, A[2] + (B[2] - A[2]) * 0.4], [A[0] + out + 0.01, low + 0.01, A[2] + (B[2] - A[2]) * 0.62], [B[0] + (i ? out : 0), B[1] - (i ? 0.05 : -0.05), A[2] + (B[2] - A[2]) * 0.9], [B[0] + (i ? 0.055 : 0), B[1], B[2]]], make = (b: MeshBuilder) => {
+        if (!b.fine) { b.tube(c, way, 0.0065, { seg: 5 }); return; } // finer: it sags in a curve and has one even colour, from a clean spot of the paint (a metre of chipped paint round 4 cm looked like wood)
+        b.tube(c, new THREE.CatmullRomCurve3(way.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getPoints(36).map((p): V3 => [p.x, p.y, p.z]), 0.0065, { seg: 9 }); const uv = b.part(c).uv, [u, v] = CLEAN[c] ?? [0.5, 0.5]; for (let q = 0; q < uv.length; q += 2) { uv[q] = u + (uv[q] - 0.5) * 0.02; uv[q + 1] = v + (uv[q + 1] / 3 - 0.5) * 0.02; }
+      }, b = new MeshBuilder(); make(b);
       const e = toDynamic(b, make); this.g.level.scene.add(e); e.updateMatrixWorld(true); this.g.level.lightObj(e, new THREE.Vector3(A[0] + 0.3, 1.3, A[2])); this.cords.push(e); }
   }
 }
+/** Where the realistic sheets of paint have no chip. */ const CLEAN: Record<string, [number, number]> = { painted_metal_red: [0.0156, 0.0156], painted_metal_yellow: [0.9219, 0.1406], painted_metal_green: [0.7344, 0.4531], painted_metal_blue: [0.4219, 0.4844] };
 const ZED = new THREE.Vector3(0, 0, 1), q4 = new THREE.Quaternion(); void FPS; export type { Cctv };

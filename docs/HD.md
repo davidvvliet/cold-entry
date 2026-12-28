@@ -137,6 +137,7 @@ A far picture on a ring round the eye: give its classic mesh `userData.hdRing = 
 | Question | Tool |
 |---|---|
 | How does it look from here? | `tools/hd-shot.mjs <mission> <out> "x,y,z,yaw,pitch,1"`; `--classic` for both, `--debug 1..7` for one part of the light |
+| Does a player see it, too? | `tools/hd-late.mjs <mission> [--at "seconds:x,y,z,yaw,pitch;..." --shots <folder>]`: the robot plays in the realistic look from the first second; pictures at those times, and every warning once (a model fetched late is one) |
 | What does this mission still lack? | `npx tsx tools/hd-lack.ts <mission>`: surfaces by area, things, clothes, guns, rooms, light |
 | As dark as classic? | `tools/hd-match.mjs` |
 | Fast enough here? | `tools/hd-time.mjs`; where the processor's time goes: `tools/hd-cpu.mjs` |

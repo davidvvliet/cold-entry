@@ -19,6 +19,7 @@ import { Cloth, type ClothData } from './hdCloth';
 import { Sling, type SlingData } from './hdSling';
 import { GUN, type GunName } from '../weapon/guns';
 import grips from './hdGrips.json';
+import { KNOWN_BY, SNOWMEN } from '../core/hd/power';
 
 export interface PersonMaps { map: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture; /** a crowd on its feet */ stand?: boolean; /** the folds when knees and elbows are bent */ bent?: THREE.Texture; /** texels per metre of the whole sheet */ ppm: number; size: number; /** cloth is stored grey and dyed; a fourth number: how much of its mud is washed out */ dye?: number[]; /** clothes someone works in: see soiled() in hdPeopleMat.ts */ soil?: number; /** hair and lace: the colour picture also says where there is nothing */ cut?: boolean; /** placed once, never bent: a crowd */ still?: boolean }
 export type Loader = (file: string, srgb: boolean, /** metres its sheet covers; 0: its edges are cut by the picture */ size?: number) => Promise<THREE.Texture>;
@@ -166,7 +167,7 @@ export class HdPeople {
   crowd(o: THREE.InstancedMesh) { return this.crowds.get(o) ?? null; }
   /** Clothes for one man; null while loading (asks for them) or when the outfit has none. */
   dress(model: CharacterModel): HdPerson | null {
-    const had = this.on.get(model); if (had) return had; const o = this.ofMan(model); if (!this.has(o)) return null; const kind = this.kindOf(model), k = this.ready.get(o + kind); if (!k) { void this.kit(o, kind); return null; } const p = new HdPerson(model, k); this.on.set(model, p); model.heirs.push(() => { this.on.delete(model); p.dispose(); }); return p;
+    const had = this.on.get(model); if (had) return had; const o = this.ofMan(model); if (!this.has(o)) return null; const kind = this.kindOf(model), k = this.ready.get(o + kind); if (!k) { void this.kit(o, kind); return null; } const p = new HdPerson(model, k, SNOWMEN[this.mission], KNOWN_BY[o]); this.on.set(model, p); model.heirs.push(() => { this.on.delete(model); p.dispose(); }); return p;
   }
 }
 /** People who only sit or stand there, drawn many times: takes the places of a classic crowd (`userData.crowd`: which figures of ours, by turns) and shares them out by distance. */
@@ -222,12 +223,12 @@ export class HdPerson {
   solid: THREE.SkinnedMesh[] = []; clear: THREE.SkinnedMesh[] = []; /** what throws his shadow: one draw for each lamp */ shade: THREE.SkinnedMesh[] = []; /** 0 down, 1 up */ visor = 0; /** how bent, 0..1: knee L R, hip L R, then elbow L R. The surface moves its folds by these */ flex = [new THREE.Vector4(), new THREE.Vector4()];
   /** his own clothes: cotton and wool (light, warm), webbing (light, warm) */ readonly tone = new THREE.Vector4();
   private sling: Sling | null; private cloth: Cloth[]; private at = 0; /** metres from the eye */ private far = 0; private seen = true; private turn = 0; private hung = -1; private sk: THREE.Skeleton; private P: THREE.Vector3[]; private O: THREE.Quaternion[]; private rest: THREE.Vector3[]; private lod = -1; private curl = [new Float32Array(15), new Float32Array(15)];
-  constructor(private man: CharacterModel, private k: Kit) {
+  constructor(private man: CharacterModel, private k: Kit, /** see SNOWMEN */ snow = 1, /** see KNOWN_BY */ known = 1) {
     const bones = k.e.bones.map((x) => { const o = new THREE.Bone(); o.name = x; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; }), s = man.joints.scale; this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); this.turn = man.seed % 3; this.sk.update = () => { if (this.seen || ++this.turn % 3 === 0) this.pose(); }; this.P = k.rest.map(V); this.O = k.rest.map(Q); this.rest = k.rest.map((r) => r.clone().multiply(s)); this.sling = k.e.sling && k.w.worn ? new Sling({ ...k.e.sling, worn: k.w.worn, keep: k.w.keep }) : null;
     this.cloth = (k.w.hang ?? []).map((n) => { const d = k.cloth![n]; return new Cloth({ ...d, lap: k.w.lap, top: d.top.map((x, i) => x * s.getComponent(i % 3)) }, this.rest); });
     /* every third man has not shaved for some days, always the same ones; the rest have the shadow of a shaved beard */ const days = Math.imul(man.seed ^ 0x5bd1, 0x9e3779b1) >>> 8, mane = new THREE.Vector4(k.mane[0], k.mane[1], k.mane[2], !k.beard ? 0 : k.chin ? k.chin : k.beard === 2 && days % 3 === 0 ? 0.85 : 0.30 + (days % 7) * 0.02);
-    const stain = new THREE.Vector4(); this.visor = man.seed % 5 === 0 ? 1 : 0; { const r = (n: number) => { const x = Math.sin(man.seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x) - 0.5; }; this.tone.set(1 + r(1) * 0.36, r(2) * 0.07, 1 + r(3) * 0.30, r(4) * 0.16); stain.set((man.look.face ?? man.seed % 97) % 4, r(5) + 0.5, 0, 0); }
-    for (const [from, to] of [[k.solid, this.solid], [k.clear, this.clear], [[{ geo: k.shade, mat: plainShade }], this.shade]] as const) for (const g of from) { const o = new THREE.SkinnedMesh(g.geo[0], g.mat); o.name = 'hd_' + g.mat.name; o.bindMode = 'detached'; o.bind(this.sk, new THREE.Matrix4()); o.boundingSphere = man.bounds; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.parent = man.group; o.userData.flex = this.flex; o.userData.tone = this.tone; o.userData.stain = stain; o.userData.mane = mane; to.push(o); }
+    const stain = new THREE.Vector4(); this.visor = man.seed % 5 === 0 ? 1 : 0; { const r = (n: number) => { const x = Math.sin(man.seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x) - 0.5; }; this.tone.set(1 + r(1) * 0.36, r(2) * 0.07, 1 + r(3) * 0.30, r(4) * 0.16); stain.set((man.look.face ?? man.seed % 97) % 4, r(5) + 0.5, 0, snow); }
+    for (const [from, to] of [[k.solid, this.solid], [k.clear, this.clear], [[{ geo: k.shade, mat: plainShade }], this.shade]] as const) for (const g of from) { const o = new THREE.SkinnedMesh(g.geo[0], g.mat); o.name = 'hd_' + g.mat.name; o.bindMode = 'detached'; o.bind(this.sk, new THREE.Matrix4()); o.boundingSphere = man.bounds; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.parent = man.group; o.userData.flex = this.flex; o.userData.tone = this.tone; o.userData.stain = stain; o.userData.mane = mane; o.userData.lift = known; to.push(o); }
     this.pick(0); this.pose();
   }
   /** The shapes and the cloth are shared by all who wear them; his bones, and the picture that carries them to the card, are his own. */

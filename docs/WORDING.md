@@ -92,10 +92,10 @@ Painted by `air()` in `tools/hd-props/prints.py`, all Czech, all invented. Maker
 | t_16 to t_23 | ŽHAVENÍ, ANODA, CHLAZENÍ, MODULACE, NÁSLECH, HOVOR, STUDIO 2, REŽIE | heater, anode, cooling, modulation, monitoring, talk, studio 2, control room |
 | t_24 to t_31 | VYSÍLAČ, ARCHIV, VRÁTNICE, STROJOVNA, POJISTKY, TLAK, TAH PÁSKU, KOREKCE | transmitter, archive, porter, machine room, fuses, pressure, tape tension, correction |
 | k_* | ZÁZNAM, CHOD, STOP, KLID, STŘIH, NAVÍJENÍ, <<, >>, PŘIPRAVEN, DÁLKOVÉ, MÍSTNÍ, HLEDAT | record, play, stop, still, edit, spooling, back, forward, ready, remote, local, search |
-| cam_1 to cam_6 | KAMERA 1 to 6 / CHODBA T SEVER, CHODBA T VÝCHOD, CHODBA T JIH, VESTIBUL S, CHODBA S JIH, CHODBA S ZÁPAD | camera / corridor T north, T east, T south, lobby S, corridor S south, S west |
-| doz_1 to doz_6 | DOZOR 1 to 6 / monitor vrátnice, monitor stráže | watch / porter's monitor, guards' monitor |
-| vst_*, vys_*, tx | STROJ 1 to 3 / vstup záznam, výstup reprodukce; VYSÍLAČ / hlavní linka | machine / record input, playback output; transmitter / main line |
-| h_* | OBRAZ - KAMERY, ZÁZNAM - VSTUPY, REPRODUKCE - VÝSTUPY, MONITORY DOZORU, ZVUK - PŘEPOJOVACÍ POLE, VYSÍLAČ | picture: cameras, recording: inputs, playback: outputs, watch monitors, sound: patch field, transmitter |
+| cam_1 to cam_6 | KAM 1 to 6 / T SEVER, T VÝCHOD, T JIH, VESTIBUL, S JIH, S ZÁPAD (as on the classic panel) | camera / T north, T east, T south, lobby, S south, S west |
+| doz_1 to doz_6 | PULT 1 to 6 | guards' desk |
+| vst_*, vys_*, tx | VTR 1 to 3 IN, VTR 1 to 3 OUT, TX ANTÉNA | recorder in, recorder out, transmitter aerial |
+| h_* | KAMERY OUT, ZÁZNAM IN, ZÁZNAM OUT, PULTY STRÁŽE IN, ZVUK - PŘEPOJOVACÍ POLE, VYSÍLAČ | cameras out, recording in, recording out, guards' desks in, sound: patch field, transmitter |
 | str_0, str_1 | MIX, MGF, LINKA, STUD, REŽ, GONG, HLAS, REZ with 1 to 4 | mixer, tape recorder, line, studio, control room, gong, voice, spare |
 | txwarn | PŘEPOJIT JEN SE SOUHLASEM VEDOUCÍHO SMĚNY | re-patch only with the shift leader's consent |
 | hv | VYSOKÉ NAPĚTÍ / ŽIVOTU NEBEZPEČNO / Neotvírat za provozu! | high voltage / danger to life / do not open during operation |

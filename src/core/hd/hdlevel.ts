@@ -112,7 +112,7 @@ export class HdLevel {
     for (const p of this.placed) {
       for (let k = 0; k < 3; k++) mid.setComponent(k, (p.variant.lo[k] + p.variant.hi[k]) / 2); mid.applyMatrix4(p.m); if (p.from) mid.copy(p.from); const v = b.volAt([mid.x, mid.y, mid.z]);
       for (let k = 0; k < 3; k++) { const s = v ? Math.min((v.max[k] - v.min[k]) / 2, room[k]) : 0; p.lo.push(v ? v.min[k] + s : -1e6); p.hi.push(v ? v.max[k] - s : 1e6); }
-      const k = `${p.variant.node}|${p.variant.paint ?? ''}|${p.variant.shift ?? ''}|${p.on}|${p.one || where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) { const c = `${Math.floor(mid.x / CELL)}|${Math.floor(mid.z / CELL)}`, w = { p, at: mid.toArray() as V3, n: this.lib.blocks(p) }, l = solids.get(c); if (l) l.push(w); else solids.set(c, [w]); }
+      const k = `${p.variant.node}|${p.variant.paint ?? ''}|${p.variant.shift ?? ''}|${p.variant.swap?.[1] ?? ''}|${p.on}|${p.one || where(v, mid.x, mid.z)}`, l = near.get(k); if (l) l.push(p); else near.set(k, [p]); if (p.shadow) { const c = `${Math.floor(mid.x / CELL)}|${Math.floor(mid.z / CELL)}`, w = { p, at: mid.toArray() as V3, n: this.lib.blocks(p) }, l = solids.get(c); if (l) l.push(w); else solids.set(c, [w]); }
     }
     for (const l of near.values()) this.props.push(this.lib.group(l)); this.panes = joined(this.placed.flatMap((p) => this.lib.panes(p.name, p.variant.node, p.m)));
     const cutAt = this.level.skyDef?.apart; for (const c of cells.values()) {

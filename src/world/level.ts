@@ -47,7 +47,7 @@ export class Door {
       else { b.box('brass#spec0.6', [0.045, 0.16, 0.008], [w - 0.08, 1.02, s * (d.t / 2 + 0.004)], { tess: 9 }); b.cyl('brass#spec0.6', 0.011, 0.011, 0.05, [w - 0.08, 1.05, s * (d.t / 2 + 0.028)], { rot: [Math.PI / 2, 0, 0], seg: 6 }); b.box('brass#spec0.6', [0.12, 0.02, 0.018], [w - 0.13, 1.05, s * (d.t / 2 + 0.055)], { tess: 9, bevel: 0.004 }); }
     }
     }, b = new MeshBuilder(); make(b);
-    this.leaf = toDynamic(b, make); this.group.add(this.leaf); const hd = LEAF[d.mat]; if (hd && !d.fineLeaf) this.leaf.userData.prop = { name: hd, o: { w: +d.w.toFixed(3), h: +d.h.toFixed(3) } };
+    this.leaf = toDynamic(b, make); this.group.add(this.leaf); const hd = LEAF[d.mat]; if (hd && !d.fineLeaf) this.leaf.userData.prop = { name: hd, o: { w: +d.w.toFixed(3), h: +d.h.toFixed(3), ...(d.mat === 'painted_metal_grey_b' ? { worn: true } : {}) } };
     const lo = d.hinge === 'lo', half = w / 2;
     // leaf geometry runs from the hinge along local +X
     if (d.axis === 'x') { this.pivot.set(d.pos[0] + (lo ? -half : half), d.pos[1] + 0.008, d.pos[2]); this.yaw0 = lo ? 0 : Math.PI; }

@@ -70,7 +70,7 @@ export class Lamps {
     // the lamps that matter most from here: bright, near, and with a clear line to the eye or nearly so
     const fwd = this.fwd.set(0, 0, -1).transformDirection(eye), rank = this.rank, want = this.want; rank.length = 0; want.clear();
     for (const l of lv.lamps) {
-      if (parted.gone > 0 && l.d.type !== 'sun' && l.d.pos[0] < parted.x) continue; /* gone with its coach, which then keeps the light it was baked with */ if (l.d.type === 'sun' || (l.d.flash ? !flash || !strikes(lv, layerOf(l.d)) : !l.on)) continue; const d = v.set(l.d.pos[0], l.d.pos[1], l.d.pos[2]).distanceTo(E); if (d > 45) continue; let c = this.clear.get(l); if (c === undefined || (this.tick + l.index * 7) % 20 === 0 || cut) { c = lv.physics.clear('sight', E, before(l, a_)) ? 1 : 0; this.clear.set(l, c); }
+      if (parted.gone > 0 && l.d.type !== 'sun' && l.d.pos[0] < parted.x) continue; /* gone with its coach, which then keeps the light it was baked with */ if (l.d.type === 'sun' || (l.d.flash ? !flash || !strikes(lv, layerOf(l.d)) : !l.on)) continue; const d = v.set(l.d.pos[0], l.d.pos[1], l.d.pos[2]).distanceTo(E); if (d > 45) continue; let c = this.clear.get(l); if (c === undefined || (this.tick + l.index * 7) % 20 === 0 || cut) { c = lv.physics.clear('sight', E, before(l, a_), ONEWAY) ? 1 : 0; this.clear.set(l, c); }
       const ahead = v.sub(E).dot(fwd) > -2 ? 1 : 0.45, C = l.d.color; let q = l.d.power * (0.35 + Math.max(C[0], C[1], C[2]) * 0.65) / (d * d + 6) * (c ? 4 : this.shines(lv, l, E, cut) ? 1 : 0.06) * ahead; for (const s of this.slots) if (s.lamp === l && s.w > 0) { q *= 1.35; break; } if (q <= 0.0008) continue;
       let k = this.ranks[rank.length]; if (!k) this.ranks.push((k = { l, s: 0 })); k.l = l; k.s = q; rank.push(k);
     }
@@ -86,7 +86,7 @@ export class Lamps {
       const i = act[n], s = this.slots[i], l = s.lamp!, d = l.d, o = (FR.LAMPS + n * FR.LAMP_STRIDE) * 4, dir = facing(l, g_), type = d.type === 'spot' ? 1 : d.type === 'area' ? 2 : 0, far = reach(d), k = d.power * (d.real ?? 1) * ex * L.light.power(layerOf(d)) * s.w, B = bulb(l), C = d.color;
       four(data, o, B[0], B[1], B[2], type); four(data, o + 4, (d.flash ? flashPow(fl.r) : C[0]) * k, (d.flash ? flashPow(fl.g) : C[1]) * k, (d.flash ? flashPow(fl.b) : C[2]) * k, d.range ?? 40); four(data, o + 8, dir.x, dir.y, dir.z, Math.cos((d.realAngle ?? d.angle ?? 45) * Math.PI / 180));
       const t = t_, b = b_; if (Math.abs(dir.y) > 0.9) t.copy(RIGHT); else t.copy(UP).cross(dir).normalize(); b.crossVectors(dir, t).normalize(); t.multiplyScalar((d.size ? d.size[0] : 0) / 2); b.multiplyScalar((d.size ? d.size[1] : 0) / 2); const w = own(l); if (w) { t.copy(w.x).divideScalar(w.t); b.copy(w.y).divideScalar(w.t); } if (type === 2) { data[o] += dir.x * 0.04; data[o + 1] += dir.y * 0.04; data[o + 2] += dir.z * 0.04; }
-      four(data, o + 12, t.x, t.y, t.z, Math.cos((d.realAngle ?? d.angle ?? 45) * 0.6 * Math.PI / 180)); four(data, o + 16, b.x, b.y, b.z, wide(l, lv.name)); const lay = this.lay; lay.fill(-1); this.moving(r, spot(l), far, s, movers, lay); four(data, o + 20, i * 6, far, s.mask, type === 0 && FIRE.test(d.group === 'fire' ? 'fire' : d.id ?? '') ? 1 : type === 0 && SHADED.test(d.fixture?.prop ?? '') ? 0.4 : type === 0 && WALL.test(d.fixture?.prop ?? '') ? 0.35 : type === 0 && RING.test(d.fixture?.prop ?? '') ? 0.45 : d.group === 'glow' && !d.fixture ? 0.2 : 0); for (let f = 0; f < 6; f++) data[o + 24 + f] = lay[f]; const stop = STOP[lv.name]?.[d.id ?? ''] ?? ends(lv, l); data[o + 30] = stop ? stop[0] : 1e6; data[o + 31] = stop ? stop[1] : 1e6;
+      four(data, o + 12, t.x, t.y, t.z, Math.cos((d.realAngle ?? d.angle ?? 45) * 0.6 * Math.PI / 180)); four(data, o + 16, b.x, b.y, b.z, wide(l, lv.name)); const lay = this.lay; lay.fill(-1); this.moving(r, spot(l), far, s, movers, lay); four(data, o + 20, i * 6, far, s.mask, type === 0 && FIRE.test(d.group === 'fire' ? 'fire' : d.id ?? '') ? 1 : type === 0 && SHADED.test(d.fixture?.prop ?? '') ? 0.4 : type === 0 && WALL.test(d.fixture?.prop ?? '') ? 0.35 : type === 0 && RING.test(d.fixture?.prop ?? '') ? 0.45 : (d.group === 'glow' || d.group === 'leak') && !d.fixture ? 0.2 : 0); for (let f = 0; f < 6; f++) data[o + 24 + f] = lay[f]; const stop = STOP[lv.name]?.[d.id ?? ''] ?? ends(lv, l); data[o + 30] = stop ? stop[0] : 1e6; data[o + 31] = stop ? stop[1] : 1e6;
     }
     data[FR.COUNTS * 4] = act.length; if (this.reach) { for (let n = 0; n < act.length; n++) this.here_[n] = this.slots[act[n]].lamp; this.reach.put(data, this.here_, act.length, this.lists); } else data[FR.ROOMS * 4 + 3] = 0; this.doSun(r, data, E, movers, flash);
   }
@@ -192,7 +192,7 @@ export class Lamps {
       this.lit.set(l, (q = { at, seen: -1e9, next: 0 }));
     }
     if (!q.at.length) return (l.d.range ?? 0) > 40; /* a moon high over the houses may miss everything that can be touched */
-    for (let n = cut ? q.at.length : 1; n > 0; n--) { q.next = (q.next + 1) % q.at.length; if (lv.physics.clear('sight', E, q.at[q.next])) { q.seen = this.tick; break; } }
+    for (let n = cut ? q.at.length : 1; n > 0; n--) { q.next = (q.next + 1) % q.at.length; if (lv.physics.clear('sight', E, q.at[q.next], ONEWAY)) { q.seen = this.tick; break; } }
     return this.tick - q.seen < 40;
   }
   /** the moon, and what will flash next */ private suns: [Lamp | null, Lamp | null] = [null, null];
@@ -222,6 +222,7 @@ export class Lamps {
 }
 void quat;
 /** Where a lamp shines from: panels a little below the ceiling they are set in, so that they wash it. */
+/** The Embassy's mirror stops every guard's eye, but the player looks through it from behind: the lamps of the room beyond count for the picture. Without this the desk lamp there glowed and lit nothing. */ const ONEWAY = 'mirror';
 /** Where a bulb really burns: the middle of its glowing glass. The game places some wall lamps against the wall itself, which lights it at a grazing angle and leaves a dark spot. */
 /** lamps with a shade of cloth: the whole shade gives light, so shadows are soft and mirror images broad */ const SHADED = /table_lamp/; /** the same on brackets, close to a wall */ const WALL = /sconce/; /** a ring of flames: `beam` in shade.ts */ const RING = /chandelier/;
 /** open fires: they stand on embers, grate and logs, and throw next to nothing straight down */ const FIRE = /^(fire|brazier|rangefire)/;
