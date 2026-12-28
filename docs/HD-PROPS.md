@@ -2,7 +2,7 @@
 
 <!-- written by tools/hd-props/catalog.py, do not edit -->
 
-581 kinds, 1272 versions. Look here before asking for a new piece. A mission calls the classic function (`b.prop(name, x, y, z, yaw, options)`); the realistic picture draws the version whose options fit, and the classic piece where none does (the console names it once). Sizes are width x depth x height in metres of the first version; kB is all versions packed. Rules for choosing between versions: `src/core/hd/pieces.ts`. How to add one: `docs/HD.md` and `tools/hd-props/sets/`.
+598 kinds, 1320 versions. Look here before asking for a new piece. A mission calls the classic function (`b.prop(name, x, y, z, yaw, options)`); the realistic picture draws the version whose options fit, and the classic piece where none does (the console names it once). Sizes are width x depth x height in metres of the first version; kB is all versions packed. Rules for choosing between versions: `src/core/hd/pieces.ts`. How to add one: `docs/HD.md` and `tools/hd-props/sets/`.
 
 ## Opera house, Venice
 
@@ -28,7 +28,6 @@
 | `op_clothrolls` | 5.23 x 0.89 x 0.55 | 1 | standard | 82 | five backdrops rolled on their battens in three timber cradles, tied with tapes, the painted side showing along one edge |
 | `op_coathooks` | 1.8 x 0.2 x 1.43 | 1 | standard | 72 | oak board with seven brass hooks and a shelf over it; three coats hung by their loops, a red scarf, two hats |
 | `op_coatrow` | 2.41 x 0.57 x 2.0 | 1 | standard | 151 | cloakroom rail between two walnut posts, seventeen coats of the parterre, brass numbers, hats on the wires above |
-| `op_curtain` | 10.51 x 0.31 x 6.0 | 2 | standard; half true | 216 | house curtain of heavy velvet: closed, two halves lapping in the middle; bullion fringe on the hem, a border of gold braid; the hem breaks a little on |
 | `op_cuttable` | 2.4 x 1.16 x 1.03 | 1 | standard | 72 | cutter's table: red cloth unrolled, paper patterns pinned on it, shears, tape measure, yard stick; bolts of cloth on the shelf below |
 | `op_desk` | 0.9 x 0.59 x 1.25 | 1 | standard | 75 | the stage manager's corner: a slant-topped standing desk with the marked score under a hooded lamp, cue switches with red and green lights, two teleph |
 | `op_drum` | 3.13 x 2.09 x 2.4 | 1 | standard | 157 | the great drum: oak shaft and staved barrel on two trestles, three turns of hemp, a rope wheel two metres across with pegs, iron pawl |
@@ -36,13 +35,13 @@
 | `op_flat` | 1.2 x 0.07 x 4 | 2 | standard; back true | 75 | scenery: canvas flat 1.2 x 4.0 on a deal frame, front painted as gilt architecture, behind it battens, corner plates, rope cleats, a brace and the sto |
 | `op_flatstack` | 3.16 x 1.4 x 3.94 | 1 | standard | 71 | scene dock: nine painted flats standing on edge between two timber frames, some with the back to you, a rope across |
 | `op_flyrail` | 2.08 x 0.42 x 1.1 | 1 | standard | 140 | locking rail of the fly gallery, one bay with eight lines: steel angle on posts, a rope lock and lever for each, card labels in a batten, spare rope i |
+| `op_glasses` | 0.07 x 0.11 x 0.37 | 1 | standard | 44 | The flyman's opera glasses, big lenses down, on a cord that goes over a rail 0.32 above; the barrels stand at z ±0.031 |
 | `op_gondola` | 1.37 x 9.0 x 1.75 | 1 | standard | 229 | gondola, 9 m, prow towards +Z, water at y 0: black lacquer over larch planks, carved gilt on the decks, the six-toothed prow iron, brass sea horses, o |
 | `op_halberds` | 0.71 x 0.61 x 2.16 | 1 | standard | 69 | old wine barrel, its lid gone, full of pole arms for the guard of act three: halberds, spears, a furled banner |
 | `op_harp` | 0.94 x 0.48 x 1.77 | 2 | standard; cover true | 94 | concert harp: gilt fluted column with a crown, walnut neck with brass pins, soundbox with a spruce belly, seven pedals; cover: in its padded canvas co |
 | `op_hatshelf` | 1.6 x 0.42 x 2.1 | 1 | standard | 134 | deal shelf of the wardrobe: hat boxes with lids and tickets, four wigs on their blocks, four tricorns with gold braid |
 | `op_icetub` | 0.69 x 0.68 x 0.81 | 1 | standard | 57 | zinc tub on a wrought iron stand, broken ice and six bottles, a napkin over the rim |
 | `op_ironing` | 1.48 x 0.44 x 0.99 | 1 | standard | 46 | ironing board on two pairs of deal legs, iron on its wire rest, shirt half done, folded linen |
-| `op_lamp` | 0.43 x 0.38 x 1.05 | 1 | standard | 56 | foyer lantern, Venetian: six panes of old glass in a brass cage with a pierced crown, three candle lamps inside, on a chain |
 | `op_lantern` | 0.42 x 0.57 x 0.62 | 1 | standard | 42 | stage lantern on its hook clamp: ribbed black housing, plano-convex lens, four barn doors, amber gel in the runners, safety chain |
 | `op_lineset` | 18.18 x 0.28 x 2.3 | 1 | standard | 74 | one line of the fly loft: head block with five grooves at the west end, five loft blocks under the beams, five ropes down through the slots, five to t |
 | `op_makeup` | 1.3 x 0.47 x 1.72 | 1 | standard | 71 | make-up table: drawers, mirror in a gilt frame between ten lamps, one of them dead, pots, brushes, powder, a wig on its block |
@@ -64,7 +63,6 @@
 | `op_prosecco` | 0.5 x 0.32 x 0.32 | 3 | standard; n 2; n 3 | 112 | deal cases of twelve bottles, burnt label on the front, wood wool; the top one open, two bottles gone |
 | `op_rail` | 1.9 x 0.56 x 1.77 | 3 | kind 'chorus'; kind 'gown'; kind 'uniform' | 381 | costume rail on castors, twelve costumes on wooden hangers, a list tied to its end: gowns, uniforms or the peasants of the chorus |
 | `op_roofframe` | 9.79 x 0.29 x 2.38 | 1 | standard | 39 | roof truss of the winch room: posts on stone pads, collar, braces with pegs, iron straps, wedges |
-| `op_ropelock` | 0.12 x 0.25 x 0.45 | 1 | standard | 26 | a single rope lock with its lever thrown and a length of rope through it |
 | `op_sabres` | 1.6 x 0.16 x 1.1 | 1 | standard | 73 | rack for the stage fencers: sabres and foils hang by their guards in a slotted rail, a number under each; one place is empty |
 | `op_sandbags` | 0.81 x 0.52 x 0.45 | 1 | standard | 52 | seven sandbags for the flats: canvas, sewn seam, a rope becket at the end; the lower ones flattened by the upper ones |
 | `op_sconce` | 0.32 x 0.21 x 0.46 | 1 | standard | 43 | two-arm bracket on the box fronts and in the foyer: carved plate, scrolled arms, glass drops from the pans |
@@ -89,6 +87,9 @@
 |---|---|---|---|---|---|
 | `air_hose` | 0.98 x 0.13 x 0.43 | 2 | standard; parted true | 77 | main brake hoses: canvas-rubber with clamp bands, cast coupling heads locked in each other, or hanging parted on their chains' holders |
 | `clothes_niche` | 0.74 x 0.67 x 2.25 | 1 | standard | 91 | clothes recess of the sleeping car: veneered panel and shelf, brass rods, green curtain with a gap a hand wide at the panel, a naval overcoat and a le |
+| `courier_case` | 0.47 x 0.39 x 0.12 | 2 | standard; chain 0.42 | 125 | the case: box calf over a steel shell, stitched rims, eight steel corners, two lever locks and a three-figure dial, number plate; handle dark from han |
+| `hanging_ladle` | 0.08 x 0.07 x 0.37 | 1 | standard | 14 |  |
+| `hanging_pan` | 0.24 x 0.09 x 0.44 | 5 | copper true, r 0.12; copper true, r 0.1; copper false, r 0.12; copper false, r 0.1; standard | 103 | saucepan on its hook over the range: tinned copper with an iron handle on three rivets, or aluminium beaten dull; soot at the rim of its bottom |
 | `lookout_dome` | 1.1 x 0.74 x 0.59 | 1 | standard | 41 | guard's lookout on the roof: riveted sheet frame, four panes in rubber with frost in the corners, tin lid, wiper, a skin of snow |
 | `lookout_step` | 0.66 x 0.48 x 2.06 | 1 | standard | 27 | what one climbs to the lookout: tubular frame, tread plates worn bright, a round leather seat on a post |
 | `mail_frame` | 1.53 x 0.5 x 2.13 | 3 | w 1.5; w 1.9; w 2.3 | 408 | sorting frame of the mail van: oak cupboard, desk worn pale, pigeon-holes with card labels in brass holders, bundles tied with string, letters standin |
@@ -97,19 +98,25 @@
 | `rail_bogie` | 3.66 x 2.21 x 1.0 | 1 | standard | 244 | passenger bogie of the fifties: pressed frame with lightening holes, leaf and coil springs over the axle boxes, brake shoes with hangers, a dynamo on  |
 | `rail_buffer` | 0.53 x 0.41 x 0.41 | 1 | standard | 26 |  |
 | `rail_engine` | 15.29 x 3.11 x 4.67 | 1 | standard | 487 | electric mountain engine of the fifties: rounded cabs with raked panes, three headlamps, plough, louvres and round windows along the machine room, res |
+| `rail_portal` | 7.12 x 13.08 x 9.64 | 2 | standard; back true | 712 | tunnel mouth, seen from +X: rusticated voussoirs with a keystone, coursed quarry stone, coping and stepped wing walls under snow, soot above the crown |
+| `rail_track` | 12.03 x 5.4 x 0.77 | 1 | standard | 163 | 12 m of single line in winter: broken stone between oak sleepers, chairs and coach screws, bright rail heads, snow on the shoulders and blown between  |
 | `roof_ventilator` | 0.5 x 0.17 x 0.3 | 1 | standard | 30 | torpedo ventilator, riveted sheet zinc, a cap of snow |
 | `screw_coupling` | 1.33 x 0.15 x 0.43 | 4 | standard; slack 1; off true; slack 1, off true | 153 | hook and screw coupling: forged draw hooks with their spring plates, two links on a trunnion nut, a threaded spindle greased black, the tommy bar with |
 | `train_ashtray` | 0.15 x 0.15 x 0.04 | 2 | standard; stand true | 37 | brass ashtray with three stubs, ash and a packet; or on a stand |
 | `train_bench` | 1.1 x 0.44 x 0.45 | 1 | w 1.1 | 33 | slatted bench on two cast-iron ends |
 | `train_berth` | 0.83 x 1.84 x 2.04 | 7 | plush 'leather_brown', blanket 'wool_olive', wood 'desk_wood#spec0.2', made true, upper true; plush 'leather_brown', blanket 'wool_olive', wood 'desk_wood#spec0.2', made false, upper true; plush 'leather_brown', blanket 'wool_olive', wood 'desk_wood#spec0.2', made false; plush 'leather_brown', blanket 'wool_olive', wood 'desk_wood#spec0.2', seat true; plush 'plush_blue', blanket 'plush_blue', made true; plush 'plush_blue', blanket 'plush_blue', made false; plush 'velvet_red', blanket 'velvet_red', made false | 511 | sleeping-car berth, wall at -X: wooden box with a brass edge, mattress, sheet turned over the blanket, or left as somebody got up; upper berth on bras |
 | `train_counter` | 1.04 x 0.52 x 1.0 | 4 | w 1; w 2.2, bar true; w 1.8; w 0.9 | 165 | galley counter: folded steel, sliding doors, plates in racks; bar: panelled walnut, marble top, brass foot rail; the bottles on it are the mission's o |
+| `train_curtain` | 0.26 x 0.1 x 1.02 | 9 | mat 'plush_blue', h 1; mat 'curtain_net', h 1; mat 'curtain_red', h 1; mat 'wool_olive', h 1; mat 'curtain_green', h 1; mat 'plush_blue', h 1.12; mat 'curtain_net', h 1.12; mat 'wool_olive', h 1.12 ... | 209 | window curtain of a coach, tied back; hangs from y 0 at its rod |
 | `train_curtain_rod` | 1.25 x 0.06 x 0.04 | 2 | w 1.2; w 1.5 | 32 |  |
 | `train_diner` | 1.92 x 1.06 x 1.18 | 3 | seats 4; seats 2; seats 2, set false | 355 | dining car: table on the wall with a brass foot, cloth with soft corners, covers laid, menu, small lamp with a pleated red shade; high seats in red ve |
+| `train_dome_lamp` | 0.23 x 0.23 x 0.08 | 2 | standard; on false | 35 |  |
 | `train_flap_table` | 0.62 x 0.47 x 0.37 | 2 | standard; dressed true | 49 | folding table under a window: oak leaf with a brass edge, piano hinge, two stays with their slides |
 | `train_fold_seat` | 0.38 x 0.37 x 0.93 | 1 | standard | 27 | the steward's folding seat: walnut back board, leather cushion on a hinged pan, brass stay |
 | `train_heater` | 0.92 x 0.08 x 0.22 | 2 | w 0.9; w 0.9, mat 'galvanised#spec0.4' | 96 | steam heater under a window: pierced front of upright bars between two rails, behind it two ribbed pipes, the valve with its enamel dial at the right  |
 | `train_luggage_rack` | 1.72 x 0.38 x 0.25 | 3 | standard; bags true; w 1.5, bags true | 175 | brass luggage rack: scrolled brackets on the wall, three rails, a net of cord knotted between them; with two cases |
+| `train_night_lamp` | 0.06 x 0.03 x 0.06 | 2 | standard; on false | 19 |  |
 | `train_railing` | 2.11 x 0.11 x 1.05 | 2 | w 2; w 2.9 | 73 | platform rail: iron bars through a flat rail, polished brass hand rail on top, posts bolted to the floor |
+| `train_tulip_lamp` | 0.1 x 0.13 x 0.16 | 2 | standard; on false | 41 |  |
 | `train_washstand` | 0.56 x 0.44 x 1.7 | 1 | standard | 60 | washstand of a sleeping compartment: walnut cupboard, marble slab with a sunk basin, two crossed taps and a swan neck, bevelled mirror in brass, tumbl |
 
 ## Office and paper
@@ -123,7 +130,7 @@
 | `briefcase` | 0.47 x 0.11 x 0.38 | 1 | standard | 50 |  |
 | `clipboard` | 0.23 x 0.33 x 0.03 | 2 | standard; wall true | 52 |  |
 | `coat_stand` | 0.54 x 0.54 x 1.82 | 3 | standard; coat true; coat true, hat true | 284 | o.coat, o.hat booleans |
-| `conference_table` | 1.7 x 0.95 x 0.74 | 2 | d 0.95, dressed false, w 1.7; chairs true, d 1.3, dressed true, w 5 | 378 | Boat-shaped conference table |
+| `conference_table` | 1.7 x 0.95 x 0.74 | 2 | d 0.95, dressed false, w 1.7; chairs true, d 1.3, dressed true, w 5 | 390 | Boat-shaped conference table |
 | `cork_board` | 1.25 x 0.03 x 0.95 | 3 | standard; h 0.9, w 1.3; w 0.8 | 44 | Cork board with pinned papers |
 | `cubicle` | 5.75 x 1.54 x 1.97 | 2 | n 6, open [0.15, 0.4, 0.8, 0, 0.35, 0.1]; n 2, open [0.2, 0.8] | 280 | WC cubicles, 0.95 x 1.5 each, open top, doors on +Z. o.n in a row, o.open 0..1 or a list, o.toilet=false |
 | `desk` | 1.52 x 0.76 x 0.74 | 4 | standard; style 'metal'; style 'metal', w 1.4; style 'metal', w 1.7 | 192 | Office desk, 1.52 x 0.76 |
@@ -199,11 +206,11 @@
 | `bottle` | 0.07 x 0.07 x 0.3 | 5 | standard; kind 'whisky'; kind 'beer'; kind 'spirit'; fallen true | 96 |  |
 | `coffee_maker` | 0.19 x 0.27 x 0.34 | 1 | standard | 24 | filter machine: water tank, hot plate, glass jug two thirds full |
 | `cutlery` | 0.41 x 0.21 x 0.01 | 1 | standard | 19 | Knife right, forks left of a plate centred at the origin. |
-| `decanter_tray` | 0.54 x 0.31 x 0.24 | 1 | standard | 37 |  |
-| `drinks_trolley` | 0.92 x 0.5 x 1.03 | 1 | standard | 72 | Two-tier brass trolley of bottles, 0.8 x 0.85 x 0.45 |
+| `decanter_tray` | 0.54 x 0.31 x 0.24 | 1 | standard | 39 |  |
+| `drinks_trolley` | 0.92 x 0.5 x 1.03 | 1 | standard | 82 | Two-tier brass trolley of bottles, 0.8 x 0.85 x 0.45 |
 | `hanging_pans` | 1.45 x 0.61 x 1.21 | 2 | standard; drop 1.9 | 266 | Ceiling rack, origin at the ceiling |
 | `kitchen_range` | 1.86 x 0.85 x 2.6 | 3 | on true; standard; dressed true, flue false, on true | 225 | Cast iron range, 1.8 x 0.9 x 0.75, with splashback shelf to 1.5 |
-| `kitchen_table_set` | 2.0 x 1.31 x 1.12 | 2 | dressed true; dressed false | 173 | Scrubbed prep table 2.0 x 0.9 with food being cut |
+| `kitchen_table_set` | 2.0 x 1.31 x 1.12 | 2 | dressed true; dressed false | 162 | Scrubbed prep table 2.0 x 0.9 with food being cut |
 | `kitchenette` | 2.44 x 0.63 x 2.06 | 2 | w 2.4; standard | 175 | Tea point against a wall: units, sink, kettle, coffee, mugs |
 | `m4_samovar` | 0.45 x 0.41 x 0.52 | 1 | standard | 33 | brass samovar with a tap, turned handles and a crown for the teapot |
 | `mess_table_set` | 2 x 1.5 x 0.83 | 1 | standard | 74 | Trestle mess table with benches and tins, 2.0 x 1.5 |
@@ -455,6 +462,7 @@
 
 | Piece | Size | Versions | Options | kB | What it is |
 |---|---|---|---|---|---|
+| `air_cock` | 0.1 x 0.3 x 0.14 | 2 | standard; shut true | 38 | air cock at the end of the brake pipe: cast body, hexagons, red handle along the pipe when open, across it when shut |
 | `altar` | 2.3 x 1.25 x 1.71 | 1 | standard | 77 | Stone altar with linen, cross and candles, 1.8 x 1.0 x 0.8 |
 | `army_boots` | 0.24 x 0.32 x 0.27 | 3 | standard; look 1; look 2 | 147 | a pair of ankle-high army boots, laced, worn and put out to dry: toes to +z, origin on the floor between the heels and the toes |
 | `bearskin` | 1.94 x 2.25 x 0.26 | 1 | standard | 298 | Bear pelt on the floor, head towards +Z, 1.8 x 2.2 |
@@ -466,6 +474,7 @@
 | `cassette_player` | 0.16 x 0.26 x 0.05 | 1 | standard | 15 | portable cassette recorder of about 1978, lying on its back: grained case, slotted loudspeaker, lid with its window and the cassette behind it, five p |
 | `chain_hoist` | 0.31 x 0.27 x 2.0 | 3 | standard; drop 2.2; drop 2.7 | 272 | Hand chain hoist hanging from the origin |
 | `coach_door_gear` | 0.89 x 0.4 x 2.63 | 2 | lamp false; lamp true | 75 | outside of an end door: three lift-off hinges, a step of chequer plate hung on two irons, trodden snow on it, the iron for the tail lamp |
+| `coach_drift` | 1.2 x 0.24 x 0.09 | 7 | w 1.2, h 0.1, d 0.26; w 0.5, h 0.05, d 0.3; w 0.7, h 0.07, d 0.34; standard | 101 | powder snow blown in along a wall: steep at the wall, thin and feathered in front, a few loose lumps |
 | `coach_notice` | 0.27 x 0.01 x 0.14 | 6 | n 6; n 4; n 3; n 5, w 0.2; n 0, w 0.3; n 7, w 0.22 | 67 |  |
 | `coach_plate` | 0.43 x 0.01 x 0.22 | 7 | n 6; n 5; n 4; n 3; n 2; n 7; n 0 | 74 |  |
 | `coach_poster` | 0.33 x 0.02 x 0.63 | 16 | n 0; n 1; n 2; n 3; n 4; n 5; n 6; n 7 ... | 110 | sheet behind glass in a mitred metal frame, a screw at each corner; the paper has gone a little wavy |
@@ -512,7 +521,7 @@
 | `icicles` | 1.0 x 0.09 x 0.43 | 3 | look 0; look 1; look 2 | 136 | Fringe hanging from an edge: origin at the TOP, along X, hangs -Y. o.l 1, o.drop 0.4 |
 | `m11_bag` | 0.18 x 0.07 x 0.29 | 1 | standard | 26 | drawn full: 0.18 x 0.28 x 0.07, origin in the middle of the top |
 | `m11_balls` | 0.5 x 0.5 x 0.04 | 1 | standard | 24 | a tile of the mat, 0.50 x 0.50, balls to 0.045: 7 x 7 of them, 7.1 cm apart, so the tiles join without a gap |
-| `m11_bunk` | 1.94 x 0.85 x 1.32 | 1 | standard | 65 | two bunks one over the other, 1.9 long, lying heights 0.50 and 1.18 |
+| `m11_bunk` | 1.94 x 0.85 x 1.32 | 1 | standard | 67 | two bunks one over the other, 1.9 long, lying heights 0.50 and 1.18 |
 | `m11_chain` | 0.08 x 0.06 x 1.61 | 1 | standard | 44 | 1.6 long from the bend of the floor hook at the origin up along +y, the tensioner at 0.55 to 0.95 with its lever shut; front +x |
 | `m11_chute` | 0.46 x 0.27 x 0.68 | 1 | standard | 41 | pack with harness, 0.45 x 0.60 x 0.22 |
 | `m11_column` | 0.27 x 0.22 x 0.77 | 2 | part 'column'; part 'yoke' | 50 | turns about z at the floor, a few degrees; the yoke about x in its hub |
@@ -520,7 +529,7 @@
 | `m11_cradle` | 0.53 x 1.98 x 0.3 | 3 | part 'end'; part 'mid'; part 'edge' | 50 | steel cradle on an aluminium pallet, 2.0 wide, top 0.50, open below |
 | `m11_dial` | 0.05 x 0.42 x 0.42 | 2 | part 'case'; part 'needle' | 29 | height of a section in thousands of metres; hub at the origin on the wall, face to -x, 0 at -2.2 rad, 10 at +2.2 |
 | `m11_engine` | 1.76 x 1.96 x 1.3 | 1 | standard | 109 | a spare engine on its transport frame under a blue sheet, 1.76 x 1.96 at the foot, from 0.50 up to 1.85 |
-| `m11_engineer` | 1.5 x 0.52 x 1.65 | 9 | part 'body'; part 'fore'; part 'aft'; part 'lamp_height'; part 'lamp_ramp'; part 'lamp_trim'; part 'lamp_height', on true; part 'lamp_ramp', on true ... | 98 | origin on the floor against the wall, middle of its length; front -z |
+| `m11_engineer` | 1.5 x 0.52 x 1.65 | 11 | part 'body'; part 'fore'; part 'aft'; part 'lamp_height'; part 'lamp_ramp'; part 'lamp_trim'; part 'lamp_door'; part 'lamp_height', on true ... | 105 | origin on the floor against the wall, middle of its length; front -z |
 | `m11_hook` | 0.15 x 0.17 x 0.67 | 1 | standard | 29 | the hook in the well, wall at z 0, front +z |
 | `m11_ladder` | 0.11 x 0.62 x 2.3 | 1 | standard | 51 | the crew's ladder in its rack, 2.3 high from 0.10, 0.45 wide (z), flat against x; a canvas cover 0.62 wide laced over its +x side |
 | `m11_mask` | 0.17 x 0.26 x 0.15 | 1 | standard | 31 | front -z |
@@ -531,6 +540,11 @@
 | `m11_track` | 1.0 x 0.15 x 0.05 | 1 | standard | 11 | 1.0 long (x), 0.15 wide, 0.055 high: laid end to end |
 | `m11_valve` | 0.13 x 0.34 x 0.34 | 2 | kind 'out'; kind 'in' | 41 | hub at the origin, turns about x |
 | `m11_wheel` | 0.26 x 0.66 x 1.08 | 8 | part 'leg'; part 'mount'; part 'oleo'; part 'wheels'; part 'brace'; part 'brace_low'; part 'link'; part 'link_low' | 293 |  |
+| `m2_searchlight` | 0.8 x 0.81 x 0.85 | 1 | standard | 66 | searchlight of 60 cm on its fork, looks along -Z, pivot at the trunnions: pressed drum with stiffening beads, vented hood on top, hinged bezel with th |
+| `m5_bellpull` | 13.6 x 0.09 x 0.48 | 1 | standard | 22 | the servants' bell wire in the passage: iron wire through staples along the wall, a stirrup handle of brass on its own wire |
+| `m5_diary` | 0.44 x 0.33 x 0.02 | 1 | standard | 18 | the valet's diary without its two written pages, which the mission lays on: calf boards with a worn edge, two blocks of leaves that rise from the fold |
+| `m5_ham` | 0.26 x 0.47 x 0.21 | 1 | standard | 32 | smoked ham, cut into: brown rind tied with string, the cut with its rim of fat and the bone in it, shank bone towards +Z |
+| `m5_tomb` | 1.16 x 2.36 x 0.44 | 4 | who 0; who 1; who 2; who 3 | 661 | lid of a tomb with the dead lying on it in stone, hands together, a cushion under the head, a lion or a dog at the feet: a knight, a lady, a bishop, a |
 | `m7_bar` | 3.8 x 0.66 x 1.07 | 1 | w 3.8 | 32 | bar of the tower restaurant: veneered front in five panels with shadow gaps, kicked skirting, marble top with a rounded edge, brass foot rail on brack |
 | `m7_bay` | 1.7 x 0.37 x 3.2 | 1 | standard | 376 |  |
 | `m7_bench` | 1.94 x 1.08 x 1.21 | 1 | standard | 70 | restaurant bench, back to back: orange leathercloth over foam in sewn channels, both backs on one frame with an oak capping rail, cheeks of stained be |
@@ -592,6 +606,7 @@
 | `m9_boat` | 7.83 x 2.74 x 4.34 | 1 | standard | 302 | closed free-fall lifeboat of orange glass fibre: ribbed canopy, steering cupola, hatch with its dogs at the stern, screw in a nozzle, becketed hand li |
 | `m9_bop` | 2.65 x 2.15 x 13.59 | 1 | standard | 561 | blowout preventer: two pairs of rams with bolted bonnets, the round annular preventer on top, choke and kill valves, control pod with its hoses, all i |
 | `m9_cans` | 0.39 x 0.39 x 0.26 | 3 | n 7; n 4; n 5 | 103 | pile of 35 mm film cans: pressed lids with a stiffening ring and a rolled rim, dented by years of the supply boat, paper tape round the joint, reel nu |
+| `m9_chain` | 0.07 x 0.12 x 0.74 | 3 | standard; on true, s 1; on true, s -1 | 180 | chain on a steel door: a plate with four screws and a welded ring, over the lever and back, closed by a brass padlock; or hanging from its ring |
 | `m9_charge` | 0.27 x 0.12 x 0.28 | 2 | standard; live false | 108 | demolition charge: three blocks of plastic explosive in waxed paper under two webbing straps, timer box with a clockwork dial, detonators with their l |
 | `m9_cooker` | 2.32 x 1.06 x 2.4 | 1 | standard | 100 | ship's range: four sealed plates behind fiddle rails, one of them glowing, two ovens, fryer with baskets, stock pot and iron pan clamped against the s |
 | `m9_counter` | 5.42 x 0.66 x 1.74 | 2 | l 5.4, sink true; l 3 | 174 | galley counter of brushed stainless sheet: folded worktop with a raised edge against the sea, doors and drawers with bar pulls, sink with taps and a p |
@@ -604,6 +619,7 @@
 | `m9_drill_console` | 1.9 x 0.93 x 1.6 | 1 | standard | 130 | the driller's stand: weight indicator with its two hands, pump, torque and speed gauges with greasy glasses, five air valves whose knobs are worn to t |
 | `m9_exploder` | 1.0 x 0.41 x 0.44 | 2 | standard; leads false | 121 | plunger exploder: finger-jointed oak box with brass corners, rack rod, T-handle worn pale, two terminals with wing nuts, plate and carrying strap; the |
 | `m9_flamelamp` | 0.09 x 0.09 x 0.29 | 1 | standard | 56 | miner's flame safety lamp: turned brass vessel with its number plate and lead seal, glass between pillars, gauze of iron wire in the open cage above,  |
+| `m9_flamelamp_arm` | 0.09 x 0.2 x 0.33 | 1 | standard | 60 | the miner's lamp of set rig3 on its iron arm, out of a wall 16 cm behind it |
 | `m9_gate` | 0.24 x 0.36 x 1.26 | 1 | standard | 78 | angle valve of the degasser line: pipe up through the deck, cast body, outlet into the wall, bonnet and bright spindle towards the room; the wheel is  |
 | `m9_guard` | 4.3 x 0.1 x 1.02 | 1 | l 4.2 | 35 | guard rail of welded tube, base plates bolted down, kick plate; yellow, bare where hands go, rust at the welds |
 | `m9_handrail` | 3.2 x 0.1 x 0.11 | 4 | l 3.2; l 4.6; l 3.6; l 4.4 | 87 | ash handrail of a corridor that rolls: lacquer worn off to bare grey wood where hands slide, returned ends, cranked steel brackets with three-screw ro |
@@ -645,6 +661,7 @@
 | `rock_bare` | 1.39 x 1.25 x 1.09 | 3 | look 0; look 1; look 2 | 264 |  |
 | `rubble` | 1.22 x 1.26 x 0.4 | 2 | r 0.55; r 0.8 | 220 | Fallen plaster, laths and brick after a breach |
 | `sandbag_wall` | 2.05 x 0.7 x 0.97 | 1 | l 1.6 | 200 | Sandbag breastwork along X. o.l 2, o.h 1.0, o.curve (radians, bows towards +Z at the ends) |
+| `signal_lantern` | 0.17 x 0.16 x 0.35 | 2 | standard; on false | 44 | the guard's oil lantern, hanging from its handle: red tin body with a rolled hood, a red bull's eye in front, clear glass behind, a thumb wheel for th |
 | `ski_rack` | 1.4 x 0.33 x 2.01 | 1 | standard | 75 | Skis and poles leaning on a rail, 1.4 wide against a wall |
 | `snow_drift` | 2.5 x 1.5 x 0.47 | 4 | look 0; look 1; look 2; look 3 | 150 | Soft ridge of wind-blown snow, 2.5 x 0.5 x 1.5 |
 | `station_clock` | 0.34 x 0.07 x 0.34 | 1 | standard | 21 | station clock of 0.34 m: spun case, domed glass, enamel dial with bar marks, red second hand; it stands still at 1 h 40 |
@@ -655,6 +672,6 @@
 | `winch` | 1.5 x 1.39 x 0.98 | 1 | standard | 78 | Deck winch with drum and motor, 1.4 x 0.95 x 0.9; the wire leaves towards +Z. |
 | `wooden_shutter` | 0.64 x 0.06 x 2.4 | 2 | h 2.4, w 0.62; h 1.5, w 1.3 | 201 | Plank shutter leaf on strap hinges, hinge edge at -X. 0.55 x 1.4; o.pair gives both leaves of a 1.1 window, o.open angle |
 
-## Coming
+## Scripts only
 
-Written, not packed yet: `air_cock`, `coach_drift`, `courier_case`, `dam_bulkhead`, `dam_celldoor`, `dam_liana`, `dam_shutter`, `dam_veranda_lamp`, `hanging_ladle`, `hanging_pan`, `rail_portal`, `rail_track`, `signal_lantern`, `train_curtain`, `train_dome_lamp`, `train_night_lamp`, `train_tulip_lamp`.
+Not shipped, since no map asks for them. High Water has steel cell doors, `wooden_shutter` and `lantern` on the veranda, all with models of their own, and no lianas; Venice sews its curtain itself, has `op_lantern` in the foyer and its rope locks in the pin rail. The scripts are in tools/hd-props/sets: `dam_bulkhead`, `dam_celldoor`, `dam_liana`, `dam_shutter`, `dam_veranda_lamp`, `op_curtain`, `op_lamp`, `op_ropelock`.

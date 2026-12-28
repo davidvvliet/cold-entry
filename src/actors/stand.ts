@@ -14,15 +14,16 @@ import { audio } from '../audio/audio';
  * - where the mission has somebody to report to (Game.report: a telephone, the man at the radio), one of them says a word and runs there, and the player can stop him; elsewhere one radios, on every level;
  * - after 35 / 50 / 70 s (Normal, Hard, Expert) without a sign of him they give it up and look for him elsewhere. A new shot from there starts it again. A door that is not locked is no cover to them;
  * - two men on Normal and one on Hard still make the mistake and run in, before the others have understood; on Normal one loses his nerve once and fires through the opening, unless hostages or staff are in there;
+ * - where it is dark in there, the one at the edge now and then takes a torch, leans out with one eye and the hand that holds it, and lets the light go slowly through the room: cloth, a click, and the cone starts beside the door and travels at SWEEP. He sees whoever is in it; it can be shot out, and so can he be hit;
  * - a coin that falls somewhere else fetches one of them away, once.
  * Afterwards, for the rest of the evening (Normal: four minutes): who knows of it goes round it. Where it is his only way he stops at its edge, weapon up, looks in for some seconds and hurries through, at most once a minute (`mayPass`, Npc.routine);
  * in between, and for good once a man has fallen who went through, his round is cut to the stops on his side.
  * Until such a death nothing here runs, and no dice are thrown: an evening on which nobody sees a man fall stays as it was.
  */
 export interface Part { role: 'back' | 'hold' | 'wait' | 'look' | 'run'; /** what he watches */ face: THREE.Vector3; until: number }
-export interface Place { /** where the last one fell */ at: THREE.Vector3; /** from where they were shot */ src: THREE.Vector3[]; /** the last sign of him */ t: number; /** cells that can be seen from there */ bad: Map<number, boolean>; knows: Set<Npc>; /** they run in all the same, until then */ rash: Map<Npc, number>; called: boolean; callT: number; taken: Map<Npc, number>; talk: number; loud?: boolean; /** the next boot or sling that is heard from the edge */ stir: number; fetched: boolean; radio: boolean; /** a man who hurried through has fallen: nobody does it again */ closed: boolean }
+export interface Place { /** where the last one fell */ at: THREE.Vector3; /** from where they were shot */ src: THREE.Vector3[]; /** the last sign of him */ t: number; /** cells that can be seen from there */ bad: Map<number, boolean>; knows: Set<Npc>; /** they run in all the same, until then */ rash: Map<Npc, number>; called: boolean; callT: number; taken: Map<Npc, number>; talk: number; loud?: boolean; /** the next boot or sling that is heard from the edge */ stir: number; fetched: boolean; radio: boolean; /** a man who hurried through has fallen: nobody does it again */ closed: boolean; /** one has fallen with the torch in his hand: nobody leans out again */ blackout: boolean; /** the torch: who, his bearing at the door, how far he turns, and since when it burns; `next`: the earliest time for another look */ beam: { n: Npc; /** out from behind the edge */ side: THREE.Vector3; from: number; dir: number; turn: number; go: number; lean: number; out: number; t: number; lit: boolean; first: number; seen: number } | null; next: number }
 interface Fall { at: THREE.Vector3; src: THREE.Vector3; t: number }
-const RUN = 7;
+/** Degrees per second: whoever is not right beside the door has more than a second, on Normal and Hard, from the first light on the frame until it reaches him. */ const SWEEP = [18, 26, 36], DARK = 0.3, RUN = 7;
 const NEAR = 5, LATE = 45, EARS = 30, FAR = 24, FADE = 240, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
 
 export class Stand {
@@ -42,11 +43,11 @@ export class Stand {
     const g = this.g, s = this.shot; if (g.restoring || g.done || !n.hostile || n.d.passive || !s || g.time - s.t > 0.6) return;
     const f: Fall = { at: n.pos.clone(), src: s.p.clone(), t: g.time }; this.falls = this.falls.filter((q) => g.time - q.t < LATE); const near = this.falls.some((q) => q.at.distanceTo(f.at) < NEAR || q.src.distanceTo(f.src) < 2 && q.at.distanceTo(f.at) < 18); this.falls.push(f);
     const l = this.men(), chest = a.copy(n.pos).setY(n.pos.y + 1.2), saw = l.filter((m) => m.pos.distanceTo(n.pos) < 15 && g.level.physics.clear('sight', m.head(b), chest)).sort((x, y) => x.pos.distanceTo(n.pos) - y.pos.distanceTo(n.pos))[0] ?? null, p = this.on ?? this.of(f.at);
-    if (p) { p.t = g.time; if (saw && n.passing) p.closed = true; p.at.copy(f.at); if (!p.src.some((q) => q.distanceTo(f.src) < 1)) { p.src.push(f.src); if (p.src.length > 4) p.src.shift(); p.bad.clear(); p.taken.clear(); } if (!this.on) this.hot(p, saw); return; }
+    if (p) { p.t = g.time; if (p.beam?.n === n) p.blackout = true; if (saw && n.passing) p.closed = true; p.at.copy(f.at); if (!p.src.some((q) => q.distanceTo(f.src) < 1)) { p.src.push(f.src); if (p.src.length > 4) p.src.shift(); p.bad.clear(); p.taken.clear(); } if (!this.on) this.hot(p, saw); return; }
     if (saw || (near && l.some((m) => m.pos.distanceTo(n.pos) < EARS))) this.open(f, saw);
   }
-  private open(f: Fall, by: Npc | null) { const p: Place = { at: f.at.clone(), src: [f.src.clone()], t: 0, bad: new Map(), knows: new Set(), rash: new Map(), called: false, callT: 0, taken: new Map(), talk: 0, stir: 0, fetched: false, radio: false, closed: false, }; this.places.push(p); this.hot(p, by); }
-  private hot(p: Place, by: Npc | null) { const t = this.g.time; this.on = p; p.t = t; p.called = false; p.callT = by ? t + 0.45 : 1e9; p.taken.clear(); p.rash.clear(); p.talk = t + 5; p.stir = t + 3; p.radio = false; if (by) this.knows(by); }
+  private open(f: Fall, by: Npc | null) { const p: Place = { at: f.at.clone(), src: [f.src.clone()], t: 0, bad: new Map(), knows: new Set(), rash: new Map(), called: false, callT: 0, taken: new Map(), talk: 0, stir: 0, fetched: false, radio: false, closed: false, blackout: false, beam: null, next: 0 }; this.places.push(p); this.hot(p, by); }
+  private hot(p: Place, by: Npc | null) { const t = this.g.time; this.on = p; p.t = t; p.called = false; p.callT = by ? t + 0.45 : 1e9; p.taken.clear(); p.rash.clear(); p.talk = t + 5; p.stir = t + 3; p.radio = false; p.beam = null; p.next = 0; if (by) this.knows(by); }
   /** Can a man who stands on this cell be seen, or hit, from where they were shot? His chest and head, and his shoulders. A door that is not locked covers nobody: it may open at any moment, he may even open it himself. */
   private bad(p: Place, n: number): boolean {
     const k = p.bad.get(n); if (k !== undefined) return k; const ph = this.g.level.physics, shut = this.g.level.doors.filter((d) => !d.locked && d.box.on); let r = false; for (const d of shut) d.box.on = false; for (const s of p.src) {
@@ -86,13 +87,15 @@ export class Stand {
     const o = this.on!; if (n.mode === 'search') n.goAlert(false); if (o.knows.has(n)) return; o.knows.add(n);
     if (this.slips > 0 && !n.seesPlayer) { this.slips--; o.rash.set(n, this.g.time + 8); }
   }
+  /** Somebody stands at the edge and waits for him, for some seconds now. */ held() { const o = this.on; return !!o && o.called && this.g.time - o.callT > 3 && [...o.taken.keys()].some((n) => n.alive && n.part?.role === 'hold' && n.arrived); }
   step(dt: number) {
+    this.lean(dt); if (this.back.length) this.recover(dt);
     if (this.on) for (const [n, t] of this.on.rash) if (this.g.time > t && !n.seesPlayer) { this.on.rash.delete(n); if (n.alive && n.mode === 'alert') n.goTo(n.pos); }
     if (!this.places.length) return; if (this.g.skill.easy && !this.on) this.places = this.places.filter((p) => this.g.time - p.t < FADE);
     const o = this.on; if (!o || (this.think -= dt) > 0) return; this.think = 0.1; const g = this.g, l = this.men(), ph = g.level.physics; if (g.done || g.player.dead) return;
     if (g.time - o.t > (g.skill.easy ? 35 : g.skill.expert ? 70 : 50)) return this.end(true);
     // one of them sees him somewhere else: it is no longer about this place
-    for (const n of l) if (n.seesPlayer) { if (!o.src.some((s) => g.player.pos.distanceTo(a.copy(s).setY(g.player.pos.y)) < 6)) return this.end(false); o.t = g.time; }
+    for (const n of l) if (n.seesPlayer && !n.peek) { if (!o.src.some((s) => g.player.pos.distanceTo(a.copy(s).setY(g.player.pos.y)) < 6)) return this.end(false); o.t = g.time; }
     // who sees the dead lie there understands it by himself; who hears the shout or comes to one of them is told
     if (!o.called && g.time >= o.callT) { const m = l.filter((n) => o.knows.has(n))[0]; if (m) { o.called = true; g.say(m, 'guard_alert', 1.2); const ears = g.npcs.filter((n) => n.alive && n.hostile && g.level.sound.distance(m.pos, c.copy(n.pos).setY(n.pos.y + 1.5), 17) < 15); g.noise(m.pos, 15, 'shout', m); const now = this.men(); for (const n of ears) if (now.includes(n)) this.knows(n); g.after(0.8, () => { const q = this.on === o && this.men().find((x) => x !== m && o.knows.has(x)); if (q) g.say(q, 'guard_alert', 0.9); }); /* and one answers: there are several, and they are close */ } else o.callT = 1e9; }
     for (const n of l) { if (o.knows.has(n) && n.mode === 'alert') continue; const d = n.pos.distanceTo(o.at), met = o.called && l.some((m) => m !== n && o.knows.has(m) && !o.rash.has(m) && m.pos.distanceTo(n.pos) < 6 && Math.abs(m.pos.y - n.pos.y) < 1.5); if (met || d < 12 && ph.clear('sight', n.head(a), b.copy(o.at).setY(o.at.y + 0.4))) { this.knows(n); if (!o.called) o.callT = Math.min(o.callT, g.time + 0.45); } }
@@ -107,8 +110,9 @@ export class Stand {
     }
     if (!o.radio && !g.alarmed && o.called && g.report && g.time - o.callT > 1.5) this.runner(free, o);
     if (!o.radio && !g.alarmed && (!g.report || g.time - o.callT > 6) && g.time - o.t > 0.5) { const n = free.find((q) => q.d.radio !== false); if (n) { o.radio = true; if (n.radioT < 0) n.radioT = g.skill.radio; } }
+    this.shine(o, free);
     // they must be heard and seen to be there: a boot, a sling, a word, the barrel that moves at the edge
-    if (g.time > o.stir) { o.stir = g.time + rng.range(2.2, 4.5); const h = free.filter((q) => q.part?.role === 'hold' && q.arrived), n = h[rng.int(0, h.length - 1)]; if (n) { if (rng.chance(0.65)) g.npcStep(n); else audio.play('cloth', { pos: n.pos, gain: 0.9, ref: 1.6, bus: 'foley' }); this.swing(n, o); } }
+    if (g.time > o.stir) { o.stir = g.time + rng.range(2.2, 4.5); const h = free.filter((q) => q.part?.role === 'hold' && q.arrived), n = h[rng.int(0, h.length - 1)]; if (n) { if (rng.chance(0.65)) g.npcStep(n); else audio.play('cloth', { pos: n.pos, gain: 0.9, ref: 1.6, bus: 'foley' }); if (o.beam?.n !== n) this.swing(n, o); } }
     if (g.time > o.talk) { o.talk = g.time + rng.range(6, 10); const n = free.find((q) => q.part?.role === 'hold' && q.arrived); if (n) { if (o.loud = !o.loud) g.say(n, 'guard_alert', 0.55); else g.say(n, 'guard_investigate', 1.2); if (this.nerve && !this.others(o)) { this.nerve = false; n.panicFire(o.at); } } }
   }
   /** One runs to where one can report; not from the edge, unless there are only two. */
@@ -130,6 +134,31 @@ export class Stand {
     l.sort((x, y) => x.v - y.v); let ok = -1; const p = new THREE.Vector3(); for (let k = 0; k < l.length && k < 40; k += 8) if (n.goTo(N.pos(l[k].i, p)) && !n.edge) { ok = l[k].i; break; }
     o.taken.set(n, ok >= 0 ? ok : from); n.part = { role: hold && ok >= 0 ? 'hold' : 'wait', face: (hold && ok >= 0 && this.across(ok)) || o.at, until: 0 }; if (ok < 0) n.goTo(N.pos(from, p)); return hold && ok >= 0;
   }
+  /** The torch at the edge. He leans out so far that one eye, his shoulder and the hand with the torch are beyond it, and lets the light go once through the room. He begins beside the door: nobody has told him where the player is. */
+  private shine(o: Place, free: Npc[]) {
+    const g = this.g, w = o.beam, s = o.src[o.src.length - 1], black = g.level.brightness(s) <= DARK; /* who carries a burning torch puts it out at the edge of a dark place, between two looks */ for (const n of free) if (n.d.torch && n !== w?.n) n.lamp = black && n.part?.role === 'hold' ? false : null;
+    if (w) {
+      const n = w.n; if (!n.alive || n.part?.role !== 'hold' || !n.hasTorch || n.seesPlayer && !w.lit) { this.dark(o); return; } const t = g.time - w.t; if (t < 0) return;
+      if (!w.lit) { w.lit = true; n.model.giveTorch(); n.lamp = true; g.sound('light_switch', n.pos, 0.8); n.peek = { side: w.side, yaw: w.from, from: g.time + (g.skill.easy ? 1.2 : g.skill.expert ? 0.4 : 0.8) }; }
+      /* there he is: the light stays on him for some seconds, no longer: he has no better shot from there than his two bursts, and he can be hit himself */ if (n.seesPlayer) { w.seen = g.time; w.first ||= g.time; o.next = g.time + 30; /* they know now that he is there */ if (g.time - w.first < 5) return; } if (w.seen ? g.time - w.seen > 1 || g.time - w.first > 5 : t > 0.6 + w.turn / w.go + 0.5) { g.sound('light_switch', n.pos, 0.6); this.dark(o); } return;
+    }
+    if (!o.next) o.next = g.time + (g.skill.expert ? rng.range(7, 20) : rng.range(4, 6)); if (g.time < o.next || !o.called) return; o.next = g.time + 2; if (!black || o.blackout) return;
+    for (const n of free) {
+      if (n.part?.role !== 'hold' || !n.arrived || !n.hasTorch) continue; const f = this.across(o.taken.get(n) ?? -1); if (!f) continue; const side = f.clone().sub(n.pos).setY(0).normalize(), ph = g.level.physics; let lean = -1;
+      for (let k = 0; k <= 0.7; k += 0.05) { n.head(a).addScaledVector(side, k + 0.13); if (ph.clear('sight', s, a)) { lean = Math.min(0.7, k + 0.05); break; } } if (lean < 0 || !ph.clear('move', n.head(a), b.copy(a).addScaledVector(side, lean + 0.2))) continue;
+      const from = Math.atan2(-side.x, -side.z), to = Math.atan2(-(s.x - n.pos.x), -(s.z - n.pos.z)), dir = Math.sign(Math.sin(to - from)), far = Math.abs(Math.atan2(Math.sin(to - from), Math.cos(to - from))) + 0.35;
+      o.beam = { n, side, from: from - dir * 0.35, dir, turn: far + 0.35, go: SWEEP[g.skill.easy ? 0 : g.skill.expert ? 2 : 1] * Math.PI / 180, lean, out: 0, t: g.time + 0.9, lit: false, first: 0, seen: 0 }; n.part.face = f; o.next = g.time + 0.9 + rng.range(14, 22); audio.play('cloth', { pos: n.pos, gain: 1, ref: 1.6, bus: 'foley' }); return;
+    }
+  }
+  /** Every frame: he leans out before the light comes on, and back when it is off; the light turns evenly. */
+  private lean(dt: number) {
+    const w = this.on?.beam; if (!w) return; const n = w.n, t = this.g.time - w.t; if (!n.alive) return; const d = Math.min(dt * 0.9, w.lean - w.out); if (t > -0.8 && d > 0) { w.out += d; n.pos.addScaledVector(w.side, d); }
+    if (n.peek && !w.first && w.lean < 0.7 && !this.g.level.physics.clear('sight', this.on!.src[this.on!.src.length - 1], n.head(a).addScaledVector(w.side, 0.13))) w.lean += dt * 0.3; /* he turns, and his head with him */
+    if (n.peek && n.seesPlayer) n.peek.yaw = Math.atan2(-(this.g.player.pos.x - n.pos.x), -(this.g.player.pos.z - n.pos.z)); else if (n.peek && !w.seen) n.peek.yaw = w.from + w.dir * Math.min(w.turn, Math.max(0, (t - 0.6) * w.go));
+  }
+  private dark(o: Place) { const w = o.beam, n = w?.n; o.beam = null; if (!w || !n) return; n.lamp = null; n.peek = null; if (!n.d.torch) n.state.torchOn = false; if (n.alive && !n.seesPlayer && w.out > 0) this.back.push({ n, side: w.side, left: w.out }); if (n.part?.role === 'hold') n.part.face = this.across(o.taken.get(n) ?? -1) ?? o.at; }
+  /** They step back behind the edge. */ private back: { n: Npc; side: THREE.Vector3; left: number }[] = [];
+  private recover(dt: number) { for (const b of this.back) { const d = Math.min(b.left, dt * 0.9); b.left -= d; if (b.n.alive && b.n.arrived) b.n.pos.addScaledVector(b.side, -d); } this.back = this.back.filter((b) => b.left > 0 && b.n.alive); }
   /** He swings his weapon to one side and back: in the dark one sees only what moves. */
   private swing(n: Npc, o: Place) {
     const f = this.across(o.taken.get(n) ?? -1) ?? o.at.clone(), s = o.src[o.src.length - 1], L = Math.hypot(s.x - n.pos.x, s.z - n.pos.z) || 1, k = rng.range(0.7, 1.3) * (rng.chance(0.5) ? 1 : -1), part = n.part!;
@@ -149,5 +178,5 @@ export class Stand {
     const was = n.part; n.part = { role: 'look', face: p.clone(), until: g.time + 9 }; if (!n.goTo(p)) { n.part = was; n.goTo(g.level.nav.pos(o.taken.get(n)!, new THREE.Vector3())); return; } o.fetched = true; g.say(n, 'guard_notice', 0.9);
   }
   /** `tired`: nothing happened any more; they look for him elsewhere. Else somebody has seen him, and they are after him again. */
-  private end(tired: boolean) { const o = this.on!, g = this.g; let first = true; o.rash.clear(); o.called = true; this.on = null; for (const d of g.npcs) if (d.dead && d.pos.distanceTo(o.at) < NEAR) for (const n of o.knows) n.knowsOf(d); /* the dead who lie there are no news to them any more */ for (const n of g.npcs) { if (!n.part) continue; n.part = null; if (!tired || !n.alive || n.mode !== 'alert') continue; if (first) g.say(n, 'guard_lost', 1); first = false; n.giveUp(); } }
+  private end(tired: boolean) { const o = this.on!, g = this.g; let first = true; this.dark(o); for (const n of g.npcs) n.lamp = n.peek = null; o.rash.clear(); o.called = true; this.on = null; for (const d of g.npcs) if (d.dead && d.pos.distanceTo(o.at) < NEAR) for (const n of o.knows) n.knowsOf(d); /* the dead who lie there are no news to them any more */ for (const n of g.npcs) { if (!n.part) continue; n.part = null; if (!tired || !n.alive || n.mode !== 'alert') continue; if (first) g.say(n, 'guard_lost', 1); first = false; n.giveUp(); } }
 }

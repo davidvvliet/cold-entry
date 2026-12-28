@@ -56,7 +56,7 @@ export function dress(b: LevelBuilder) {
   // what swings
   const swing = (prop: string, i: number, u: number, y: number, z: number, o: Record<string, unknown> = {}, q: Partial<Swing> = {}) => SWINGS.push({ prop, o, i, u, y, z, ...q });
   swing('hanging_lantern', 0, 8.6, 2.54, 0.75, { on: true }); swing('hanging_lantern', 0, 1.6, 2.54, 0.6, { on: false }); swing('hanging_coat', 0, 12.2, 1.72, IN - 0.12, { mat: 'wool_navy', cap: true }, { k: 0.45, yaw: 180 });
-  for (let k = 0; k < 6; k++) swing(k % 3 === 2 ? 'hanging_ladle' : 'hanging_pan', 4, 5.55 + k * 0.29, 2.02, 1.2, k % 3 === 2 ? {} : { copper: k < 3, r: 0.12 - (k % 3) * 0.02 }, { k: 0.8 });
+  for (let k = 0; k < 6; k++) swing(k % 3 === 2 ? 'hanging_ladle' : 'hanging_pan', 4, 5.55 + k * 0.29, 2.02, 1.2, k % 3 === 2 ? {} : { copper: k < 3, r: [0.12, 0.1][k % 3] }, { k: 0.8 });
   for (const u of [4.9, 7, 11.2]) { swing('table_glasses', 5, u, 0.752, -0.98, {}, { shiver: true }); swing('table_glasses', 5, u, 0.752, 0.92, {}, { shiver: true }); } swing('table_glasses', 7, 6.05, 0.75, 1.15, {}, { shiver: true });
   swing('hanging_coat', 6, 5.95, 1.72, -0.36, { mat: 'wool_olive', cap: true }, { k: 0.4 }); swing('hanging_coat', 6, 7.42, 1.72, 0.2, { mat: 'leather_black' }, { k: 0.4, yaw: -90 }); for (const u of [3.9, 5.7, 7.5, 9.3, 11.1]) swing('hanging_strap', 6, u, 2.05, -1.2, {}, { k: 1.1 }); for (const u of [3.9, 7.5, 11.1]) swing('hanging_strap', 2, u, 2.05, -1.2, {}, { k: 1.1 });
   // running gear and what is on the roofs, over the sides and at the doors

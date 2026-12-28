@@ -15,6 +15,8 @@ import { KITCHEN, DAMPER, BINS, CHAND, Y0, Y1, Y2, Y3, land } from './castle';
 import { cullStoreys } from './cull';
 import { fromTheIce } from './end';
 import { openDiary } from './diary';
+import './things';
+import { piece } from '../../core/piece';
 import { holdStill } from '../../core/psmaterial';
 import { surround } from './world';
 import { Hound } from './dog';
@@ -53,6 +55,7 @@ export function start(g: Game): void {
 
   // ---- set pieces that move
   const mesh = (fn: (b: MeshBuilder) => void, at: V3, light?: V3) => { const b = new MeshBuilder(); fn(b); const o = toDynamic(b); o.position.set(...at); L.scene.add(o); o.updateMatrixWorld(true); L.lightObj(o, ph3(light ?? at)); return o; };
+  const thing = (name: string, at: V3, light?: V3) => { const o = piece(name); o.position.set(...at); L.scene.add(o); o.updateMatrixWorld(true); L.lightObj(o, ph3(light ?? at)); return o; };
   const cs = mesh((b) => chain(b, 'hull_black', [0, 0.45, 0], [0, 5.2, 0], { link: 0.17, r: 0.026 }), CHAND, [CHAND[0], CHAND[1] - 0.8, CHAND[2]]); const cl = L.dyn['chand'];
   // the kitchen chimney still takes the smoke of the hearth. Climbing in it he coughs; the chain beside it shuts the smoke out, but then the kitchen fills, and the cook pulls it open again when she next comes to the fire
   const pull = mesh((b) => { for (let i = 0; i < 17; i++) b.box('rust_metal', [i & 1 ? 0.004 : 0.018, 0.034, i & 1 ? 0.018 : 0.004], [0, 0.4 - i * 0.028, 0], { tess: 9 }); b.box('rust_metal', [0.014, 0.09, 0.014], [0, -0.1, 0]); b.sphere('castle_wood', [0.026, 0.045, 0.026], [0, -0.16, 0], { seg: 8, rings: 6 }); }, DAMPER);
@@ -207,7 +210,7 @@ export function start(g: Game): void {
   mesh((b) => { b.box('brass', [0.02, 0.12, 0.08], [0, 0, 0], { bevel: 0.006 }); b.box('bone_china', [0.03, 0.04, 0.018], [-0.012, 0.01, 0]); }, [6.94, Y1 + 1.45, -25.95], [6.6, Y1 + 1.5, -25.95]);
   g.interact({ id: 'priest', word: 'light the priest\'s lamp', pos: [6.9, Y1 + 1.45, -25.95], r: 0.35, sound: 'light_switch', noise: 0.8, use: () => { v.lamp = true; L.setLight('priest', true); g.note('The lamp over the confessional is lit: the priest is in. It is a wooden grille and a thin curtain.'); first(); } });
   // the servants' bell wire runs through the passage behind the shelves: it rings as if from the king's bedchamber
-  mesh((b) => { b.tube('hull_black', [[-1.6, 0.42, 0], [0, 0.4, 0], [12, 0.42, 0]], 0.006, { seg: 3 }); b.tube('brass#spec0.45', Array.from({ length: 9 }, (_, i) => [Math.cos(i / 4 * Math.PI) * 0.045, Math.sin(i / 4 * Math.PI) * 0.045, -0.02] as V3), 0.007, { seg: 4 }); b.box('hull_black', [0.006, 0.36, 0.006], [0, 0.22, -0.02]); }, [12.9, Y2 + 1.2, -10.27], [12.9, Y2 + 1.2, -10.6]);
+  thing('m5_bellpull', [12.9, Y2 + 1.2, -10.27], [12.9, Y2 + 1.2, -10.6]);
   const answer = () => { if (rausch.alive && rausch.mode === 'routine') g.after(1.2, () => { if (v.rung! > (X ? 1 : 2)) { rausch.wary = 1; rausch.investigate(ph3([11.7, Y2, -12.6]), 'hear', true); } else rausch.investigate(ph3([4.6, Y2, -5.0]), 'hear', true); }); };
   g.interact({ id: 'bellwire', word: 'pull the bell wire', pos: [12.9, Y2 + 1.2, -10.35], r: 0.35, once: false, sound: 'key_jingle', use: () => {
     if (g.time - (v.bellT ?? -99) < 12) return; v.bellT = g.time; v.rung = (v.rung ?? 0) + 1; for (const k of [0.25, 0.75]) g.after(k, () => g.sound('bell_church', ph3([7.6, Y2 + 2.4, -11.0]), 0.5, { rate: 3.4, ref: 3 }));
@@ -249,7 +252,7 @@ export function start(g: Game): void {
 
   // ---- hands on things
   const visible = (o: THREE.Group) => ({ hide: () => { o.visible = false; } });
-  const ham = mesh((b) => { b.sphere('leather_brown', [0.13, 0.1, 0.2], [0, 0.1, 0], { seg: 9, rings: 6 }); b.cyl('bone_china', 0.022, 0.022, 0.16, [0, 0.11, 0.25], { rot: [Math.PI / 2, 0, 0], seg: 6 }); }, [24.6, Y0 + 0.81, -5.9]); if (v.ham !== undefined) ham.visible = false;
+  const ham = thing('m5_ham', [24.6, Y0 + 0.81, -5.9]); if (v.ham !== undefined) ham.visible = false;
   g.interact({ id: 'ham', word: 'take the ham bone', pos: [24.6, Y0 + 0.92, -5.9], r: 0.4, sound: 'pickup', use: () => { v.ham = true; visible(ham).hide(); g.tell('Took a ham bone from the kitchen table.'); } });
   // each hangs on a hook in a light board flat on the wall, with a paper tag: brass on dark wood or stone could not be seen
   const key = (id: string, at: V3, wall: number, tag: string, text: string, use: () => void) => { const board: V3 = [at[0], at[1], wall];

@@ -52,8 +52,8 @@ export class Npc {
   /** How fast suspicion grows from sight right now, per second. */
   private sight(): number {
     const g = this.g, pl = g.player; this.seesPlayer = false; if (pl.dead || g.done || this.d.passive) return 0;
-    this.head(eye); const h = pl.head(v1), dist = eye.distanceTo(h); if (dist > 45) return 0;
-    this.face(fwd); v2.subVectors(h, eye); const dy = v2.y; v2.y = 0; const flat = v2.length(); v2.normalize(); const ang = Math.acos(Math.max(-1, Math.min(1, fwd.dot(v2)))) / D; const alertish = this.mode === 'alert' || this.mode === 'search';
+    this.head(eye); const pk = this.peek; if (pk) eye.addScaledVector(pk.side, 0.13); /* one eye beyond the edge: what sees there can be hit there */ const h = pl.head(v1), dist = eye.distanceTo(h); if (dist > 45) return 0;
+    this.face(fwd); if (pk) fwd.set(-Math.sin(pk.yaw), 0, -Math.cos(pk.yaw)); v2.subVectors(h, eye); const dy = v2.y; v2.y = 0; const flat = v2.length(); v2.normalize(); const ang = Math.acos(Math.max(-1, Math.min(1, fwd.dot(v2)))) / D; if (pk && (ang > 20.6 || g.time < pk.from)) return 0; /* round the edge he sees only what his torch shows him */ const alertish = this.mode === 'alert' || this.mode === 'search';
     const cone = ang < 32 ? 1 : ang < 58 ? 0.5 : ang < (alertish ? 100 : 84) ? 0.16 : 0; if (!cone && dist > 1.1) return 0; if (Math.abs(Math.atan2(dy, flat)) > 58 * D && dist > 1.6) return 0;
     // three body points: what is actually uncovered
     let open = 0; const ph = g.level.physics; if (ph.clear('sight', eye, h)) open += 0.4; if (ph.clear('sight', eye, pl.chest(v3))) open += 0.4; if (ph.clear('sight', eye, v3.set(pl.pos.x, pl.pos.y + 0.25, pl.pos.z))) open += 0.2; if (!open) return 0;
@@ -141,7 +141,8 @@ export class Npc {
     this.lookYaw += (this.lookGoal - this.lookYaw) * Math.min(1, dt * (this.mode === 'routine' ? 3.4 : 6)); st.lookYaw = this.lookYaw;
     const seeing = this.seesPlayer || this.mode === 'alert'; st.lookPitch += ((seeing ? this.pitchTo(this.mode === 'alert' ? this.lastSeen : this.poi) : 0) - st.lookPitch) * Math.min(1, dt * 5);
     const al = this.mode === 'alert' ? (this.lost && this.modeT > 1 ? 0.72 : 1) : this.mode === 'search' ? 0.72 : this.mode === 'investigate' ? 0.5 : this.mode === 'notice' ? 0.28 : this.edge && this.arrived || this.passing ? 0.72 : this.aimAtStage ? 1 : this.ready && st.pose === 'stand' ? 0.4 : this.wary > 0.5 ? 0.12 : 0; if (this.aimAtStage && this.mode === 'routine') { st.aimPitch = this.pitchTo(v1.copy(this.aimAtStage).setY(this.aimAtStage.y - 1.1)); if (st.speed < 0.3) this.facePoint(this.aimAtStage, dt, 4); } st.alert += (al - st.alert) * Math.min(1, dt * (al > st.alert ? 7 : 2)); st.searching = this.mode === 'search' || this.mode === 'investigate';
-    if (this.d.torch) st.torchOn = this.mode !== 'routine' || g.level.brightness(v1.copy(this.pos).setY(this.pos.y + 1.4)) < 0.5;
+    st.torchYaw = this.peek ? wrap(this.peek.yaw - this.yaw) : undefined; if (this.peek) st.lookYaw = Math.max(-1.1, Math.min(1.1, st.torchYaw!));
+    if (this.torchBroken) st.torchOn = false; else if (this.lamp !== null) st.torchOn = this.lamp; else if (this.d.torch) st.torchOn = this.mode !== 'routine' || g.level.brightness(v1.copy(this.pos).setY(this.pos.y + 1.4)) < 0.5;
     if (st.speed > 0.2 && this.model.footstep) g.npcStep(this);
   }
   /** An actor in his part raises the pistol at this point (model.actor, model.stageGun). It is no alarm and nobody is hurt by it. */ aimAtStage: THREE.Vector3 | null = null;
@@ -201,6 +202,10 @@ export class Npc {
   private scan(dt: number) { this.spin -= dt; if (this.spin <= 0) { this.spin = rng.range(0.9, 1.7); this.lookGoal = rng.range(-1.1, 1.1); this.lookT = 3; if (rng.chance(0.55)) this.scanYaw = this.yaw + rng.range(-1.7, 1.7); } this.turnTo(this.scanYaw, dt, 2.4); }
   private scanYaw = 0;
   /** his way leads over ground where men have been shot (stand.ts): it ends at the edge, and there he looks in */ edge = false; private edgeT = 0; /** so long he looks in */ private gaze = 7; /** he stood on it and has only backed out: now he looks for another way */ private backed = false; /** he hurries through it, weapon up */ passing = false; /** when he last did */ passT = -99;
+  /** On or off, while he holds a dark place; null: as he does otherwise. */ lamp: boolean | null = null; private torchBroken = false;
+  /** He leans round the edge with the torch in his hand (stand.ts): the way out from his place, how far he leans, where the light points, and when his eyes have got used to it. */ peek: { side: THREE.Vector3; yaw: number; from: number } | null = null;
+  /** A bullet has put it out. */ torchOut() { this.torchBroken = true; this.state.torchOn = false; }
+  get hasTorch() { return !this.torchBroken; }
   /** corners of the way still before him */ get way(): THREE.Vector3[] { return this.path.slice(this.pi); }
   /** What he does while they hold a place he will not walk into. */ part: Part | null = null;
   /** the mission tells him where to go when he is on his guard: the others do not reckon with him (stand.ts) */ ordered = false;
@@ -222,7 +227,7 @@ export class Npc {
     if (pl.dead) { this.state.speed *= 0.9; return; }
     this.lookGoal = 0; const age = g.time - this.lastSeenT; if (this.blind && !sees && age > 8) this.blind = 0; const may = () => this.blind < BLIND || !!this.mark();
     if (sees && may()) {
-      this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); const off = this.facePoint(pl.pos, dt, 7.5); this.state.aimPitch = this.pitchTo(this.at === 'head' ? pl.head(v3).setY(v3.y - 1.1) : pl.pos); this.shotT -= dt;
+      this.path = []; this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 8); const off = this.peek ? 0 : this.facePoint(pl.pos, dt, 7.5); /* leaning round the edge he stays as he stands, and only the hands go out */ this.state.aimPitch = this.pitchTo(this.at === 'head' ? pl.head(v3).setY(v3.y - 1.1) : pl.pos); this.shotT -= dt;
       if (this.shotT <= 0 && off < 0.16 && !g.ending && may()) this.shoot();
     } else if (this.part) { // the others and he hold the edge of ground on which men have fallen (stand.ts)
       this.shotT = Math.max(this.shotT, 0.3); this.state.aimPitch *= 0.95; if (this.pi < this.path.length) this.follow(dt, this.part.role === 'look' ? 2 : 3.3); else { this.state.speed += (0 - this.state.speed) * Math.min(1, dt * 9); this.facePoint(this.part.face, dt, 5); }
@@ -241,7 +246,7 @@ export class Npc {
   private followed = -1; /** a second place he goes to when the first one shows him nothing */ lead: THREE.Vector3 | null = null;
   /** What he has a line to with his gun, and where the bullet starts. His eyes stand higher than his barrel and his chest, so he may see a head over an edge that covers the rest. */ private at: 'chest' | 'head' | null = 'chest'; private from = new THREE.Vector3(); /** bursts at a place where nothing of him was free. Only a shot with a free line clears it, or that he has not seen him for eight seconds: with a free line he may always shoot, so whoever runs past behind cover draws two bursts and no more */ private blind = 0; private called = 0;
   private mark() {
-    const ph = this.g.level.physics, pl = this.g.player, o = this.from; this.model.muzzle(o); /* a barrel pushed through a wall or a pane: the bullet starts on his side of it. Chest and head both, for an open door may stand right against his chest */ this.model.chestPos(v3); if (!ph.clear('bullet', v3, o, this.id) && !ph.clear('bullet', this.head(v3), o, this.id)) o.copy(v3);
+    const ph = this.g.level.physics, pl = this.g.player, o = this.from; this.model.muzzle(o); /* a barrel pushed through a wall or a pane: the bullet starts on his side of it. Chest and head both, for an open door may stand right against his chest */ this.model.chestPos(v3); if (!ph.clear('bullet', v3, o, this.id) && !ph.clear('bullet', this.head(v3), o, this.id)) o.copy(v3); if (this.peek) { this.head(o).addScaledVector(this.peek.side, 0.17).y -= 0.2; /* round the edge, beside the eye he looks with */ }
     return (this.at = ph.clear('bullet', o, pl.chest(v3), this.id) ? 'chest' : ph.clear('bullet', o, pl.head(v3), this.id) ? 'head' : null);
   }
   private shoot() {

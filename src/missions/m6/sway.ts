@@ -21,9 +21,9 @@ const M = new THREE.Matrix4(), T = new THREE.Matrix4(), Q = new THREE.Quaternion
 export function sway(g: Game, w: World) {
   const S = g.level.scene as THREE.Scene & { coaches?: { m: THREE.Object3D; c: number; out: boolean }[] }, groups: Group[] = [], by = new Map<string, Swing[]>();
   for (const s of SWINGS) { const k = `${s.i}|${s.prop}|${JSON.stringify(s.o ?? {})}|${s.by === undefined ? '' : s.by * Math.sign(s.z)}`; /* one light for each group, and the curtains of a coach hang in several rooms: a window for itself */ const l = by.get(k); if (l) l.push(s); else by.set(k, [s]); }
-  for (const list of by.values()) {
+  for (const [own, list] of by) {
     const { prop, o, i } = list[0], make = (b: MeshBuilder) => props[prop](b, o ?? {}), b = new MeshBuilder(); make(b); const grp = toDynamic(b, make), meshes: THREE.InstancedMesh[] = [], mats = grp.userData.mats as PsMaterial[];
-    for (const c of [...grp.children] as THREE.Mesh[]) { const m = new THREE.InstancedMesh(c.geometry, c.material as THREE.Material, list.length); m.frustumCulled = false; m.name = 'sway:' + prop; if (/#blend/.test((c.material as PsMaterial).userData.ps?.key ?? '')) m.renderOrder = 2; S.add(m); S.coaches!.push({ m, c: i, out: false }); meshes.push(m); }
+    for (const c of [...grp.children] as THREE.Mesh[]) { const m = new THREE.InstancedMesh(c.geometry, c.material as THREE.Material, list.length); m.frustumCulled = false; m.name = 'sway:' + prop; m.userData.rail = { name: prop, o, tone: own, held: true }; /* the realistic picture hangs its model at the same places: many.ts */ if (/#blend/.test((c.material as PsMaterial).userData.ps?.key ?? '')) m.renderOrder = 2; S.add(m); S.coaches!.push({ m, c: i, out: false }); meshes.push(m); }
     const mid = list[list.length >> 1]; setProbe(mats, g.level.probe(V.set(X(mid.i, mid.u), mid.y - 0.3, mid.z * 0.8), { amb: new THREE.Color(), key: new THREE.Color(), dir: new THREE.Vector3(), flash: 0 })); groups.push({ c: i, list, meshes, mats });
   }
   // the folds of the bellows let the night in: trees, lamps and the dark run past outside, and the slits flicker with them

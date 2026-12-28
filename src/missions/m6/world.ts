@@ -13,6 +13,8 @@ import { audio } from '../../audio/audio';
 import { Alps } from './alps';
 import { BEND, BODY, BORES, BRIDGES, FAST, GAP, GROUND, KM0, LIST, NOSE, RAIL, RAMPS, STATIONS, TAIL, W, X, boreAt, clock, dist, nextBore, speedAt, where, type Bore } from './plan';
 
+/** In a coach, and not at the end door of the last: the track lies under the floor, and through the windows one sees its edge. */
+const aboard = (e: THREE.Vector3) => { const h = where(e.x); return Math.abs(e.z) < 1.42 && e.y > 0 && e.y < 2.55 && !h.gap && h.i >= 0 && h.i <= 7 && e.x < X(7, BODY - 4); };
 const SPAN = { behind: 90, ahead: 180 }, CH = 24, END = 66000, /** there is line behind the last coach too when the mission begins */ FROM = -288;
 interface Kind { name: string; at: Float64Array; meshes: THREE.InstancedMesh[]; /** per place: yaw, z, scale x, scale */ form: Float32Array; /** metres over the rail */ up: Float32Array; pad: number }
 /** Extra lamps beside the line, by their distance: they sweep through the windows. */
@@ -95,7 +97,7 @@ export class World {
   private add(name: string, o: Record<string, unknown>, at: number[], pad: number, tone = 'open', form?: (i: number) => [number, number, number, number], lift?: (i: number) => number) {
     const make = (b: MeshBuilder) => props[name](b, o), b = new MeshBuilder(); make(b); const grp = toDynamic(b, make), meshes: THREE.InstancedMesh[] = [];
     let most = 1; for (let i = 0, j = 0; i < at.length; i++) { while (at[i] - at[j] > SPAN.ahead + SPAN.behind + (TAIL - NOSE) + pad * 2) j++; most = Math.max(most, i - j + 1); }
-    for (const c of [...grp.children] as THREE.Mesh[]) { const m = new THREE.InstancedMesh(c.geometry, c.material as THREE.Material, most); m.frustumCulled = false; m.count = 0; m.name = 'line:' + name; const key = (c.material as PsMaterial).userData.ps?.key ?? ''; if (/#blend|#add/.test(key)) m.renderOrder = key.includes('#add') ? 3 : 2; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.userData.rail = { name, o }; meshes.push(m); this.root.add(m); }
+    for (const c of [...grp.children] as THREE.Mesh[]) { const m = new THREE.InstancedMesh(c.geometry, c.material as THREE.Material, most); m.frustumCulled = false; m.count = 0; m.name = 'line:' + name; const key = (c.material as PsMaterial).userData.ps?.key ?? ''; if (/#blend|#add/.test(key)) m.renderOrder = key.includes('#add') ? 3 : 2; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.userData.rail = { name, o, tone, ...(name === 'rail_track' ? { low: aboard } : {}) }; meshes.push(m); this.root.add(m); }
     this.tone(meshes, tone); const f = new Float32Array(at.length * 4); for (let i = 0; i < at.length; i++) f.set(form ? form(i) : [0, 0, 1, 1], i * 4); const up = new Float32Array(at.length); if (lift) for (let i = 0; i < at.length; i++) up[i] = lift(i); this.kinds.push({ name, at: Float64Array.from(at), meshes, form: f, up, pad });
   }
   /** A platform is warm near its lamps only (one every 12 m, at x 6 and -6 of each piece); the rest lies in the same moonlight as the field. Classic picture. */

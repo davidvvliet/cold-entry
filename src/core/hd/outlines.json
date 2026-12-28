@@ -90,5 +90,11 @@
  "train_diner": {"z+": 7, "why": "soft corners of the cloth, over the edge of the table"},
  "door_light": {"z+": 35, "why": "the classic one paints a fan of light on the floor; here only the strip under the door glows"},
  "clothes_niche": {"x-": 14, "x+": 10, "why": "the classic coats stick out through the sides of the recess; these hang inside it"},
- "coach_underframe": {"z-": 13, "z+": 13, "why": "the classic last coach has red halos round its tail lamps; here only the lamps glow"}
+ "coach_underframe": {"z-": 13, "z+": 13, "why": "the classic last coach has red halos round its tail lamps; here only the lamps glow"},
+ "coach_drift": {"x-": 10, "x+": 10, "y+": 4, "z-": 4, "z+": 14, "why": "powder snow on the floor, a few centimetres high; its edge frays out differently with every seed"},
+ "rail_portal": {"z-": 9, "z+": 9, "x+": 12, "why": "coping stones and the snow on the wing walls; the walls stand where the classic ones do"},
+ "signal_lantern": {"x-": 24, "x+": 24, "y-": 22, "y+": 8, "why": "the classic outline is that of its painted halo; tin, glass and handle are the same size"},
+ "train_night_lamp": {"x-": 11, "x+": 11, "y-": 11, "y+": 11, "why": "the classic outline is that of its painted halo"},
+ "m5_bellpull": {"z+": 7, "why": "staples that reach into the wall behind the wire; the classic wire hangs in the air"},
+ "m5_ham": {"z-": 7, "why": "the cut face of the ham is flat where the classic one is the end of a ball"}
 }

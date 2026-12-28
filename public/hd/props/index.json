@@ -710,6 +710,65 @@
     }
    ]
   },
+  "air_cock": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "air_cock.0.glbz",
+     "bytes": 19255,
+     "node": "air_cock.0",
+     "lo": [
+      -0.05,
+      -0.058,
+      0
+     ],
+     "hi": [
+      0.05,
+      0.0815,
+      0.2953
+     ],
+     "tris": [
+      2496,
+      1046,
+      369
+     ],
+     "mats": [
+      "paint",
+      "galvanised",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "shut": true
+     },
+     "file": "air_cock.1.glbz",
+     "bytes": 18851,
+     "node": "air_cock.1",
+     "lo": [
+      -0.05,
+      -0.058,
+      0
+     ],
+     "hi": [
+      0.1653,
+      0.0815,
+      0.24
+     ],
+     "tris": [
+      2496,
+      1118,
+      393
+     ],
+     "mats": [
+      "paint",
+      "galvanised",
+      "metal"
+     ]
+    }
+   ]
+  },
   "air_hose": {
    "on": "ceiling",
    "variants": [
@@ -4933,6 +4992,208 @@
     }
    ]
   },
+  "coach_drift": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {
+      "w": 1.2,
+      "h": 0.1,
+      "d": 0.26,
+      "seed": 2
+     },
+     "file": "coach_drift.0.glbz",
+     "bytes": 14432,
+     "node": "coach_drift.0",
+     "lo": [
+      -0.6,
+      -0.0036,
+      0
+     ],
+     "hi": [
+      0.6014,
+      0.0895,
+      0.2377
+     ],
+     "tris": [
+      3042,
+      1163,
+      398
+     ],
+     "mats": [
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "w": 1.2,
+      "h": 0.1,
+      "d": 0.26,
+      "seed": 5
+     },
+     "file": "coach_drift.1.glbz",
+     "bytes": 14354,
+     "node": "coach_drift.1",
+     "lo": [
+      -0.6131,
+      -0.0035,
+      0
+     ],
+     "hi": [
+      0.6,
+      0.0952,
+      0.2458
+     ],
+     "tris": [
+      2937,
+      1155,
+      402
+     ],
+     "mats": [
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "w": 1.2,
+      "h": 0.1,
+      "d": 0.26,
+      "seed": 8
+     },
+     "file": "coach_drift.2.glbz",
+     "bytes": 14384,
+     "node": "coach_drift.2",
+     "lo": [
+      -0.6,
+      -0.0016,
+      0
+     ],
+     "hi": [
+      0.6,
+      0.09,
+      0.2531
+     ],
+     "tris": [
+      2976,
+      1116,
+      374
+     ],
+     "mats": [
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "w": 0.5,
+      "h": 0.05,
+      "d": 0.3,
+      "seed": 3
+     },
+     "file": "coach_drift.3.glbz",
+     "bytes": 14664,
+     "node": "coach_drift.3",
+     "lo": [
+      -0.25,
+      -0.0054,
+      0
+     ],
+     "hi": [
+      0.25,
+      0.046,
+      0.323
+     ],
+     "tris": [
+      2716,
+      1081,
+      352
+     ],
+     "mats": [
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "w": 0.5,
+      "h": 0.05,
+      "d": 0.3,
+      "seed": 6
+     },
+     "file": "coach_drift.4.glbz",
+     "bytes": 14379,
+     "node": "coach_drift.4",
+     "lo": [
+      -0.25,
+      -0.0042,
+      0
+     ],
+     "hi": [
+      0.25,
+      0.0535,
+      0.2903
+     ],
+     "tris": [
+      2717,
+      1075,
+      358
+     ],
+     "mats": [
+      "snow"
+     ]
+    },
+    {
+     "opts": {
+      "w": 0.7,
+      "h": 0.07,
+      "d": 0.34
+     },
+     "file": "coach_drift.5.glbz",
+     "bytes": 13914,
+     "node": "coach_drift.5",
+     "lo": [
+      -0.35,
+      -0.0051,
+      0
+     ],
+     "hi": [
+      0.35,
+      0.066,
+      0.3165
+     ],
+     "tris": [
+      2852,
+      1130,
+      380
+     ],
+     "mats": [
+      "snow"
+     ]
+    },
+    {
+     "opts": {},
+     "file": "coach_drift.6.glbz",
+     "bytes": 14410,
+     "node": "coach_drift.6",
+     "lo": [
+      -0.45,
+      -0.0004,
+      0
+     ],
+     "hi": [
+      0.45,
+      0.0844,
+      0.391
+     ],
+     "tris": [
+      2862,
+      1150,
+      390
+     ],
+     "mats": [
+      "snow"
+     ]
+    }
+   ]
+  },
   "coach_notice": {
    "on": "wall",
    "variants": [
@@ -6856,6 +7117,71 @@
       "decal",
       "plain",
       "photo_b"
+     ]
+    }
+   ]
+  },
+  "courier_case": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "courier_case.0.glbz",
+     "bytes": 49989,
+     "node": "courier_case.0",
+     "lo": [
+      -0.2325,
+      0,
+      -0.1725
+     ],
+     "hi": [
+      0.2325,
+      0.1156,
+      0.2213
+     ],
+     "tris": [
+      7145,
+      3197,
+      1117
+     ],
+     "mats": [
+      "leather_black",
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_train",
+      "marks"
+     ]
+    },
+    {
+     "opts": {
+      "chain": 0.42
+     },
+     "file": "courier_case.1.glbz",
+     "bytes": 75054,
+     "node": "courier_case.1",
+     "lo": [
+      -0.6287,
+      0,
+      -0.1725
+     ],
+     "hi": [
+      0.2325,
+      0.1156,
+      0.2213
+     ],
+     "tris": [
+      9912,
+      4205,
+      1737
+     ],
+     "mats": [
+      "leather_black",
+      "paint",
+      "plain",
+      "metal",
+      "ph_print_train",
+      "marks"
      ]
     }
    ]
@@ -14945,6 +15271,172 @@
     }
    ]
   },
+  "hanging_ladle": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "hanging_ladle.0.glbz",
+     "bytes": 14000,
+     "node": "hanging_ladle.0",
+     "lo": [
+      -0.041,
+      -0.3717,
+      -0.0443
+     ],
+     "hi": [
+      0.041,
+      -0.002,
+      0.0257
+     ],
+     "tris": [
+      2500,
+      1051,
+      356
+     ],
+     "mats": [
+      "metal"
+     ]
+    }
+   ]
+  },
+  "hanging_pan": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {
+      "copper": true,
+      "r": 0.12
+     },
+     "file": "hanging_pan.0.glbz",
+     "bytes": 20265,
+     "node": "hanging_pan.0",
+     "lo": [
+      -0.1217,
+      -0.4417,
+      -0.0482
+     ],
+     "hi": [
+      0.1216,
+      -0.0035,
+      0.0466
+     ],
+     "tris": [
+      3801,
+      1599,
+      673
+     ],
+     "mats": [
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "copper": true,
+      "r": 0.1
+     },
+     "file": "hanging_pan.1.glbz",
+     "bytes": 20509,
+     "node": "hanging_pan.1",
+     "lo": [
+      -0.1017,
+      -0.4017,
+      -0.0482
+     ],
+     "hi": [
+      0.1016,
+      -0.0035,
+      0.0466
+     ],
+     "tris": [
+      3808,
+      1589,
+      693
+     ],
+     "mats": [
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "copper": false,
+      "r": 0.12
+     },
+     "file": "hanging_pan.2.glbz",
+     "bytes": 21629,
+     "node": "hanging_pan.2",
+     "lo": [
+      -0.1217,
+      -0.4417,
+      -0.0482
+     ],
+     "hi": [
+      0.1216,
+      -0.0035,
+      0.0466
+     ],
+     "tris": [
+      3801,
+      1599,
+      679
+     ],
+     "mats": [
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "copper": false,
+      "r": 0.1
+     },
+     "file": "hanging_pan.3.glbz",
+     "bytes": 20185,
+     "node": "hanging_pan.3",
+     "lo": [
+      -0.1017,
+      -0.4017,
+      -0.0482
+     ],
+     "hi": [
+      0.1016,
+      -0.0035,
+      0.0466
+     ],
+     "tris": [
+      3808,
+      1589,
+      588
+     ],
+     "mats": [
+      "metal"
+     ]
+    },
+    {
+     "opts": {},
+     "file": "hanging_pan.4.glbz",
+     "bytes": 20728,
+     "node": "hanging_pan.4",
+     "lo": [
+      -0.1117,
+      -0.4217,
+      -0.0482
+     ],
+     "hi": [
+      0.1116,
+      -0.0035,
+      0.0466
+     ],
+     "tris": [
+      3811,
+      1599,
+      566
+     ],
+     "mats": [
+      "metal"
+     ]
+    }
+   ]
+  },
   "hanging_pans": {
    "on": "ceiling",
    "variants": [
@@ -19048,6 +19540,38 @@
     }
    ]
   },
+  "m2_searchlight": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m2_searchlight.0.glbz",
+     "bytes": 66161,
+     "node": "m2_searchlight.0",
+     "lo": [
+      -0.402,
+      -0.5024,
+      -0.292
+     ],
+     "hi": [
+      0.402,
+      0.352,
+      0.5183
+     ],
+     "tris": [
+      8272,
+      3493,
+      1242
+     ],
+     "mats": [
+      "paint",
+      "glow",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
   "m3_beacon": {
    "on": "floor",
    "variants": [
@@ -20832,6 +21356,100 @@
       "plain",
       "metal",
       "glass"
+     ]
+    }
+   ]
+  },
+  "m5_bellpull": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m5_bellpull.0.glbz",
+     "bytes": 21934,
+     "node": "m5_bellpull.0",
+     "lo": [
+      -1.6,
+      -0.05,
+      -0.0298
+     ],
+     "hi": [
+      12,
+      0.4327,
+      0.0581
+     ],
+     "tris": [
+      3980,
+      1666,
+      562
+     ],
+     "mats": [
+      "plain",
+      "metal",
+      "paint",
+      "desk_wood_b"
+     ]
+    }
+   ]
+  },
+  "m5_diary": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m5_diary.0.glbz",
+     "bytes": 18463,
+     "node": "m5_diary.0",
+     "lo": [
+      -0.191,
+      -0.0002,
+      -0.133
+     ],
+     "hi": [
+      0.2481,
+      0.021,
+      0.2018
+     ],
+     "tris": [
+      2516,
+      1139,
+      385
+     ],
+     "mats": [
+      "leather_brown",
+      "plain",
+      "lacquer",
+      "metal"
+     ]
+    }
+   ]
+  },
+  "m5_ham": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m5_ham.0.glbz",
+     "bytes": 32089,
+     "node": "m5_ham.0",
+     "lo": [
+      -0.1294,
+      -0.0018,
+      -0.138
+     ],
+     "hi": [
+      0.1309,
+      0.206,
+      0.336
+     ],
+     "tris": [
+      4191,
+      1754,
+      606
+     ],
+     "mats": [
+      "leather_brown",
+      "plain"
      ]
     }
    ]
@@ -24306,6 +24924,95 @@
     }
    ]
   },
+  "m9_chain": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_chain.0.glbz",
+     "bytes": 51896,
+     "node": "m9_chain.0",
+     "lo": [
+      0,
+      -0.6751,
+      -0.05
+     ],
+     "hi": [
+      0.0676,
+      0.06,
+      0.0662
+     ],
+     "tris": [
+      7000,
+      3220,
+      1394
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "on": true,
+      "s": 1
+     },
+     "file": "m9_chain.1.glbz",
+     "bytes": 64533,
+     "node": "m9_chain.1",
+     "lo": [
+      -0.0327,
+      -0.3201,
+      -0.05
+     ],
+     "hi": [
+      0.0594,
+      0.06,
+      0.342
+     ],
+     "tris": [
+      7728,
+      4790,
+      1868
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "on": true,
+      "s": -1
+     },
+     "file": "m9_chain.2.glbz",
+     "bytes": 63893,
+     "node": "m9_chain.2",
+     "lo": [
+      -0.0327,
+      -0.3201,
+      -0.342
+     ],
+     "hi": [
+      0.0594,
+      0.06,
+      0.05
+     ],
+     "tris": [
+      7700,
+      4832,
+      1730
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
   "m9_charge": {
    "on": "wall",
    "variants": [
@@ -24830,6 +25537,39 @@
       "ph_print_rig",
       "plain",
       "glass"
+     ]
+    }
+   ]
+  },
+  "m9_flamelamp_arm": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "m9_flamelamp_arm.0.glbz",
+     "bytes": 59537,
+     "node": "m9_flamelamp_arm.0",
+     "lo": [
+      -0.044,
+      0,
+      -0.16
+     ],
+     "hi": [
+      0.044,
+      0.3285,
+      0.044
+     ],
+     "tris": [
+      8456,
+      3569,
+      1434
+     ],
+     "mats": [
+      "metal",
+      "ph_print_rig",
+      "plain",
+      "glass",
+      "paint"
      ]
     }
    ]
@@ -29931,63 +30671,6 @@
     }
    ]
   },
-  "op_curtain": {
-   "on": "floor",
-   "variants": [
-    {
-     "opts": {},
-     "file": "op_curtain.0.glbz",
-     "bytes": 164723,
-     "node": "op_curtain.0",
-     "lo": [
-      -5.253,
-      -0.0043,
-      -0.1799
-     ],
-     "hi": [
-      5.2563,
-      6.0001,
-      0.1343
-     ],
-     "tris": [
-      16770,
-      7567,
-      2906
-     ],
-     "mats": [
-      "ph_velvet",
-      "ph_gilt"
-     ]
-    },
-    {
-     "opts": {
-      "half": true
-     },
-     "file": "op_curtain.1.glbz",
-     "bytes": 50907,
-     "node": "op_curtain.1",
-     "lo": [
-      -0.612,
-      -0.0043,
-      -0.1104
-     ],
-     "hi": [
-      0.6159,
-      6.0001,
-      0.1192
-     ],
-     "tris": [
-      5226,
-      2203,
-      984
-     ],
-     "mats": [
-      "ph_velvet",
-      "ph_gilt"
-     ]
-    }
-   ]
-  },
   "op_cuttable": {
    "on": "floor",
    "variants": [
@@ -30287,6 +30970,37 @@
     }
    ]
   },
+  "op_glasses": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "op_glasses.0.glbz",
+     "bytes": 43866,
+     "node": "op_glasses.0",
+     "lo": [
+      -0.0335,
+      -0.0535,
+      -0.0546
+     ],
+     "hi": [
+      0.0343,
+      0.3205,
+      0.0546
+     ],
+     "tris": [
+      6203,
+      2656,
+      1080
+     ],
+     "mats": [
+      "paint",
+      "metal",
+      "plain"
+     ]
+    }
+   ]
+  },
   "op_gondola": {
    "on": "floor",
    "variants": [
@@ -30518,39 +31232,6 @@
       "bed_linen",
       "metal",
       "plain"
-     ]
-    }
-   ]
-  },
-  "op_lamp": {
-   "on": "ceiling",
-   "variants": [
-    {
-     "opts": {},
-     "file": "op_lamp.0.glbz",
-     "bytes": 56316,
-     "node": "op_lamp.0",
-     "lo": [
-      -0.2169,
-      -1.055,
-      -0.1894
-     ],
-     "hi": [
-      0.2169,
-      0,
-      0.1894
-     ],
-     "tris": [
-      7202,
-      3285,
-      1336
-     ],
-     "mats": [
-      "metal",
-      "glass",
-      "ph_gilt",
-      "plain",
-      "glow"
      ]
     }
    ]
@@ -31406,37 +32087,6 @@
       "ph_deal",
       "castle_stone",
       "metal"
-     ]
-    }
-   ]
-  },
-  "op_ropelock": {
-   "on": "floor",
-   "variants": [
-    {
-     "opts": {},
-     "file": "op_ropelock.0.glbz",
-     "bytes": 25895,
-     "node": "op_ropelock.0",
-     "lo": [
-      -0.06,
-      0,
-      -0.08
-     ],
-     "hi": [
-      0.06,
-      0.45,
-      0.1727
-     ],
-     "tris": [
-      3396,
-      1447,
-      509
-     ],
-     "mats": [
-      "paint",
-      "metal",
-      "plain"
      ]
     }
    ]
@@ -34688,6 +35338,116 @@
     }
    ]
   },
+  "rail_portal": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "rail_portal.0.glbz",
+     "bytes": 355114,
+     "node": "rail_portal.0",
+     "lo": [
+      -0.63,
+      -1.592,
+      -6.54
+     ],
+     "hi": [
+      6.49,
+      8.0441,
+      6.54
+     ],
+     "tris": [
+      28195,
+      12026,
+      7322
+     ],
+     "mats": [
+      "castle_stone_b",
+      "castle_stone",
+      "plain",
+      "snow",
+      "ice",
+      "paint"
+     ],
+     "far": [
+      12,
+      40
+     ]
+    },
+    {
+     "opts": {
+      "back": true
+     },
+     "file": "rail_portal.1.glbz",
+     "bytes": 356833,
+     "node": "rail_portal.1",
+     "lo": [
+      -0.63,
+      -1.592,
+      -6.54
+     ],
+     "hi": [
+      6.49,
+      8.0441,
+      6.54
+     ],
+     "tris": [
+      28327,
+      12066,
+      7464
+     ],
+     "mats": [
+      "castle_stone_b",
+      "castle_stone",
+      "plain",
+      "snow",
+      "ice"
+     ],
+     "far": [
+      12,
+      40
+     ]
+    }
+   ]
+  },
+  "rail_track": {
+   "on": "floor",
+   "variants": [
+    {
+     "opts": {},
+     "file": "rail_track.0.glbz",
+     "bytes": 163305,
+     "node": "rail_track.0",
+     "lo": [
+      -6.005,
+      -0.7674,
+      -2.7
+     ],
+     "hi": [
+      6.0226,
+      0.005,
+      2.7
+     ],
+     "tris": [
+      14877,
+      6328,
+      2295
+     ],
+     "mats": [
+      "gravel",
+      "snow",
+      "castle_beam",
+      "rust_metal",
+      "metal",
+      "plain"
+     ],
+     "far": [
+      4,
+      12
+     ]
+    }
+   ]
+  },
   "rain_cape": {
    "on": "ceiling",
    "variants": [
@@ -35648,6 +36408,67 @@
       "plain",
       "glow",
       "glass"
+     ]
+    }
+   ]
+  },
+  "signal_lantern": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "signal_lantern.0.glbz",
+     "bytes": 22035,
+     "node": "signal_lantern.0",
+     "lo": [
+      -0.08,
+      -0.34,
+      -0.08
+     ],
+     "hi": [
+      0.088,
+      0.0054,
+      0.08
+     ],
+     "tris": [
+      2640,
+      1676,
+      610
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "glow",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "on": false
+     },
+     "file": "signal_lantern.0.glbz",
+     "bytes": 22035,
+     "node": "signal_lantern.0",
+     "lo": [
+      -0.08,
+      -0.34,
+      -0.08
+     ],
+     "hi": [
+      0.088,
+      0.0054,
+      0.08
+     ],
+     "tris": [
+      2640,
+      1676,
+      610
+     ],
+     "mats": [
+      "paint",
+      "plain",
+      "glow",
+      "metal"
      ]
     }
    ]
@@ -38303,6 +39124,263 @@
     }
    ]
   },
+  "train_curtain": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {
+      "mat": "plush_blue",
+      "h": 1
+     },
+     "file": "train_curtain.0.glbz",
+     "bytes": 23096,
+     "node": "train_curtain.0",
+     "lo": [
+      -0.13,
+      -1,
+      -0.049
+     ],
+     "hi": [
+      0.1323,
+      0.0187,
+      0.049
+     ],
+     "tris": [
+      2826,
+      1062,
+      429
+     ],
+     "mats": [
+      "ph_velvet",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "curtain_net",
+      "h": 1
+     },
+     "file": "train_curtain.1.glbz",
+     "bytes": 22039,
+     "node": "train_curtain.1",
+     "lo": [
+      -0.13,
+      -1,
+      -0.049
+     ],
+     "hi": [
+      0.1324,
+      0.0187,
+      0.049
+     ],
+     "tris": [
+      2455,
+      967,
+      400
+     ],
+     "mats": [
+      "curtain_net",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "curtain_red",
+      "h": 1
+     },
+     "file": "train_curtain.2.glbz",
+     "bytes": 23553,
+     "node": "train_curtain.2",
+     "lo": [
+      -0.13,
+      -1,
+      -0.049
+     ],
+     "hi": [
+      0.1321,
+      0.0187,
+      0.049
+     ],
+     "tris": [
+      2920,
+      1107,
+      421
+     ],
+     "mats": [
+      "ph_velvet",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "wool_olive",
+      "h": 1
+     },
+     "file": "train_curtain.3.glbz",
+     "bytes": 24486,
+     "node": "train_curtain.3",
+     "lo": [
+      -0.13,
+      -1,
+      -0.049
+     ],
+     "hi": [
+      0.1321,
+      0.0187,
+      0.049
+     ],
+     "tris": [
+      2828,
+      1066,
+      401
+     ],
+     "mats": [
+      "ph_wool",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "curtain_green",
+      "h": 1
+     },
+     "file": "train_curtain.4.glbz",
+     "bytes": 24114,
+     "node": "train_curtain.4",
+     "lo": [
+      -0.13,
+      -1,
+      -0.049
+     ],
+     "hi": [
+      0.1322,
+      0.0187,
+      0.049
+     ],
+     "tris": [
+      2865,
+      1085,
+      415
+     ],
+     "mats": [
+      "curtain_green",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "plush_blue",
+      "h": 1.12
+     },
+     "file": "train_curtain.5.glbz",
+     "bytes": 22301,
+     "node": "train_curtain.5",
+     "lo": [
+      -0.13,
+      -1.12,
+      -0.049
+     ],
+     "hi": [
+      0.1323,
+      0.0187,
+      0.049
+     ],
+     "tris": [
+      2518,
+      1025,
+      375
+     ],
+     "mats": [
+      "ph_velvet",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "curtain_net",
+      "h": 1.12
+     },
+     "file": "train_curtain.6.glbz",
+     "bytes": 22416,
+     "node": "train_curtain.6",
+     "lo": [
+      -0.13,
+      -1.12,
+      -0.049
+     ],
+     "hi": [
+      0.1322,
+      0.0187,
+      0.049
+     ],
+     "tris": [
+      2474,
+      1007,
+      385
+     ],
+     "mats": [
+      "curtain_net",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "wool_olive",
+      "h": 1.12
+     },
+     "file": "train_curtain.7.glbz",
+     "bytes": 24123,
+     "node": "train_curtain.7",
+     "lo": [
+      -0.13,
+      -1.12,
+      -0.049
+     ],
+     "hi": [
+      0.1321,
+      0.0187,
+      0.049
+     ],
+     "tris": [
+      2541,
+      1030,
+      411
+     ],
+     "mats": [
+      "ph_wool",
+      "metal"
+     ]
+    },
+    {
+     "opts": {
+      "mat": "curtain_green",
+      "h": 1.12
+     },
+     "file": "train_curtain.8.glbz",
+     "bytes": 22834,
+     "node": "train_curtain.8",
+     "lo": [
+      -0.13,
+      -1.12,
+      -0.049
+     ],
+     "hi": [
+      0.1323,
+      0.0187,
+      0.049
+     ],
+     "tris": [
+      2508,
+      1008,
+      388
+     ],
+     "mats": [
+      "curtain_green",
+      "metal"
+     ]
+    }
+   ]
+  },
   "train_curtain_rod": {
    "on": "wall",
    "variants": [
@@ -38462,6 +39540,63 @@
       "ph_velvet",
       "desk_wood",
       "banquet_cloth",
+      "glow"
+     ]
+    }
+   ]
+  },
+  "train_dome_lamp": {
+   "on": "ceiling",
+   "variants": [
+    {
+     "opts": {},
+     "file": "train_dome_lamp.0.glbz",
+     "bytes": 17574,
+     "node": "train_dome_lamp.0",
+     "lo": [
+      -0.115,
+      -0.08,
+      -0.115
+     ],
+     "hi": [
+      0.115,
+      0,
+      0.115
+     ],
+     "tris": [
+      2814,
+      1666,
+      622
+     ],
+     "mats": [
+      "metal",
+      "glow"
+     ]
+    },
+    {
+     "opts": {
+      "on": false
+     },
+     "file": "train_dome_lamp.0.glbz",
+     "bytes": 17574,
+     "node": "train_dome_lamp.0",
+     "lo": [
+      -0.115,
+      -0.08,
+      -0.115
+     ],
+     "hi": [
+      0.115,
+      0,
+      0.115
+     ],
+     "tris": [
+      2814,
+      1666,
+      622
+     ],
+     "mats": [
+      "metal",
       "glow"
      ]
     }
@@ -38714,6 +39849,65 @@
     }
    ]
   },
+  "train_night_lamp": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "train_night_lamp.0.glbz",
+     "bytes": 9286,
+     "node": "train_night_lamp.0",
+     "lo": [
+      -0.031,
+      -0.031,
+      0
+     ],
+     "hi": [
+      0.031,
+      0.031,
+      0.0255
+     ],
+     "tris": [
+      1428,
+      922,
+      348
+     ],
+     "mats": [
+      "metal",
+      "glow",
+      "plain"
+     ]
+    },
+    {
+     "opts": {
+      "on": false
+     },
+     "file": "train_night_lamp.0.glbz",
+     "bytes": 9286,
+     "node": "train_night_lamp.0",
+     "lo": [
+      -0.031,
+      -0.031,
+      0
+     ],
+     "hi": [
+      0.031,
+      0.031,
+      0.0255
+     ],
+     "tris": [
+      1428,
+      922,
+      348
+     ],
+     "mats": [
+      "metal",
+      "glow",
+      "plain"
+     ]
+    }
+   ]
+  },
   "train_railing": {
    "on": "floor",
    "variants": [
@@ -38769,6 +39963,65 @@
      "mats": [
       "metal",
       "paint"
+     ]
+    }
+   ]
+  },
+  "train_tulip_lamp": {
+   "on": "wall",
+   "variants": [
+    {
+     "opts": {},
+     "file": "train_tulip_lamp.0.glbz",
+     "bytes": 20747,
+     "node": "train_tulip_lamp.0",
+     "lo": [
+      -0.0459,
+      -0.034,
+      0
+     ],
+     "hi": [
+      0.0493,
+      0.1264,
+      0.1264
+     ],
+     "tris": [
+      2602,
+      1750,
+      625
+     ],
+     "mats": [
+      "metal",
+      "glass",
+      "glow"
+     ]
+    },
+    {
+     "opts": {
+      "on": false
+     },
+     "file": "train_tulip_lamp.0.glbz",
+     "bytes": 20747,
+     "node": "train_tulip_lamp.0",
+     "lo": [
+      -0.0459,
+      -0.034,
+      0
+     ],
+     "hi": [
+      0.0493,
+      0.1264,
+      0.1264
+     ],
+     "tris": [
+      2602,
+      1750,
+      625
+     ],
+     "mats": [
+      "metal",
+      "glass",
+      "glow"
      ]
     }
    ]

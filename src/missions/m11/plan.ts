@@ -14,7 +14,7 @@ export type Who = 'hadek' | 'orban';
 /** Up to this difference a door between two sections moves. */ export const EVEN = 400;
 /** Metres a second: air let out, air pumped in; seconds the other half lags behind while the middle door is up. */ export const CLIMB = 100, SINK = 70, LAG = 10; /** With the middle door down only half as much air has to go: so much faster. */ export const ALONE = 1.7;
 /** The player's bottle, seconds; how long he keeps going without. */ export const BOTTLE = 720, LAST = 120;
-/** A man without air: his head sinks, he sits down, he is asleep. Counted in seconds on his feet; sitting they count two thirds. */ export const NOD = 20, SIT = 45, ASLEEP = 70, RESTING = 0.65;
+/** A man without air: his head sinks, he sits down, he is asleep. Counted in seconds on his feet; sitting they count two thirds. */ export const NOD = 20, SIT = 45, ASLEEP = 70, RESTING = 0.65; /** The sick man goes faster, he has breathed badly all night: half a minute. Between these two he is on his feet, feels along his hose for the tap and does not find it. */ export const SICKLY = 2.5, FEELS = [36, 57];
 /** Hose, metres from the wall socket. */ export const HOSE = 4;
 /** So long they believe in a frozen valve, the first time and every time after it; so long the man forward puts up with a middle door that does not move. */
 export const excuse = (s: Skill, again: boolean) => (again ? (s.easy ? 300 : 130) : s.easy ? 600 /* the way over the sleeping Orban takes that long here, he leaves his cabin a minute later than on Hard */ : s.expert ? 235 : 250), patience = (s: Skill) => (s.easy ? 240 : s.expert ? 160 : 170);

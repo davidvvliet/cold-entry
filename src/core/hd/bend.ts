@@ -44,6 +44,8 @@ const last = [0, 0, 0, 0];
 export function shiftWhole(m: THREE.Object3D, from: THREE.Matrix4) { if (!curve.on) return; if (m.matrixWorld === from) m.matrixWorld = from.clone(); else m.matrixWorld.copy(from); const e = m.matrixWorld.elements, q = G.uBend.value, f = Math.max(0, Math.abs(e[12] - q.y) - q.z); e[14] += q.x * f * f; }
 /** Writes this frame's curve and the last one's. */
 export function putBend(d: Float32Array, cut: boolean) { const b = curve.on ? G.uBend.value.toArray() : [0, 0, 0, 0]; d.set(b, FR.BEND * 4); d.set(cut ? b : last, FR.BEND * 4 + 4); last.splice(0, 4, ...b); d.set([parted.x, parted.gone, cut || Math.abs(parted.gone - before) > 8 ? parted.gone : before, 0], FR.PART * 4); before = parted.gone; }
+/** How far to the side the curve carries what lies within `r` of x, now or in the last frame. */
+export function leans(x: number, r: number) { const q = G.uBend.value, s = (k: number, y: number, z: number) => { const f = Math.max(0, Math.abs(x - y) + r - z); return Math.abs(k) * f * f; }; return curve.on ? Math.max(s(q.x, q.y, q.z), s(last[0], last[1], last[2])) : 0; }
 /** Room to add to a box so that it still holds what is drawn. */
 export function widened(b: THREE.Box3, out: THREE.Box3): THREE.Box3 {
   const q = G.uBend.value; if (!curve.on || !q.x) return b; const s = (x: number) => { const f = Math.max(0, Math.abs(x - q.y) - q.z); return q.x * f * f; }, a = s(b.min.x), c = s(b.max.x), near = b.min.x < q.y && b.max.x > q.y ? 0 : a; out.copy(b); out.min.z += Math.min(a, c, near); out.max.z += Math.max(a, c, near); return out;

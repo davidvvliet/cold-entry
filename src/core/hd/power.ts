@@ -17,3 +17,5 @@ export const WIDTH: Record<string, number> = { m3_embassy: 0.3 };
 export const SNOWMEN: Record<string, number> = { m5_castle: 4.2, m7_deadair: 7, m11_cabin: 11 };
 /** Whom a player has to know from behind, in a place too dark for it: as SNOWMEN, for all of the person and in every mission, by outfit. The general sits with his back to the door of his box and the lit house in front of him. */
 export const KNOWN_BY: Record<string, number> = { general: 6 };
+/** Stage light burns whoever stands in it: a face is a mask, black cloth grey, a green tunic white, and the pool on the boards needs that strength. Here the spots of a circuit whose light people take in full only up to that number and beyond that by its power `soft` (glare() in lamps.ts, in the end their colour: hdPeopleMat.ts). Boards and throne keep the whole light. */
+export const GLARE: Record<string, { full: Record<string, number>; soft: number }> = { m10_thirdact: { full: { ball: 0.8, aria: 0.32 /* she sings in a dark house, and the picture opens up */ }, soft: 0.25 } };

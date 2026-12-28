@@ -1,7 +1,8 @@
 /** The valet's diary: it lies open where he last wrote in it, with his pen beside it. */
 import * as THREE from 'three';
-import { MeshBuilder, type V3 } from '../../core/mesh';
-import { toDynamic } from '../../core/toMesh';
+import type { V3 } from '../../core/mesh';
+import { piece } from '../../core/piece';
+import { props } from '../../props/index';
 import { holdStill, psMaterial, type PsMaterial } from '../../core/psmaterial';
 import { bx, rod } from '../../props/kit';
 
@@ -21,15 +22,18 @@ function page(lines: string[], seed: number): THREE.CanvasTexture {
   q.lineWidth = 1.7; for (let y = 107; y < 170; y += 15) { let x = 10; const end = y > 160 ? 60 : 108 + r() * 10; while (x < end) { const w = 9 + r() * 20; q.beginPath(); q.moveTo(x, y); for (let k = x; k < Math.min(end, x + w); k += 2.6) q.lineTo(k + 1.3, y - (r() < 0.18 ? 9 : 2 + r() * 4)), q.lineTo(k + 2.6, y + (r() < 0.12 ? 4 : 0)); q.stroke(); x += w + 5; } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.magFilter = THREE.NearestFilter; return t;
 }
-/** 0.38 x 0.25 m, its underside exactly at `at`. The reader sits at +Z before turning by `yaw` degrees. */
-export function openDiary(at: V3, yaw: number): THREE.Group {
-  const b = new MeshBuilder(), P = 'paper_stack', L = 'leather_brown#spec0.15'; bx(b, L, W * 2 + 0.02, 0.006, D + 0.016, 0, 0, 0, { skip: 'ny' });
+/** The book without its two written sides, which openDiary lays on it. */
+props.m5_diary = (b) => {
+  const P = 'paper_stack', L = 'leather_brown#spec0.15'; bx(b, L, W * 2 + 0.02, 0.006, D + 0.016, 0, 0, 0, { skip: 'ny' });
   for (const s of [-1, 1]) for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N, x0 = s * W * t0, x1 = s * W * t1, y0 = rise(t0), y1 = rise(t1); for (const z of [1, -1]) { const l = s * z > 0 ? x0 : x1, r = s * z > 0 ? x1 : x0, yl = s * z > 0 ? y0 : y1, yr = s * z > 0 ? y1 : y0; b.quad(P, [l, 0.006, z * D / 2], [r, 0.006, z * D / 2], [r, yr, z * D / 2], [l, yl, z * D / 2], { tess: 9, tint: 0.75 }); } }
   for (const s of [-1, 1]) b.quad(P, [s * W, 0.006, s * D / 2], [s * W, 0.006, -s * D / 2], [s * W, rise(1), -s * D / 2], [s * W, rise(1), s * D / 2], { tess: 9, tint: 0.7 });
   // ribbon out of the fold and over the edge, fountain pen with its cap off
   const rib: V3[] = [[0.004, 0.0105, -0.02], [0.006, 0.0105, D / 2 + 0.002], [0.012, 0.0085, D / 2 + 0.012], [0.02, 0.002, D / 2 + 0.03], [0.03, 0.002, D / 2 + 0.075]]; for (let i = 1; i < rib.length; i++) { const a = rib[i - 1], c = rib[i]; b.quad('painted_metal_red#two', [a[0] - 0.005, a[1], a[2]], [c[0] - 0.005, c[1], c[2]], [c[0] + 0.005, c[1], c[2]], [a[0] + 0.005, a[1], a[2]], { tess: 9 }); }
   const px = W + 0.05; rod(b, 'hull_black#spec0.5', [px, 0.0065, 0.085], [px + 0.012, 0.0065, -0.02], 0.0065, { seg: 7 }); rod(b, 'brass#spec0.6', [px + 0.012, 0.0065, -0.02], [px + 0.0125, 0.0065, -0.026], 0.0068, { seg: 7 }); rod(b, 'hull_black#spec0.5', [px + 0.0125, 0.0065, -0.026], [px + 0.015, 0.005, -0.045], 0.0052, { seg: 7, r1: 0.004 }); rod(b, 'brass#spec0.6', [px + 0.015, 0.005, -0.045], [px + 0.0175, 0.0035, -0.066], 0.0034, { seg: 6, r1: 0.0008 });
-  const g = toDynamic(b);
+};
+/** 0.38 x 0.25 m, its underside exactly at `at`. The reader sits at +Z before turning by `yaw` degrees. */
+export function openDiary(at: V3, yaw: number): THREE.Group {
+  const g = new THREE.Group(), book = piece('m5_diary'); g.add(book); g.userData.mats = [...(book.userData.mats as PsMaterial[])];
   for (const s of [-1, 1]) {
     const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
     for (let i = 0; i <= N; i++) { const t = i / N, k = (rise(t + 0.02) - rise(t - 0.02)) / (0.04 * W), n = Math.hypot(k, 1); for (const z of [1, -1]) { pos.push(s * t * W, rise(t), z * D / 2); nor.push(-s * k / n, 1 / n, 0); uv.push(s > 0 ? t : 1 - t, z > 0 ? 0 : 1); } }

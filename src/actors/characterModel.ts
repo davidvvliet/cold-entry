@@ -14,7 +14,7 @@ export const OUTFITS: Outfit[] = ['office_guard', 'soldier', 'winter', 'castle',
 export interface CharacterLook { outfit: Outfit; face?: number; /** see charGeo.ts BodyLook */ head?: string; hair?: number; build?: number; hat?: boolean; weapon?: 'smg' | 'pistol' | 'none' | 'mp5' | 'akms' | 'aks74u' | 'skorpion' | 'uzi' | 'p1'; torch?: boolean; seed?: number; /** left-handed: every movement the other way round, the clothes as on anybody */ left?: boolean; /** clothes of the realistic picture by name, whatever the outfit says */ wear?: string }
 export type Pose = 'stand' | 'sit' | 'sit_desk' | 'type' | 'eat' | 'drink' | 'smoke' | 'lean' | 'phone' | 'radio' | 'read' | 'kneel' | 'pray' | 'cuffed' | 'cower' | 'warm_hands' | 'piss' | 'clipboard' | 'binoculars' | 'sleep_chair' | 'operate' | /** both hands on the yoke of an aircraft */ 'fly' | /** before a wall of switches */ 'panel' | /** over a glass at a laid table */ 'table' | /** arms open, to the last row */ 'sing';
 export const POSES: Pose[] = ['stand', 'sit', 'sit_desk', 'type', 'eat', 'drink', 'smoke', 'lean', 'phone', 'radio', 'read', 'kneel', 'pray', 'cuffed', 'cower', 'warm_hands', 'piss', 'clipboard', 'binoculars', 'sleep_chair', 'operate', 'fly', 'panel', 'table', 'sing'];
-export interface CharacterState { /** what he has hold of, left and right, in the group's space: the rungs of a ladder */ holds?: (OwnHand | null)[]; /** forward, m/s */ speed: number; /** sideways, m/s, right positive */ strafe?: number; turnRate?: number; pose: Pose; /** head, relative to the body; left and up positive */ lookYaw: number; lookPitch: number; /** 0 relaxed .. 1 weapon shouldered */ alert: number; aimPitch: number; searching?: boolean; hurt?: number; torchOn?: boolean; /** the player's own body in a looking-glass, and nobody else: src/core/hd/self.ts */ own?: Own }
+export interface CharacterState { /** the torch held out in the left hand and turned so far from where he faces, left positive */ torchYaw?: number; /** what he has hold of, left and right, in the group's space: the rungs of a ladder */ holds?: (OwnHand | null)[]; /** forward, m/s */ speed: number; /** sideways, m/s, right positive */ strafe?: number; turnRate?: number; pose: Pose; /** head, relative to the body; left and up positive */ lookYaw: number; lookPitch: number; /** 0 relaxed .. 1 weapon shouldered */ alert: number; aimPitch: number; searching?: boolean; hurt?: number; torchOn?: boolean; /** the player's own body in a looking-glass, and nobody else: src/core/hd/self.ts */ own?: Own }
 /** What a guard never does: crouch down to the floor, lean round a corner, and hold his hands exactly where the player sees his. All in the group's space, metres. */
 export interface Own { /** 0 upright .. 1 down on one heel */ low: number; /** hips lower and to the side by this much more */ down: number; side: number; /** upper body bent sideways, radians, right positive */ tilt: number; hands: (OwnHand | null)[] /* left, right */; /** which gun's finger angles */ gun: GunName | null; /** the long gun on his back, on the strap across his chest */ strap: Strapped | null }
 export interface Strapped { gun: GunName; position: THREE.Vector3; quaternion: THREE.Quaternion }
@@ -48,7 +48,7 @@ export class CharacterModel {
   private time = 0; private dtNow = 0; /** what the free hand does on patrol: 0 swings, 1 stays on the gun, 2 thumb in the belt */ private habit = 0; private phase = 0; private moving = false; private first = true; private stepWait = 0; private feet: Foot[] = []; private prev = V(); private prevYaw = 0; private vel = V(); private accel = V();
   private bob = 0; private ease = 0; private hipLag = 0; private shift = 0; private shiftT = 0; private shiftGoal = 0; private glance = [0, 0]; private glanceT = 0; private sweep = 0;
   private recoil: Kick = { x: 0, v: 0 }; private hit: Kick = { x: 0, v: 0 }; private hitDir = 0;
-  private W = V(); private WQ = Q(); private TQ = Q(); private headQ = Q(); private groupYaw = 0;
+  private W = V(); private WQ = Q(); private TQ = Q(); private wrist: number | undefined; private headQ = Q(); private groupYaw = 0;
   readonly seed: number; private rnd: () => number; /** how he holds his head at ease (turn, nod, tilt) and the leg he favours */ private carry: number[]; private leg0: number; dead = false; deathTime = 0;
   private doll: Ragdoll | null = null; private kind: 'head' | 'chest' | 'choke' | 'fall' = 'chest'; private deathDir = 0; private pre = 0; private blendQ: THREE.Quaternion[] = []; private rootOff = V(); private hinge = Array.from({ length: 4 }, V); private anchor: THREE.Vector3 | null = null; private lastG = V(); private lastGY = 0; /** where he stands. A left-handed man is worked out as a right-handed one in a looking-glass world (x turned round), then his joints alone are turned back: no mirrored mesh, so sash, buttons and lapels stay on their side */ private at: THREE.Object3D = this.group; private readonly left: boolean; private drop = { p: V(), v: V(), q: Q(), w: V(), rest: false, on: false };
 
@@ -63,7 +63,7 @@ export class CharacterModel {
     this.sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); this.sk.update = () => { }; // matrices are written directly
     this.attachBody(); this.body.ready?.then((b) => { if (!this.gone && b !== this.body) { this.body = b; this.rig = new Rig(b.rig, w, h); this.attachBody(); if (this.dead) this.limpT = 0; else this.first = true; } });
     if (this.gun_) this.makeGun(this.gun_);
-    if (look.torch) { this.torch = new THREE.Mesh(gear('torch'), this.gm()); this.group.add(this.torch); const lm = psMaterial({ tex: gearAtlas(), glow: 1, color: 0xfff4d0 }); this.lens = new THREE.Mesh(new THREE.CircleGeometry(0.024, 8).rotateY(Math.PI).translate(0, 0, -0.1185), lm); this.lens.visible = false; this.torch.add(this.lens); }
+    if (look.torch) this.giveTorch();
     for (let i = 0; i < 2; i++) this.feet.push({ x: 0, y: 0, z: 0, yaw: 0, sw: false, s: 0, dur: 0.3, fx: 0, fy: 0, fz: 0, fyaw: 0, pitch: 0, lift: 0, auto: false, jx: 0, jz: 0, ja: 0, fp: 0 });
     const mw = this.m.w; mw[M.alert] = 9; mw[M.speed] = 14; mw[M.pose] = 5.5; for (const k of [M.wx, M.wy, M.wz, M.wp, M.wyaw, M.wr]) mw[k] = 11; mw[M.gripR] = 9; mw[M.gripL] = 9; mw[M.lookYaw] = 11; mw[M.lookPitch] = 11; mw[M.bodyYaw] = 4; mw[M.blade] = 8; mw[M.aim] = 10; mw[M.crouch] = 7;
     this.bs.radius = 1.35 * h; this.hinge.forEach((n) => n.set(-1, 0, 0));
@@ -103,6 +103,12 @@ export class CharacterModel {
   stageGun(on: boolean) { if (!this.gun || this.wk === 'smg') return; this.gun.visible = on; this.wk = on ? 'pistol' : 'none'; }
   /** Somebody has taken it. */ takeGun() { this.gun?.removeFromParent(); this.gun = null; }
   muzzle(out = V()) { if (!this.gun) return this.handPos(out); return this.toWorld(out.fromArray(this.spec!.muzzle).applyQuaternion(this.gun.quaternion).add(this.gun.position)); }
+  /** He carries one: from the start, or he takes it out of his pocket when he needs it. */
+  giveTorch() { if (this.torch) return; this.torch = new THREE.Mesh(gear('torch'), this.gm()); this.torch.visible = false; this.group.add(this.torch); const lm = psMaterial({ tex: gearAtlas(), glow: 1, color: 0xfff4d0 }); const lg = new THREE.CircleGeometry(0.024, 8).rotateY(Math.PI).translate(0, 0, -0.1185), uv = lg.getAttribute('uv'); /* the cell of the glass, not the whole sheet */ for (let i = 0; i < uv.count; i++) uv.setXY(i, (1.06 + 0.88 * uv.getX(i)) / 4, (0.06 + 0.88 * uv.getY(i)) / 3); this.lens = new THREE.Mesh(lg, lm); this.lens.visible = false; this.torch.add(this.lens); }
+  /** Who looks into the torch at a door's edge is dazzled: its glass grows with the distance, as a lamp in the night does, the more it points at him. */
+  dazzle(eye: THREE.Vector3) { const l = this.lens; if (!l) return; let k = 1; if (this.wrist !== undefined && this.shines) { this.torchPose(a1, a2); a3.copy(eye).sub(a1); const d = a3.length(), c = a3.dot(a2) / (d || 1); if (c > 0) k = Math.max(1, d * 0.011 * c ** 10 / 0.024); } l.scale.set(k, k, 1); }
+  /** He holds it out at a door's edge. */ get offers() { return this.wrist !== undefined && this.shines; }
+  /** The torch is in his hand and burns. */ get shines() { return !!this.torch?.visible && !!this.lens?.visible; }
   torchPose(p: THREE.Vector3, d: THREE.Vector3) {
     if (!this.torch) { this.chestPos(p); this.eyeForward(d); return; }
     this.toWorld(p.set(0, 0, -0.13).applyQuaternion(this.torch.quaternion).add(this.torch.position)); d.set(0, 0, -1).applyQuaternion(this.torch.quaternion).applyQuaternion(this.group.quaternion);
@@ -182,7 +188,7 @@ export class CharacterModel {
     this.idle(dt, s, al, sp, posing);
     T[M.lookYaw] = clamp(s.lookYaw + (s.searching ? this.sweep * 0.5 : 0) + this.glance[0], -1.5, 1.5); T[M.lookPitch] = clamp(s.lookPitch + this.glance[1], -0.9, 0.8); T[M.bodyYaw] = T[M.lookYaw] * 0.34 * stand;
     // ---- weapon
-    this.weaponTargets(T, wpn, al, ready, shoulder, walk, run, posing, !!s.torchOn);
+    this.wrist = s.torchYaw; this.weaponTargets(T, wpn, al, ready, shoulder, walk, run, posing, !!s.torchOn, s.torchYaw !== undefined);
     if (first) m.snap(); m.step(dt);
     this.kick(this.recoil, dt, 26, 0.55); this.kick(this.hit, dt, 11, 0.42);
     // ---- gait
@@ -239,7 +245,7 @@ export class CharacterModel {
     const goal = s.searching && al > 0.3 ? Math.sin(this.time * 1.25 + this.seed) * 0.75 : 0; this.sweep += (goal - this.sweep) * (1 - Math.exp(-dt * 5));
   }
 
-  private weaponTargets(T: Float64Array, wpn: string | undefined, al: number, ready: number, shoulder: number, walk: number, run: number, posing: number, torchOn: boolean) {
+  private weaponTargets(T: Float64Array, wpn: string | undefined, al: number, ready: number, shoulder: number, walk: number, run: number, posing: number, torchOn: boolean, out = false) {
     const set = (x: number, y: number, z: number, p: number, yw: number, r: number) => { T[M.wx] = x; T[M.wy] = y; T[M.wz] = z; T[M.wp] = p; T[M.wyaw] = yw; T[M.wr] = r; };
     const lerp = (x: number, y: number, z: number, p: number, yw: number, r: number, k: number) => { T[M.wx] = mix(T[M.wx], x, k); T[M.wy] = mix(T[M.wy], y, k); T[M.wz] = mix(T[M.wz], z, k); T[M.wp] = mix(T[M.wp], p, k); T[M.wyaw] = mix(T[M.wyaw], yw, k); T[M.wr] = mix(T[M.wr], r, k); };
     let gr = 0, gl = 0, hold = 0; const g = this.spec, sy = g ? g.sight[1] : 0.11, fold = !!g && g.hands === 2 && g.stock === 'in', back = g?.shoulder && !fold ? g.shoulder[2] : 0;
@@ -250,8 +256,8 @@ export class CharacterModel {
       set(0.215, 0.94, 0.0, -1.5, 0, 0); // holster
       if (!posing) { lerp(0.05, 1.16, -0.33, -0.75, 0.06, 0, ready); lerp(0.03, 1.565 - sy, -0.50, 0, 0, -0.03, shoulder); } gr = posing ? 0 : sstep(0.15, 0.4, al); gl = torchOn ? 0 : gr; hold = gr;
     }
-    T[M.gripR] = gr; T[M.gripL] = gl; T[M.hold] = hold;
-    T[M.ltorch] = this.torch && torchOn && !posing ? (1 - (wpn === 'smg' ? ready : 0)) : 0;
+    if (out && torchOn) gl = 0; T[M.gripR] = gr; T[M.gripL] = gl; T[M.hold] = hold;
+    T[M.ltorch] = this.torch && torchOn && !posing ? (1 - (wpn === 'smg' && !out ? ready : 0)) : 0;
   }
 
   private placeWeapon(x: Float64Array, shoulder: number, wpn: string | undefined, wb: number, ph: number, run: number, fl: number) {
@@ -304,7 +310,7 @@ export class CharacterModel {
     reach(l, S, a1, pole, O[l.a], O[l.b], P[l.b], P[l.c]);
     // hand: follows the forearm, turned by the wrist
     q2.setFromAxisAngle(l.dir2, -sg * roll); q3.setFromAxisAngle(hand.across, flex); q2.multiply(q3); if (dev) q2.multiply(q3.setFromAxisAngle(hand.palm, dev * sg)); q2.premultiply(O[l.b]);
-    if (tw > 0.001) { eq(-0.13 + x[M.lookPitch] * 0.5, x[M.lookYaw] * 0.7, 0, this.TQ); a4.set(0.25, 0.15, -1).normalize(); a5.set(0.95, 0.1, 0.24); a5.addScaledVector(a4, -a5.dot(a4)).normalize(); basisQ(a4, a5, q3).multiply(hand.q); q3.premultiply(this.TQ); q2.slerp(q3, tw); }
+    if (tw > 0.001) { eq(-0.13 + x[M.lookPitch] * 0.5, this.wrist ?? x[M.lookYaw] * 0.7, 0, this.TQ); a4.set(0.25, 0.15, -1).normalize(); a5.set(0.95, 0.1, 0.24); a5.addScaledVector(a4, -a5.dot(a4)).normalize(); basisQ(a4, a5, q3).multiply(hand.q); q3.premultiply(this.TQ); q2.slerp(q3, tw); }
     if (gw > 0.001 && wpn !== 'none') q2.slerp(q, gw);
     if (mine && mine.k > 0.001) q2.slerp(basisQ(mine.fwd, mine.palm, q3).multiply(hand.q), mine.k);
     O[l.c].copy(q2); // share the twist with the forearm, so the wrist does not wring

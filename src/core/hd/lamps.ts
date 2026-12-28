@@ -6,7 +6,7 @@ import type { Lamp, Level } from '../../world/level';
 import { G } from '../psmaterial';
 import type { HdLevel } from './hdlevel';
 import { flashPow, strikes } from './light';
-import { WIDTH } from './power';
+import { GLARE, WIDTH } from './power';
 import { FR, MAX_LAMPS } from './wgsl';
 import { depthTarget, T } from './gpu';
 import type { Reach } from './reach';
@@ -238,4 +238,10 @@ const standIn = () => { const g = new THREE.PlaneGeometry(0.01, 0.01); g.setAttr
 /** How wide what shines is, half across. */
 const wide = (l: Lamp, level: string) => { const d = l.d; return d.realAt ? d.realAt[3] : Math.max(d.radius ?? 0.05, glow.get(l) ?? 0, SHADED.test(d.fixture?.prop ?? '') /* two shades or two flames side by side: one small bulb in their middle would cut out every baluster */ ? 0.17 : 0, WALL.test(d.fixture?.prop ?? '') ? WIDTH[level] ?? 0.17 : 0); };
 /** Where a lamp shines from, as the shader is told: its middle, half its two sides if it is a panel, and how wide it is. */
+/** How much of their own colour people keep under stage light (power.ts GLARE), at one point: 1 where no such spot falls. */
+export const glare = (lv: Level, power: (circuit: string) => number, x: number, y: number, z: number) => {
+  const q = GLARE[lv.name]; if (!q) return 1; let e = 0;
+  for (const l of lv.lamps) { const d = l.d; if (!l.on || d.type !== 'spot') continue; const c = layerOf(d), full = q.full[c]; if (!full) continue; const n = facing(l, g_), dx = x - d.pos[0], dy = y - d.pos[1], dz = z - d.pos[2], d2 = dx * dx + dy * dy + dz * dz, a = (d.realAngle ?? d.angle ?? 45) * Math.PI / 180, co = Math.cos(a), k = Math.min(1, Math.max(0, ((dx * n.x + dy * n.y + dz * n.z) / Math.sqrt(d2) - co) / (Math.cos(a * 0.6) - co))); e += d.power * (d.real ?? 1) * power(c) * k * k * (3 - 2 * k) / (d2 + 0.12) / full; }
+  return e > 1 ? e ** (q.soft - 1) : 1;
+};
 export const shapeOf = (l: Lamp, level: string) => { const d = l.d, dir = facing(l, new THREE.Vector3()), at = new THREE.Vector3(...bulb(l)), u = new THREE.Vector3(), v = new THREE.Vector3(); if (d.type === 'area') at.addScaledVector(dir, 0.04); if (Math.abs(dir.y) > 0.9) u.copy(RIGHT); else u.copy(UP).cross(dir).normalize(); v.crossVectors(dir, u).normalize(); return { at, u: u.multiplyScalar((d.size?.[0] ?? 0) / 2), v: v.multiplyScalar((d.size?.[1] ?? 0) / 2), r: wide(l, level) }; };

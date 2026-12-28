@@ -18,7 +18,7 @@ import { Still } from './still';
 import { Cull } from './cull';
 import { BONES } from '../../actors/charRig';
 import { HdProps, type PropGroup } from './props';
-import { Lamps, type Mover } from './lamps';
+import { glare, Lamps, type Mover } from './lamps'; import { GLARE } from './power';
 import { HdWeather } from './weather';
 import { bentBy, boxNow, curve, part, putBend, rolled, shiftWhole } from './bend';
 import { Many } from './many';
@@ -197,6 +197,8 @@ class Real implements RealView {
   knows(world: THREE.Scene) { return !!this.hl && this.hl.level === world.userData.level; }
   private manBox = new THREE.Box3();
   /** Could he be seen? With room for the steps he took since the depth was read. */
+  /** The chorus is a few draws, so all of one draw keep the same share of their colour. The house has no stage light. */
+  private crowdGlare(o: THREE.InstancedMesh, hl: HdLevel) { const n = o.count; if (!GLARE[hl.level.name] || !n || n > 40) return 1; let s = 0; for (let i = 0; i < n; i++) { o.getMatrixAt(i, GM); const e = GM.premultiply(o.matrixWorld).elements; s += glare(hl.level, (c) => hl.light.power(c), e[12], e[13] + 1.2, e[14]); } return s < n ? -s / n : 1; }
   private manSeen(man: CharacterModel, o: THREE.Object3D) { if (this.warming) return true; const c = man.bounds.center, r = man.bounds.radius + 0.25; this.manBox.min.copy(c).applyMatrix4(o.matrixWorld); this.manBox.max.copy(this.manBox.min).addScalar(r); this.manBox.min.addScalar(-r); return this.cull.sees(this.manBox); }
 
   private ways = new WeakMap<HdLevel, Ways>(); private waysOf(hl: HdLevel) { let w = this.ways.get(hl); if (!w) this.ways.set(hl, (w = new Ways(hl, true))); return w; } private housed = new WeakMap<PropGroup, { x: number; y: number; z: number; in: number }>();
@@ -216,10 +218,10 @@ class Real implements RealView {
     if (this.lampsOf !== hl) { this.lampsOf = hl; gleams(null); this.lampOf.clear(); if (hl) for (const l of hl.level.lamps) for (const o of [l.onObj, l.offObj]) if (o) this.lampOf.set(o, l); } const lampOf = this.lampOf;
     this.many.begin(world, this.cam, this.jump || all); rolled.x = this.many.step; let bearer: THREE.Object3D | undefined, /** he is behind a wall: he and his gun only cast shadows */ gone = false; const walk = (o: THREE.Object3D, solid: THREE.Scene, decal: THREE.Scene | null, clear: THREE.Scene, lamp: unknown) => {
       if (o.userData.gleams) gleams(o.userData.gleams); if (!o.visible || o.userData.classicOnly) return; if (o.userData.hdTwin && hl) { for (const k of (o.userData.hdTwin as THREE.Object3D).children) { k.matrixWorld.copy(o.matrixWorld); walk(k, solid, decal, clear, lamp); } return; } if (o.userData.hdRing) { const q = this.rings.of(o as THREE.Mesh); if (q) clear.children.push(q); return; } if ((o as THREE.Points).isPoints && ((o as THREE.Points).material as THREE.ShaderMaterial).uniforms?.hm) { this.sky0 = o; return; } if (o.userData.hdOwn) { S.clear.children.push(...ownTwins(o, this.sh, this.quality)); return; } /* a sea, a flare: gale.ts */ if (o.userData.rail && hl && (o as THREE.InstancedMesh).isInstancedMesh && this.many.put(o as THREE.InstancedMesh, E, this.size, (q) => (q.way === 'solid' ? solid : q.way === 'decal' && decal ? decal : clear).children.push(q.mesh))) return; lamp ??= lampOf.get(o); const pr = o.userData.prop as { name: string; o?: Record<string, unknown> } | undefined;
-      const crowd = o.userData.crowd ? this.people.crowd(o as THREE.InstancedMesh) : null; if (crowd) { crowd.update(E, this.frame, all ? this.size : -1, { frustum: Q.frustum, cam: this.cam }); if (all || (o as THREE.InstancedMesh).count && C.sees(crowd.box)) for (const q of crowd.meshes) if (q.count) solid.children.push(q); return; }
+      const crowd = o.userData.crowd ? this.people.crowd(o as THREE.InstancedMesh) : null; if (crowd) { const lit = hl ? this.crowdGlare(o as THREE.InstancedMesh, hl) : 1; for (const q of crowd.meshes) q.userData.glare = lit; crowd.update(E, this.frame, all ? this.size : -1, { frustum: Q.frustum, cam: this.cam }); if (all || (o as THREE.InstancedMesh).count && C.sees(crowd.box)) for (const q of crowd.meshes) if (q.count) solid.children.push(q); return; }
       const man = o.userData.person as CharacterModel | undefined, dressed: HdPerson | null = man ? this.people.dress(man) : null;
       if (dressed) {
-        const d = o.matrixWorld.elements; const seen = this.manSeen(man!, o); dressed.pick(this.size < 0 ? Math.hypot(d[12] - E.x, d[13] + 1 - E.y, d[14] - E.z) : this.size * 10, seen); for (const l of [dressed.solid, dressed.clear]) for (const m of l) shiftWhole(m, o.matrixWorld); if (all) for (const l of [dressed.solid, dressed.clear, dressed.shade]) for (const m of l) wide(m.geometry); const old = o.children.find((k) => (k as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh | undefined; if (old) for (const m of [...dressed.solid, ...dressed.clear]) m.userData.hdPs = old.material; /* the light the game gives him */ if (seen) { solid.children.push(...dressed.solid); clear.children.push(...dressed.clear); } else { gone = true; if (this.glass.shows(this.manBox.min, 1.5)) this.inGlass.push(...dressed.solid); }
+        const d = o.matrixWorld.elements; const seen = this.manSeen(man!, o); dressed.pick(this.size < 0 ? Math.hypot(d[12] - E.x, d[13] + 1 - E.y, d[14] - E.z) : this.size * 10, seen); for (const l of [dressed.solid, dressed.clear]) for (const m of l) shiftWhole(m, o.matrixWorld); if (all) for (const l of [dressed.solid, dressed.clear, dressed.shade]) for (const m of l) wide(m.geometry); const old = o.children.find((k) => (k as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh | undefined; const burnt = old && hl ? glare(hl.level, (c) => hl.light.power(c), d[12], d[13] + 1.2, d[14]) : 1; if (old) for (const m of [...dressed.solid, ...dressed.clear]) { m.userData.hdPs = old.material; /* the light the game gives him */ m.userData.glare = burnt; } if (seen) { solid.children.push(...dressed.solid); clear.children.push(...dressed.clear); } else { gone = true; if (this.glass.shows(this.manBox.min, 1.5)) this.inGlass.push(...dressed.solid); }
         if (movers) { const r = man!.bounds.radius, rev = +dressed.stirred(); for (const mesh of dressed.shade) this.mover(movers, mesh, r, o, undefined, rev).c.copy(man!.bounds.center).applyMatrix4(o.matrixWorld); }
         bearer = o; for (const k of o.children) if (!(k as THREE.SkinnedMesh).isSkinnedMesh) walk(k, solid, decal, clear, lamp); bearer = undefined; gone = false; return;
       }
@@ -321,7 +323,7 @@ function own(src: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 /** three widens these numbers when it first uploads them, after which it takes the shape for another kind and builds its shader again: so do it before. */
 const wide = (g: THREE.BufferGeometry) => { const a = g.attributes.skinIndex; if (a && a.array instanceof Uint16Array) g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint32Array(a.array), a.itemSize)); };
-const GC = new THREE.Vector3(), FORM = new THREE.Matrix4(), BOX = new THREE.Box3(), C3 = new THREE.Vector3();
+const GC = new THREE.Vector3(), GM = new THREE.Matrix4(), FORM = new THREE.Matrix4(), BOX = new THREE.Box3(), C3 = new THREE.Vector3();
 /** Room a movable thing takes up right now. */
 const boxOf = (m: THREE.Mesh, skin: boolean) => { let r: number; if (skin) { const q = (m as unknown as THREE.SkinnedMesh).boundingSphere!; C3.copy(q.center).applyMatrix4(m.matrixWorld); r = q.radius; } else { const s = m.geometry.boundingSphere!; C3.copy(s.center).applyMatrix4(m.matrixWorld); r = s.radius * m.matrixWorld.getMaxScaleOnAxis(); } BOX.min.copy(C3).subScalar(r); BOX.max.copy(C3).addScalar(r); return BOX; };
 /** Props that missions put in while playing, with the options they use and how many at most: made and drawn once before play. */

@@ -30,7 +30,9 @@ export function teach(g: Game) {
   // what he does himself he need not be told
   g.every(1 / 30, () => { for (const l of lessons) if (!told().includes(l.id) && l.keys.some((k) => g.input.held.has(k))) told().push(l.id); });
   g.every(0.2, () => {
-    stood = p.speed < 0.15 && p.grounded ? stood + 0.2 : 0; const n = g.lastNote; if (g.done || p.dead || g.alarmed || g.time < 6 || g.time - last < REST || (n && g.time - n.at < 4 + n.text.length * 0.045) || g.input.held.has('notebook')) return;
+    stood = p.speed < 0.15 && p.grounded ? stood + 0.2 : 0; const n = g.lastNote;
+    /* the only one that comes while they are after him: it is about just that */ if (g.stand.held() && !told().includes('door') && !g.done && !p.dead && !(n && g.time - n.at < 4 + n.text.length * 0.045) && !g.input.held.has('notebook')) { told().push('door'); last = g.time; g.tell('They know where the shots came from, and somebody holds the door. Find another way, or make them look elsewhere.'); return; }
+    if (g.done || p.dead || g.alarmed || g.time < 6 || g.time - last < REST || (n && g.time - n.at < 4 + n.text.length * 0.045) || g.input.held.has('notebook')) return;
     if (g.npcs.some((q) => q.mode === 'alert' || q.mode === 'search' || q.mode === 'notice' || q.mode === 'investigate')) return;
     for (const l of lessons) { if (told().includes(l.id)) continue; const t = l.when(); if (!t) continue; told().push(l.id); last = g.time; g.tell(t); return; }
   });

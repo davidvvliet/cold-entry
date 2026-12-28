@@ -1,0 +1,35 @@
+// node tools/test-evening.mjs [m2_thunder ..] [--jobs 2]     Every released mission once from the title page to the last page, with the realistic look on from the first second, as somebody has it who chose it an evening ago.
+//   The robot plays; any error of the page or on its console is a failure and comes with its place in the mission. Needs the dev server (PORT).
+//   Two warnings are failures too: a place asked for by a name that is not there (`Game.where` then gives 0,0,0), and three.js twice in one page.
+//   The first page only wakes the dev server and is thrown away: a server on an old store packs its libraries again while that page loads, and leaves it with two copies.
+//   Why it is there: the other tests open a mission in the classic look and switch afterwards (tools/hd-files.mjs), so every classic picture is there already, and what is made late never meets an empty one. One player's way had never been gone.
+import { chromium } from 'playwright'; import { readFileSync } from 'node:fs'; import { slot } from './slot.mjs';
+const a = process.argv.slice(2), root = new URL('..', import.meta.url).pathname, ids = [...readFileSync(root + 'src/core/released.ts', 'utf8').match(/RELEASED[^{]*\{([^}]*)\}/)[1].matchAll(/(\w+)\s*:/g)].map((m) => m[1]), named = a.filter((x) => /^m\d/.test(x)); for (const x of named) if (!ids.includes(x)) throw new Error('not released: ' + x);
+const list = named.length ? named : ids, routes = { m2_thunder: 'ghost', m6_express: 'swap', m7_deadair: 'general', m11_cabin: 'quiet' }, port = process.env.PORT ?? 5199, jobs = a.includes('--jobs') ? +a[a.indexOf('--jobs') + 1] : 1;
+/** in the page, before anything of the game runs */
+const listen = () => {
+  localStorage.setItem('ce.settings', JSON.stringify({ picture: 'real', level: 'normal', unit: 'cs' })); const L = (window.__wrong = []);
+  const place = () => { const g = window.ce?.game; if (!g) return 'before the mission'; const p = g.player.pos, e = g.ending; return `${g.over ? 'last page, ' : e ? `last look ${e.t.toFixed(1)} s, ` : ''}${g.time.toFixed(1)} s at ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`; };
+  const note = (kind, text, stack) => { const same = L.find((q) => q.text === text); if (same) { same.n++; return; } if (L.length < 40) L.push({ kind, text: String(text).slice(0, 300), stack: String(stack ?? '').split('\n').filter((l) => /^\s+at /.test(l)).slice(0, 6).map((l) => l.trim().replace(/https?:\/\/[^/]+\/cold-entry\//, '')).join(' | '), at: place(), n: 1 }); };
+  window.__note = note; addEventListener('error', (e) => note('error', e.message, e.error?.stack)); addEventListener('unhandledrejection', (e) => note('promise', e.reason?.message ?? e.reason, e.reason?.stack));
+  const was = console.error; console.error = (...x) => { note('console', x.map((q) => q?.message ?? String(q)).join(' '), x.find((q) => q?.stack)?.stack ?? new Error().stack); was.apply(console, x); };
+  const warn = console.warn; console.warn = (...x) => { const t = x.map(String).join(' '); if (/^no marker/.test(t)) note('no such place', t, new Error().stack); else if (/Multiple instances of Three/.test(t)) note('three.js twice', 'two copies of three.js in this page: the dev server packed its libraries again while it loaded. Start the test again; if it stays, a package file is missing in optimizeDeps.include (vite.config.ts)'); warn.apply(console, x); };
+};
+const play = async ({ id, max }) => {
+  const { Bot } = await import('/cold-entry/src/bot.ts'), { DT, pipe } = window.ce, rest = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); await window.ce.play(id); const g = window.ce.game; if (!g || pipe.mode !== 'real') return { won: false, why: `look ${pipe.mode} ${window.ce.picture.error ?? ''}`, time: 0 };
+  const b = new Bot(g), it = g.mission.bot(g, b), q = pipe.real.r.backend.device.queue; let done = false, n = 0; g.noGun = false; g.paused = true; /* the page goes on drawing by itself, time passes here */
+  while ((g.time < max || g.ending) && !b.failed && !(g.over && g.overT > 3)) { if (!done && !g.done) done = !!it.next().done; b.tick(DT * 2); g.step(DT); g.step(DT); if (n++ % 6 === 0) { pipe.fade = g.over ? pipe.fade : 1; try { g.draw(0.1, 1); } catch (e) { window.__note('drawing', e.message, e.stack); } await q.onSubmittedWorkDone(); await rest(); } }
+  await new Promise((r) => setTimeout(r, 1200)); return { won: !!g.over?.won, told: !!g.told, why: g.over?.reason ?? b.failed ?? 'time ran out', time: Math.round(g.time) };
+};
+await slot('browser', 2, { first: !!process.env.CE_FIRST }); const t0 = Date.now(), left = [...list]; let bad = 0;
+const br = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--mute-audio'] });
+const one = async (id) => {
+  const t = Date.now(), cx = await br.newContext({ viewport: { width: 480, height: 270 } }), pg = await cx.newPage(); let wrong = [], r; const crash = []; pg.on('crash', () => crash.push('the page crashed')); await pg.addInitScript(listen);
+  try { await pg.goto(`http://localhost:${port}/cold-entry/?x=1${routes[id] ? '&route=' + routes[id] : ''}`); await pg.waitForFunction('window.ready', null, { timeout: 120000 }); r = await pg.evaluate(play, { id, max: 1500 }); } catch (e) { crash.push(String(e.message).slice(0, 300)); }
+  wrong = await pg.evaluate('window.__wrong').catch(() => []); await cx.close().catch(() => {}); const ok = r?.won && r.told && !wrong.length && !crash.length; if (!ok) bad++;
+  console.log(`${ok ? 'ok   ' : 'WRONG'} ${id}: ${r?.won ? 'won' : 'NOT won'} after ${r?.time ?? '?'} s${r?.told ? ', last page seen' : ', NO last page'} (${String(r?.why ?? crash[0]).slice(0, 90)}); ${((Date.now() - t) / 1000).toFixed(0)} s to run`); for (const c of crash) console.log('      ' + c); for (const w of wrong) console.log(`      [${w.kind}${w.n > 1 ? ' x' + w.n : ''}] ${w.text}\n        at ${w.at}\n        ${w.stack}`);
+};
+/** the page that is thrown away */
+const wake = async () => { const cx = await br.newContext({ viewport: { width: 480, height: 270 } }), pg = await cx.newPage(); await pg.addInitScript(listen); await pg.goto(`http://localhost:${port}/cold-entry/?x=1`); await pg.waitForFunction('window.ready', null, { timeout: 120000 }); await pg.evaluate(() => import('/cold-entry/src/bot.ts').then(() => 0)); await pg.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {}); const w = await pg.evaluate('window.__wrong'); await cx.close(); if (w.some((q) => q.kind === 'three.js twice')) console.log('(the dev server packed its libraries again; the page it happened to is thrown away)'); };
+try { await wake(); await Promise.all(Array.from({ length: jobs }, async () => { while (left.length) await one(left.shift()); })); } finally { await br.close(); }
+console.log(`${list.length - bad} of ${list.length} without an error, ${((Date.now() - t0) / 60000).toFixed(1)} minutes`); process.exitCode = bad ? 1 : 0;

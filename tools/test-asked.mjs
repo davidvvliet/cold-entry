@@ -7,9 +7,6 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'; import { join } f
 const root = new URL('..', import.meta.url).pathname, json = (f) => JSON.parse(readFileSync(f, 'utf8')), a = process.argv.slice(2), file = a.find((x) => x.endsWith('.json'));
 const LEFT = {
   'm11_seat part=harness': 'the belts of the pilots\' seats, laid aside when the men sit in them',
-  op_curtain: 'the great curtain of Venice is sewn by the mission itself (m10/velvet.ts), with folds that hang and gather',
-  op_lamp: 'the foyer of Venice has its lanterns from op_lantern',
-  op_ropelock: 'the pin rail of Venice has its eight rope locks built in',
 };
 const index = json(join(root, 'public/hd/props/index.json')), props = index.props ?? index, asked = new Set(json(file ?? join(root, 'tools/hd-released.json')).files), later = json(join(root, 'src/core/hd/later.json')), bad = [], spare = [], used = new Set();
 const say = (key, text) => { if (key in LEFT) used.add(key); else bad.push(text); };

@@ -215,7 +215,7 @@ const CAPPED = 10, CAPS: Record<string, Record<string, string[]>> = { officer: {
 /** The classic heads m0 to m7 (src/actors/char-build/heads.py), each with the nearest of the four heads there are here: hair, its colour over the sheet's grey, beard and rough age belong to the likeness. A bald crown keeps the shaved hairs of the picture, in the colour of skin. */
 const LIKE: { face: string; tint: number[]; bald?: boolean; tash?: boolean; chin?: number }[] = [
   { face: 'm0', tint: [0.24, 0.15, 0.088] }, { face: 'm1', tint: [0.13, 0.088, 0.066] }, { face: 'm2', tint: [1.4556, 1.35, 1.2] }, { face: 'm1', tint: [0.12, 0.085, 0.066], tash: true, chin: 1.5 },
-  { face: 'm0', tint: [0.46, 0.31, 0.18] }, { face: 'm5', tint: [0.067, 0.056, 0.056] }, { face: 'm2', tint: [1.75, 1.7, 1.62], tash: true, chin: 1.5 }, { face: 'm1', tint: [1.25, 0.82, 0.60], bald: true, chin: 0.6 }];
+  { face: 'm0', tint: [0.46, 0.31, 0.18] }, { face: 'm5', tint: [0.067, 0.056, 0.056], bald: true /* his short hair is painted on his head; the loose hair of the sheet hung over his eyes as a fringe */ }, { face: 'm2', tint: [1.75, 1.7, 1.62], tash: true, chin: 1.5 }, { face: 'm1', tint: [1.25, 0.82, 0.60], bald: true, chin: 0.6 }];
 /** without a classic face to go by */ const FACES = [0, 1, 2, 1, 0, 5, 2, 1, 0, 1];
 /** named men of the opera, whose costume brings a head of its own */ const NAMED = new Set(['bodyguard', 'maestro', 'livery', 'stagehand']);
 /** who is shaved whatever his name */ const NEAT = new Set(['maestro', 'tenor', 'livery', 'general', 'conductor', 'steward', 'tails', 'bodyguard']);

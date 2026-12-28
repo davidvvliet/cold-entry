@@ -14,7 +14,8 @@ export class Bot {
   log: string[] = []; private yawGoal: number | null = null; private pitchGoal = 0; turn = 7; stuckFor = 0; failed: string | null = null;
   constructor(public g: Game) {}
   say(s: string) { this.log.push(`${this.g.time.toFixed(1)}s ${s}`); }
-  v(p: P): THREE.Vector3 { return p instanceof THREE.Vector3 ? p : this.g.where(p as string | V3); }
+  /** Not `instanceof`: on a dev server the robot can come with a three.js of its own (vite.config.ts), and then a real point would be read as a list and end as 0,0,0. */
+  v(p: P): THREE.Vector3 { return (p as THREE.Vector3).isVector3 ? p as THREE.Vector3 : this.g.where(p as string | V3); }
   private aim(dt: number) { if (this.yawGoal === null) return; const pl = this.g.player, d = Math.atan2(Math.sin(this.yawGoal - pl.yaw), Math.cos(this.yawGoal - pl.yaw)), m = this.turn * dt; pl.yaw += Math.max(-m, Math.min(m, d * Math.min(1, dt * 14))); const e = this.pitchGoal - pl.pitch; pl.pitch += Math.max(-m, Math.min(m, e * Math.min(1, dt * 14))); }
   private face(p: THREE.Vector3) { const e = this.g.player.head(new THREE.Vector3()), dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; this.yawGoal = Math.atan2(-dx, -dz); this.pitchGoal = Math.max(-1.5, Math.min(1.5, Math.atan2(dy, Math.hypot(dx, dz)))); return Math.abs(Math.atan2(Math.sin(this.yawGoal - this.g.player.yaw), Math.cos(this.yawGoal - this.g.player.yaw))) + Math.abs(this.pitchGoal - this.g.player.pitch); }
   private steer(dx: number, dz: number, k = 1) { const y = this.g.player.yaw, L = Math.hypot(dx, dz) || 1, x = dx / L, z = dz / L; this.g.input.script = { f: (-Math.sin(y) * x - Math.cos(y) * z) * k, s: (Math.cos(y) * x - Math.sin(y) * z) * k }; }
